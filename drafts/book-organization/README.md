@@ -1,0 +1,54 @@
+# Book organization planning package
+
+First draft, 2026-11-28. This package follows the reviewed [ORGANIZE proposal](../../notes/organize-proposal.md). It is non-governing and does not authorize implementation or promotion.
+
+Start with the [implementation plan](plans/book-organization.md). The decisions preserve the detailed contracts so the plan can concentrate on delivery and verification:
+
+| Decision | Responsibility |
+| --- | --- |
+| [Book map and qualified access](decisions/book-map-and-qualified-access.md) | Object identities, relationships, authority, discovery/exposure, client Lens and integration APIs |
+| [Book organizing investigations](decisions/book-organizing-investigations.md) | The four questions, shared guidance, retained side effects, prerequisite, execution and injected repertoire |
+| [Investigation audience and domain](decisions/investigation-audience-and-domain.md) | Classifications, access boundary and registered-question discovery |
+
+Canonical revisions:
+
+- [Application specification](app-specification-revisions.md)
+- [Core concepts](core-concepts-revisions.md)
+- [Architectural constraints](architectural-constraints-revisions.md)
+- [Backlog](backlog-revisions.md)
+- [Earlier association decision](decisions/association-organization-and-exposure-revisions.md) and [producer decision](decisions/common-analysis-contributions-revisions.md)
+- [Decision index](decisions/README-revisions.md) and [plan index](plans/README-revisions.md)
+
+<a id="review-attention"></a>
+## Review attention
+
+One unresolved designation is marked locally: the audience of mechanical investigations/Lenses, including the new book-map Lens. All existing domains and interpretive audiences are settled. Resolve the mechanical classifications by consumption contract before promotion, without assuming that mechanical means agent-facing.
+
+Drafting exposed an interaction with the existing producer decision: it requires a fresh dialog per operation and excludes intermediate agentic submissions. The package explicitly narrows those restrictions for book organizing investigations to realize the reviewed session/side-effect design. Fresh sessions remain the correctness baseline; conversation reuse is optional. Review that partial-supersession mapping along with accepted-submission recovery.
+
+The other two optional review points need no open choice: empty relationship targets remain valid, with batching of establishment/assertion optional; architectural-survey receives general shared organizing principles but no retained book judgments. Implementation chooses concrete schemas, indexes, tool granularity and bounds.
+
+The package preserves the general client-access principle and unknown existing conformance through a backlog audit; it does not claim or require a whole-application retrofit in this plan. Further reconsideration, connectivity assessment and speculative book extensions have distinct backlog entries.
+
+<a id="proposal-coverage"></a>
+## Proposal coverage
+
+| Reviewed proposal section | Draft destination |
+| --- | --- |
+| 1. Context/scope | Plan outcome, completion and scope; application specification book organization |
+| 2. Architecture | Map decision; core-concept book types and association-target revision |
+| 3. Organizing investigations | Investigation decision; plan M3–M4; specification request contracts |
+| 4. Retained side effects | Investigation decision; map authority; domain boundary |
+| 5. Book account investigations | Investigation decision; plan M3 and semantic validation |
+| 6. Repertoire | Investigation decision; plan M4/live exercise/handoff |
+| 7. Tags/relationships/authority | Map decision and constraints |
+| 8. Map access/reconsideration | Map decision; plan M2; specification Lens/access; connectivity backlog |
+| 9. Future extensions | Backlog book explanations/reading arrangements and independent/joint books |
+| 10. Mechanism/document changes | Three decisions, governing revisions, M1–M4, client-access audit |
+| 11. Validation and BOOK exercise | Plan validation and handoff recommendations |
+
+## Steering implications and promotion
+
+Steering currently assigns entity-overview implementation to ORGANIZE. The reviewed scope instead leaves selection and substantive implementation of the human-facing repertoire to BOOK planning, while supplying a real organizing mechanism and reusable stub-backed trial repertoire. Report that change for separate steering maintenance; this package does not edit steering or the sibling planning worktree.
+
+Promotion requires human approval, resolution of the local review annotation and adoption dates, merging revision units into the latest canonical documents, complete forward/backward supersession mappings, index/link checks and agreed disposition of exploratory notes. Links inside canonical-shaped documents intentionally name their eventual docs destinations; they can be unresolved in the draft filesystem. This README is a package navigation aid, not a canonical decision or plan.

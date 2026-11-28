@@ -1,0 +1,128 @@
+# Investigation audience, domain and discovery
+
+Status: in preparation
+Decided: pending approval
+Arising from: [Book organization](../plans/book-organization.md)
+Scope: declarations, retained-content classification, evidence access and registered-question discovery
+
+## Context
+
+Book organization produces both judgments about a book and reusable architectural findings. Future architectural investigations must be able to find those findings without receiving editorial judgments as software evidence. Classifying solely by the producing operation would hide the findings; reclassifying on answer designation would let any use relabel content.
+
+## Decisions
+
+<a id="investigation-designations"></a>
+### Investigation audience and domain
+
+Investigation declarations specify two independent properties:
+
+- **Audience:** human-facing or agent-facing.
+- **Domain:** architecture or book.
+
+Audience declares intended use; it does not certify an answer's readability. Human-facing
+delivery remains subject to the existing [human output boundary](../app-specification.md#human-output-boundary),
+regardless of which actor invokes the investigation.
+
+A declaration specifies either a fixed domain or a rule deriving it from the inquiry's subjects, resolved before
+execution. For example, a later explain investigation supporting both domains can derive
+its domain from the selected content: architectural content yields an architecture-domain
+inquiry, book content yields a book-domain inquiry, and a supported mixed selection yields
+a book-domain inquiry. The agent does not choose the domain after producing an answer.
+
+All existing investigations are classified as architecture-domain. All existing interpretive
+agents' investigations are classified as human-facing.
+
+#### Retained-content classification
+
+Domain is a stable property of independently acquirable retained content, established by
+the contract under which it is accepted. Content defaults to the producing investigation's
+resolved domain unless an explicit permitted output contract specifies otherwise. Thus an
+organizer can retain an architecture-domain account under the Architectural Survey contract;
+its other exploratory items and coverage notes default to book-domain. Book-object attributes
+and operative relationship assertions are book-domain.
+
+Answer designation checks compatibility with the inquiry's domain and content requirements;
+it does not reclassify retained content. An architecture-domain answer cannot include
+book-domain content. A book-domain answer may include architecture-domain content where
+its result contract permits, with each selected item's domain preserved. An architecture-domain
+item can therefore participate in answers to inquiries in either domain without relabeling.
+Selecting, scoping or projecting retained content preserves its domain.
+
+#### Domain-aware acquisition
+
+Architecture-domain investigations must not be given access to retained book-domain content.
+The boundary applies to supplied context and every acquisition route, including whole-investigram
+subjects, support references, explicit-referent discovery, association and answer acquisition,
+and information delivered through Lenses. Architectural and organizing items from a mixed
+contribution remain independently acquirable. A mixed collection can supply an explicitly
+scoped permitted selection, but cannot be delivered wholesale to an architecture-domain
+investigator or silently presented as complete after filtering. Whether items occupy separate
+investigrams is an implementation choice.
+
+Mechanical provenance may identify the actual producer without delivering its book-domain
+accounts. Domain filtering must preserve truthful provenance and qualifications.
+
+This is a contract and access boundary, not a runtime guarantee about the meaning of prose.
+Organizers must keep organizing judgments out of Architectural Survey accounts. Their access
+to book-domain information does not itself disqualify their architectural accounts; actual
+production exposure remains recorded. Build-time trials assess whether the accounts preserve
+the intended distinction.
+
+#### Audience changes
+
+An investigation can produce a new account for a different audience, such as a human-facing
+explanation of an agent-facing account. The original account retains its designation, and
+changing the audience does not change the domain of the information being explained:
+a human-facing explanation of book-domain content remains book-domain.
+
+<a id="investigation-discovery"></a>
+### Discovery by registered investigation
+
+Investigators can discover registered questions for a named investigation within the
+current Session and configured-project scope. Discovery returns each stable Query result
+identity with the question's subjects and parameters. Repeated executions do not duplicate
+that question in the result. Questions without designated answers remain discoverable;
+discovery does not evaluate them.
+
+Ordinary answer acquisition supplies the current qualified designations and their content.
+Discovery follows the investigation being answered, regardless of which investigation
+actually produced an answer. Organizing Rationale accounts produced by book-survey or
+page-situation are therefore discoverable through organizing-rationale.
+
+Discovery follows the registered inquiry's resolved domain. An architecture-domain question
+remains discoverable to architecture-domain investigators when an organizer registered it;
+this exposes the question, not its book placement or organizing rationale. Registration is
+not evidence that a suggested architectural interpretation is correct.
+
+Discovery scopes and answer acquisition participate in the existing coverage, exposure
+and reconsideration mechanisms: new registrations affect acquired discovery scopes, while
+new, revised or withdrawn answers affect acquired answer scopes and uses. The investigation's
+domain-access restrictions apply throughout.
+
+<a id="mechanical-audience"></a>
+### Mechanical investigations and Lenses
+
+[Needs review] All existing investigations are architecture-domain, and existing interpretive investigations are human-facing. The audience values of existing mechanical investigations and the new book-map Lens need explicit classification by their declared consumption contracts before the declaration change is approved. The book-map Lens is book-domain; its audience is part of this classification check. Mechanical production alone determines neither audience. Inventory the actual operations and Lenses, distinguishing an evidence-delivery interface from a human-facing question that uses the same mechanical findings; do not infer audience from caller identity or data encoding.
+
+<a id="projection-terminology"></a>
+### Projection terminology
+
+A Projection is an object in PostCode's analysis model. This replaces the earlier phrase “architectural-domain object,” whose purpose was to distinguish the analysis model from the interface. It does not restrict Projections to the architecture domain or change their capture, qualification or identity semantics.
+
+<a id="rationale-and-alternatives"></a>
+## Rationale and alternatives
+
+Audience and domain answer different questions: who an investigation is intended to serve, and whether its subject matter is software architecture or the book. Collapsing them would prevent both agent-facing architectural findings and human-facing explanations of book rationale.
+
+Classifying at acceptance under an explicit contract allows an organizer to supply architectural findings while preserving actual producer exposure. It is an access boundary, not a claim that runtime machinery can establish the meaning or truth of prose. A blanket taint rule based on every input seen by an organizer would defeat this use; omitting actual exposure would misstate provenance.
+
+Inquiry-domain discovery preserves useful architectural questions even when registered by an organizer. Discovery by actual producer would hide accounts designated during a broad survey. Registering a question is not architectural evidence and does not make its answer available or correct.
+
+An architecture-domain answer excludes book content; a book-domain answer can incorporate permitted architectural material without relabeling it. A symmetric same-domain-only rule would unnecessarily prevent book work from reusing architectural evidence.
+
+<a id="adoption-and-conformance"></a>
+## Adoption and conformance
+
+The implementation does not yet declare audience/domain, classify retained items or enforce the book-content access boundary. The [plan](../plans/book-organization.md#milestones) adds these before book content is available through supported investigations. Existing architecture-only behavior keeps its current evidence and human-output obligations. The unresolved mechanical audience classification must be settled before promotion; implementation must not supply an accidental default.
+
+The new question-discovery scope and its reconsideration behavior are implemented with the other discovery scopes. No content-format contract, humanification operation or new human-facing explanation family is adopted here.
