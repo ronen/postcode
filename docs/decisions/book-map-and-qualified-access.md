@@ -1,7 +1,7 @@
 # Book map objects and qualified access
 
-Status: in preparation
-Decided: pending approval
+Status: accepted
+Decided: 2026-11-28
 Arising from: [Book organization](../plans/book-organization.md)
 Scope: book identities, organizing authority, qualified discovery, page-map delivery and client inspection
 Supersedes:

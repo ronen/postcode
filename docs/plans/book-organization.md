@@ -1,6 +1,6 @@
 # Book organization
 
-Status: in preparation
+Status: approved
 Created: 2026-11-28
 Updated: 2026-11-28
 
@@ -187,7 +187,7 @@ Assess architectural usefulness separately from mechanism correctness. Can the g
 | A survey creates a plausible but unhelpful guide | Evaluate actual question/subject choices, grounds, coverage and missed connections. Use neither prose exact-match tests nor hard-coded Cockatiel destinations. Revisit guidance/contract if semantic evaluations fail. |
 | Source and startup expansion dominate cost | Start with bounded qualified hierarchy/vocabulary and on-demand acquisition; measure actual work, repeated acquisition and stopping behavior in live trials. |
 | Stub answers create a misleading impression of explanation quality | Mark each evaluated stub destination in records/renderings. Keep substantive repertoire validation assigned to subsequent work. |
-| Existing client APIs may not meet the newly adopted access principle | New APIs conform in this plan; the separately drafted backlog item assigns assessment/remediation of existing ones. No retroactive conformance claim. |
+| Existing client APIs may not meet the newly adopted access principle | New APIs conform in this plan; the backlog item assigns assessment/remediation of existing ones. No retroactive conformance claim. |
 
 Implementation chooses concrete content schemas, operation/tool packaging, batching/index strategy and resource thresholds. Establishing a relationship without an assertion remains valid; batching it with the first assertion is an optional way to reduce avoidable scope noise. Shared general guidance for architectural-survey is deliberate and does not deliver retained book judgments.
 

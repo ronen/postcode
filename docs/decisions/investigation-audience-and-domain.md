@@ -1,7 +1,7 @@
 # Investigation audience, domain and discovery
 
-Status: in preparation
-Decided: pending approval
+Status: accepted
+Decided: 2026-11-28
 Arising from: [Book organization](../plans/book-organization.md)
 Scope: declarations, retained-content classification, evidence access and registered-question discovery
 

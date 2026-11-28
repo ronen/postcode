@@ -1,9 +1,13 @@
 # Organize retained information through associations and actual exposure
 
-Status: accepted
+Status: partially superseded
 Decided: 2026-11-15
 Arising from: [Structured architectural accounts](../plans/structured-architectural-accounts.md)
 Scope: qualified uses of retained content, Query-result designations, acquisition and cause-bearing reconsideration
+Superseded in part:
+
+- [Qualified declarations and exact uses](#qualified-declarations-and-exact-uses), only its restriction of association targets to Entity and Query result, by [Book-object targets and subjects](book-map-and-qualified-access.md#book-objects-as-targets-and-subjects). All declaration, qualification, displacement and ownership rules remain in force.
+
 Supersedes:
 
 - [Apply facets to subjects, including investigrams](facets-for-subjects.md#apply-facets-to-subjects-including-investigrams), by [Properties, facets and derived status](#properties-facets-and-derived-status), preserving Property/Facet meanings while updating status bearers.

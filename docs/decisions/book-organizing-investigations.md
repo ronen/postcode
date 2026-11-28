@@ -1,7 +1,7 @@
 # Book organizing and account investigations
 
-Status: in preparation
-Decided: pending approval
+Status: accepted
+Decided: 2026-11-28
 Arising from: [Book organization](../plans/book-organization.md)
 Scope: organizing contracts, retained side effects, prerequisite, execution and supplied destination repertoire
 Supersedes:
