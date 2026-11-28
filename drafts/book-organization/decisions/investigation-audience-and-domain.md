@@ -31,7 +31,7 @@ its domain from the selected content: architectural content yields an architectu
 inquiry, book content yields a book-domain inquiry, and a supported mixed selection yields
 a book-domain inquiry. The agent does not choose the domain after producing an answer.
 
-All currently implemented investigations are classified as human-facing and architecture-domain.
+All investigations implemented before adoption of this decision, including mechanical investigations, are classified as human-facing and architecture-domain.
 
 #### Retained-content classification
 
