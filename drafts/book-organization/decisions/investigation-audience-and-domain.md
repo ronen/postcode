@@ -32,7 +32,7 @@ inquiry, book content yields a book-domain inquiry, and a supported mixed select
 a book-domain inquiry. The agent does not choose the domain after producing an answer.
 
 All existing investigations are classified as architecture-domain. All existing interpretive
-agents' investigations are classified as human-facing.
+investigations are classified as human-facing.
 
 #### Retained-content classification
 
