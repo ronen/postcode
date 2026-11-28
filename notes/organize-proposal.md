@@ -333,6 +333,12 @@ A standing designation that fulfills the coverage-answer contract qualifies rega
 how its producing attempt subsequently terminates, or the outcome of a later attempt;
 termination is reported separately. Ordinary Session-validity restrictions still apply.
 
+A coverage answer describes the survey as of its submission; subsequent work does not
+extend that captured coverage. If continued work materially changes coverage or unresolved
+leads, survey guidance should call for an updated answer on normal completion, using
+qualified supersession where it accounts for and replaces the earlier answer. An earlier
+qualifying designation remains available unless explicitly displaced.
+
 A failed attempt is reported as a hard error. Incidental retained artifacts, such as map
 objects without a qualifying coverage-answer designation, do not satisfy the prerequisite.
 Attempt diagnostics remain distinct from the qualified survey answer. The request and

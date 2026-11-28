@@ -188,6 +188,12 @@ A standing designation that fulfills the coverage-answer contract qualifies rega
 how its producing attempt subsequently terminates, or the outcome of a later attempt;
 termination is reported separately. Ordinary Session-validity restrictions still apply.
 
+A coverage answer describes the survey as of its submission; subsequent work does not
+extend that captured coverage. If continued work materially changes coverage or unresolved
+leads, survey guidance should call for an updated answer on normal completion, using
+qualified supersession where it accounts for and replaces the earlier answer. An earlier
+qualifying designation remains available unless explicitly displaced.
+
 A failed attempt is reported as a hard error. Incidental retained artifacts, such as map
 objects without a qualifying coverage-answer designation, do not satisfy the prerequisite.
 Attempt diagnostics remain distinct from the qualified survey answer. The request and
@@ -556,7 +562,7 @@ Selecting and implementing the application's substantive human-facing repertoire
 <a id="organizing-execution"></a>
 ### Organizing execution and accepted submissions
 
-Book organizing investigations may retain explicitly submitted side effects during their bounded agent session. Each accepted submission remains atomic and independently validated; readiness is explicit, and only accepted content survives interruption. A submission does not require ending the whole organizing investigation. Final attempt reporting distinguishes retained side effects from fulfillment of the designated-answer contract. Registration of a book account inquiry neither executes it nor changes the actual producer of its answer.
+Book organizing investigations may retain explicitly submitted side effects during their bounded agent session. Intermediate submissions may also include book-survey’s coverage-answer designation, as specified by the [survey prerequisite](#book-survey). Each accepted submission remains atomic and independently validated; readiness is explicit, and only accepted content survives interruption. A submission does not require ending the whole organizing investigation. Final attempt reporting distinguishes retained side effects from fulfillment of the designated-answer contract. Registration of a book account inquiry neither executes it nor changes the actual producer of its answer.
 
 Each organizing execution uses a fresh dialog. Conversation reuse across requests and multi-operation dialog grouping remain deferred. Designating organizer-produced accounts as answers to book account inquiries does not execute those inquiries and needs no multi-operation grouping permission. A replacement execution re-acquires retained state and resolves whether earlier submissions were accepted; private conversation memory is not a recovery record.
 
