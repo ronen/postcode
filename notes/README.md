@@ -10,6 +10,7 @@ A document whose lifecycle prevents later editorial repair must not link to note
 
 ## Current notes
 
+- [ORGANIZE proposal](organize-proposal.md): consolidated design for a developing investigation guide, with open choices for iteration before preparing the planning package.
 - [ORGANIZE planning discussion](organize-planning-discussion.md): prospective investigation treatments, survey strategy alternatives, and the relationship between organization and reader-facing entity-overview.
 - [Cockatiel survey-procedure exploration](cockatiel-survey-procedure-exploration.md): manual source inspection to identify survey choices, retained findings, and prospective named treatments; not an implemented-organizer trial.
 - [Cockatiel context-request exploration](cockatiel-context-request-exploration.md): worked cases for reusing survey context and pursuing a missing distinction, with candidate-result and relationship questions.

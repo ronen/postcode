@@ -8,6 +8,15 @@ are not a dialogue log, approved plan, accepted decision record, or implementati
 authorization. Working agreements can be revisited; recommendations are identified
 where a choice remains open.
 
+The [ORGANIZE proposal](organize-proposal.md) is now the primary document for iterating
+the design. These notes retain supporting rationale and alternatives rather than a
+parallel proposal or a chronological record of edits.
+
+Planning terminology distinguishes **later work**, expected or necessary on the primary
+development path but outside the current scope, from **future work**, speculative capabilities
+that may or may not be pursued. This distinction does not change ordinary temporal references
+to later investigation executions or future consumers of retained information.
+
 ## Purpose and scope
 
 ORGANIZE develops a justified investigation guide for one configured TypeScript project.
@@ -28,7 +37,7 @@ Starting material: [upcoming work](../steering/upcoming-work.md#organize), the
 sibling book-planning worktree, read on 2026-11-27. The latter and related discussion
 include provisional material not present on this branch. The working direction here
 departs from the handoff's assumption that a reader-facing entity-overview must be run
-first; it also generalizes map nodes beyond PageCompositions.
+first; it also generalizes map nodes beyond PageNodes.
 
 ## Working agreements
 
@@ -39,13 +48,13 @@ first; it also generalizes map nodes beyond PageCompositions.
 - Useful architectural learning can be retained without requiring polished reader-facing
   explanations. Qualified accounts remain available through subject Entity associations.
 - Map nodes identify investigations, including prospective investigations. Internal organization
-  nodes make supporting work discoverable to future organizing investigations. PageCompositions
+  nodes make supporting work discoverable to future organizing investigations. PageNodes
   add reader-facing composition properties to the shared map-node concept.
 - Prospective treatments use named investigations: entity-overview, architectural-concept
   investigations, and explain of retained content. This follows the PostCode-wide aim of
   stability and familiarity rather than unrestricted free-prose architectural questions.
-- The organizer and PageComposition can both establish or revise qualified broader-than
-  relationships. PageComposition retains editorial responsibility for its displayed links.
+- The organizer and page composition can both establish or revise qualified broader-than
+  relationships. Page composition retains editorial responsibility for its displayed links.
 - Organizing requests must be possible in fresh agent sessions using retained state.
   Session reuse is an optional implementation optimization, not a correctness dependency.
 - Explain can take selected book-level content as well as architectural content.
@@ -56,7 +65,25 @@ subject, content schema, relationship contract, or lifecycle detail.
 
 ## Initial survey
 
+The book-survey investigation retains a small designated answer for coverage, limitations
+and unresolved leads. This replaces the earlier status-only direction: later organizers
+need a known place to discover what the survey examined and left unexplored. Discovery by
+registered investigation finds the book-survey inquiry; ordinary answer acquisition supplies
+its qualified coverage account. Accounts and
+map objects remain side effects, without duplication in the survey answer. A current
+qualifying answer satisfies the survey prerequisite within the configured project,
+basis and application Session, including limited coverage; failure with incidental retained
+artifacts does not. Equivalent requests use ordinary reuse, while explicit fresh execution
+preserves the inquiry identity and earlier history without automatically displacing answers.
+
 ### Responsibility and guidance
+
+Organizing investigations follow the existing initiation and resource-authorization rules.
+Direct calls run under their request's authorization. Page-situation work initiated during
+page composition is subsidiary work attributed to the page request, sharing its resource
+limits and cancellation. Startup surveying must serve an authorized parent request or an
+authorized autonomous-work policy; startup alone does not authorize spending. This applies
+the existing mechanism without adding another authorization workflow.
 
 One agent session owns the bounded survey and adapts its choices as it learns. Iteration
 through tool calls does not require an outer coordinator to launch a new investigation
@@ -117,12 +144,82 @@ is required by the working direction. Progressive fulfillment remains future wor
 
 ## Map nodes and their investigations
 
+The integration surface includes the two application-facing organizing operations, internal
+book account execution, internal PageNode registration, and client map/access capabilities.
+PageNode registration is a mechanical identity operation shared by organizers, trial setup
+and future page composition. It establishes or reuses a supported human-facing inquiry and
+its node without evaluation, tags, relationships or organizing claims. Tag creation remains
+an organizing contribution capability. Retained accounts and organizing associations use
+the existing qualified contribution/designation mechanism for revisions, not a separate
+ORGANIZE update API. See the [integration surface](organize-proposal.md#integration-surface).
+
+The internal surface also supports BookMapRelationship establishment: a mechanical identity
+operation fixing endpoints without asserting the relationship. Organizers and future page
+composition can discover existing objects and select one to reuse or establish a new object.
+Endpoint equality does not establish identity; several relationships can share endpoints.
+Qualified contributions supply or revise each object's operative assertion.
+
+PageNode names the persistent human-facing map object, paired with AccountNode. It replaces
+the book model's PageComposition name, which could be mistaken for the result of a
+page-composition execution. Page composition remains the investigation and activity that
+supplies qualified attributes for that object. BOOK should carry this object rename into
+its model and contracts.
+
+Each registered inquiry has at most one BookMapNode within the book. Its stable Query result
+determines the node's identity, but the two are distinct targets: answer designations belong
+to the Query result and organizing associations to the node. New answers and fresh executions
+do not create another node. Human-facing inquiries use PageNodes; agent-facing book
+account inquiries use AccountNodes. Page composition can register supported inquiries and create or reuse PageNodes
+for its own page and justified destinations, while tag creation remains exclusive to the
+organizing mechanism. Page composition can use any supported human-facing investigation;
+the supplied repertoire restricts organizers' destination selection. Page-situation requires
+an existing originating PageNode, whose inquiry may be outside that repertoire. It does not
+create a missing originating node; requests supplying an unplaced inquiry or an AccountNode
+are rejected. Direct trial setup establishes the originating PageNode before requesting
+organizing help. AccountNodes identify agent-facing book account investigations and are
+created only by book organizing investigations. Book objects can themselves be investigation subjects,
+with typed identity and defining information supplied initially and qualified attributes
+available through acquisition. Book account subject sets have order-independent identity.
+
+The current proposal assumes that running PostCode creates one book for the configured
+project within the application Session. No separately identified Book association target
+is needed; a top-level application API object can still provide the entry point for book
+functionality. Multiple independent books for independent projects are a future-work
+candidate. A joint book sourced from related projects, explaining how they work together,
+is a further distinct candidate.
+
+The client book-map Lens returns PageNodes, their referenced tags and relationships whose
+endpoints are both PageNodes. It omits AccountNodes, relationships to them and tags unused
+in the page map; organizing investigators retain full-map acquisition access. Filtering
+does not infer connections through hidden nodes. Node tag assignments are associations on
+nodes referencing tag objects; relationship perspectives are part of the relationship
+assertions. Full underlying answers and supporting accounts can be acquired separately. Page-map coverage permits
+bounded delivery and continuation; it does not require an eagerly expanded payload.
+
+Keep an eye on whether excluding AccountNodes and relationships to them leaves connectivity
+gaps that make the client map less useful. Investigating those gaps and mechanisms to address
+them is explicitly deferred beyond ORGANIZE. The retained full maps can support later
+assessment of whether paths through omitted nodes would help client navigation; this is not
+an additional ORGANIZE trial requirement. If this proves consequential, candidates include having
+organizers retain explicit bridging relationships between PageNodes, having the Lens produce
+a derived map with bridges, or having the application API synthesize navigational links
+across AccountNodes. No approach is selected. A path through an AccountNode does not by
+itself establish a semantic relationship such as broader-than; any bridging mechanism must
+define what the returned connection means and preserve its grounds and qualifications.
+The current proposal continues to omit these paths without inferring replacement relationships.
+
+All client-returned objects comprising or containing retained content should have supported,
+non-mutating access APIs. ORGANIZE applies this to its new book objects and map results;
+auditing or retrofitting existing objects is separate work. Clients can inspect identities,
+associations, content and qualifications without reaching into storage internals. Exact
+captured results remain exact, with explicit lookups for current associations or status.
+
 A Map node has a continuing identity tied to an investigation, qualified tags, and
 relationships with other map nodes. Its investigation may be unevaluated. A title alone
 is insufficient: registration requires a supported question, subjects, parameters and
 result requirements.
 
-PageComposition retains its page-specific properties while sharing these organizing
+PageNode retains its page-specific properties while sharing these organizing
 properties. Internal organization nodes need not have page compositions and must be
 distinguishable from treatments offered to readers. "Internal organization node" is the
 interim term, replacing "survey node"; choose the final name when preparing the proposal.
@@ -181,6 +278,19 @@ an unsupported standalone judgment.
 
 ## Prospective treatment repertoire
 
+BOOK planning owns selection of the initial human-facing repertoire and identifies the
+substantive implementations it needs. It can begin with stubs whose explanation text
+identifies their stub status and reports their question and arguments, including subjects
+and parameter values. ORGANIZE's live Cockatiel trial uses realistic declarations backed
+by such stubs, retaining them for BOOK to reuse or adjust. Meaningful declarations support
+judging the proposed destinations even though stub answers do not establish architectural
+answer quality. Mechanism tests can use arbitrary test-specific names and signatures.
+
+This deliberately departs from the steering expectation that ORGANIZE implements
+entity-overview first and BOOK receives that implementation. The organizing capability and
+map remain ORGANIZE deliverables; BOOK planning owns the substantive repertoire dependency.
+The steering implication is reported here without editing the maintained steering document.
+
 The [named-investigations principle](../steering/design-principles.md#named-investigations)
 aims for stable, familiar investigative actions throughout PostCode. ORGANIZE works
 within that repertoire; it does not introduce an arbitrary-question service.
@@ -206,7 +316,90 @@ concept family are not delivered merely because the book examples name them. Exi
 follow-up options carry a delegated question but have owner/key-specific identity; this
 is not an adopted route for adding unrestricted questions or semantic deduplication.
 
+### Reader-facing designation and guidance for later work
+
+ORGANIZE adds a declared reader-facing property to investigation definitions and requires
+every entry in its injected reader-facing repertoire to carry that designation. Other
+uses of the property are left to later work.
+
+- BOOK could require PageNode's underlying investigation to be designated
+  reader-facing.
+- An explain investigation, or a distinct operation if later design warrants one, could
+  turn an exact internal account into a reader-facing explanation while preserving its
+  qualifications and provenance. ORGANIZE does not decide between explain and a separate
+  humanify operation or implement that behavior.
+- Audience and evidence access are separate concerns: for example, a reader-facing
+  explanation of organizing rationale would still concern book-level information.
+  The proposal now defines independent audience and domain declarations and a content-level
+  domain boundary; extending explain to book-domain subjects remains later work.
+
+The current operation definition in [dialog.ts](../src/lib/contributions/dialog.ts) and
+its catalog extension in [operations.ts](../src/lib/contributions/operations.ts) have no
+explicit audience property. Existing human-output obligations do not themselves supply
+an investigation-level designation. The designation states intended use rather than
+mechanically certifying the readability of every answer.
+
+### Output formats: guidance for later work
+
+Consider instructing investigations to produce human-facing prose in Markdown. This offers
+headings, lists, emphasis and other useful text structure without requiring a richer
+semantic prose model. It is a candidate approach for later work, not an ORGANIZE formatting
+requirement. Markdown labels or captions within diagrams are another possibility where
+the relevant renderer supports them; diagrams retain their own content contracts.
+
+An investigation's result contract could require a particular text format or declare
+acceptable formats and let the agent choose among them. The selected format should be
+explicit to consumers. Audience and output format are separate properties: human-facing
+text could require Markdown while agent-facing results might use plain text, Markdown or
+structured JSON, with or without a domain-specific schema as appropriate to the consumer.
+Agent choice would remain within the formats the contract and consumers support.
+
+Experiments could compare these representations for agent-facing accounts using downstream
+investigation usefulness, preservation of qualifications and references, validity and
+acquisition cost. No format is selected as generally best for agent consumption. JSON
+syntax alone does not supply shared semantic meaning, and Markdown text structure does
+not replace the typed architectural content needed for diagrams or semantic acquisition.
+
+The current [prose content contract](../src/lib/contributions/catalog.ts) retains a text
+field without an explicit format discriminator. The precise recorded candidate for
+semantically structured prose was not located in the searched steering, notes and backlog;
+the adopted [structured explanation decision](../docs/decisions/structured-architectural-explanation.md)
+already distinguishes prose from specialized semantic content. Later work should relate
+the Markdown proposal to any broader prose-structure proposal before treating it as a
+replacement.
+
 ## Evidence access and existing discovery mechanisms
+
+Domain is fixed for retained content by its acceptance contract, before answer designation.
+Content defaults to the producing investigation's domain unless an explicit permitted output
+contract provides otherwise. Architectural Survey accounts produced by an organizer use
+their architecture-domain contract; other organizing content remains book-domain. Designation
+checks compatibility and cannot relabel an item. Architecture-domain content can participate in
+book-domain answers where the result contract permits; book-domain content cannot be included
+in architecture-domain answers. This replaces the earlier overly strict prohibition on one
+item participating in answers to inquiries in both domains. This allows the organizer to retain
+architectural learning without pretending that it had no access to book organization.
+Actual production exposure remains recorded; trials assess whether architectural accounts
+exclude organizing judgments.
+
+All existing investigations are architecture-domain. Declarations can specify a fixed domain
+or derive it from subjects before execution, allowing a later explain operation to support
+architectural, book and supported mixed selections. Mixed selections are book-domain.
+The access boundary covers indirect discovery and whole-contribution acquisition as well
+as direct item reads. Mechanical provenance can name a book-domain producer without
+delivering its organizing accounts. Registered architectural questions remain discoverable
+regardless of who registered them, without exposing their placement or rationale; registration
+does not establish architectural truth. The [proposal](organize-proposal.md#investigation-designations)
+defines these rules and their validation requirements.
+
+Rationale startup discovery uses registered questions for the organizing-rationale
+investigation, followed by ordinary designated-answer acquisition. This new general
+capability discovers the inquiry being answered, not the operation that produced its
+answer. It covers accounts with different subject sets and does not require map nodes.
+It replaces the proposed conventional topic under a common organizing target, whose
+target object had not been defined. No special rationale topic key or Book object is
+needed solely for this lookup. An optional map tag for "About this book" remains a
+separate idea for future work.
 
 The survey uses PostCode's existing subject-based evidence interface. Module discovery
 establishes common Entities and qualified identifications; organization and symbol
@@ -238,6 +431,41 @@ for that route. Other subject forms, including project scopes, need explicit cov
 checks rather than assuming every SubjectRef has Entity-style acquisition.
 
 ## Later organizing requests
+
+Page-situation accepts one or more exact answer designations or content selections for the
+originating inquiry. A need can span independently standing answers; all supplied members
+retain exact identity and qualifications, and the supplied collection participates in request
+identity. A controlled validation case distinguishes a joint request from a single-answer
+request without requiring the live breaker trial to use multiple answers.
+
+Every supplied member must be a designation of the originating inquiry or an exact selection
+within one. Displaced designations remain eligible; unrelated members are rejected. Identity
+treats the collection as unordered and deduplicated. Other supporting material is acquired
+through the ordinary evidence interface.
+
+The survey gate applies to page-situation and future page composition, not mechanical
+PageNode registration, map inspection or independent book account execution. Controlled tests
+can establish a valid qualifying survey answer through supported contribution mechanisms
+using a test producer, without running a live survey or bypassing the gate. Surveying can establish its own destinations before
+designating its coverage answer. A failed first survey does not qualify through incidental
+artifacts. A failed fresh survey leaves an earlier qualifying answer usable if its designation
+still stands, with qualifications preserved and the failed attempt reported separately.
+
+Page-situation recommends existing BookMapTags for the requesting PageNode, leaving its
+tag selection and assignments to page composition. When new tags are warranted, the
+organizer creates them before returning their identities; a significant vocabulary decision
+can also warrant an Organizing Rationale account under the discretionary retention rule.
+Only the book-organizing mechanism creates tags. Page composition selects from retained
+tags and requests organizing help when needed. Organizers can still assign tags to other
+nodes they establish during the request.
+
+The organizing need is identity-bearing, alongside the originating inquiry and exact answer
+selection. Equivalent requests reuse ordinary results; explicit fresh execution revisits the
+same question. ORGANIZE supplies a public application-boundary page-situation operation for
+direct use and trials. BOOK will arrange subsidiary invocation within page composition,
+without nested public Session calls. Both book-survey and page-situation are agent-facing
+and book-domain. Free prose describing an organizing need does not add an unrestricted
+architectural-question operation.
 
 The current direction is to support missing organizing context, including useful related
 perspectives and contrasts as well as broader treatments. A matching tag is only a lead;
@@ -274,19 +502,24 @@ from the book model remain distinct.
 
 ## Relationship authorship, page links and revision
 
-Both the organizer and PageComposition can establish grounded broader-than relationships,
+Relationship-object identity fixes the two endpoints, not the assertion's type or direction.
+A qualified revision may change either, including reversing broader-than, with corresponding
+grounds. Exact earlier selections preserve the old assertion. Relationships intended to
+coexist are separately asserted rather than treated as replacements.
+
+Both the organizer and page composition can establish grounded broader-than relationships,
 including for destinations suggested by the underlying investigation. Their assertions
-belong to the shared organization. PageComposition need not ask the organizer to approve
+belong to the shared organization. Page composition need not ask the organizer to approve
 a relationship it can already justify.
 
-PageComposition selects, places or omits candidate links. A broader-context link references
+Page composition selects, places or omits candidate links. A broader-context link references
 the qualified broader-than relationship it presents, including any perspective tags.
 A see-also link can present a useful related treatment without asserting broader-than.
 The role is contextual, not a globally exclusive classification of the destination.
 Returning related candidates does not automatically require a new persistent edge type.
 
 Revision uses the ordinary qualified mechanism, not priority by producer or recency.
-After acquiring an existing assertion and relevant grounds, PageComposition or the
+After acquiring an existing assertion and relevant grounds, page composition or the
 organizer can supersede or withdraw it with reasons, including narrowing its perspective.
 If the relationship is defensible but not useful on a particular page, composition can
 omit the link without changing the shared claim. Placement under a heading alone cannot
@@ -345,7 +578,8 @@ artifact proposal below supplies a possible form. An interpretive briefing would
 qualified production; claim-free selection must not silently author a new synthesis.
 Continuity does not promise identical judgments from fresh agents.
 
-Accepted artifacts are a candidate recovery boundary: a replacement execution inspects
+For implementation consideration after an agent-session interruption, accepted artifacts
+are a candidate recovery boundary: a replacement execution inspects
 what was retained and continues the need, without assuming an unacknowledged submission
 succeeded. Work not submitted may have to be repeated. Recovery does not prescribe
 submission granularity. Restarting an agent within retained application state is distinct
@@ -353,6 +587,14 @@ from restoring PostCode after its application Session ends; cross-session persis
 is still outside this item.
 
 ### Retained organizing rationale and an optional reader-facing explanation
+
+When revised rationale changes its subject set, it answers a different inquiry. If it
+replaces an earlier account, designate the new answer and withdraw the earlier designation,
+with withdrawal grounds referencing the replacement. Supersession remains within one
+Query result target. Overlap alone does not imply replacement, so both accounts can remain
+standing when appropriate. Registered-investigation discovery and current-answer acquisition
+supply the current accounts; historical designations and withdrawal grounds preserve the
+route from an earlier account to its replacement.
 
 Proposal under discussion: retain consequential organizing rationale as explicit qualified
 investigation content, available for reference, acquisition and revision through the usual
@@ -378,13 +620,13 @@ need for semantic search or a bespoke rationale store. Acquired inventory scopes
 provide the existing route for reconsideration when matching associations change.
 
 An interesting account could optionally become the subject of an explain investigation,
-with a PageComposition for the resulting reader-facing treatment of the book's organization.
+with a PageNode for the resulting reader-facing treatment of the book's organization.
 This separates retaining useful rationale from deciding whether readers would benefit from
 an explanation. It does not require publishing every rationale artifact or having ORGANIZE
 write polished introductions during its survey.
 
 The rationale accounts could also be represented by internal map nodes, alongside
-prospective PageCompositions for explain of those accounts. Both could carry an identified
+prospective PageNodes for explain of those accounts. Both could carry an identified
 book-organization tag meaning "about book organization". A map filtered by that tag could
 support an optional "about this book" UI, selecting reader-facing destinations while
 organizers can also inspect the internal accounts. Topic and reader-facing status remain
@@ -417,6 +659,26 @@ distinct investigation or an intent within explain remains open in the shared ca
 
 ## Exploration and implementation evidence
 
+BOOK's integration review supports the repertoire scope transfer. BOOK will validate that
+substantive destination investigations deliver the promised explanations, which the stub-backed
+ORGANIZE trial cannot establish. BOOK should also exercise link selection after relationship
+direction reversal, preserving the original Projection while fresh composition interprets the
+current qualified assertions and endpoint roles. The steering ownership update remains
+separately human-directed.
+
+ORGANIZE's completion goal is an implemented and verified book-organizing mechanism,
+including both book organizing investigations and both independently executable book account
+investigations. Direct execution and answer-quality evaluation remain in scope; they can
+be separate implementation milestones but are not deferred to subsequent work.
+
+No current application workflow directly executes book account investigations. Their expected
+operational consumer is a future mechanism that performs reconsideration; the present
+mechanism only flags concerns. ORGANIZE still verifies their independent execution while
+book organizing investigations supply their answers during normal organizing work. Independent execution is an internal
+investigation capability used by validation, not a new public application-boundary operation.
+Trial records and readable map renderings identify any destinations evaluated with stubs,
+so answer availability is not mistaken for a substantive explanation.
+
 - [Survey-procedure exploration](cockatiel-survey-procedure-exploration.md): manual
   inspection of the pinned Cockatiel revision, with all 53 manifest file hashes verified.
   It identifies accounts of application-supplied work, shared versus per-call state,
@@ -441,12 +703,60 @@ breaker context request, including sparse/unhelpful findings, map before/after, 
 grounds and missed connections. The bulkhead comparison is optional. Mechanism checks
 and judgments about architectural usefulness remain separate.
 
+<a id="implementation-findings"></a>
+### Implementation findings for plan preparation
+
+These findings were inspected during proposal development on 2026-11-27. Recheck them
+against the implementation baseline when preparing the plan; they are implementation
+leads rather than additional design requirements.
+
+- The [contribution model](../src/lib/contributions/model.ts) separates a production's
+  actual invocation and input history, retained item addresses, and designated answers.
+  One production can retain multiple investigrams/items without unique questions or
+  answer designations. A composite answer can select several items.
+- [Ledger registration and acceptance](../src/lib/contributions/ledger.ts) allow registering
+  a Query result without running its inquiry, then designating content produced by another
+  invocation as its answer. Newly submitted and previously retained content can be selected.
+  The target Query result must already exist. Actual producer provenance is unchanged.
+- Additional result designations are permitted, but a production's own `report.answer`
+  must refer to its invocation's Query result. Do not confuse designating other answers
+  with reporting that those inquiries were separately executed.
+- [Result tests](../test/contribution-results.test.ts) exercise redesignating an earlier
+  summary question during examination, retaining undesignated content, and rejecting
+  another question's designation in the attempt's own reported answer.
+- The [dialog tools](../src/lib/contributions/dialog.ts) provide acquisition but no general
+  agent-facing query-registration operation. The organizer needs suitable coordination
+  and tool support; registration alone does not make a new operation executable.
+- [Result-contract checks](../src/lib/contributions/outcomes.ts) inspect selected content
+  types and explicit mechanically checkable requirements. [Content contracts](../src/lib/contributions/catalog.ts)
+  check shape/reference integrity and define meaning; neither establishes substantive
+  adequacy. Evaluate that separately with live trials and fixtures.
+- Entity topic lookup, exact acquisition and exposure tracking provide reuse points.
+  Book-level targets, graph lookup scopes and the proposed operation repertoire still
+  need implementation. Public Session operations reject overlap; subsidiary work needs
+  coordination inside the application boundary, not nested public calls.
+- Current filtered acquisition is limited to [selection scopes](../src/lib/contributions/model.ts):
+  an Entity's identification associations, all associations, one/all topic keys, or a
+  Query result's designations, with current-only/all-history selection. The acquired rule
+  is retained, and [status derivation](../src/lib/contributions/status.ts) matches later
+  additions and applicable withdrawals; this is more than filtering one snapshot.
+  There is no general content predicate or maintained join over changing attributes such
+  as "links whose current relationship type is broader-than". That would be new scope
+  behavior. Scope tracking derives reconsideration, not automatic delivery or rerunning.
+- Splitting query identities does not split actual production input histories. Preserve
+  truthful exposure attribution when defining the survey's submission granularity.
+
+The focused-inquiry direction is now settled in the proposal. These findings explain why
+it can reuse existing designation support while still requiring organizer-specific work.
+The final plan should carry actionable gaps and constraints; decision background should
+retain only facts material to the chosen model and its conformance.
+
 ## Questions to resolve in the proposal
 
 - What are the exact initial/later request and result contracts, including coverage,
   partiality, no suitable candidates, limits and failure?
-- Which survey inquiries do internal nodes identify when one agent produces multiple
-  architectural accounts? What node roles and relationship meanings are initially supported?
+- What are the precise focused-inquiry contracts for internal nodes? What node roles
+  and relationship meanings are initially supported?
 - Which entity-overview subjects and architectural concepts are needed for executable
   prospective treatments? How are revised exact-content explain destinations handled?
 - What initial evidence/context is supplied, and what is acquired on demand? What
