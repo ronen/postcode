@@ -49,11 +49,11 @@ The extension to book-object targets preserves the [qualified declaration rules]
 
 *[decision: [Investigation designations](decisions/investigation-audience-and-domain.md#investigation-designations)]*
 
-An investigation's **audience** declares its intended use: human-facing or agent-facing. Audience is independent of the caller or production mechanism and does not certify readability. Human-facing delivery remains subject to the human output boundary.
+An investigation contract's **audience** declares its intended use: human-facing or agent-facing. Audience is independent of the caller or production mechanism and does not certify readability. Human-facing delivery remains subject to the human output boundary.
 
-An investigation's **domain** distinguishes architecture from book organization. Its declaration fixes the domain or derives it from supported subjects before execution. An architecture-domain inquiry concerns software architecture; a book-domain inquiry concerns organization of its accounts and pages. A supported mixed-content explanatory inquiry is book-domain.
+An investigation contract's **domain** distinguishes architecture from book organization. Its declaration fixes the domain or derives it from supported subjects before execution. An architecture-domain inquiry concerns software architecture; a book-domain inquiry concerns organization of its accounts and pages. A supported mixed-content explanatory inquiry is book-domain.
 
-Independently acquirable retained content has a stable domain established by its acceptance contract. It defaults to the producer's resolved domain unless an explicitly permitted output contract specifies otherwise. Designation, scoping, selection and Projection construction preserve that classification. A book-domain organizer can produce an architecture-domain Architectural Survey account without changing its actual provenance or exposure. An architecture-domain answer excludes book-domain content; a book-domain answer can include architectural content where its contract permits.
+Independently acquirable retained content has a stable domain established by its acceptance contract. It defaults to the producing investigation's resolved domain unless an explicitly permitted output contract specifies otherwise. For mechanical production without a registered inquiry, the acceptance contract supplies the content's domain. Designation, scoping, selection and Projection construction preserve that classification. A book-domain organizer can produce an architecture-domain Architectural Survey account without changing its actual provenance or exposure. An architecture-domain answer excludes book-domain content; a book-domain answer can include architectural content where its contract permits.
 
 An investigation can produce a new account for another audience without changing the domain of the information explained or relabeling the original account.
 

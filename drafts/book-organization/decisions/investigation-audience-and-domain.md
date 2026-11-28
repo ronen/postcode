@@ -14,10 +14,12 @@ Book organization produces both judgments about a book and reusable architectura
 <a id="investigation-designations"></a>
 ### Investigation audience and domain
 
-Investigation declarations specify two independent properties:
+Investigation contracts declare two independent properties:
 
 - **Audience:** human-facing or agent-facing.
 - **Domain:** architecture or book.
+
+These declarations apply to investigation contracts, not to Lenses or producer mechanisms as separate classified objects. A mechanical capability offered as a registered investigation declares its audience and domain through that contract.
 
 Audience declares intended use; it does not certify an answer's readability. Human-facing
 delivery remains subject to the existing [human output boundary](../app-specification.md#human-output-boundary),
@@ -38,7 +40,7 @@ Domain is a stable property of independently acquirable retained content, establ
 the contract under which it is accepted. Content defaults to the producing investigation's
 resolved domain unless an explicit permitted output contract specifies otherwise. Thus an
 organizer can retain an architecture-domain account under the Architectural Survey contract;
-its other exploratory items and coverage notes default to book-domain. Book-object attributes
+its other exploratory items and coverage notes default to book-domain. For mechanically produced content without a registered inquiry, the acceptance contract supplies its domain. Book-object attributes
 and operative relationship assertions are book-domain.
 
 Answer designation checks compatibility with the inquiry's domain and content requirements;
@@ -99,11 +101,6 @@ and reconsideration mechanisms: new registrations affect acquired discovery scop
 new, revised or withdrawn answers affect acquired answer scopes and uses. The investigation's
 domain-access restrictions apply throughout.
 
-<a id="mechanical-audience"></a>
-### Mechanical investigations and Lenses
-
-[Needs review] All existing investigations are architecture-domain, and existing interpretive investigations are human-facing. The audience values of existing mechanical investigations and the new book-map Lens need explicit classification by their declared consumption contracts before the declaration change is approved. The book-map Lens is book-domain; its audience is part of this classification check. Mechanical production alone determines neither audience. Inventory the actual operations and Lenses, distinguishing an evidence-delivery interface from a human-facing question that uses the same mechanical findings; do not infer audience from caller identity or data encoding.
-
 <a id="projection-terminology"></a>
 ### Projection terminology
 
@@ -123,6 +120,6 @@ An architecture-domain answer excludes book content; a book-domain answer can in
 <a id="adoption-and-conformance"></a>
 ## Adoption and conformance
 
-The implementation does not yet declare audience/domain, classify retained items or enforce the book-content access boundary. The [plan](../plans/book-organization.md#milestones) adds these before book content is available through supported investigations. Existing architecture-only behavior keeps its current evidence and human-output obligations. The unresolved mechanical audience classification must be settled before approval; implementation must not supply an accidental default.
+The implementation does not yet declare audience/domain, classify retained items or enforce the book-content access boundary. The [plan](../plans/book-organization.md#milestones) adds these before book content is available through supported investigations. Existing architecture-only behavior keeps its current evidence and human-output obligations.
 
 The new question-discovery scope and its reconsideration behavior are implemented with the other discovery scopes. No content-format contract, humanification operation or new human-facing explanation family is adopted here.

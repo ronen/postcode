@@ -22,7 +22,7 @@ Canonical revisions:
 <a id="review-attention"></a>
 ## Review attention
 
-One unresolved designation is marked locally: the audience of mechanical investigations/Lenses, including the new book-map Lens. All existing domains and interpretive audiences are settled. Resolve the mechanical classifications by consumption contract before approval, without assuming that mechanical means agent-facing.
+Audience and domain are declared on investigation contracts; retained content has domain classification. This does not add declarations to Lenses or producer mechanisms. The mechanical-Lens classification review item is closed, and no unresolved design annotations remain in the package.
 
 Drafting exposed an interaction with the existing producer decision: it requires a fresh dialog per operation and excludes intermediate agentic submissions. The package supersedes only the exclusion of intermediate submissions for book organizing investigations. Fresh dialogs remain required; conversation reuse and multi-operation dialog grouping remain deferred. Designating an account answer does not execute its inquiry. The earlier producer decision and its summary in the association decision receive matching revisions.
 
@@ -51,4 +51,4 @@ The package preserves the general client-access principle and unknown existing c
 
 Steering currently assigns entity-overview implementation to ORGANIZE. The reviewed scope instead leaves selection and substantive implementation of the human-facing repertoire to BOOK planning, while supplying a real organizing mechanism and reusable stub-backed trial repertoire. Report that change for separate steering maintenance; this package does not edit steering or the sibling planning worktree.
 
-Promotion requires human approval, resolution of the local review annotation and adoption dates, merging revision units into the latest canonical documents, complete forward/backward supersession mappings, index/link checks and agreed disposition of exploratory notes. Links inside canonical-shaped documents intentionally name their eventual docs destinations; they can be unresolved in the draft filesystem. This README is a package navigation aid, not a canonical decision or plan.
+Promotion requires human approval and adoption dates, merging revision units into the latest canonical documents, complete forward/backward supersession mappings, index/link checks and agreed disposition of exploratory notes. Links inside canonical-shaped documents intentionally name their eventual docs destinations; they can be unresolved in the draft filesystem. This README is a package navigation aid, not a canonical decision or plan.
