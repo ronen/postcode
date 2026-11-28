@@ -1018,8 +1018,7 @@ its domain from the selected content: architectural content yields an architectu
 inquiry, book content yields a book-domain inquiry, and a supported mixed selection yields
 a book-domain inquiry. The agent does not choose the domain after producing an answer.
 
-All existing investigations are classified as architecture-domain. All existing interpretive
-agents' investigations are classified as human-facing.
+All currently implemented investigations are classified as human-facing and architecture-domain.
 
 #### Retained-content classification
 
@@ -1193,8 +1192,8 @@ and withdrawal of the old designation, with replacement references in the withdr
 Check discovery of current answers and historical replacement references, and preserve
 standing accounts with overlapping subjects when no replacement is asserted.
 
-Verify fixed and subject-derived domains, including architecture-domain classifications for
-existing investigations, acceptance under explicit output contracts, and rejection of
+Verify fixed and subject-derived domains, including human-facing audience and architecture-domain classifications for
+currently implemented investigations, acceptance under explicit output contracts, and rejection of
 incompatible answer designations. Include acceptance of permitted architecture-domain content
 in book-domain answers and rejection of book-domain content in architecture-domain answers.
 Exercise the domain boundary across supplied context,
