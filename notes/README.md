@@ -10,6 +10,9 @@ A document whose lifecycle prevents later editorial repair must not link to note
 
 ## Current notes
 
+- [ORGANIZE planning discussion](organize-planning-discussion.md): prospective investigation treatments, survey strategy alternatives, and the relationship between organization and reader-facing entity-overview.
+- [Cockatiel survey-procedure exploration](cockatiel-survey-procedure-exploration.md): manual source inspection to identify survey choices, retained findings, and prospective named treatments; not an implemented-organizer trial.
+- [Cockatiel context-request exploration](cockatiel-context-request-exploration.md): worked cases for reusing survey context and pursuing a missing distinction, with candidate-result and relationship questions.
 - [Proposed investigations](proposed-investigations.md)
 - [Initial book planning guidance](book-planning.md): minimal scope, migration and retirement assessment, and the boundary with graphical-interface work.
 - [Reference-book model handoff](book-model/README.md): model and investigation contracts, implementation considerations, future capabilities and an evidence-grounded Cockatiel example for book-model implementation planning.
