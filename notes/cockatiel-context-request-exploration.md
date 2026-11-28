@@ -3,6 +3,11 @@
 Status: planning exploration; non-governing
 Date: 2026-11-27
 
+Retained through [book-organization implementation](../docs/plans/book-organization.md)
+to compare reuse of existing context with investigation of a missing distinction in
+page-situation trials. Revisit this note when the plan concludes. Its provisional contracts
+and open choices record the exploration; the accepted decisions linked from the plan govern implementation.
+
 This walkthrough examines how a later request for context could use and extend the
 organization considered in the [survey exploration](cockatiel-survey-procedure-exploration.md).
 It is a meta-level exploration of the procedure, not a live organizer run or a test of

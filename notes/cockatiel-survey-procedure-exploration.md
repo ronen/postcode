@@ -3,6 +3,11 @@
 Status: planning exploration; non-governing
 Date: 2026-11-27
 
+Retained through [book-organization implementation](../docs/plans/book-organization.md)
+to help assess which survey choices and architectural connections the implemented organizer
+finds or misses. Revisit this note when the plan concludes. Its provisional contracts and
+open choices record the exploration; the accepted decisions linked from the plan govern implementation.
+
 This is a manual, meta-level exploration of what an organizing survey would find and
 need to do. It is not an evaluation of autonomous discovery, an implemented ORGANIZE
 trial, or a claim that the suggested treatments have been generated. Prior Cockatiel
