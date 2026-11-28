@@ -183,19 +183,23 @@ the configured project and basis within the current application Session whose de
 content mechanically fulfills the coverage-answer result contract. Any one such designation
 satisfies the prerequisite, including a qualified limited-coverage answer; its limitations
 remain applicable. A standing designation that does not fulfill that contract does not
-qualify. The outcome of a later attempt does not affect qualification of an earlier answer
-whose designation still stands.
+qualify. The coverage-answer designation may be accepted in an intermediate submission.
+A standing designation that fulfills the coverage-answer contract qualifies regardless of
+how its producing attempt subsequently terminates, or the outcome of a later attempt;
+termination is reported separately. Ordinary Session-validity restrictions still apply.
 
-A failed attempt is reported as a hard error; incidental retained artifacts do not satisfy
-the prerequisite. Attempt diagnostics remain distinct from the qualified survey answer.
-The request and status/diagnostic schema follow the existing application-boundary conventions.
+A failed attempt is reported as a hard error. Incidental retained artifacts, such as map
+objects without a qualifying coverage-answer designation, do not satisfy the prerequisite.
+Attempt diagnostics remain distinct from the qualified survey answer. The request and
+status/diagnostic schema follow the existing application-boundary conventions.
 
 The gate applies to page-situation requests and to page composition when that capability is implemented. Mechanical
 PageNode registration, map inspection and independent execution of book account investigations
 do not require a qualifying survey. Book-survey
 itself can register and organize destinations before producing its coverage answer.
 
-A failed first survey with incidental map objects does not satisfy the gate. If a qualifying
+A failed first survey with only incidental map objects and no qualifying coverage answer
+does not satisfy the gate. If a qualifying
 survey is followed by a failed fresh run and the earlier qualifying designation still stands,
 that answer remains usable with its qualifications; the failed attempt is reported separately.
 The latest attempt's failure does not by itself withdraw an earlier answer.
@@ -212,7 +216,9 @@ Page-composition work refines the caller workflow.
 Expose page-situation at the application boundary for direct callers and trials.
 Page-composition work will arrange its invocation as subsidiary work within page composition, rather than
 as a nested public Session call. A qualifying survey answer is required before execution,
-as specified by the [survey prerequisite](#book-survey).
+as specified by the [survey prerequisite](#book-survey). If no answer qualifies, the request
+returns a distinguishable prerequisite-not-met outcome under the application-boundary
+conventions, without starting the page-situation agent or lazily running book-survey.
 
 A page-situation request supplies an existing originating PageNode. Its underlying
 human-facing inquiry need not belong to the organizer's supplied repertoire; the node is

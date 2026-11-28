@@ -71,6 +71,9 @@ investigrams is an implementation choice.
 
 Mechanical provenance may identify the actual producer without delivering its book-domain
 accounts. Domain filtering must preserve truthful provenance and qualifications.
+When book-domain cause details are withheld, disclose that the concern exists and the
+bounds of the disclosure without delivering the restricted details or recording withheld
+content as acquired.
 
 This is a contract and access boundary, not a runtime guarantee about the meaning of prose.
 Organizers must keep organizing judgments out of Architectural Survey accounts and their
