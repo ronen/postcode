@@ -10,11 +10,6 @@ Supersedes: [Qualified declarations and exact uses](association-organization-and
 
 A useful guide to a project's architecture must connect questions before all their answers have been produced. The organizing agent also needs to retain its own findings and rationale without making every account a human-facing page. Stable map identities and qualified associations allow those roles to coexist while preserving disagreement and exact history.
 
-## Decisions
-
-<a id="architecture-overview"></a>
-## Architecture overview
-
 The book map consists of nodes, tags and relationships. Each node identifies an underlying
 investigation; its tags and relationships describe that investigation's place in the book.
 Human-facing nodes provide context-link destinations for page composition, while agent-facing
@@ -28,8 +23,19 @@ the questions answered by retained accounts and provide a way to revisit them.
 In intended use, page composition consults the resulting map to select context links and,
 when needed, requests further organizing help through the page-situation investigation.
 
+Page composition is expected to choose whether and where to
+display a link, using qualified relationships and applicable perspectives for broader
+context. It can also present useful related destinations as see-also links without
+asserting broader-than. This expected use explains the distinction between shared map
+relationships and page-local presentation; the display behavior belongs to page composition.
+
+## Decisions
+
+<a id="architecture-overview"></a>
+### Book objects and identity
+
 Book objects are identified objects representing the book's organization and composition.
-Book organization introduces the following book-map object types.
+The book map has the following object types.
 
 | Book object type | Meaning |
 | --- | --- |
@@ -55,7 +61,7 @@ tag assignments. Field names and schema layout can be specified during implement
 within these behavioral requirements. TypeScript types, ID allocation, storage layout,
 indexes, serialization and tool handshaking are also implementation choices.
 
-### BookMapNode
+#### BookMapNode
 
 Every node identifies a supported investigation with defined subjects, parameters and
 result requirements. These identities can be registered without evaluating the investigations.
@@ -66,7 +72,7 @@ result carries answer designations, while the node carries organizing associatio
 the inquiry, designating another answer or executing a fresh investigation reuses the same
 node.
 
-#### PageNode
+##### PageNode
 
 A PageNode identifies a supported human-facing investigation. Book organizing investigations
 create destinations from their supplied repertoire; other parts of the system can introduce
@@ -75,12 +81,12 @@ page and as destinations for navigation links from its page, using any supported
 investigation. A PageNode can be defined before its underlying investigation or page
 composition is evaluated.
 
-#### AccountNode
+##### AccountNode
 
 An AccountNode identifies an agent-facing [book account investigation](book-organizing-investigations.md#book-account-investigations).
 AccountNodes are created only by book organizing investigations.
 
-### BookMapTag
+#### BookMapTag
 
 Each node tag assignment is a qualified association on the node, referring to an identified
 BookMapTag whose associations supply its name and description. Each assignment is its own
@@ -88,7 +94,7 @@ qualified use, independently revisable or withdrawable.
 Adding or withdrawing one assignment does not replace the node's whole tag set. Standing
 alternatives and historical assignments retain their individual qualification and identity.
 
-### BookMapRelationship
+#### BookMapRelationship
 
 Each BookMapRelationship has its own target identity and two fixed endpoint-node references.
 Its other information is supplied through qualified associations. Multiple relationship objects can
@@ -132,13 +138,13 @@ relationship label is optional. The type can supply a general label, while page 
 can author page-local link wording and placement.
 
 <a id="tags-relationships-and-editorial-authority"></a>
-## Tags, relationships and editorial authority
+### Tags, relationships and editorial authority
 
 Tags have stable identities and qualified names/descriptions. They describe topics or
 perspectives of mapped investigations, not classifications imposed on software Entities. Renaming
 a tag need not retag nodes. A change in meaning may cause assignments to need reconsideration;
 it cannot silently confer the new interpretation on all earlier judgments. The workflow
-for reassessing and retagging existing assignments is explicitly deferred beyond Book organization.
+for reassessing and retagging existing assignments is outside the [book-organization plan](../plans/book-organization.md).
 
 The organizing investigations own creation of the shared tag vocabulary. Page composition
 controls its PageNode's tag selection, including whether to use tags recommended by
@@ -156,68 +162,43 @@ including destinations suggested by an underlying architecture-domain investigat
 the shared qualified revision mechanism, with acquisition of the earlier assertion and
 grounds before supersession or withdrawal. Neither producer has automatic priority.
 
-For subsequent page-composition work, page composition is expected to choose whether and where to
-display a link, using qualified relationships and applicable perspectives for broader
-context. It can also present useful related destinations as see-also links without
-asserting broader-than. This expected use explains the distinction between shared map
-relationships and page-local presentation; the display behavior belongs to page composition.
-
-Book organization's shared relationships remain independent of their use on a particular page:
+Shared map relationships remain independent of their use on a particular page:
 omitting a defensible relationship from one page does not require withdrawing it from
 the map. A page-situation investigation can return related candidates without asserting a
 generic related-to edge.
 
 <a id="accountnodes-and-pagenodes"></a>
 AccountNodes and PageNodes have independent organizing roles;
-there need not be a correspondence between them. Book organization introduces no dedicated
+there need not be a correspondence between them. There is no dedicated
 supporting relationship between these node kinds. Where an account does support a
 choice of page, ordinary retained grounds and content references can record that support.
 
+<a id="book-objects-as-targets-and-subjects"></a>
+### Book objects as association targets and subjects
+
+The association-target model is extended to include BookMapNode (including PageNode
+and AccountNode), BookMapTag and BookMapRelationship alongside Entity and Query result.
+Their qualified attributes and uses participate in the existing association, revision,
+acquisition and reconsideration mechanisms, as described under
+[book-object architecture](#book-identity-and-revision).
+
+Book objects are also supported investigation subjects. Organizing Rationale inquiries can
+refer directly to nodes, tags and relationships. Subject initialization supplies typed
+identity and defining information, including a node's underlying inquiry or a relationship's
+fixed endpoints, with ordinary qualified acquisition for attributes and supporting content.
+Any supplied qualified information records the same exposure as acquired information.
+For the book account investigations' unordered subject sets, subject order is not meaningful
+and is canonicalized for inquiry identity.
+
 <a id="map-access"></a>
-## Qualified map access, acquisition and reconsideration
+### Qualified map discovery and reconsideration
 
-### Book-map Lens
+Add acquisition scopes for relationship discovery by endpoint or endpoint pair,
+node discovery by tag, and registered-question discovery by investigation. Each records
+coverage and exposure so relevant additions or withdrawals, including additions after an
+empty result, participate in reconsideration. Registered-question behavior is specified in [discovery by registered investigation](investigation-audience-and-domain.md#investigation-discovery).
 
-The book-map Lens asks: what is the current qualified organization of this book's pages? Its subject
-is the book scoped by the application Session and configured project. The initial contract
-returns the page map, with no tag-filter or node-kind parameters:
-
-- all PageNodes, with their underlying
-  investigations, answer availability and qualified tag assignments;
-- BookMapTags referenced by those assignments or the included relationship perspectives,
-  with their qualified names and descriptions;
-- BookMapRelationships whose endpoints are both PageNodes, with their fixed endpoints and current qualified assertions,
-  including direction, perspectives, grounds and supporting references.
-
-AccountNodes and relationships with an AccountNode endpoint are omitted from the result,
-as are tags used only by omitted material or not used in the page map. Filtering does not infer
-relationships between PageNodes from paths through omitted AccountNodes.
-Investigating whether this leaves substantive connectivity gaps, and designing mechanisms
-to address them, is explicitly deferred beyond Book organization.
-
-The result preserves standing alternatives, relevant status and coverage. A relationship
-object without a current assertion does not establish a connection. Full investigation
-answers and supporting accounts need not be expanded into the map; references allow their
-separate acquisition. Tag lookup remains available to investigators, and presentation can
-filter the supplied map.
-
-The Lens produces a captured qualified Projection, not a live mutable view. Exact earlier
-Projections remain unchanged; a new Lens application obtains a new current selection.
-Complete page-map coverage does not require one eagerly expanded payload: bounded delivery and
-continuation follow the coverage requirements below.
-
-### Client access to book objects
-
-Book objects and map results exposed to clients have supported, non-mutating application APIs with typed
-identities and results. Clients can inspect objects, discover their associations and acquire
-selected content with its qualifications and status without navigating ledger or storage
-internals. The Lens supplies a coherent map snapshot; object access supports more focused
-inspection and acquisition.
-
-Exact captured information remains exact. Obtaining current associations or status requires
-an explicit lookup.
-
-### Shared book-context acquisition
+#### Shared book-context acquisition
 
 Investigators can [discover registered questions by investigation name](investigation-audience-and-domain.md#investigation-discovery)
 and acquire their designated answers, including retained Organizing Rationale accounts.
@@ -240,7 +221,7 @@ No saved live query or automatically maintained result set is required. Computin
 on request versus maintaining indexes is an implementation choice. New book objects and
 discovery scopes extend the existing qualified association and exposure mechanisms.
 
-### Node discovery by tag
+#### Node discovery by tag
 
 An investigation can look up nodes assigned an identified BookMapTag within
 the book, without enumerating every node and inspecting its assignments itself. Lookup
@@ -259,7 +240,7 @@ Single-tag lookup is required. Combinations of tags are not required for the ini
 capability. This specific discovery operation does not introduce general acquisition
 predicates over relationship attributes.
 
-### Relationship discovery and acquisition
+#### Relationship discovery and acquisition
 
 Relationship objects can be discovered by either endpoint, with lookup using both endpoints also
 able to identify the relationships between two known nodes. The operation returns all matching
@@ -284,7 +265,7 @@ No new acquisition predicates over those attributes are required. Scope tracking
 conservative about reconsideration; it must not silently miss a previously unselected
 relationship that changes meaning. These scopes do not require acquiring the whole book.
 
-### Reconsideration across relationships and tags
+#### Reconsideration across relationships and tags
 
 Reconsideration follows actual producer acquisitions and designated uses. Both discovery
 and association scopes matter: tracking only previously found relationship objects would miss a
@@ -316,7 +297,8 @@ rerun inquiries, refresh pages, resolve disagreements or clear previous causes. 
 object's introduction must participate in scope-change tracking; returning handles alone
 does not provide that behavior.
 
-### Coverage and bounded delivery
+<a id="coverage-and-bounded-delivery"></a>
+#### Coverage and bounded delivery
 
 A complete empty inventory establishes no matching entries in its stated scope at the
 captured point. An unavailable or incomplete response does not establish absence. Delivery
@@ -335,10 +317,63 @@ Presentation can further filter the supplied page map while
 preserving material qualification. It must not invent edges through hidden paths. New
 interpretive groupings or relationships require investigation.
 
+<a id="book-map-lens"></a>
+### Book-map Lens and client access
+
+The book-map Lens asks: what is the current qualified organization of this book's pages? Its subject
+is the book scoped by the application Session and configured project. The initial contract
+returns the page map, with no tag-filter or node-kind parameters:
+
+- all PageNodes, with their underlying
+  investigations, answer availability and qualified tag assignments;
+- BookMapTags referenced by those assignments or the included relationship perspectives,
+  with their qualified names and descriptions;
+- BookMapRelationships whose endpoints are both PageNodes, with their fixed endpoints and current qualified assertions,
+  including direction, perspectives, grounds and supporting references.
+
+AccountNodes and relationships with an AccountNode endpoint are omitted from the result,
+as are tags used only by omitted material or not used in the page map. Filtering does not infer
+relationships between PageNodes from paths through omitted AccountNodes.
+Investigating whether this leaves substantive connectivity gaps, and designing mechanisms
+to address them, is outside the [book-organization plan](../plans/book-organization.md).
+
+The result preserves standing alternatives, relevant status and coverage. A relationship
+object without a current assertion does not establish a connection. Full investigation
+answers and supporting accounts need not be expanded into the map; references allow their
+separate acquisition. Tag lookup remains available to investigators, and presentation can
+filter the supplied map.
+
+The Lens produces a captured qualified Projection, not a live mutable view. Exact earlier
+Projections remain unchanged; a new Lens application obtains a new current selection.
+Complete page-map coverage does not require one eagerly expanded payload: bounded delivery and
+continuation follow the [coverage requirements](#coverage-and-bounded-delivery).
+
+#### Client access to book objects
+
+Book objects and map results exposed to clients have supported, non-mutating application APIs with typed
+identities and results. Clients can inspect objects, discover their associations and acquire
+selected content with its qualifications and status without navigating ledger or storage
+internals. The Lens supplies a coherent map snapshot; object access supports more focused
+inspection and acquisition.
+
+Exact captured information remains exact. Obtaining current associations or status requires
+an explicit lookup.
+
+#### General client-access principle
+
+The application-boundary principle is that all objects returned to clients which comprise
+or contain retained content have supported, non-mutating access APIs. They expose identities,
+content, qualifications and applicable status without requiring knowledge of storage
+internals, and distinguish exact captured information from explicit current-state lookups.
+The [book-organization plan](../plans/book-organization.md) applies this requirement to its new book objects and map results. Auditing or
+retrofitting all existing returned objects is separate work.
+
+Conformance of existing client-returned objects has not been assessed. Assessment and any needed remediation are assigned to the backlog entry “Audit retained-content client access.” Completing the book-organization plan does not establish conformance of the existing APIs.
+
 <a id="integration-surface"></a>
 ### Integration surface
 
-Book organization provides these capabilities for application callers and other PostCode components.
+The book-organization integration surface provides these capabilities for application callers and other PostCode components.
 Method names, signatures and API packaging are implementation choices.
 
 | Capability | Intended use |
@@ -368,42 +403,6 @@ setters for organizing relationships or assignments.
 Retained accounts and organizing associations are revised through the existing qualified
 contribution and designation mechanisms, preserving their contracts, authority and production
 history; no separate book-organization update API is introduced.
-
-<a id="book-objects-as-targets-and-subjects"></a>
-### Book objects as association targets and subjects
-
-The association-target model is extended to include BookMapNode (including PageNode
-and AccountNode), BookMapTag and BookMapRelationship alongside Entity and Query result.
-Their qualified attributes and uses participate in the existing association, revision,
-acquisition and reconsideration mechanisms, as described under
-[book-object architecture](#book-identity-and-revision).
-
-Book objects are also supported investigation subjects. Organizing Rationale inquiries can
-refer directly to nodes, tags and relationships. Subject initialization supplies typed
-identity and defining information, including a node's underlying inquiry or a relationship's
-fixed endpoints, with ordinary qualified acquisition for attributes and supporting content.
-Any supplied qualified information records the same exposure as acquired information.
-For the book account investigations' unordered subject sets, subject order is not meaningful
-and is canonicalized for inquiry identity.
-
-### Non-mutating client access
-
-The application-boundary principle is that all objects returned to clients which comprise
-or contain retained content have supported, non-mutating access APIs. They expose identities,
-content, qualifications and applicable status without requiring knowledge of storage
-internals, and distinguish exact captured information from explicit current-state lookups.
-Book organization applies this requirement to its new book objects and map results. Auditing or
-retrofitting all existing returned objects is separate work.
-
-Conformance of existing client-returned objects has not been assessed. Assessment and any needed remediation are assigned to the backlog entry “Audit retained-content client access.” Implementing book organization does not establish conformance of the existing APIs.
-
-### New acquisition scopes
-
-Book organization adds acquisition scopes for relationship discovery by endpoint or endpoint pair,
-node discovery by tag, and registered-question discovery by investigation. Each records
-coverage and exposure so relevant additions or withdrawals, including additions after an
-empty result, participate in reconsideration. Their behavior is specified under
-[qualified map access](#map-access) and [discovery by registered investigation](investigation-audience-and-domain.md#investigation-discovery).
 
 <a id="rationale-and-alternatives"></a>
 ## Rationale and alternatives

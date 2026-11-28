@@ -183,10 +183,15 @@ those accounts; they are not mandatory subsequent stages.
 An **agent session** is one investigating agent's conversation and working context. The
 application **Session** holds the retained project and book state across agent sessions.
 
-Every organizing request must work in a fresh agent session over retained application
-state, acquiring context appropriate to its contract. Reusing a conversation is an optional
-optimization; correctness cannot depend on private conversation history. Reused sessions
-must also account for changes by other producers and context growth.
+Each organizing execution uses a fresh agent session over retained application state,
+acquiring context appropriate to its contract. Conversation reuse across organizing requests
+remains deferred; correctness cannot depend on private conversation history.
+
+Drafting clarification (2026-11-28): the existing execution decision is changed only to permit
+intermediate, explicitly ready, atomically accepted submissions during a book organizing
+investigation. Its fresh-dialog rule and deferral of multi-operation dialog grouping remain
+in force. Designating organizer-produced accounts as answers to book account inquiries does
+not execute those inquiries. This narrows the earlier optional conversation-reuse direction.
 
 After an agent-session interruption, a replacement execution inspects what was retained
 and does not assume an unacknowledged submission succeeded.

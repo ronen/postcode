@@ -8,5 +8,5 @@
 
 ## Replace the two existing entries below
 
-- [Common qualified analysis contributions](common-analysis-contributions.md) — partially superseded only as to organizing-session/submission permissions for book organizing investigations.
+- [Common qualified analysis contributions](common-analysis-contributions.md) — partially superseded only as to intermediate-submission permission for book organizing investigations.
 - [Association organization and actual exposure](association-organization-and-exposure.md) — partially superseded only as to the exclusive association-target list, extended to book objects.

@@ -28,7 +28,7 @@ Assess when revised organizing rationale warrants reassigning tags or revising r
 ## Assess page-map connectivity after omitting AccountNodes
 
 Added: 2026-11-28
-Origin: [Book-map Lens](decisions/book-map-and-qualified-access.md#map-access)
+Origin: [Book-map Lens](decisions/book-map-and-qualified-access.md#book-map-lens)
 Area: book navigation, client map usefulness
 
 The client book-map Lens omits AccountNodes and relationships to them. Determine through use whether this leaves substantive gaps in the page map. This assessment and any remedy are deferred beyond the book-organization plan.

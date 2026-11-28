@@ -123,6 +123,6 @@ An architecture-domain answer excludes book content; a book-domain answer can in
 <a id="adoption-and-conformance"></a>
 ## Adoption and conformance
 
-The implementation does not yet declare audience/domain, classify retained items or enforce the book-content access boundary. The [plan](../plans/book-organization.md#milestones) adds these before book content is available through supported investigations. Existing architecture-only behavior keeps its current evidence and human-output obligations. The unresolved mechanical audience classification must be settled before promotion; implementation must not supply an accidental default.
+The implementation does not yet declare audience/domain, classify retained items or enforce the book-content access boundary. The [plan](../plans/book-organization.md#milestones) adds these before book content is available through supported investigations. Existing architecture-only behavior keeps its current evidence and human-output obligations. The unresolved mechanical audience classification must be settled before approval; implementation must not supply an accidental default.
 
 The new question-discovery scope and its reconsideration behavior are implemented with the other discovery scopes. No content-format contract, humanification operation or new human-facing explanation family is adopted here.

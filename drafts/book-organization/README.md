@@ -1,6 +1,6 @@
 # Book organization planning package
 
-First draft, 2026-11-28. This package follows the reviewed [ORGANIZE proposal](../../notes/organize-proposal.md). It is non-governing and does not authorize implementation or promotion.
+Draft revised after proposal-fidelity review, 2026-11-28. This package follows the reviewed [ORGANIZE proposal](../../notes/organize-proposal.md). It is non-governing and does not authorize implementation or promotion.
 
 Start with the [implementation plan](plans/book-organization.md). The decisions preserve the detailed contracts so the plan can concentrate on delivery and verification:
 
@@ -22,9 +22,9 @@ Canonical revisions:
 <a id="review-attention"></a>
 ## Review attention
 
-One unresolved designation is marked locally: the audience of mechanical investigations/Lenses, including the new book-map Lens. All existing domains and interpretive audiences are settled. Resolve the mechanical classifications by consumption contract before promotion, without assuming that mechanical means agent-facing.
+One unresolved designation is marked locally: the audience of mechanical investigations/Lenses, including the new book-map Lens. All existing domains and interpretive audiences are settled. Resolve the mechanical classifications by consumption contract before approval, without assuming that mechanical means agent-facing.
 
-Drafting exposed an interaction with the existing producer decision: it requires a fresh dialog per operation and excludes intermediate agentic submissions. The package explicitly narrows those restrictions for book organizing investigations to realize the reviewed session/side-effect design. Fresh sessions remain the correctness baseline; conversation reuse is optional. Review that partial-supersession mapping along with accepted-submission recovery.
+Drafting exposed an interaction with the existing producer decision: it requires a fresh dialog per operation and excludes intermediate agentic submissions. The package supersedes only the exclusion of intermediate submissions for book organizing investigations. Fresh dialogs remain required; conversation reuse and multi-operation dialog grouping remain deferred. Designating an account answer does not execute its inquiry. The earlier producer decision and its summary in the association decision receive matching revisions.
 
 The other two optional review points need no open choice: empty relationship targets remain valid, with batching of establishment/assertion optional; architectural-survey receives general shared organizing principles but no retained book judgments. Implementation chooses concrete schemas, indexes, tool granularity and bounds.
 

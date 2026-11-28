@@ -49,7 +49,7 @@ Not included: page composition, page components, graphical interaction, automati
 
 Start from the direct application API and the common-contribution implementation. Confirm the implementation baseline includes the application/CLI separation and terminal Session finalization. Reuse the existing configured provider and live-trial infrastructure, subject-based captured evidence, qualification and result contracts, fresh-execution semantics and controlled producer/dialog test helpers.
 
-The inspected implementation has separate invocation registration and production, Query-result reuse on fresh executions, cross-invocation answer designation, Entity/result targets and exact-use/scope exposure. It does not yet have book subject/target kinds, audience/domain fields, the new scopes or organizing operations. Existing agent-operation signatures distinguish module and selected-content subjects; expand declaration-driven validation for project, book-object and unordered multi-subject contracts rather than bypassing it.
+The inspected implementation has separate invocation registration and production, Query-result reuse on fresh executions, cross-invocation answer designation, Entity/result targets and exact-use/scope exposure. A production’s own `report.answer` must designate its invocation’s Query result; designating account answers for other inquiries does not report those inquiries as executed. Recheck these implementation leads at the implementation baseline. It does not yet have book subject/target kinds, audience/domain fields, the new scopes or organizing operations. Existing agent-operation signatures distinguish module and selected-content subjects; expand declaration-driven validation for project, book-object and unordered multi-subject contracts rather than bypassing it.
 
 Likely integration areas are the contribution model/ledger, subject and operation contracts, acquisition/status calculation, dialog acceptance, application catalog/request coordination and retained-access/Lens construction. These are responsibility boundaries, not a prescribed file layout. Introduce concrete book responsibilities where needed, keep TypeScript compiler access behind its existing boundary, and keep trial rendering out of core.
 
@@ -91,7 +91,7 @@ Implement architectural-survey and organizing-rationale as separate internal inv
 
 Implement declaration-driven registration and answer-designation tools usable by an organizer, plus retained tag/node/relationship contributions. Exercise first answers supplied by a controlled broader producer and independent direct executions through the real dialog/acquisition/acceptance path. A changed rationale subject set uses a new inquiry and grounded withdrawal of the old designation, never cross-target supersession.
 
-Define the accepted-submission/continuation protocol needed by organizing work. Validate submissions atomically, preserve actual producer exposure across accepted side effects, distinguish final fulfillment from interim retention, and recover from interrupted agent sessions by inspecting accepted state. Retain existing late-submission, cancellation and terminal Session protections. Fresh sessions are required to work; conversation-reuse optimization need not be implemented.
+Define the accepted-submission/continuation protocol needed by organizing work. Validate submissions atomically, preserve actual producer exposure across accepted side effects, distinguish final fulfillment from interim retention, and recover from interrupted agent sessions by inspecting accepted state. Retain existing late-submission, cancellation and terminal Session protections. Each organizing execution uses a fresh dialog; conversation reuse across requests and multi-operation dialog grouping remain deferred.
 
 **Exit:** both book account investigations run without the survey gate, organizer-produced answers satisfy the same contracts, and focused live/fixture evaluation tests their relevance, support, required aspects and omissions.
 
@@ -104,7 +104,7 @@ Implement the qualifying-survey gate using current designated coverage answers, 
 
 Implement direct page-situation requests for an existing PageNode, one or more exact answer designations/selections and the identity-bearing need. Validate every member against the originating inquiry; normalize collection order/duplicates and permit displaced exact inputs. The origin may be outside the supplied destination repertoire; newly selected destinations may not. Return typed suggestions, accepted changes, coverage and outcomes; suggested tags exist but are not assigned to the requesting page.
 
-Wire authorization, attribution, cancellation and whole-request resource safeguards through existing coordination. Prepare internal subsidiary orchestration for later page composition without adding that caller or nesting public Session operations. No startup spending is authorized merely by opening the application.
+Wire authorization, attribution, cancellation and whole-request resource safeguards through existing coordination. Subsidiary invocation is arranged by later page-composition work, not implemented in this plan. No startup spending is authorized merely by opening the application.
 
 **Exit:** controlled end-to-end tests cover successful, empty, limited, failed and interrupted requests; at least two different injected repertoires, including guided steering parameters, work through common validation. Focused live trials exercise changed production instructions and tune startup/default bounds.
 
@@ -128,143 +128,57 @@ Run `npm run check` and `npm test`, plus focused live trials whenever production
 
 ### Mechanism and answer validation
 
-Mechanism verification should cover registration without evaluation, reuse, qualified
-alternatives/revisions, discovery of retained accounts and rationale, empty versus partial
-results, fresh-session continuity and scoped reconsideration after relevant additions or
-withdrawals. Include an initially empty incoming lookup populated by an assertion from the
-opposite endpoint. Inspect relevant work/cost limits; successful schema validation does
-not establish useful organization.
+Mechanism verification should cover registration without evaluation, reuse, qualified alternatives/revisions, discovery of retained accounts and rationale, empty versus partial results, fresh-session continuity and scoped reconsideration after relevant additions or withdrawals. Include an initially empty incoming lookup populated by an assertion from the opposite endpoint. Inspect relevant work/cost limits; successful schema validation does not establish useful organization.
 
-Verify survey-answer discovery by a fresh organizer, prerequisite checking with a qualified
-limited answer versus failure with incidental retained artifacts, and ordinary survey reuse
-versus an explicit fresh run preserving the inquiry identity and earlier history.
+Verify survey-answer discovery by a fresh organizer, prerequisite checking with a qualified limited answer versus failure with incidental retained artifacts, and ordinary survey reuse versus an explicit fresh run preserving the inquiry identity and earlier history.
 
-Check that page-situation is gated while mechanical PageNode registration and map inspection
-are not, and that a survey can establish its own destinations before its answer is designated.
-Distinguish a failed first survey from a failed fresh run with an earlier qualifying answer
-still standing; preserve that answer's qualifications and report the failed attempt separately.
+Check that page-situation is gated while mechanical PageNode registration, relationship establishment and map inspection are not, and that a survey can establish its own destinations before its answer is designated. Distinguish a failed first survey from a failed fresh run with an earlier qualifying answer still standing; preserve that answer's qualifications and report the failed attempt separately.
 
-Exercise fresh surveys that replace earlier coverage answers and ones that retain independently
-relevant alternatives, checking that unresolved leads and limitations are accounted for.
+Exercise fresh surveys that replace earlier coverage answers and ones that retain independently relevant alternatives, checking that unresolved leads and limitations are accounted for.
 
-Verify direct application-boundary page-situation calls, request identity distinguishing
-organizing needs for the same inquiry and answer selection, ordinary reuse and explicit
-fresh execution. Check both organizing investigations' agent-facing, book-domain declarations.
+Verify direct application-boundary page-situation calls, request identity distinguishing organizing needs for the same inquiry and answer selection, ordinary reuse and explicit fresh execution. Check both organizing investigations' agent-facing, book-domain declarations.
 
-Include a controlled page-situation case whose need spans two independently designated
-answers. Verify acquisition of both exact inputs with their qualifications and request identity
-distinct from the corresponding single-answer request. Check order-independent, deduplicated
-identity, rejection of members outside the originating inquiry, and acceptance of displaced
-designations as exact inputs. The live breaker trial need not use multiple answers.
+Include a controlled page-situation case whose need spans two independently designated answers. Verify acquisition of both exact inputs with their qualifications and request identity distinct from the corresponding single-answer request. Check order-independent, deduplicated identity, rejection of members outside the originating inquiry, and acceptance of displaced designations as exact inputs. The live breaker trial need not use multiple answers.
 
-Controlled mechanism tests may establish a qualifying survey answer through supported
-registration, production and designation mechanisms, using a test producer and a valid coverage
-answer. They need not run a live survey for each case or bypass the prerequisite check.
-Verify that independent book account execution does not require a qualifying survey.
+Controlled mechanism tests may establish a qualifying survey answer through supported registration, production and designation mechanisms, using a test producer and a valid coverage answer. They need not run a live survey for each case or bypass the prerequisite check. Verify that independent book account execution does not require a qualifying survey.
 
-Verify that every suggested tag resolves to an existing BookMapTag, including tags newly
-created by page-situation, and that suggestions do not themselves assign tags to the
-requesting PageNode. Tag-creation operations belong to the organizing mechanism rather
-than page composition.
+Verify that every suggested tag resolves to an existing BookMapTag, including tags newly created by page-situation, and that suggestions do not themselves assign tags to the requesting PageNode. Tag-creation operations belong to the organizing mechanism rather than page composition.
 
-Verify that the book-map Lens includes all PageNodes, their tags and relationships between
-them, while excluding AccountNodes, relationships to them and tags unused in the page map.
-Check that it preserves qualified assignments, relationship alternatives and captured status
-without inferring connections through omitted nodes. Exercise
-the non-mutating client APIs and distinguish exact retained results from explicit current
-lookups. Bounded delivery must preserve the stated map coverage. Verify node reuse across
-repeated registration, new answers and fresh execution, with node kind following audience.
-Exercise book-object subjects, their baseline context and order-independent subject-set identity.
+Verify that the book-map Lens includes all PageNodes, their tags and relationships between them, while excluding AccountNodes, relationships to them and tags unused in the page map. Check that it preserves qualified assignments, relationship alternatives and captured status without inferring connections through omitted nodes. Exercise the non-mutating client APIs and distinguish exact retained results from explicit current lookups. Bounded delivery must preserve the stated map coverage. Verify node reuse across repeated registration, new answers and fresh execution, with node kind following audience. Exercise book-object subjects, their baseline context and order-independent subject-set identity.
 
-Exercise the internal PageNode registration capability independently of the survey, checking
-reuse and that registration neither evaluates the inquiry nor creates organizing assertions.
-Verify mechanical BookMapRelationship establishment without an operative assertion, explicit
-reuse of a selected object, and distinct objects sharing the same endpoints.
-Verify that page-situation
-accepts an existing originating PageNode whose inquiry is outside the supplied destination
-repertoire, and rejects requests supplying only an unplaced inquiry or an AccountNode.
-Destination selection by organizers must still follow their supplied repertoire.
+Exercise the internal PageNode registration capability independently of the survey, checking reuse and that registration neither evaluates the inquiry nor creates organizing assertions. Verify mechanical BookMapRelationship establishment without an operative assertion, explicit reuse of a selected object, and distinct objects sharing the same endpoints. Verify that page-situation accepts an existing originating PageNode whose inquiry is outside the supplied destination repertoire, and rejects requests supplying only an unplaced inquiry or an AccountNode. Destination selection by organizers must still follow their supplied repertoire.
 
-Exercise different injected human-facing repertoires to verify that selection, guidance
-and registration follow the supplied declarations rather than a hard-coded list. Verify
-that repertoire validation rejects entries not designated human-facing. Test
-runners may provide stub implementations with test-specific names and signatures; no
-stub implementation of a proposed real investigation is required. Include an investigation
-with guided steering-parameter choices, checking selection from the supplied choices,
-registration validation and parameter-sensitive inquiry identity. Record which repertoire
-each live trial used and distinguish organizing quality from untested destination answers.
+Exercise different injected human-facing repertoires to verify that selection, guidance and registration follow the supplied declarations rather than a hard-coded list. Verify that repertoire validation rejects entries not designated human-facing. Test runners may provide stub implementations with test-specific names and signatures; no stub implementation of a proposed real investigation is required. Include an investigation with guided steering-parameter choices, checking selection from the supplied choices, registration validation and parameter-sensitive inquiry identity. Record which repertoire each live trial used and distinguish organizing quality from untested destination answers.
 
-Verify discovery by registered investigation across different subject sets, including
-unanswered questions, repeated executions and answers produced by another investigation.
-Exercise new registrations and changes to acquired answers under scoped reconsideration.
+Verify discovery by registered investigation across different subject sets, including unanswered questions, repeated executions and answers produced by another investigation. Exercise new registrations and changes to acquired answers under scoped reconsideration.
 
-Verify rationale replacement across changed subject sets through addition on the new inquiry
-and withdrawal of the old designation, with replacement references in the withdrawal grounds.
-Check discovery of current answers and historical replacement references, and preserve
-standing accounts with overlapping subjects when no replacement is asserted.
+Verify rationale replacement across changed subject sets through addition on the new inquiry and withdrawal of the old designation, with replacement references in the withdrawal grounds. Check discovery of current answers and historical replacement references, and preserve standing accounts with overlapping subjects when no replacement is asserted.
 
-Verify fixed and subject-derived domains, including architecture-domain classifications for
-existing investigations, acceptance under explicit output contracts, and rejection of
-incompatible answer designations. Include acceptance of permitted architecture-domain content
-in book-domain answers and rejection of book-domain content in architecture-domain answers.
-Exercise the domain boundary across supplied context,
-mixed contributions, whole-investigram requests, support and referent discovery, association
-and answer acquisition, and Lens delivery. Check that permitted selections disclose their
-scope and preserve provenance. Registered-question discovery must follow inquiry domain
-regardless of the registering or producing investigation.
+Verify fixed and subject-derived domains, including architecture-domain classifications for existing investigations, acceptance under explicit output contracts, and rejection of incompatible answer designations. Include acceptance of permitted architecture-domain content in book-domain answers and rejection of book-domain content in architecture-domain answers. Exercise the domain boundary across supplied context, mixed contributions, whole-investigram requests, support and referent discovery, association and answer acquisition, and Lens delivery. Check that permitted selections disclose their scope and preserve provenance. Registered-question discovery must follow inquiry domain regardless of the registering or producing investigation.
 
-Build-time evaluation should also assess whether accounts substantively answer their
-identified inquiries, using live trials with real projects and/or controlled fixtures
-whose relevant facts and expected coverage are understood. Exercise both accounts
-designated during the broad survey and answers produced by directly running the book account investigation. Assess relevance, required aspects, support and material omissions, allowing
-different defensible explanations rather than requiring exact wording. These evaluations
-can reveal inadequate guidance, mismatched designations or poorly defined inquiries;
-they provide evidence about the exercised cases, not a runtime guarantee that every
-accepted answer is adequate. Include whether Architectural Survey accounts keep architectural
-findings distinct from organizing judgments when produced during book-domain work.
+Build-time evaluation should also assess whether accounts substantively answer their identified inquiries, using live trials with real projects and/or controlled fixtures whose relevant facts and expected coverage are understood. Exercise both accounts designated during the broad survey and answers produced by directly running the book account investigation. Assess relevance, required aspects, support and material omissions, allowing different defensible explanations rather than requiring exact wording. These evaluations can reveal inadequate guidance, mismatched designations or poorly defined inquiries; they provide evidence about the exercised cases, not a runtime guarantee that every accepted answer is adequate. Include whether Architectural Survey accounts keep architectural findings distinct from organizing judgments when produced during book-domain work.
 
 <a id="live-exercise"></a>
 ### Live exercise for page-composition planning
 
-The live Cockatiel trial uses realistic repertoire declarations with meaningful questions,
-supported subjects, parameters and selection guidance, backed by stubs that report their
-question and arguments if evaluated. The declarations must make the proposed destinations
-intelligible for assessing organizing usefulness; no fixed set of investigation names is
-required. Retain the declarations and stub bindings with the trial for page-composition planning to
-reuse or adjust. Separate mechanism tests can use arbitrary test-specific declarations.
+The live Cockatiel trial uses realistic repertoire declarations with meaningful questions, supported subjects, parameters and selection guidance, backed by stubs that report their question and arguments if evaluated. The declarations must make the proposed destinations intelligible for assessing organizing usefulness; no fixed set of investigation names is required. Retain the declarations and stub bindings with the trial for page-composition planning to reuse or adjust. Separate mechanism tests can use arbitrary test-specific declarations.
 
-If any destination is evaluated using a stub, the trial record and readable map rendering
-identify that destination and its answer as stub-produced. Answer availability in the map
-does not by itself establish that a substantive architectural explanation was produced.
+If any destination is evaluated using a stub, the trial record and readable map rendering identify that destination and its answer as stub-produced. Answer availability in the map does not by itself establish that a substantive architectural explanation was produced.
 
 Earlier source-inspection explorations suggested useful procedure but were not autonomous discovery tests or live organizer trials. Establish the current Cockatiel basis explicitly; historical Session handles and prior mechanical delivery costs are not current evidence.
 
-To provide the exercise requested for page-composition planning, the implementation must run a live
-book survey on a fresh Cockatiel map and a page-situation
-request using a breaker investigation answer. That input must be a real retained answer,
-which can come from an existing implementation declared human-facing even when candidate
-destinations use stubs. The trial setup establishes its PageNode before calling page-situation;
-the originating investigation need not be in the supplied destination repertoire.
-The page-situation request must be able to use a fresh agent session. Retain the inputs/basis, map before and after, supporting accounts,
-candidate questions and grounds, acquisition/work choices, stopping outcomes and missed
-connections. Include a readable rendering of the book-map Lens result for page-composition planning
-to inspect. Record sparse and unhelpful results honestly. A bulkhead entry is an optional
-comparison, not a required expected destination.
+To provide the exercise requested for page-composition planning, the implementation must run a live book survey on a fresh Cockatiel map and a page-situation request using a breaker investigation answer. That input must be a real retained answer, which can come from an existing implementation declared human-facing even when candidate destinations use stubs. The trial setup establishes its PageNode before calling page-situation; the originating investigation need not be in the supplied destination repertoire. The page-situation request must be able to use a fresh agent session. Retain the inputs/basis, map before and after, supporting accounts, candidate questions and grounds, acquisition/work choices, stopping outcomes and missed connections. Include a readable rendering of the book-map Lens result for page-composition planning to inspect. Record sparse and unhelpful results honestly. A bulkhead entry is an optional comparison, not a required expected destination.
 
-Assess architectural usefulness separately from mechanism correctness. Can the guide help
-someone discover who supplies a policy's action, what state calls share, and useful contexts
-or contrasts for the breaker account? Record the actual named inquiries and subjects found;
-do not hard-code the illustrative answers into the survey instructions or success criteria.
-
+Assess architectural usefulness separately from mechanism correctness. Can the guide help someone discover who supplies a policy's action, what state calls share, and useful contexts or contrasts for the breaker account? Record the actual named inquiries and subjects found; do not hard-code the illustrative answers into the survey instructions or success criteria.
 
 <a id="risks"></a>
 ## Risks and decisions still to resolve
 
 | Risk or open point | Treatment and owner |
 | --- | --- |
-| Mechanical investigation audience remains unclassified | **[Needs review] Before promotion**, the planning review must approve the actual mechanical-operation/Lens classification by consumption contract, including the new book-map Lens. All existing domains and interpretive audiences are already settled. See the audience/domain decision. |
+| Mechanical investigation audience remains unclassified | **[Needs review] Before approval**, the planning review must approve the actual mechanical-operation/Lens classification by consumption contract, including the new book-map Lens. All existing domains and interpretive audiences are already settled. See the audience/domain decision. |
 | Book information can escape through an overlooked acquisition route | M1 inventories all delivery paths and tests mixed content, support/referents and captured Lens selections, including negative cases. Do not enable organizing content before the boundary is complete. |
-| Incremental side effects and conversation reuse conflict with old execution assumptions | The decision narrowly permits organizing submissions. M3 verifies accepted-state recovery and actual exposure; retain fresh-session operation as baseline and omit reuse optimization unless useful. |
+| Incremental side effects extend the existing execution contract | The decision narrowly permits organizing submissions. M3 verifies accepted-state recovery and actual exposure; preserve fresh dialogs and leave conversation reuse and multi-operation grouping deferred. |
 | Fine account identities conceal broad producer exposure | Preserve actual shared history. Account partitioning must not invent independent production or promise narrowly targeted reconsideration. |
 | Acquisition scopes cause too many or too few warnings | Test additions after empty results, both endpoints, role changes, independent alternatives and unrelated objects. Conservative endpoint tracking is permitted; silent missed changes are not. |
 | A survey creates a plausible but unhelpful guide | Evaluate actual question/subject choices, grounds, coverage and missed connections. Use neither prose exact-match tests nor hard-coded Cockatiel destinations. Revisit guidance/contract if semantic evaluations fail. |

@@ -4,7 +4,7 @@ Status: in preparation
 Decided: pending approval
 Arising from: [Book organization](../plans/book-organization.md)
 Scope: organizing contracts, retained side effects, prerequisite, execution and supplied destination repertoire
-Supersedes: [Production and execution](common-analysis-contributions.md#production-and-execution), only the mandatory fresh-dialog rule, deferral of multi-operation dialog grouping and exclusion of intermediate agentic submission for book organizing investigations, by [Organizing execution and accepted submissions](#organizing-execution). Unaffected operation families retain their execution contract.
+Supersedes: [Production and execution](common-analysis-contributions.md#production-and-execution), only the exclusion of intermediate agentic submission for book organizing investigations, by [Organizing execution and accepted submissions](#organizing-execution). The fresh-dialog rule and deferral of multi-operation dialog grouping remain in force; unaffected operation families retain their execution contract.
 
 ## Context
 
@@ -12,18 +12,16 @@ An organizer needs enough architectural understanding to recommend useful questi
 
 The guide is developed by a project-wide survey and targeted requests for a page's situation. Retained accounts have their own stable, rerunnable questions even when an organizer supplies their first answers.
 
-## Decisions
-
-<a id="book-organizing-investigations"></a>
-## Book organizing investigations
-
 Two book organizing investigations develop the book's organization: the book-survey investigation
 establishes a useful guide from the project, and the page-situation investigation addresses a
 particular organizing need. Their [retained side effects](#retained-side-effects) include
 accounts that answer separate [book account investigations](#book-account-investigations).
 
+## Decisions
+
+<a id="book-organizing-investigations"></a>
 <a id="shared-guidance-and-startup-context"></a>
-### Shared guidance and startup context
+### Shared organizing guidance and startup context
 
 The book organizing investigations share relevant guidance with the book account investigations,
 including general book-organization principles that help architectural-survey identify
@@ -43,10 +41,10 @@ those accounts; they are not mandatory subsequent stages.
 An **agent session** is one investigating agent's conversation and working context. The
 application **Session** holds the retained project and book state across agent sessions.
 
-Every organizing request must work in a fresh agent session over retained application
-state, acquiring context appropriate to its contract. Reusing a conversation is an optional
-optimization; correctness cannot depend on private conversation history. Reused sessions
-must also account for changes by other producers and context growth.
+Each organizing execution uses a fresh agent session over retained application state,
+acquiring context appropriate to its contract. Conversation reuse across requests remains
+outside the [book-organization plan](../plans/book-organization.md); correctness cannot depend
+on private conversation history.
 
 After an agent-session interruption, a replacement execution inspects what was retained
 and does not assume an unacknowledged submission succeeded.
@@ -186,7 +184,7 @@ not satisfy the prerequisite through incidental retained artifacts. Attempt diag
 remain distinct from the qualified survey answer. The request and status/diagnostic schema
 follow the existing application-boundary conventions.
 
-The gate applies to page-situation requests and, in page composition, page composition. Mechanical
+The gate applies to page-situation requests and to page composition when that capability is implemented. Mechanical
 PageNode registration, map inspection and independent execution of book account investigations
 do not require a qualifying survey. Book-survey
 itself can register and organize destinations before producing its coverage answer.
@@ -205,7 +203,7 @@ page-situation investigation supplies suitable tags and/or context-link candidat
 page. This is an expected page-composition integration, not a mandatory call for every page;
 Page-composition work refines the caller workflow.
 
-Book organization exposes page-situation at the application boundary for direct callers and trials.
+Expose page-situation at the application boundary for direct callers and trials.
 Page-composition work will arrange its invocation as subsidiary work within page composition, rather than
 as a nested public Session call. A qualifying survey answer is required before execution,
 as specified by the [survey prerequisite](#book-survey).
@@ -270,7 +268,7 @@ An incomplete search due to resource limits, execution failure and lack of any d
 answer remain distinguishable. Valid partial content and accepted map changes retain their
 normal standing even if the attempt does not fulfill the whole request.
 
-Book organization situates pages; it is not a general repair service for inadequate local
+The book organizing investigations situate pages; they are not a general repair service for inadequate local
 architectural answers. Further architecture-domain investigation may be needed to supply missing evidence or explanation.
 
 Implementation must provide typed result and attempt-reporting forms for tag suggestions,
@@ -280,7 +278,7 @@ qualified limited results and failure. The caller workflow remains for page-comp
 using the trial.
 
 <a id="retained-side-effects"></a>
-## Retained side effects of book organizing investigations
+### Retained side effects and placement
 
 The book-survey and page-situation investigations develop the book's organization by retaining
 architectural findings, organizing rationale, tags, map nodes and relationships. These
@@ -292,7 +290,7 @@ The following subsections describe when and why the organizing investigations ma
 contributions, and how retained accounts relate to the book account investigations they answer.
 
 <a id="retaining-architectural-survey-accounts"></a>
-### Retaining Architectural Survey accounts
+#### Retaining Architectural Survey accounts
 
 Both book-survey and page-situation investigations may need architectural understanding to decide
 which pages are worthwhile and how they fit together. Reuse adequate retained
@@ -306,7 +304,7 @@ Architectural Survey accounts are created by the organizer and designated as ans
 the [architectural-survey investigation](#book-account-investigations), under its investigation contract.
 
 <a id="retaining-organizing-rationale-accounts"></a>
-### Retaining Organizing Rationale accounts
+#### Retaining Organizing Rationale accounts
 
 Individual tag descriptions explain local meaning and purpose, but do not capture the
 broader thinking behind the set of tags and how its perspectives fit together. Rationale
@@ -343,14 +341,14 @@ available through history; acquiring the withdrawal grounds provides the route t
 replacement account.
 
 Reassessing and retagging existing nodes or revising their relationships to follow revised
-rationale may be warranted, but that workflow is explicitly deferred beyond Book organization.
+rationale may be warranted, but that workflow is outside the [book-organization plan](../plans/book-organization.md).
 Existing exposure and reconsideration mechanisms can mark affected organizing contributions
 as needing reconsideration where they depended
 on the revised rationale. Sharing a subject alone does not establish that dependency,
 and reconsideration does not automatically repair the map.
 
 <a id="creating-tags"></a>
-### Creating tags
+#### Creating tags
 
 Both book-survey and page-situation investigations create tag objects when they identify useful
 topics or perspectives for organizing pages and agent-facing accounts. They inspect the
@@ -370,7 +368,7 @@ Tag meaning, qualified assignments and revision are described under
 [tags, relationships and editorial authority](book-map-and-qualified-access.md#tags-relationships-and-editorial-authority).
 
 <a id="placing-accountnodes"></a>
-### Placing AccountNodes
+#### Placing AccountNodes
 
 Both book-survey and page-situation investigations create or reuse an AccountNode
 when a retained account should be discoverable and situated within the book map for future
@@ -386,7 +384,7 @@ Each AccountNode requires its corresponding book account investigation, but crea
 require a separate execution when the organizing investigation already supplied the answer.
 
 <a id="defining-pagenodes"></a>
-### Defining PageNodes
+#### Defining PageNodes
 
 Both book-survey and page-situation investigations create or reuse a PageNode
 when there is a justified destination for the current or future page compositions to offer
@@ -413,7 +411,7 @@ can flag the produced organizing contributions without changing the destination'
 or automatically replacing its use in the map.
 
 <a id="book-account-investigations"></a>
-## Book account investigations
+### Book account investigations
 
 Organizing work produces architectural accounts and rationale worth retaining and
 revisiting individually. Book account investigations give those accounts stable question identities
@@ -421,7 +419,7 @@ that can underlie map nodes, and a way to reassess each account without repeatin
 broader organizing work. The organizer can supply their first answers during that work;
 separate execution is needed only when a book account investigation is explicitly run.
 
-Book organization implements and verifies independent execution of both book account investigations,
+The [book-organization plan](../plans/book-organization.md) implements and verifies independent execution of both book account investigations,
 but no current application workflow invokes them directly. Book organizing investigations
 supply their answers during normal organizing work; validation exercises independent execution.
 The expected operational consumer is a future mechanism that performs reconsideration.
@@ -499,20 +497,19 @@ not only when those accounts are later revisited. Prompt factoring and tool hand
 follow these behavioral contracts.
 
 <a id="human-facing-investigation-repertoire"></a>
-## Human-facing investigation repertoire
+### Supplied human-facing investigation repertoire
 
 [Defining PageNodes](#defining-pagenodes) explains why and when
 organizers define PageNodes as destinations for context links. This section
 describes the repertoire from which those investigations are selected.
 
-Book organization requires a repertoire of human-facing investigations supplied through build-time
+The book organizing investigations require a repertoire of human-facing investigations supplied through build-time
 injection. Application assembly and validation runners can provide different sets through
 a declaration table or equivalent mechanism. The organizer uses the supplied declarations
 to select investigations and register questions.
 
 For example, a repertoire could include the following investigations. These are suggestions
-for later work choosing the application's investigations, not required Book organization operations
-or signatures.
+for later work choosing the application's investigations, not operations or signatures required by the [book-organization plan](../plans/book-organization.md).
 
 | Investigation | Use |
 | --- | --- |
@@ -532,21 +529,21 @@ The organizer uses that information to choose and register parameter values with
 requiring separate operations or organizer-specific logic for each concept. Parameter
 values remain part of the registered inquiry's identity.
 
-page-composition planning owns selection of its initial repertoire. It can start with stub implementations
+Page-composition planning owns selection of its initial repertoire. It can start with stub implementations
 whose explanation text identifies them as stubs and reports the question and arguments,
 including subjects and parameter values. This supports exercising page composition and
 navigation; page-composition planning identifies which substantive implementations it needs.
 
-Selecting and implementing the application's substantive human-facing repertoire belongs to subsequent page-composition planning. Book organization supplies the organizing capability and the realistic stub-backed repertoire exercised in its live trial, without imposing that repertoire as the eventual application choice.
+Selecting and implementing the application's substantive human-facing repertoire belongs to subsequent page-composition planning. The [book-organization plan](../plans/book-organization.md) supplies the organizing capability and the realistic stub-backed repertoire exercised in its live trial, without imposing that repertoire as the eventual application choice.
 
 <a id="organizing-execution"></a>
 ### Organizing execution and accepted submissions
 
 Book organizing investigations may retain explicitly submitted side effects during their bounded agent session. Each accepted submission remains atomic and independently validated; readiness is explicit, and only accepted content survives interruption. A submission does not require ending the whole organizing investigation. Final attempt reporting distinguishes retained side effects from fulfillment of the designated-answer contract. Registration of a book account inquiry neither executes it nor changes the actual producer of its answer.
 
-Fresh agent execution over retained state is the correctness baseline. Conversation reuse across organizing requests is permitted only when actual context deliveries and production attribution remain truthful, domain restrictions are preserved, and changes by other producers are accounted for. Reuse is optional, not a deliverable required to complete the plan. A replacement execution re-acquires retained state and resolves whether earlier submissions were accepted; private conversation memory is not a recovery record.
+Each organizing execution uses a fresh dialog. Conversation reuse across requests and multi-operation dialog grouping remain deferred. Designating organizer-produced accounts as answers to book account inquiries does not execute those inquiries and needs no multi-operation grouping permission. A replacement execution re-acquires retained state and resolves whether earlier submissions were accepted; private conversation memory is not a recovery record.
 
-These permissions are limited to book organizing investigations. They preserve the domain-analysis/agent-communication separation, bounded repair, explicit readiness, rejection of late submissions, cancellation, Session validity, contribution ownership and per-producing-investigram exposure. They do not authorize overlapping public Session calls or treating unsubmitted dialog as retained findings. Several account designations from one actual production history do not create independent exposure histories.
+The intermediate-submission permission is limited to book organizing investigations. It preserves the domain-analysis/agent-communication separation, bounded repair, explicit readiness, rejection of late submissions, cancellation, Session validity, contribution ownership and per-producing-investigram exposure. It does not authorize overlapping public Session calls or treating unsubmitted dialog as retained findings. Several account designations from one actual production history do not create independent exposure histories.
 
 <a id="rationale-and-alternatives"></a>
 ## Rationale and alternatives

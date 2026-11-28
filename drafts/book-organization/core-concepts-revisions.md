@@ -32,9 +32,9 @@ A relationship may be deliberately identified as an Entity for continued referen
 
 ### Content association
 
-*[decision: [Book-object targets and subjects](decisions/book-map-and-qualified-access.md#book-objects-as-targets-and-subjects)]*
+*[decision: [Qualified declarations](decisions/association-organization-and-exposure.md#qualified-declarations-and-exact-uses)]*
 
-A **content association** is a qualified designated use of content for an Entity and information role, a Query result, or a book object and its supported information role. Identification is a recognized Entity role; other topical information uses meaningful local keys, and further understood roles can be added when justified. The protocol may encode generic topical associations without making `topic` a fixed governing role. A result designation targets a Query result. Topic labels are not global identities. Every association has its own address within its owning investigram.
+A **content association** is a qualified designated use of content for an Entity and information role, a Query result, or a book object and its supported information role. [[Book-object targets](decisions/book-map-and-qualified-access.md#book-objects-as-targets-and-subjects)] Identification is a recognized Entity role; other topical information uses meaningful local keys, and further understood roles can be added when justified. The protocol may encode generic topical associations without making `topic` a fixed governing role. A result designation targets a Query result. Topic labels are not global identities. Every association has its own address within its owning investigram.
 
 **Association declarations** add a use, supersede exact earlier uses with a new one, or withdraw uses without replacement. They are qualified immutable organizing metadata. They may reference another investigram's content without transferring ownership, evidence or provenance. Displacing one use does not globally invalidate its content or other associations. Derived standing, qualifications and reconsideration are distinct; no last-writer priority or automatic reinstatement is implied.
 
