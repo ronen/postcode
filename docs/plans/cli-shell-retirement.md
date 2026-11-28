@@ -1,8 +1,8 @@
 # Surgical CLI shell retirement
 
-Status: approved
+Status: completed
 Created: 2026-11-25
-Updated: 2026-11-25
+Updated: 2026-11-28
 
 ## Purpose and resulting behavior
 
