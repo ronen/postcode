@@ -4,7 +4,9 @@ Status: in preparation
 Decided: pending approval
 Arising from: [Book organization](../plans/book-organization.md)
 Scope: organizing contracts, retained side effects, prerequisite, execution and supplied destination repertoire
-Supersedes: [Production and execution](common-analysis-contributions.md#production-and-execution), only the exclusion of intermediate agentic submission for book organizing investigations, by [Organizing execution and accepted submissions](#organizing-execution). The fresh-dialog rule and deferral of multi-operation dialog grouping remain in force; unaffected operation families retain their execution contract.
+Supersedes:
+
+- [Production and execution](common-analysis-contributions.md#production-and-execution), only the exclusion of intermediate agentic submission for book organizing investigations, by [Organizing execution and accepted submissions](#organizing-execution). The fresh-dialog rule and deferral of multi-operation dialog grouping remain in force; unaffected operation families retain their execution contract.
 
 ## Context
 
@@ -176,13 +178,17 @@ unlikely to help, or limits prevent further work; the outcome distinguishes thes
 and reports coverage and unresolved leads. Bounds include reused, repeated and
 unproductive acquisitions, not just newly produced accounts.
 
-The survey prerequisite is checked through the book-survey inquiry's current qualified
-designated answer and applicable outcome for the configured project and basis within the
-current application Session. A qualifying answer satisfies it even when survey coverage is
-limited; the answer carries those limitations forward. Failure is a hard error and does
-not satisfy the prerequisite through incidental retained artifacts. Attempt diagnostics
-remain distinct from the qualified survey answer. The request and status/diagnostic schema
-follow the existing application-boundary conventions.
+A qualifying survey answer is a standing designation on the book-survey Query result for
+the configured project and basis within the current application Session whose designated
+content mechanically fulfills the coverage-answer result contract. Any one such designation
+satisfies the prerequisite, including a qualified limited-coverage answer; its limitations
+remain applicable. A standing designation that does not fulfill that contract does not
+qualify. The outcome of a later attempt does not affect qualification of an earlier answer
+whose designation still stands.
+
+A failed attempt is reported as a hard error; incidental retained artifacts do not satisfy
+the prerequisite. Attempt diagnostics remain distinct from the qualified survey answer.
+The request and status/diagnostic schema follow the existing application-boundary conventions.
 
 The gate applies to page-situation requests and to page composition when that capability is implemented. Mechanical
 PageNode registration, map inspection and independent execution of book account investigations
@@ -425,6 +431,11 @@ supply their answers during normal organizing work; validation exercises indepen
 The expected operational consumer is a future mechanism that performs reconsideration.
 The existing needs-reconsideration mechanism only flags concerns and does not execute them.
 
+The account investigations are defined now to give retained accounts their question
+identities and contracts. They are therefore part of the capability being completed:
+implementation and verification include their independent execution, even though normal
+operational use of that execution comes later.
+
 Independent execution is an internal investigation capability exercised through validation,
 not a new public application-boundary operation. A future reconsideration mechanism can
 invoke that capability with the applicable initiation, attribution and resource controls.
@@ -552,7 +563,7 @@ The intermediate-submission permission is limited to book organizing investigati
 - Book-survey has its own compact coverage answer so fresh organizers can find prior work and the prerequisite has a qualified referent. Incidental map artifacts do not prove a survey succeeded; the last attempt's failure does not erase an earlier standing answer.
 - Page-situation addresses an organizing need, including tags alone. Its precise input collection and need identify the question; dynamically discovered support remains production history. Letting it assign the requesting page's tags would divide control of that page's selection, so it suggests retained tags instead.
 - Architectural Survey and Organizing Rationale are separate named inquiries with stable subject sets. A mode parameter on the broad organizer would obscure their well-defined questions. Arbitrary account keys or prose questions would provide weaker identity and less predictable re-execution.
-- Designating organizer-produced accounts under those inquiries preserves retention without requiring redundant execution. Their independent implementations still need semantic evaluation, so future reconsideration does not encounter an unimplemented contract.
+- Designating organizer-produced accounts under those inquiries preserves retention without requiring redundant execution. The inquiries define account identity and contracts now; completing that capability includes implementing and testing their independent execution, even though its operational caller comes later.
 - Registered-question discovery finds rationale regardless of producer or map placement; a conventional Entity topic key is unnecessary and would require choosing an artificial target.
 - An injected repertoire makes available questions explicit and testable, including guided steering parameters. Hard-coded names would couple organization to an application selection that remains unsettled. A runtime plugin system is not required.
 

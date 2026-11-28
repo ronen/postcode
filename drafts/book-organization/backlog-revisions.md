@@ -22,6 +22,8 @@ Area: retained accounts, organizing policy, revision
 
 The existing needs-reconsideration mechanism reports causes and does not execute investigations. Book account investigations are independently implemented and validated, but their expected operational use awaits a mechanism for performing reconsideration. Design the initiation, attribution, resource controls, selection of affected questions and handling of retained alternatives before automating execution.
 
+Coordinate this work with [Reassess contributions and clear specific reconsideration causes](#reconsider-investigrams-after-context-corrections), which owns general reassessment, cause-clearing and initiation policy. This entry adds the book-specific selection and revision of organizing accounts, assignments and relationships rather than a separate reconsideration mechanism.
+
 Assess when revised organizing rationale warrants reassigning tags or revising relationships on existing nodes. This is distinct from merely producing a new rationale account, and subject overlap alone does not establish dependency. Preserve qualified grounds, exact history, unresolved alternatives and visible partiality; rerunning an inquiry must not silently clear concerns or imply that the whole map has been repaired.
 
 <a id="page-map-connectivity"></a>
@@ -54,3 +56,5 @@ Origin: book-organization design
 Area: Session/project scope and book identity
 
 Consider multiple independent books for independent projects, and separately a joint book sourced by multiple projects—for example to explain how one uses another. The current application has one configured project and one book per Session. Independent books and joint evidence handling require separate scope, identity and continuity design; this candidate does not broaden current Session guarantees.
+
+Coordinate with [Investigate multi-project repositories](#investigate-multi-project-repositories), which concerns discovering and investigating interrelated project populations and their evidence. This entry concerns independent versus joint book organization over such populations; multiple independent books need not belong to one repository. Design shared project/evidence scope together.

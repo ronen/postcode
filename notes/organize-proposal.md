@@ -323,13 +323,17 @@ unlikely to help, or limits prevent further work; the outcome distinguishes thes
 and reports coverage and unresolved leads. Bounds include reused, repeated and
 unproductive acquisitions, not just newly produced accounts.
 
-The survey prerequisite is checked through the book-survey inquiry's current qualified
-designated answer and applicable outcome for the configured project and basis within the
-current application Session. A qualifying answer satisfies it even when survey coverage is
-limited; the answer carries those limitations forward. Failure is a hard error and does
-not satisfy the prerequisite through incidental retained artifacts. Attempt diagnostics
-remain distinct from the qualified survey answer. The request and status/diagnostic schema
-follow the existing application-boundary conventions.
+A qualifying survey answer is a standing designation on the book-survey Query result for
+the configured project and basis within the current application Session whose designated
+content mechanically fulfills the coverage-answer result contract. Any one such designation
+satisfies the prerequisite, including a qualified limited-coverage answer; its limitations
+remain applicable. A standing designation that does not fulfill that contract does not
+qualify. The outcome of a later attempt does not affect qualification of an earlier answer
+whose designation still stands.
+
+A failed attempt is reported as a hard error; incidental retained artifacts do not satisfy
+the prerequisite. Attempt diagnostics remain distinct from the qualified survey answer.
+The request and status/diagnostic schema follow the existing application-boundary conventions.
 
 The gate applies to page-situation requests and, in BOOK, page composition. Mechanical
 PageNode registration, map inspection and independent execution of book account investigations
@@ -572,6 +576,11 @@ supply their answers during normal organizing work; validation exercises indepen
 The expected operational consumer is a future mechanism that performs reconsideration.
 The existing needs-reconsideration mechanism only flags concerns and does not execute them.
 
+The account investigations are defined now to give retained accounts their question
+identities and contracts. They are therefore part of the capability being completed:
+implementation and verification include their independent execution, even though normal
+operational use of that execution comes later.
+
 Independent execution is an internal investigation capability exercised through validation,
 not a new public application-boundary operation. A future reconsideration mechanism can
 invoke that capability with the applicable initiation, attribution and resource controls.
@@ -735,8 +744,9 @@ choice of page, ordinary retained grounds and content references can record that
 
 ### Book-map Lens
 
-The book-map Lens asks: what is the current qualified organization of this book's pages? Its subject
-is the book scoped by the application Session and configured project. The initial contract
+The book-map Lens asks: what is the current qualified organization of this book's pages?
+Its subject is the configured project's book, designated by the configured project within
+the application Session. The initial contract
 returns the page map, with no tag-filter or node-kind parameters:
 
 - all PageNodes, with their underlying
@@ -764,6 +774,15 @@ Complete page-map coverage does not require one eagerly expanded payload: bounde
 continuation follow the coverage requirements below.
 
 ### Client access to book objects
+
+The structured book-map result and object-access APIs are machine-facing application
+delivery for clients and page composition. Human renderings of that material, including
+trial renderings, are human-facing Presentations subject to the
+[human output boundary](../docs/app-specification.md#human-output-boundary). Agent-facing
+organizing answers returned to application callers carry no human-readability promise;
+rendering them for a human still requires that boundary to be met. When adequate human
+explanation requires further investigation, disclose the representation limit rather than
+presenting raw content as an adequate explanation.
 
 Book objects and map results exposed to clients have supported, non-mutating application APIs with typed
 identities and results. Clients can inspect objects, discover their associations and acquire
@@ -1029,6 +1048,14 @@ organizer can retain an architecture-domain account under the Architectural Surv
 its other exploratory items and coverage notes default to book-domain. Book-object attributes
 and operative relationship assertions are book-domain.
 
+Declarations and their grounds take the domain of the contract under which they are
+accepted, including additions, result designations, supersessions and withdrawals.
+The Architectural Survey contract permits architecture-domain answer designations and
+Entity associations for its accounts, including qualified revisions, even when a
+book-domain organizer produces them. Their grounds must satisfy that architectural
+contract and exclude book-organizing judgments. Designating or associating content does
+not change the content's domain.
+
 Answer designation checks compatibility with the inquiry's domain and content requirements;
 it does not reclassify retained content. An architecture-domain answer cannot include
 book-domain content. A book-domain answer may include architecture-domain content where
@@ -1041,7 +1068,8 @@ Selecting, scoping or projecting retained content preserves its domain.
 Architecture-domain investigations must not be given access to retained book-domain content.
 The boundary applies to supplied context and every acquisition route, including whole-investigram
 subjects, support references, explicit-referent discovery, association and answer acquisition,
-and information delivered through Lenses. Architectural and organizing items from a mixed
+concern and cause disclosure (including displacement grounds), and information delivered
+through Lenses. Architectural and organizing items from a mixed
 contribution remain independently acquirable. A mixed collection can supply an explicitly
 scoped permitted selection, but cannot be delivered wholesale to an architecture-domain
 investigator or silently presented as complete after filtering. Whether items occupy separate
@@ -1051,7 +1079,8 @@ Mechanical provenance may identify the actual producer without delivering its bo
 accounts. Domain filtering must preserve truthful provenance and qualifications.
 
 This is a contract and access boundary, not a runtime guarantee about the meaning of prose.
-Organizers must keep organizing judgments out of Architectural Survey accounts. Their access
+Organizers must keep organizing judgments out of Architectural Survey accounts and their
+architecture-domain declarations and grounds. Their access
 to book-domain information does not itself disqualify their architectural accounts; actual
 production exposure remains recorded. Build-time trials assess whether the accounts preserve
 the intended distinction.

@@ -55,6 +55,8 @@ An investigation contract's **domain** distinguishes architecture from book orga
 
 Independently acquirable retained content has a stable domain established by its acceptance contract. It defaults to the producing investigation's resolved domain unless an explicitly permitted output contract specifies otherwise. For mechanical production without a registered inquiry, the acceptance contract supplies the content's domain. Designation, scoping, selection and Projection construction preserve that classification. A book-domain organizer can produce an architecture-domain Architectural Survey account without changing its actual provenance or exposure. An architecture-domain answer excludes book-domain content; a book-domain answer can include architectural content where its contract permits.
 
+Declarations and their grounds take the domain of the contract under which they are accepted, including additions, result designations, supersessions and withdrawals. The Architectural Survey contract permits architecture-domain answer designations and Entity associations, including revisions, even when a book-domain organizer produces them. Their grounds exclude book-organizing judgments; the selected content retains its own domain.
+
 An investigation can produce a new account for another audience without changing the domain of the information explained or relabeling the original account.
 
 ## Add after “Content association”, before “Exposure and reconsideration”

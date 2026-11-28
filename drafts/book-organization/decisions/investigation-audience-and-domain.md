@@ -42,6 +42,14 @@ organizer can retain an architecture-domain account under the Architectural Surv
 its other exploratory items and coverage notes default to book-domain. For mechanically produced content without a registered inquiry, the acceptance contract supplies its domain. Book-object attributes
 and operative relationship assertions are book-domain.
 
+Declarations and their grounds take the domain of the contract under which they are
+accepted, including additions, result designations, supersessions and withdrawals.
+The Architectural Survey contract permits architecture-domain answer designations and
+Entity associations for its accounts, including qualified revisions, even when a
+book-domain organizer produces them. Their grounds must satisfy that architectural
+contract and exclude book-organizing judgments. Designating or associating content does
+not change the content's domain.
+
 Answer designation checks compatibility with the inquiry's domain and content requirements;
 it does not reclassify retained content. An architecture-domain answer cannot include
 book-domain content. A book-domain answer may include architecture-domain content where
@@ -54,7 +62,8 @@ Selecting, scoping or projecting retained content preserves its domain.
 Architecture-domain investigations must not be given access to retained book-domain content.
 The boundary applies to supplied context and every acquisition route, including whole-investigram
 subjects, support references, explicit-referent discovery, association and answer acquisition,
-and information delivered through Lenses. Architectural and organizing items from a mixed
+concern and cause disclosure (including displacement grounds), and information delivered
+through Lenses. Architectural and organizing items from a mixed
 contribution remain independently acquirable. A mixed collection can supply an explicitly
 scoped permitted selection, but cannot be delivered wholesale to an architecture-domain
 investigator or silently presented as complete after filtering. Whether items occupy separate
@@ -64,7 +73,8 @@ Mechanical provenance may identify the actual producer without delivering its bo
 accounts. Domain filtering must preserve truthful provenance and qualifications.
 
 This is a contract and access boundary, not a runtime guarantee about the meaning of prose.
-Organizers must keep organizing judgments out of Architectural Survey accounts. Their access
+Organizers must keep organizing judgments out of Architectural Survey accounts and their
+architecture-domain declarations and grounds. Their access
 to book-domain information does not itself disqualify their architectural accounts; actual
 production exposure remains recorded. Build-time trials assess whether the accounts preserve
 the intended distinction.

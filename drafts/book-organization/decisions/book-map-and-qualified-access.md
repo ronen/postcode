@@ -4,7 +4,9 @@ Status: in preparation
 Decided: pending approval
 Arising from: [Book organization](../plans/book-organization.md)
 Scope: book identities, organizing authority, qualified discovery, page-map delivery and client inspection
-Supersedes: [Qualified declarations and exact uses](association-organization-and-exposure.md#qualified-declarations-and-exact-uses), only its restriction of association targets to Entity and Query result, by [Book-object targets and subjects](#book-objects-as-targets-and-subjects). All declaration, qualification, displacement and ownership rules remain in force.
+Supersedes:
+
+- [Qualified declarations and exact uses](association-organization-and-exposure.md#qualified-declarations-and-exact-uses), only its restriction of association targets to Entity and Query result, by [Book-object targets and subjects](#book-objects-as-targets-and-subjects). All declaration, qualification, displacement and ownership rules remain in force.
 
 ## Context
 
@@ -320,8 +322,9 @@ interpretive groupings or relationships require investigation.
 <a id="book-map-lens"></a>
 ### Book-map Lens and client access
 
-The book-map Lens asks: what is the current qualified organization of this book's pages? Its subject
-is the book scoped by the application Session and configured project. The initial contract
+The book-map Lens asks: what is the current qualified organization of this book's pages?
+Its subject is the configured project's book, designated by the configured project within
+the application Session. The initial contract
 returns the page map, with no tag-filter or node-kind parameters:
 
 - all PageNodes, with their underlying
@@ -349,6 +352,15 @@ Complete page-map coverage does not require one eagerly expanded payload: bounde
 continuation follow the [coverage requirements](#coverage-and-bounded-delivery).
 
 #### Client access to book objects
+
+The structured book-map result and object-access APIs are machine-facing application
+delivery for clients and page composition. Human renderings of that material, including
+trial renderings, are human-facing Presentations subject to the
+[human output boundary](../app-specification.md#human-output-boundary). Agent-facing
+organizing answers returned to application callers carry no human-readability promise;
+rendering them for a human still requires that boundary to be met. When adequate human
+explanation requires further investigation, disclose the representation limit rather than
+presenting raw content as an adequate explanation.
 
 Book objects and map results exposed to clients have supported, non-mutating application APIs with typed
 identities and results. Clients can inspect objects, discover their associations and acquire
@@ -420,7 +432,7 @@ history; no separate book-organization update API is introduced.
 
 The existing implementation has Entity and Query-result targets, exact qualified uses and exposure tracking, but no book objects, book-map Lens or the new discovery scopes. The [implementation plan](../plans/book-organization.md#milestones) supplies those capabilities before they are advertised. Existing association, identity, provenance and disclosure rules remain binding; no migration exception permits unqualified book state.
 
-The general non-mutating client-access requirement also applies to existing returned objects. Their conformance is unknown. The package adds a backlog assessment and remediation item; this plan implements and verifies the requirement for new book objects and map results only. Existing qualified-access guarantees remain applicable during that assessment.
+The general non-mutating client-access requirement also applies to existing returned objects. Their conformance is unknown. The backlog entry “Audit retained-content client access” assigns assessment and any needed remediation of existing APIs. The [book-organization plan](../plans/book-organization.md) implements and verifies the requirement for new book objects and map results only. Existing qualified-access guarantees remain applicable during that assessment.
 
 The target extension changes only the exclusive target list in the earlier declaration decision. It does not replace Entity identification roles, Query-result designation semantics, compatible-target supersession, atomic acceptance, exact grounds, cross-owner reuse or the absence of newest-wins selection.
 
