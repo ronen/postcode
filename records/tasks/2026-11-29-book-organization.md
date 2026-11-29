@@ -32,6 +32,16 @@ repertoire while new inquiry registrations and new PageNodes remain restricted:
 
 > M4 is accepted, proceed to M5
 
+2026-11-29 — Human direction on M5 integrated review finding 2 and visual verification:
+
+> Choose option 2: improve the guidance and run another bounded live evaluation. Also correct the chronology in the existing evaluation record.
+> The objective is to retain rationale for consequential organizing decisions, not to require every page or relationship to belong to one comprehensive rationale. Guide the organizer to obtain the relevant book-object identities before registering a rationale inquiry, and to check before finishing whether its significant organizing decisions have adequate retained rationale.
+> Preserve exact subject-set identity and useful earlier accounts. If additional subjects warrant another rationale inquiry, register it rather than silently broadening the existing inquiry. Evaluate whether the revised guidance addresses the ordering-induced omission without encouraging unnecessary rationale production.
+
+On the documented browser layout verification limit:
+
+> Accept the documented visual-check limit
+
 ## Outcome
 
 ## Verification
