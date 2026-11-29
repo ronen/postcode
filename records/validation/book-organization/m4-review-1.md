@@ -67,8 +67,9 @@ copy of the four-module assessment fixture, whose complete source and hashes are
 retained. Credential-lock access and network access were permitted for this run.
 
 The estimated workload was 21 provider requests; the finite cap was 40, with failed
-requests and retries counted. Exactly **21** were dispatched, all successful, with
-no submission repair or retry. The earlier M4 trial ledger remains unchanged at
+requests and retries counted. Exactly **21** were dispatched, all with successful HTTP responses and no transport
+retry. The local-answer stage required one submission repair; both organizing
+stages completed without repair. The earlier M4 trial ledger remains unchanged at
 67/70; this was a separate verification objective and budget. Ordinary repeated
 requests reused retained work without provider calls.
 
@@ -78,6 +79,14 @@ requests reused retained work without provider calls.
 | Local counter answer | 4 | 77,348 | 21,376 | 52.0 | Accepted; no required result contract |
 | Page situation | 4 | 84,557 | 22,400 | 52.6 | Accepted, fulfilled |
 | Total | 21 | 590,071 | 247,040 | 341.6 | All stages successful |
+
+The local-answer submission preceding request 17 cited evidence not supplied to
+that production. Atomic acceptance refused it with “Evidence must identify program
+material supplied to this production in this Session.” The ordinary repair turn
+corrected the submission and produced the accepted local answer. That request is
+included in the ledger and usage totals. The first verification summary omitted
+this repair; the follow-up evidence audit corrected that statement and preserved
+the exact refusal in the execution artifact.
 
 Token totals include cached input; they are provider usage reports, not confirmed
 billing. Context cost remains material and these numbers do not establish a
