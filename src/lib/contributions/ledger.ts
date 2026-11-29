@@ -1,6 +1,6 @@
 import { DiscoveryIndex } from './discovery.js';
 import type { RegistrationAddress, RegistrationEvent } from './discovery.js';
-import { captureInvestigations, normalizeInquiry, subjectDomain } from './investigations.js';
+import { captureInvestigations, inquiryDomain, normalizeInquiry, subjectDomain } from './investigations.js';
 import type { InvestigationCatalog, InvestigationContract } from './investigations.js';
 import { randomUUID } from 'node:crypto';
 import { canonical, identityReference, methods, recordId } from '../identity.js';
@@ -305,9 +305,7 @@ export class ContributionLedger {
     if (options.producer) this.#owns(options.producer);
     const contract = this.investigation(request.operation);
     const owned = this.capture(contract ? normalizeInquiry(this, request, contract) : request);
-    const domain = contract?.domain === 'subjects'
-      ? owned.subjects.some(entry => subjectDomain(this, entry.subject) === 'book') ? 'book' : 'architecture'
-      : contract?.domain ?? 'architecture';
+    const domain = inquiryDomain(this, owned, contract?.domain ?? 'architecture');
     if (domain === 'architecture' && [...owned.subjects.map(entry => entry.subject), ...owned.context].some(subject => subjectDomain(this, subject) === 'book')) throw new InvalidContribution('Architecture investigations cannot select book-domain input');
     owned.subjects.forEach(item => this.#subject(item.subject)); owned.context.forEach(item => this.#subject(item));
     if (owned.option) this.metadata({ ...owned.option, metadata: 'option' });
@@ -761,6 +759,19 @@ export class ContributionLedger {
       return declaration.operation !== 'withdraw' && (domain === 'book' || declaration.domain === 'architecture') && compatible(domain, declaration.members);
     });
     const architecturalSupport = (references: readonly ItemAddress[]) => references.every(address => (stagedItems.get(itemKey(address)) ?? this.item(address)).domain === 'architecture');
+    const selectedItems = (members: readonly Member[]): readonly ContentItem[] => {
+      const items = new Map<string, ContentItem>(), seen = new Set<string>(), queue = [...members];
+      for (let index = 0; index < queue.length; index++) {
+        const member = queue[index]!;
+        if (member.kind === 'item') items.set(itemKey(member.item), stagedItems.get(itemKey(member.item)) ?? this.item(member.item));
+        else if (!seen.has(addressKey(member.association))) {
+          seen.add(addressKey(member.association));
+          const use = declared(member.association);
+          if (use.operation !== 'withdraw') queue.push(...use.members);
+        }
+      }
+      return [...items.values()];
+    };
     const retainedById = new Map(retained.map(owner => [owner.id, owner]));
     const selectedDomain = (subject: SubjectRef): InvestigationDomain => {
       if (subject.kind === 'content') return (stagedItems.get(itemKey(subject.item)) ?? this.item(subject.item)).domain;
@@ -805,8 +816,15 @@ export class ContributionLedger {
         if (!compatible(declaration.domain, declaration.members)) fail('Architecture declarations cannot select book-domain content');
         const target = declaration.target;
         if (target.kind === 'result') {
-          const domain = this.invocation(this.result(target.result).origin).domain;
+          const targetInquiry = this.invocation(this.result(target.result).origin), domain = targetInquiry.domain;
           if (declaration.domain !== domain || !compatible(domain, declaration.members)) fail('Answer designation is incompatible with the inquiry domain');
+          if (targetInquiry.request.operation === 'page-situation') {
+            const origin = targetInquiry.request.subjects[0]!.subject;
+            for (const item of selectedItems(declaration.members)) if (item.type === 'page-situation'
+              && origin.kind === 'book-object' && (item.body as import('./book-organizing.js').PageSituation).destinations.some(choice => choice.page === origin.object)) {
+              fail('Page situation cannot recommend the requesting page as a destination');
+            }
+          }
         }
         if (target.kind !== 'book-object') continue;
         if (declaration.domain !== 'book') fail('Book attributes require a book-domain acceptance contract');

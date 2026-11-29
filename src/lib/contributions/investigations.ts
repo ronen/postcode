@@ -60,6 +60,11 @@ export function subjectDomain(ledger: ContributionLedger, subject: SubjectRef): 
   }
 }
 
+/** Context cannot promote an architectural subject inquiry into the book domain. */
+export function inquiryDomain(ledger: ContributionLedger, request: InvocationRequest, domain: InvestigationContract['domain']): InvestigationDomain {
+  return domain === 'subjects' ? request.subjects.some(entry => subjectDomain(ledger, entry.subject) === 'book') ? 'book' : 'architecture' : domain;
+}
+
 /** Validate and normalize before inquiry identity allocation; failed registration leaves no identities behind. */
 export function normalizeInquiry(ledger: ContributionLedger, request: InvocationRequest, contract: InvestigationContract): InvocationRequest {
   const fail = (message: string): never => { throw new InvalidContribution(message); };

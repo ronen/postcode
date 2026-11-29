@@ -46,7 +46,7 @@ try {
     onReport: report => append('attempts.jsonl', { stage, report }) } }, definitions);
   assert.equal(opened.status, 'opened'); session = opened.session;
   save('spec.json', spec); save('methods.json', methods); save('catalog.json', captureApplicationCatalog(definitions));
-  assert.equal(session.usage().calls?.length ?? 0, 0);
+  assert.equal(session.usage().calls, 0);
   for (const request of spec.existingPages ?? []) await session.book.registerPage(request);
   save('initial-map.json', await session.book.map());
   for (stage of spec.stages ?? ['survey', 'local', 'situation']) {

@@ -125,6 +125,8 @@ For nested membership, startup supplies each use on a path from the exact outer
 designation to the selected item, including intermediate qualifications, grounds
 and standing. Unrelated branches remain references. The outer designation remains
 request identity, and exposure records only the acquisitions actually delivered.
+For a whole-designation input, startup traverses all nested uses and acquires each
+use with its direct content, preserving distinct qualified routes and existing bounds.
 The derived selected context cannot override the supplied answer collection.
 
 Before starting page-situation, the host requires any one standing book-survey
@@ -155,7 +157,13 @@ Acceptance refuses page-situation additions, supersessions and withdrawals of th
 requesting page's tag assignments. Suggested tags must exist, including objects
 created in the same atomic submission. Other nodes can receive assignments.
 The requesting page cannot also be a recommended destination, even when its inquiry
-belongs to the supplied repertoire.
+belongs to the supplied repertoire. Before atomic acceptance, every situation item
+selected by a situation-result designation is checked against that result inquiry's
+origin, including retained items and nested membership supplied by another producer.
+
+Public follow-ups resolve a subject-derived investigation domain by the same rule
+as invocation registration. Architectural subjects cannot acquire book context;
+unsupported combinations return an `unsupported-subject` resolution before evaluation.
 
 ### Repertoire and startup
 

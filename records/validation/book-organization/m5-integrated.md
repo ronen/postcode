@@ -14,6 +14,9 @@ the current @24 guidance, use the [refined live evaluation](m5-review-1/refined/
 and [updated verification](m5-review-1/verification.json), including 567 passing tests.
 The later [round 3 correction](m5-round-3-corrections.md) covers exact nested
 page-answer startup acquisition at dialog @25; the organizing guidance is unchanged.
+[Copilot review corrections](m5-round-5-corrections.md) cover retained recommendations,
+whole nested answers, the numeric opening-call assertion and subject-derived domain
+refusals at contributions @10 / dialog @26, without changing that guidance.
 
 ## Result and evidence
 

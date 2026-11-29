@@ -363,7 +363,11 @@ export async function conductDialog(options: DialogOptions): Promise<DialogExecu
           responses.push(contribution(use.direct ? { kind: 'member', association: use.association, item: answer.selection.item }
             : { kind: 'association', association: use.association }));
         }
-      } else responses.push(contribution({ kind: 'association', association: answer.designation, content: true }));
+      } else {
+        for (const association of [answer.designation, ...ledger.memberAssociations(answer.designation)]) {
+          responses.push(contribution({ kind: 'association', association, content: true }));
+        }
+      }
     }
     const context = [...(options.context ?? []), ...(invocation.request.option ? [{ ...invocation.request.option, metadata: 'option' as const }] : [])];
     for (const address of new Map(context.map(address => [JSON.stringify([address.investigram, address.metadata, address.key]), address])).values()) responses.push(contribution({ kind: 'metadata', address }));
