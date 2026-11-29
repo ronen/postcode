@@ -288,7 +288,13 @@ The integrated trial exposed an answer-availability error in fresh survey prose.
 Organizing guidance now requires checking the PageNode inquiry’s result designations
 before claiming it is answered or unanswered; descriptions and relationships alone
 do not establish availability. Guidance also explicitly permits justified relationships
-involving the requesting page while still prohibiting its tag assignment. Focused
+involving the requesting page while still prohibiting its tag assignment. Organizers
+obtain relevant book-object identities before registering rationale inquiries and
+check whether significant decisions have adequate retained rationale before finishing.
+This preserves useful earlier accounts and exact subject sets without requiring one
+comprehensive rationale or a separate account for every object. A routine description
+or application of an established tag can reuse adequate existing rationale and local
+grounds; another account should address a substantive unexplained decision. Focused
 fixture and live results do not establish general organizing quality. Discovery is paged;
 association inventories, exact support and maps are eager. Retention and continuation
 are Session-local; persistence and automatic reconsideration execution are absent.

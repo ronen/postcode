@@ -4,6 +4,12 @@ Date: 2026-11-29
 Task: [Implement book organization](../../tasks/2026-11-29-book-organization.md)
 Plan: [Book organization](../../../docs/plans/book-organization.md)
 
+The `initial`, `accounts` and `final` directories below preserve the @21/@22 trials
+presented at the first integrated handoff. Subsequent review corrections, the @23/@24
+rationale evaluation and the human's accepted visual-check limit are tracked in
+[round 1 corrections](m5-round-1-corrections.md). The label `final` identifies the
+corrected @22 flow, not a claim that later review found no further inadequacies.
+
 ## Result and evidence
 
 The final live flow established a useful prospective guide, supplied a real breaker
@@ -172,8 +178,15 @@ those findings from map placement. Its observation that bulkhead admission direc
 invokes work despite exposing wrapper events is supported by the sampled source;
 intent and user-visible implications remain unresolved.
 
-The retained rationale explains the initial three-page guide, three tags and first
-two relationships only. Later focused pages retain separate qualified grounds.
+The retained rationale explains the first three-page guide, three tags and first
+two relationships only. This gap arose within the same survey production: request
+37 registered the three focused inquiries and the narrower rationale inquiry together,
+before the focused PageNode identities were returned. Request 38 then submitted the
+focused pages, their three relationships and that rationale together. Thus three of
+the survey’s six pages and three of its five relationships were already outside the
+rationale when the survey ended; this was not solely a consequence of another run.
+The focused pages retain separate qualified grounds, but the ordering prematurely
+fixed the rationale’s scope.
 Both initial and fresh coverage explicitly disclose the rationale's smaller exact
 subject set; a broader rationale would require another inquiry, not silent expansion.
 Keeping the existing rationale is appropriate but leaves a real map-wide justification
@@ -286,7 +299,9 @@ research feedback facility. No source excerpt is intentionally displayed as sour
 The generated HTML has a capture index, but **browser visual verification was not
 completed**: the available browser rejected the local-file URL by policy. No alternate
 surface or serving workaround was attempted. Automated rendering/content checks
-passed; actual browser layout remains a final-review check, not a claimed pass.
+passed. The human subsequently accepted this documented visual-check limit in the
+[task follow-up](../../tasks/2026-11-29-book-organization.md); actual browser layout
+remains unverified, not a claimed pass.
 
 ## Automated verification and completion matrix
 

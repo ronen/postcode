@@ -97,6 +97,7 @@
     },
     "newInferenceRequests": 0,
     "machineArchivesChanged": false,
-    "browserVisualCheck": "Unverified; human decision pending."
+    "browserVisualCheck": "Unverified; documented limit explicitly accepted by human in task follow-up 7e5f0d2.",
+    "subsequentRationaleVerification": "../m5-review-1/verification.json"
   }
 }

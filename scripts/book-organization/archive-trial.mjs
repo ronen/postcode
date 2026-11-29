@@ -17,6 +17,8 @@ const spec = read(path.join(raw, 'spec.json')), budget = read(spec.budget);
 const inputs = lines(path.join(raw, 'inputs.jsonl')), exchanges = lines(path.join(raw, 'exchanges.jsonl')), attempts = lines(path.join(raw, 'attempts.jsonl'));
 const stages = [...new Set(inputs.map(input => input.stage))];
 const requests = budget.requests.filter(request => request.run === spec.id);
+const laterAdjustment = (budget.adjustments ?? []).filter(value => value.afterRequests >= requests[0]?.ordinal).sort((a, b) => a.afterRequests - b.afterRequests)[0];
+const requestCap = laterAdjustment?.from ?? budget.ceiling;
 assert.equal(requests.filter(request => request.status === 'response').length, exchanges.length, 'Every recorded response must have its captured exchange; other reservations remain explicitly recorded failures');
 const usage = Object.fromEntries(stages.map(stage => {
   const calls = requests.filter(request => request.stage === stage), usage = calls.map(call => call.usage ?? {});
@@ -27,11 +29,18 @@ const startup = stages.map(stage => {
   return { stage, request: input.request, instructions: input.instructions, transport: { model: request.model, reasoning: request.reasoning, tools: request.tools }, initialRemaining: input.remaining };
 });
 const repairs = inputs.flatMap((row, index) => row.input.responses.filter(value => value.tool === 'invalid-submission' || value.tool === 'unavailable').map(response => ({ stage: row.stage, requestOrdinal: requests[index]?.ordinal, response })));
-const turns = exchanges.map((exchange, index) => ({ stage: exchange.stage, requestOrdinal: requests[index]?.ordinal, responseId: exchange.response.id, model: exchange.response.model, status: exchange.response.status, error: exchange.response.error, calls: exchange.response.output.filter(value => value.type === 'function_call').map(({ name, arguments: args, call_id }) => ({ name, arguments: args, callId: call_id })) }));
+const acceptedSubmissions = inputs.flatMap((row, index) => row.input.responses.filter(value => value.tool === 'accepted-submission').map(response => ({ stage: row.stage, deliveredBeforeRequestOrdinal: requests[index]?.ordinal, acceptance: response.acceptance })));
+const turns = exchanges.map((exchange, index) => {
+  const calls = exchange.response.output.filter(value => value.type === 'function_call').map(({ name, arguments: args, call_id }) => ({ name, arguments: args, callId: call_id }));
+  // Preserve the captured wire-to-domain bindings actually used in these calls,
+  // so registration ordering can be audited against exact retained object IDs.
+  const references = (exchange.references?.bindings ?? []).filter(binding => calls.some(call => call.arguments.includes(JSON.stringify(binding.handle))));
+  return { stage: exchange.stage, requestOrdinal: requests[index]?.ordinal, responseId: exchange.response.id, model: exchange.response.model, status: exchange.response.status, error: exchange.response.error, calls, references };
+});
 const portableSpec = { ...spec }; for (const field of ['project', 'output', 'budget']) delete portableSpec[field];
 const catalog = existsSync(path.join(raw, 'catalog.json')) ? read(path.join(raw, 'catalog.json')) : { operations: read(path.join(raw, 'declarations.json')) };
 const work = Object.fromEntries(stages.filter(stage => existsSync(path.join(raw, `${stage}-work.json`))).map(stage => [stage, read(path.join(raw, `${stage}-work.json`))]));
-save('execution.json', { id: spec.id, basis: read(basisFile), spec: portableSpec, methods: read(path.join(raw, 'methods.json')), catalog, requestCap: budget.ceiling, requests, usage, startup, turns, repairs, attempts, work });
+save('execution.json', { id: spec.id, basis: read(basisFile), spec: portableSpec, methods: read(path.join(raw, 'methods.json')), catalog, requestCap, requests, usage, startup, turns, repairs, acceptedSubmissions, attempts, work });
 const answers = {}, inspections = {}, supports = {}, results = {}, maps = {}, accepted = {};
 const canonical = value => JSON.stringify(value);
 const capture = (table, value) => {

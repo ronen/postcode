@@ -1,0 +1,78 @@
+States of each CircuitBreakerPolicy instance, via its private innerState value
+  [Closed]  Normal operation. Calls are passed to the executor; successful and failed outcomes are reported to the configured breaker.
+  [Open]  Automatically tripped. Calls are rejected with BrokenCircuitError until the selected backoff duration has elapsed.
+  [HalfOpen]  Recovery sampling. A configured number of calls is admitted; excess concurrent callers wait for the sampling decision.
+  [Isolated]  Manually held open. Calls are rejected with IsolatedCircuitError until all outstanding isolation handles are disposed.
+Transitions
+T1  Closed → Open
+      trigger: An executed call produces a breaker-counted failure.
+      guard: The configured breaker.failure(Closed) reports that its threshold has been reached.
+      effect: Records the failure, starts backoff attempt 1 at the current time, and emits the break and Open state-change events.
+T2  Open → HalfOpen
+      trigger: A call is requested after the current backoff duration has elapsed.
+      effect: Creates a fresh sampling decision with zeroed in-flight/success/failure counters, increments the attempt number, emits half-open and state-change events, and admits the triggering call as a sample.
+T3  HalfOpen → Open
+      trigger: A sampled call produces a breaker-counted failure.
+      guard: Recorded sample failures exceed threshold × configured sample-call count.
+      effect: Reports HalfOpen failure to the breaker, advances the backoff using the current attempt and failure, timestamps the new Open state, resolves half-open waiters, and emits break and Open state-change events.
+T4  HalfOpen → Closed
+      trigger: The configured number of sample outcomes has completed.
+      guard: The failure threshold was not exceeded and no sampled calls remain in flight.
+      effect: Reports HalfOpen success to the breaker, resolves half-open waiters, and emits reset and Closed state-change events.
+T5  Closed → Isolated
+      trigger: isolate() is called.
+      effect: Replaces the automatic state with an isolated state holding one handle, and emits an isolated break and Isolated state-change event.
+T6  Open → Isolated
+      trigger: isolate() is called.
+      effect: Discards the automatic open/backoff state, enters isolation holding one handle, and emits an isolated break and Isolated state-change event.
+T7  HalfOpen → Isolated
+      trigger: isolate() is called.
+      effect: Resolves the pending half-open decision, enters isolation holding one handle, and emits an isolated break and Isolated state-change event.
+T8  Isolated → Isolated
+      trigger: isolate() is called again.
+      effect: Increments the isolation-handle counter and returns another independently disposable hold; no state-change event is emitted.
+T9  Isolated → Isolated
+      trigger: A still-live isolation handle is disposed.
+      guard: At least one other isolation handle remains.
+      effect: Marks that handle disposed and decrements the hold counter; repeated disposal of the same handle has no effect.
+T10  Isolated → Closed
+      trigger: A still-live isolation handle is disposed.
+      guard: It is the final outstanding isolation handle.
+      effect: Closes the circuit and emits reset and Closed state-change events.
+State bearer: each CircuitBreakerPolicy instance, via its private innerState value.
+Entry: Closed, No serialized initialState is supplied; otherwise construction hydrates the serialized state instead..
+States shown: the account claims these are all the states.
+Transitions shown: the account claims these are all the transitions.
+Applies to: The model applies to the exported CircuitBreakerPolicy class's principal circuit mode and its public execute/isolate behavior.
+Not representable in this diagram: HalfOpen permits concurrent sampled and waiting calls; their interleavings and the identity checks that ignore stale completions are summarized rather than modeled as parallel regions.
+Not representable in this diagram: Construction may hydrate state supplied as unknown data without runtime shape validation. Valid output from toJSON can restore Closed, Open, or Isolated; a live HalfOpen state is serialized as Open. These alternate entries are described in prose rather than represented as state transitions.
+Not representable in this diagram: The configured IBreaker and backoff objects have their own state, but their internal state machines are outside this module and are not inferred here.
+The diagram arranges the supplied account. It adds no state, transition or completeness claim, and the absence of an arrow is not a claim that no transition exists unless stated above.
+Trial record
+Trial answer: session:aa2c8292-1668-4d25-833c-a002864e1893:contribution-projection:7addd23cf6f9f440fd624538df2b31f6dc296cfe03475e0e4eca8d1a3abadb12
+Alternative 1 of 1.
+Alternative designation: {"investigram":"session:aa2c8292-1668-4d25-833c-a002864e1893:investigram:b858a9d8e064ce7e48e5426837f1f769becdf400c6fc56af2ebc035cf474e790","declaration":"answer"}
+Account item: {"investigram":"session:aa2c8292-1668-4d25-833c-a002864e1893:investigram:b858a9d8e064ce7e48e5426837f1f769becdf400c6fc56af2ebc035cf474e790","item":"model"}
+Qualifications of this alternative
+Follow-up option: half-open-concurrency: Interpretation (postcode/contribution-dialog@24 postcode/state-behavior@1 definition:3a781320dd4bb91c0071c75bc8cb7efe6edc4a06507728dc6e078013062c815a).
+Follow-up option: half-open-concurrency: The follow-up is scoped to the retained HalfOpen state account; it may need source from executor and abort helpers to resolve delegated behavior.
+Follow-up option: half-open-concurrency — owner: Interpretation (postcode/contribution-dialog@24 postcode/state-behavior@1 definition:3a781320dd4bb91c0071c75bc8cb7efe6edc4a06507728dc6e078013062c815a).
+Follow-up option: half-open-concurrency — owner: The account is derived from the captured first-observed full source of CircuitBreakerPolicy.ts; no runtime execution or concurrency testing was performed.
+Follow-up option: half-open-concurrency — owner: The flat model covers the policy instance's principal CircuitState value. Half-open sampling counters, outstanding calls, isolation-handle counts, and breaker/backoff internals are transition data rather than additional top-level states.
+Selected content: model: Interpretation (postcode/contribution-dialog@24 postcode/state-behavior@1 definition:3a781320dd4bb91c0071c75bc8cb7efe6edc4a06507728dc6e078013062c815a).
+Selected content: model: Claims describe the captured implementation, including its configured breaker/backoff interactions, but do not establish behavior of arbitrary IBreaker or IBackoff implementations.
+Selected content: model: Coverage 'all' means all principal CircuitState values and all transitions among them implemented by CircuitBreakerPolicy's runtime methods; initialization alternatives and subordinate counters are qualified separately.
+Selected content: model — owner: Interpretation (postcode/contribution-dialog@24 postcode/state-behavior@1 definition:3a781320dd4bb91c0071c75bc8cb7efe6edc4a06507728dc6e078013062c815a).
+Selected content: model — owner: The account is derived from the captured first-observed full source of CircuitBreakerPolicy.ts; no runtime execution or concurrency testing was performed.
+Selected content: model — owner: The flat model covers the policy instance's principal CircuitState value. Half-open sampling counters, outstanding calls, isolation-handle counts, and breaker/backoff internals are transition data rather than additional top-level states.
+Selected content: explanation: Interpretation (postcode/contribution-dialog@24 postcode/state-behavior@1 definition:3a781320dd4bb91c0071c75bc8cb7efe6edc4a06507728dc6e078013062c815a).
+Selected content: explanation: This explanation follows the captured source only as far as needed to describe calls into the configured breaker, executor, and backoff; it does not assign undocumented semantics to those collaborators.
+Selected content: explanation: Event-listener scheduling and arbitrary collaborator behavior are not analyzed.
+Selected content: explanation — owner: Interpretation (postcode/contribution-dialog@24 postcode/state-behavior@1 definition:3a781320dd4bb91c0071c75bc8cb7efe6edc4a06507728dc6e078013062c815a).
+Selected content: explanation — owner: The account is derived from the captured first-observed full source of CircuitBreakerPolicy.ts; no runtime execution or concurrency testing was performed.
+Selected content: explanation — owner: The flat model covers the policy instance's principal CircuitState value. Half-open sampling counters, outstanding calls, isolation-handle counts, and breaker/backoff internals are transition data rather than additional top-level states.
+Selected use: answer: Interpretation (postcode/contribution-dialog@24 postcode/state-behavior@1 definition:3a781320dd4bb91c0071c75bc8cb7efe6edc4a06507728dc6e078013062c815a).
+Selected use: answer: The designation is based on static reading of first-observed source and does not include execution-based verification.
+Selected use: answer — owner: Interpretation (postcode/contribution-dialog@24 postcode/state-behavior@1 definition:3a781320dd4bb91c0071c75bc8cb7efe6edc4a06507728dc6e078013062c815a).
+Selected use: answer — owner: The account is derived from the captured first-observed full source of CircuitBreakerPolicy.ts; no runtime execution or concurrency testing was performed.
+Selected use: answer — owner: The flat model covers the policy instance's principal CircuitState value. Half-open sampling counters, outstanding calls, isolation-handle counts, and breaker/backoff internals are transition data rather than additional top-level states.
