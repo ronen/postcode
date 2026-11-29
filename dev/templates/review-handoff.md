@@ -28,7 +28,7 @@ Pull request:
 
 ## Review focus and reproduction
 
-[Identify the most important review questions and any checks the reviewer should reproduce.]
+[Identify the most important review questions and any checks the reviewer should reproduce. Ask the reviewer to assess the implementation against the engineering guidelines relevant to this scope, including any material departures.]
 
 ## Findings return
 

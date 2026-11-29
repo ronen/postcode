@@ -63,6 +63,8 @@ A handoff should identify:
 
 The exact target and baseline or diff range define the implementation under review. Later commits, including the handoff's own commit, are not part of that implementation scope unless a later review round explicitly names a new target; the reviewer still reads the handoff as the assignment. The handoff must ask the reviewer to inspect the implementation and relevant evidence rather than treating the handoff, prior verification, or earlier reviews as proof of correctness.
 
+Ask the reviewer to assess how well the implementation follows the [engineering guidelines](engineering-guidelines.md) relevant to the review scope. For any material departure, ask the reviewer to explain its practical consequence and assess whether the rationale and human direction support it.
+
 The handoff should give the reviewer a conditional return procedure. If the reviewer has repository write access, it should use the [findings template](templates/review-findings.md), create the conformingly named findings record, include the required metadata, preserve its report under `## Returned findings`, and commit that record without modifying anything else. If the reviewer cannot write to the repository, it should return its findings to the human. The human may then supply that text to the implementing agent or instruct the agent to retrieve the review from an external system. Unless the human explicitly authorizes otherwise, the reviewer must not modify implementation, governing material, task status, or the active task record.
 
 ## Recording findings
