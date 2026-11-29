@@ -30,7 +30,7 @@ Substantive implementation follows the [task protocol's pull-request requirement
 <a id="pull-request-descriptions"></a>
 ## Pull Request Descriptions
 
-Describe the PR's purpose, scope, and principal outcomes, including material limitations or risks that affect the resulting behavior or its use. Optionally summarize the verification approach in general terms. Link to plans, decisions, validation reports, or review records when their detail is useful rather than duplicating their content. Do not include workflow status or detailed review or verification results.
+Describe the PR as a whole, covering its purpose, scope, principal outcomes, and any material limitations or risks that affect the resulting behavior or its use. Link to supporting documents when they help explain those points. Write the description to be stable throughout the life of the PR.
 
 Update the description only when the character of the PR changes materially or a statement becomes misleading.
 
