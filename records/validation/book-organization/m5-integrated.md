@@ -17,6 +17,8 @@ page-answer startup acquisition at dialog @25; the organizing guidance is unchan
 [Copilot review corrections](m5-round-5-corrections.md) cover retained recommendations,
 whole nested answers, the numeric opening-call assertion and subject-derived domain
 refusals at contributions @10 / dialog @26, without changing that guidance.
+[Round 6 corrections](m5-round-6-corrections.md) record human-directed deduplication
+of identical startup acquisition requests across page-situation answers at dialog @27.
 
 ## Result and evidence
 

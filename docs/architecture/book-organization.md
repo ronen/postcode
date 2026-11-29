@@ -127,6 +127,10 @@ and standing. Unrelated branches remain references. The outer designation remain
 request identity, and exposure records only the acquisitions actually delivered.
 For a whole-designation input, startup traverses all nested uses and acquires each
 use with its direct content, preserving distinct qualified routes and existing bounds.
+Across the supplied answer collection, identical complete startup acquisition requests
+share one delivery and work entry. The key includes the tool, route and options;
+different uses or content options remain separate even for the same item. This does
+not change outer answer identity or membership, or deduplicate later tool requests.
 The derived selected context cannot override the supplied answer collection.
 
 Before starting page-situation, the host requires any one standing book-survey

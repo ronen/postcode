@@ -354,18 +354,28 @@ export async function conductDialog(options: DialogOptions): Promise<DialogExecu
       if (!initial.has(key)) initial.set(key, subject);
     }
     let responses: DialogResponse[] = [...initial.values()].map(acquireSubject);
-    if (operation.id === 'page-situation') for (const answer of invocation.request.parameters.answers as readonly import('./book-organizing.js').PageAnswerSelection[]) {
-      if (answer.selection) {
-        // Deliver the outer and intermediate uses with their qualifications and standing;
-        // only direct membership can deliver the selected body through the member tool.
-        // Each acquisition keeps the ordinary bounds, work and actual-exposure accounting.
-        for (const use of selectedAnswerUses(ledger, answer.designation, answer.selection.item)) {
-          responses.push(contribution(use.direct ? { kind: 'member', association: use.association, item: answer.selection.item }
-            : { kind: 'association', association: use.association }));
-        }
-      } else {
-        for (const association of [answer.designation, ...ledger.memberAssociations(answer.designation)]) {
-          responses.push(contribution({ kind: 'association', association, content: true }));
+    if (operation.id === 'page-situation') {
+      const acquisitions = new Set<string>();
+      const acquireAnswer = (request: ContributionTool) => {
+        // Share only identical startup requests across answers, including route and options.
+        // Distinct qualified uses and later agent-requested acquisitions remain separate.
+        const key = canonical(request);
+        if (acquisitions.has(key)) return;
+        acquisitions.add(key); responses.push(contribution(request));
+      };
+      for (const answer of invocation.request.parameters.answers as readonly import('./book-organizing.js').PageAnswerSelection[]) {
+        if (answer.selection) {
+          // Deliver the outer and intermediate uses with their qualifications and standing;
+          // only direct membership can deliver the selected body through the member tool.
+          // Each acquisition keeps the ordinary bounds, work and actual-exposure accounting.
+          for (const use of selectedAnswerUses(ledger, answer.designation, answer.selection.item)) {
+            acquireAnswer(use.direct ? { kind: 'member', association: use.association, item: answer.selection.item }
+              : { kind: 'association', association: use.association });
+          }
+        } else {
+          for (const association of [answer.designation, ...ledger.memberAssociations(answer.designation)]) {
+            acquireAnswer({ kind: 'association', association, content: true });
+          }
         }
       }
     }

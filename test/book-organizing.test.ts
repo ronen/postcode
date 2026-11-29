@@ -9,7 +9,7 @@ import { openApplication, CommandInterrupted, SessionInvalidated } from '../src/
 import { applicationCatalog, captureApplicationCatalog } from '../src/lib/application/catalog.js';
 import type { ApplicationCatalog } from '../src/lib/application/catalog.js';
 import type { ApplicationResult, ApplicationSession } from '../src/lib/application/index.js';
-import type { DialogAgent, DialogInput, DialogReply } from '../src/lib/contributions/dialog.js';
+import type { ContributionTool, DialogAgent, DialogInput, DialogReply } from '../src/lib/contributions/dialog.js';
 import type { DeliveredAssociation, DeliveredItem } from '../src/lib/contributions/production.js';
 import { contributionEvaluation } from '../src/lib/contributions/evaluation.js';
 import { sessionLedger } from '../src/lib/contributions/modules.js';
@@ -620,5 +620,91 @@ test('subject-derived architecture follow-up refuses book context before invocat
     assert.equal(result.kind, 'resolution');
     if (result.kind === 'resolution') assert.equal(result.resolution.reason, 'unsupported-subject');
     assert.equal(inputs.length, count, 'unsupported context never starts an investigator');
+  } finally { await session.close(); }
+});
+
+for (const mode of ['whole', 'selected', 'mixed', 'bounded']) test(`page-situation shares identical startup acquisitions across answers (${mode})`, async t => {
+  const body = mode === 'bounded' ? 'Long selected answer. '.repeat(4000) : 'Shared architectural answer.';
+  const { agent, inputs } = participant(input => {
+    if (input.request.operation !== 'functionality') return input.request.operation === 'book-survey'
+      ? answer(input, 'book-survey-coverage', coverage) : answer(input, 'page-situation', situation);
+    const use = (declaration: string) => ({ kind: 'association', association: { investigram: { local: 'source' }, declaration } });
+    return { kind: 'submit', contribution: { investigrams: [{ key: 'source', qualification: caveat,
+      items: [{ key: 'text', type: 'prose', body: { text: body }, qualification: { limitations: ['Shared item limitation.'] } },
+        { key: 'other', type: 'prose', body: { text: 'Required only by the whole answer.' } }],
+      declarations: [
+        { key: 'inner', members: [local('source', 'text'), local('source', 'other')] },
+        { key: 'bridge', members: [use('inner')] },
+        { key: 'contrast', members: [local('source', 'text')] },
+        { key: 'left', members: [use('bridge')] },
+        { key: 'right', members: [use('bridge'), use('contrast')] },
+      ].map(({ key, members }) => ({ key, operation: 'add', target: { kind: 'result', result: input.request.result }, members,
+        qualification: { limitations: [`${key} qualification.`] }, grounds: { text: `${key} grounds.` } })) }] } };
+  });
+  const session = await opening(t, agent);
+  try {
+    const first = await origin(session), owner = first.value.alternatives[0]!.designation.investigram;
+    const item = { investigram: owner, item: 'text' };
+    const whole = ['left', 'right'].map(declaration => ({ designation: { investigram: owner, declaration } }));
+    const selected = whole.map(answer => ({ ...answer, selection: { item, component: null } }));
+    const answers = mode === 'mixed' ? [...whole, ...selected] : mode === 'selected' ? selected : whole;
+    await session.execute({ kind: 'book-survey' });
+    const result = await session.execute({ kind: 'page-situation', page: first.page, answers, need: 'Consider both outer answers.' });
+    const value = projection(result), startup = inputs.at(-1)!;
+    assert.deepEqual(new Set((startup.request.parameters.answers as typeof answers).map(answer => JSON.stringify(answer))), new Set(answers.map(answer => JSON.stringify(answer))));
+    assert.deepEqual(value.question.request.parameters.answers, startup.request.parameters.answers);
+    const answerWork = result.attribution.evidence.filter(work => work.query.kind === 'contribution'
+      && ['association', 'member'].includes(work.query.request.kind)
+      && (work.query.request as { association: AssociationAddress }).association.investigram === owner);
+    const expected: ContributionTool[] = [];
+    for (const declaration of ['left', 'right', 'bridge', 'inner', 'contrast']) {
+      const association = { investigram: owner, declaration };
+      if (mode !== 'selected') expected.push({ kind: 'association', association, content: true });
+      if (mode === 'selected' || mode === 'mixed') expected.push(['inner', 'contrast'].includes(declaration)
+        ? { kind: 'member', association, item } : { kind: 'association', association });
+    }
+    const requests = answerWork.map(work => work.query.kind === 'contribution' ? work.query.request : assert.fail());
+    assert.equal(requests.length, expected.length, 'identical requests are charged once across all answers');
+    for (const request of expected) assert.equal(requests.filter(actual => JSON.stringify(actual) === JSON.stringify(request)).length, 1);
+    const uses: DeliveredAssociation[] = [], items: DeliveredItem[] = [];
+    for (const response of startup.responses) if (response.tool === 'contribution') {
+      if (response.kind === 'association') {
+        const use = response.value as DeliveredAssociation;
+        if (use.address.investigram === owner) { uses.push(use); items.push(...use.content); }
+      } else if (response.kind === 'member') {
+        const member = response.value as { association: DeliveredAssociation; item: DeliveredItem };
+        if (member.association.address.investigram === owner) { uses.push(member.association); items.push(member.item); }
+      }
+    }
+    for (const use of uses) {
+      assert.deepEqual(use.declaration.qualification?.limitations, [`${use.address.declaration} qualification.`]);
+      assert.equal(use.declaration.grounds?.text, `${use.address.declaration} grounds.`);
+      assert.deepEqual(use.owner.qualification?.limitations, caveat.limitations);
+      assert.equal(use.status.standing.state, 'standing');
+      const original = first.value.support.uses.find(entry => entry.address.investigram === owner && entry.address.declaration === use.address.declaration)!;
+      assert.deepEqual(use.declaration.members, original.declaration.members, 'each outer and intermediate membership is preserved');
+    }
+    for (const outer of ['left', 'right']) assert.ok(uses.some(use => use.address.declaration === outer));
+    const textItems = items.filter(delivered => delivered.address.item === 'text');
+    assert.equal(textItems.length, mode === 'bounded' ? 0 : mode === 'mixed' ? 4 : 2, 'different qualified routes and request options remain distinct');
+    for (const delivered of textItems) {
+      assert.deepEqual(delivered.item!.body, { text: body });
+      assert.deepEqual(delivered.qualification?.limitations, ['Shared item limitation.']);
+      assert.deepEqual(delivered.owner.qualification?.limitations, caveat.limitations);
+    }
+    if (mode !== 'bounded') assert.deepEqual([...new Set(textItems.map(delivered => delivered.route!.declaration))].sort(), ['contrast', 'inner']);
+    assert.equal(items.filter(delivered => delivered.address.item === 'other').length, ['whole', 'mixed'].includes(mode) ? 1 : 0);
+    assert.equal(result.kind, 'answer'); if (result.kind !== 'answer') return;
+    const deliveries = result.usage.attempts.find(attempt => attempt.attempt === result.reporting!.attempt)!.contributionDeliveries!;
+    const actual = deliveries.filter(delivery => (delivery.kind === 'association' ? delivery.association.investigram : delivery.kind === 'item' ? delivery.item.investigram : null) === owner);
+    assert.equal(actual.filter(delivery => delivery.kind === 'association').length, uses.length);
+    assert.deepEqual(actual.filter(delivery => delivery.kind === 'item').map(delivery => [delivery.item, delivery.route]), items.map(delivered => [delivered.address, delivered.route]));
+    for (const work of answerWork) {
+      const request = work.query.kind === 'contribution' ? work.query.request as { association: AssociationAddress } : assert.fail();
+      const withheld = mode === 'bounded' && ['inner', 'contrast'].includes(request.association.declaration);
+      assert.equal(work.delivery, withheld ? 'withheld' : 'delivered');
+      assert.equal(work.outcome!.status, withheld ? 'unavailable' : 'available');
+      if (withheld) { assert.deepEqual(work.outcome!.contributions, []); assert.match(work.reason!, /character bound/); }
+    }
   } finally { await session.close(); }
 });
