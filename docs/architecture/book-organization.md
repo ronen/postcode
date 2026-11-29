@@ -126,6 +126,8 @@ the direct application lifecycle without inference. Run `npm run check` and
 `npm test`; the [checkpoint evidence](../../records/validation/book-organization/m1-m2-foundation.md)
 records the initial results and limitations. The [round-1 correction evidence](../../records/validation/book-organization/m1-m2-round-1-corrections.md)
 supersedes its displacement and map-refusal claims and records the corrected boundaries.
+The [foundation review disposition](../../records/reviews/book-organization/2026-11-29-m1-m2-foundation-disposition.md)
+records both rounds, the additional authority and notice corrections, and the pending human gate.
 
 The ordinary hosted schema and production instructions do not yet expose book
 operations. M3 adds executable account contracts, declaration-driven organizer
