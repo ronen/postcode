@@ -1,0 +1,95 @@
+# Book organization validation runners
+
+These development clients exercise the internal application and evaluator. They are
+not an investigation CLI, page composer or persistence interface. Build first with
+`npm run build`; normal tests use controlled agents and need no credentials. Live
+trials use the configured hosted route and its transmission authorization described
+in [hosted investigation](hosted-investigation.md).
+
+## Direct organizing trial
+
+Run `node scripts/book-organization/run-organizing-trial.mjs /absolute/spec.json`.
+The JSON specification requires `id`, an absolute TypeScript `project` config path,
+a new absolute `output` directory, and an absolute `budget` ledger path. Initialize
+the ledger as `{ "ceiling": 120, "requests": [] }`, choosing the finite ceiling from
+the actual planned workload and retry allowance. It reserves before each provider
+request and counts failures. Do not reset a partially consumed ledger to retry.
+
+Optional fields:
+
+- `stages`: ordered names `survey`, `local`, `situation`, `fresh-survey`. The default
+  is survey/local/situation; situation needs the real retained local result from
+  this same running Session.
+- `localRequest`: a supported direct request. The default summarizes the small
+  assessment fixture's counter; the representative trial requests state behavior
+  of Cockatiel's circuit-breaker-policy module.
+- `destinationOperations`: additional declared operations. `repertoire` supplies
+  their `{ operation, implementation }` bindings. The reusable realistic declarations
+  are in `scripts/book-organization/representative-repertoire.json`; set
+  `destinationOperations` to that object and add each key to `repertoire` with
+  `implementation: "stub"` for the trial.
+- `existingPages`: optional valid inquiry requests registered mechanically before
+  the first stage. Omit this for a fresh-map survey.
+- `situationNeed`: the identity-bearing organizing need. The default asks for suitable
+  tags and broader or contrasting context without naming expected destinations.
+
+Opening creates no inference. Each stage captures its request, map before/after,
+result, host work and exact accepted uses. Ordinary repeat calls assert reuse without
+provider requests. Final question discovery follows all continuation pages. Each
+operation opens a fresh agent conversation. Raw exchanges, inputs and attempts are
+recorded for audit, including rejected submissions and failed stage outputs; the
+runner stops on an unsuccessful stage. Outputs contain machine-facing source
+support and are not automatically suitable human presentations.
+
+Use a dedicated project checkout. Finish dependency installation before opening;
+do not edit the project or its repository inputs during the Session. For repeatable
+basis capture, record the Git revision, tracked-file hashes, working-tree state,
+TypeScript configuration and installed dependency lock before and after. Changing
+an input invalidates the Session; it cannot be resumed from serialized references.
+
+## Direct account trial
+
+Run `node scripts/book-organization/run-account-trial.mjs /absolute/spec.json`.
+It uses the same required specification fields. `stages: ["architecture", "rationale"]`
+executes both production account investigations directly through the internal
+evaluator. Optional `architectureModule` selects one captured generated module
+handle rather than the whole configured project. The rationale setup consists of
+two explicitly controlled prospective questions and a qualified tag assignment;
+it is not evidence of historical project motives or autonomous organization.
+Other existing stages exercise a controlled organizer and legacy functionality.
+
+The account runner retains questions, exact contributions, outcomes, fulfillments
+and program evidence. Check outcomes and semantic adequacy independently: the
+runner records even a failed or unfulfilled attempt. Both live clients hold one
+exclusive request-budget lease, so runs sharing a budget execute sequentially.
+
+## Human-facing trial output
+
+`scripts/book-organization/render.mjs` arranges supplied retained maps and accounts
+as HTML. It performs no discovery or source acquisition. The Presentation preserves
+alternative assertions, qualifications, grounds and reconsideration, distinguishes
+prospective and stub answers, and marks unsupported content with a representation
+limit. Source bodies are excluded. Its exposed-field inventory supports a semantic
+audit of actual prose, including descriptions, grounds, qualifications and diagnostics;
+escaping markup alone does not establish that prose is intelligible without source
+literacy. A trial must assess that boundary and its semantic quality before publishing
+the readable result. This is not replacement research observation or feedback tooling.
+
+After a run completes, archive and render it with
+`node scripts/book-organization/archive-trial.mjs raw-directory artifact-directory basis.json`.
+The optional fourth argument is a plain-text implementing-agent assessment, shown
+separately from the retained answers. The basis file records the repository, commit
+and tracked-file hashes. The archive preserves actual provider versions, requests,
+tool calls, unavailable/invalid responses, work reports, captured maps, exact answer
+support and accepted account content. It excludes credentials and encrypted reasoning.
+Mechanical ledger records unrelated to the selected direct-account support are
+explicitly omitted; the archive cannot restore a Session. `presentation-basis.json`
+preserves the captured navigation labels used in rendering. `exposed-fields.json`
+records the emitted prose for audit. The real state answer uses the established
+qualified diagram Presentation, producing a separate SVG and text rendering.
+
+The [integrated Cockatiel assessment](../records/validation/book-organization/m5-integrated.md)
+includes the initial semantic failure, corrected run, costs, maps and direct accounts.
+
+See the [capability reference](capability-reference.md#direct-book-organizing) and
+[implemented architecture](architecture/book-organization.md) for runtime boundaries.

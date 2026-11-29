@@ -17,7 +17,7 @@ import { requestBudget } from '../module-investigation/request-budget.mjs';
 const spec = JSON.parse(readFileSync(process.argv[2], 'utf8'));
 const offline = process.argv.includes('--offline');
 for (const field of ['id', 'project', 'output', 'budget']) assert.ok(typeof spec[field] === 'string' && spec[field]);
-assert.ok(['postcode/contribution-dialog@14', 'postcode/contribution-dialog@15', 'postcode/contribution-dialog@16', 'postcode/contribution-dialog@17', 'postcode/contribution-dialog@18', 'postcode/contribution-dialog@19', 'postcode/contribution-dialog@20', 'postcode/contribution-dialog@21'].includes(methods.contributionDialog));
+assert.ok(['postcode/contribution-dialog@14', 'postcode/contribution-dialog@15', 'postcode/contribution-dialog@16', 'postcode/contribution-dialog@17', 'postcode/contribution-dialog@18', 'postcode/contribution-dialog@19', 'postcode/contribution-dialog@20', 'postcode/contribution-dialog@21', 'postcode/contribution-dialog@22'].includes(methods.contributionDialog));
 mkdirSync(spec.output, { recursive: false, mode: 0o700 });
 const save = (name, value) => writeFileSync(path.join(spec.output, name), JSON.stringify(value, null, 2) + '\n', { mode: 0o600 });
 const append = (name, value) => appendFileSync(path.join(spec.output, name), JSON.stringify(value) + '\n', { mode: 0o600 });

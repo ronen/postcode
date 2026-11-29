@@ -1,11 +1,11 @@
 import assert from 'node:assert/strict';
 import path from 'node:path';
-import { cpSync } from 'node:fs';
+import { cpSync, writeFileSync } from 'node:fs';
 import { execFileSync } from 'node:child_process';
 import type { TestContext } from 'node:test';
 import { temporaryDirectory } from './temporary-directory.js';
 import test from 'node:test';
-import { openApplication, CommandInterrupted } from '../src/lib/application/index.js';
+import { openApplication, CommandInterrupted, SessionInvalidated } from '../src/lib/application/index.js';
 import { applicationCatalog, captureApplicationCatalog } from '../src/lib/application/catalog.js';
 import type { ApplicationCatalog } from '../src/lib/application/catalog.js';
 import type { ApplicationResult, ApplicationSession } from '../src/lib/application/index.js';
@@ -435,4 +435,53 @@ test('only survey productions can add, supersede or withdraw survey-result desig
     { ...addition, operation: 'supersede', displaces: [designation], grounds: { text: 'The survey updates its own coverage.' } }] }] } }]);
   assert.equal(ledger.standing(designation).state, 'displaced');
   assert.equal(hasQualifyingSurvey(ledger), true);
+});
+
+
+test('organizing invalidation after interim acceptance refuses final publication and later gate use', async t => {
+  const root = temporaryDirectory(t, 'postcode-organizing-invalidated-');
+  cpSync(path.resolve('fixtures/module-investigation-assessment'), root, { recursive: true });
+  execFileSync('git', ['init', '--quiet', root]);
+  const reports: import('../src/lib/investigation/contracts.js').AttemptReport[] = [];
+  let accepted = false;
+  const { agent } = participant((input, index) => {
+    if (!index) return { ...answer(input, 'book-survey-coverage', coverage, 'interim'), intermediate: true } as DialogReply;
+    accepted = input.responses.some(response => response.tool === 'accepted-submission');
+    writeFileSync(path.join(root, 'counter.ts'), 'export const changed = 2;');
+    return answer(input, 'book-survey-coverage', { ...coverage, coverage: 'Must not be published after invalidation.' }, 'late');
+  });
+  const opened = await openApplication({ configPath: path.join(root, 'tsconfig.json') }, { investigation: { agent, onReport: report => reports.push(report) } }, configured());
+  assert.equal(opened.status, 'opened'); if (opened.status !== 'opened') return;
+  try {
+    await assert.rejects(opened.session.execute({ kind: 'book-survey' }), SessionInvalidated);
+    assert.equal(accepted, true);
+    assert.equal(reports.at(-1)?.termination, 'invalidated');
+    assert.equal(opened.session.work()?.status, 'invalidated');
+    await assert.rejects(opened.session.execute({ kind: 'book-survey' }), SessionInvalidated);
+    await assert.rejects(opened.session.book.map(), SessionInvalidated);
+  } finally { await opened.session.close(); }
+});
+
+test('page-situation acquires both independently qualified answers and distinguishes a single-answer need', async t => {
+  let localRun = 0;
+  const { agent, inputs } = participant(input => {
+    if (input.request.operation === 'functionality') return answer(input, 'prose', { text: ++localRun === 1 ? 'First independent perspective.' : 'Second independent perspective.' });
+    return input.request.operation === 'book-survey' ? answer(input, 'book-survey-coverage', coverage) : answer(input, 'page-situation', situation);
+  });
+  const session = await opening(t, agent);
+  try {
+    const first = await origin(session);
+    const second = projection(await session.execute({ kind: 'lens', lens: 'summarize', designation: { kind: 'name', value: 'counter' }, fresh: true }));
+    await session.execute({ kind: 'book-survey' });
+    const selections = second.alternatives.map(alternative => ({ designation: alternative.designation }));
+    assert.equal(selections.length, 2);
+    const both = projection(await session.execute({ kind: 'page-situation', page: first.page, answers: selections, need: 'Context spanning both perspectives' }));
+    const input = inputs.at(-1)!;
+    const acquired = input.responses.filter(response => response.tool === 'contribution' && response.kind === 'association');
+    const captured = JSON.stringify(acquired);
+    for (const text of ['First independent perspective.', 'Second independent perspective.', ...caveat.limitations]) assert.ok(captured.includes(text));
+    for (const selection of selections) assert.ok(captured.includes(selection.designation.investigram));
+    const one = projection(await session.execute({ kind: 'page-situation', page: first.page, answers: first.answers, need: 'Context spanning both perspectives' }));
+    assert.notEqual(one.question.result, both.question.result);
+  } finally { await session.close(); }
 });

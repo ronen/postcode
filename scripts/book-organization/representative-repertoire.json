@@ -1,0 +1,19 @@
+{
+  "project-guide": {
+    "id": "project-guide", "audience": "human-facing", "domain": "architecture", "subject": "project",
+    "method": "trial/project-guide@2", "resultContracts": [null],
+    "objective": "Explain the configured project's architecture through one useful perspective, connecting responsibilities and interactions rather than listing files.",
+    "parameters": { "perspective": { "meaning": "responsibilities: division of work and boundaries; interactions: how participants cooperate and who supplies their work; state: ownership, lifetime and sharing of state. Choose the perspective that supplies the needed context.", "choices": ["responsibilities", "interactions", "state"] } }
+  },
+  "entity-context": {
+    "id": "entity-context", "audience": "human-facing", "domain": "architecture", "subject": "architecture-set",
+    "method": "trial/entity-context@1", "resultContracts": [null],
+    "objective": "Explain an established Entity or coherent set of Entities through a focused architectural question. Select related participants only where their cooperation or contrast matters; avoid treating physical co-location as architectural unity.",
+    "parameters": { "perspective": { "meaning": "role: responsibilities and boundaries; cooperation: participants, caller-supplied behavior and control/data handoffs; state: state ownership and effects across invocations; contrast: a grounded distinction between selected participants. Use project-guide for project-wide context.", "choices": ["role", "cooperation", "state", "contrast"] } }
+  },
+  "explain-account": {
+    "id": "explain-account", "audience": "human-facing", "domain": "subjects", "subject": "selected-content",
+    "method": "trial/explain-account@1", "resultContracts": [null],
+    "objective": "Explain exact retained content, including its qualifications and material uncertainty, when an existing account supplies a useful perspective that a subject-based question would not identify precisely. Select an exact item, designation or investigram, not a free-prose topic."
+  }
+}

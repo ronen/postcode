@@ -1,0 +1,68 @@
+States of each CircuitBreakerPolicy instance created by the subject module
+  [Closed]  Normal operation. Calls execute through the policy; successes are reported to the configured breaker, and classified failures are reported to it and may trip the circuit.
+  [Open]  Automatically tripped. Calls are rejected with BrokenCircuitError until the current backoff duration has elapsed.
+  [HalfOpen]  Recovery sampling. A configured number of calls may run; classified outcomes are counted to decide whether to reopen or close, while excess calls wait for that decision.
+  [Isolated]  Manually held open. Calls are rejected with IsolatedCircuitError until all outstanding isolation handles have been disposed.
+Transitions
+T1  Closed → Open
+      trigger: A call executed while Closed produces a classified failure.
+      guard: The configured IBreaker.failure(Closed) call returns true.
+      effect: Stores the failure as lastFailure; obtains the first backoff using attempt 1, the failure, and the call's abort signal; records the opening time; enters Open; and emits the break and Open state-change events.
+T2  Open → HalfOpen
+      trigger: execute is called.
+      guard: The elapsed time since opening is at least the current backoff duration.
+      effect: Creates a sampling decision with zero in-flight calls, successes, and failures; increments the attempt number; enters HalfOpen; emits the half-open and HalfOpen state-change events; and runs this call as a half-open sample.
+T3  HalfOpen → Open
+      trigger: A half-open sample produces a classified failure.
+      guard: The accumulated failures become greater than halfOpenSampling.threshold multiplied by halfOpenSampling.calls.
+      effect: Reports a HalfOpen failure to the configured breaker, stores the failure, advances the existing backoff with the current attempt context, records a new opening time, enters Open, resolves the half-open decision so waiting calls can continue under the new state, and emits the break and Open state-change events.
+T4  HalfOpen → Closed
+      trigger: A half-open sample completes and the configured sample has enough completed outcomes.
+      guard: Completed successes plus failures are at least halfOpenSampling.calls, no sampled calls remain in flight, and the failure threshold has not already caused reopening.
+      effect: Reports HalfOpen success to the configured breaker, enters Closed, resolves the half-open decision so waiting calls can continue, and emits the reset and Closed state-change events.
+T5  Closed → Isolated
+      trigger: isolate is called.
+      effect: Replaces the current state with Isolated, establishes the first outstanding isolation handle, and emits an isolated break event and the Isolated state-change event.
+T6  Open → Isolated
+      trigger: isolate is called.
+      effect: Discards the current automatic-open timing/backoff state, establishes the first outstanding isolation handle, and emits an isolated break event and the Isolated state-change event.
+T7  HalfOpen → Isolated
+      trigger: isolate is called.
+      effect: Resolves the pending half-open decision, replaces the sampling state with Isolated, establishes the first outstanding isolation handle, and emits an isolated break event and the Isolated state-change event.
+T8  Isolated → Closed
+      trigger: An isolation handle is disposed.
+      guard: It is that handle's first disposal and decrementing the shared isolation counter leaves no outstanding isolation handles.
+      effect: Enters Closed and emits the reset and Closed state-change events. It does not call the configured breaker's success method.
+State bearer: each CircuitBreakerPolicy instance created by the subject module.
+Entry: not established by this account. No entry marker is drawn.
+States shown: the account claims these are all the states.
+Transitions shown: the account claims these are all the transitions.
+Applies to: Runtime state-category behavior of CircuitBreakerPolicy instances in the captured implementation. Construction without a truthy initialState starts Closed; construction with initialState restores the serialized own state and breaker state, so there is no single unconditional initial state.
+Not representable in this diagram: Concurrent half-open call interleavings, deferred waiters, and stale-call suppression are summarized rather than represented as parallel regions.
+Not representable in this diagram: The lifecycle of each disposable isolation handle and counter-only operations that remain within Isolated are not represented as nested states or self-transitions.
+Not representable in this diagram: Hydration is represented by an unknown initial state rather than pseudo-state transitions. The constructor trusts an unknown input via a cast; only values produced by toJSON are supported by the documented intent, and toJSON converts HalfOpen to an Open snapshot.
+The diagram arranges the supplied account. It adds no state, transition or completeness claim, and the absence of an arrow is not a claim that no transition exists unless stated above.
+Trial record
+Trial answer: session:03897df2-76cf-47bf-a02b-8f19887e42c8:contribution-projection:62e95dbf5129665aefefaf957298d44b2f27b47725dd1089bcb7e7476cdf8bfd
+Alternative 1 of 1.
+Alternative designation: {"investigram":"session:03897df2-76cf-47bf-a02b-8f19887e42c8:investigram:3310bd7c93b58bc14547d4b7278c545a48cbc76b104669f6f35d9ba3017e3f8d","declaration":"answer"}
+Account item: {"investigram":"session:03897df2-76cf-47bf-a02b-8f19887e42c8:investigram:3310bd7c93b58bc14547d4b7278c545a48cbc76b104669f6f35d9ba3017e3f8d","item":"model"}
+Qualifications of this alternative
+Selected content: model: Interpretation (postcode/contribution-dialog@22 postcode/state-behavior@1 definition:5ec5064288fb1b619187d946205f132702f7e23f59cbd126aceae49eb15ec35a).
+Selected content: model: The states and state-changing paths are established from the captured full source file; “all” coverage is limited to state-category assignments in that captured implementation, not arbitrary invalid hydrated data or unobserved runtime behavior.
+Selected content: model: IBreaker decides the Closed-to-Open guard, but its concrete implementations were not followed because the policy depends only on the supplied interface contract: failure returns whether to open.
+Selected content: model: Backoff implementations were not followed; only their required interface behavior—producing a duration and a next backoff—is used in this model.
+Selected content: model — owner: Interpretation (postcode/contribution-dialog@22 postcode/state-behavior@1 definition:5ec5064288fb1b619187d946205f132702f7e23f59cbd126aceae49eb15ec35a).
+Selected content: model — owner: Based on the captured CircuitBreakerPolicy source and the directly required IBreaker and backoff interfaces; runtime execution and tests were not available.
+Selected content: model — owner: The model describes state-category changes of a CircuitBreakerPolicy instance. It does not flatten its concurrent in-flight calls or per-isolation-handle bookkeeping into additional states.
+Selected content: explanation: Interpretation (postcode/contribution-dialog@22 postcode/state-behavior@1 definition:5ec5064288fb1b619187d946205f132702f7e23f59cbd126aceae49eb15ec35a).
+Selected content: explanation: This explanation follows only delegation needed to interpret transition guards and backoff effects; it does not characterize concrete breaker or backoff strategies.
+Selected content: explanation: Concurrency claims describe the explicit counters, deferred decision, and current-state identity checks in the captured source, not an executed concurrency test.
+Selected content: explanation — owner: Interpretation (postcode/contribution-dialog@22 postcode/state-behavior@1 definition:5ec5064288fb1b619187d946205f132702f7e23f59cbd126aceae49eb15ec35a).
+Selected content: explanation — owner: Based on the captured CircuitBreakerPolicy source and the directly required IBreaker and backoff interfaces; runtime execution and tests were not available.
+Selected content: explanation — owner: The model describes state-category changes of a CircuitBreakerPolicy instance. It does not flatten its concurrent in-flight calls or per-isolation-handle bookkeeping into additional states.
+Selected use: answer: Interpretation (postcode/contribution-dialog@22 postcode/state-behavior@1 definition:5ec5064288fb1b619187d946205f132702f7e23f59cbd126aceae49eb15ec35a).
+Selected use: answer: Answer coverage is bounded to the captured implementation and the directly relevant dependency interfaces.
+Selected use: answer — owner: Interpretation (postcode/contribution-dialog@22 postcode/state-behavior@1 definition:5ec5064288fb1b619187d946205f132702f7e23f59cbd126aceae49eb15ec35a).
+Selected use: answer — owner: Based on the captured CircuitBreakerPolicy source and the directly required IBreaker and backoff interfaces; runtime execution and tests were not available.
+Selected use: answer — owner: The model describes state-category changes of a CircuitBreakerPolicy instance. It does not flatten its concurrent in-flight calls or per-isolation-handle bookkeeping into additional states.

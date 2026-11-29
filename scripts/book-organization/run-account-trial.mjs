@@ -1,6 +1,6 @@
 /** Focused M3 validation through internal investigation execution, not a public account operation.
  * node scripts/book-organization/run-account-trial.mjs spec.json
- * Spec: { id, project, output, budget, stages?: ["architecture", "rationale", "organizer", "legacy"] }.
+ * Spec: { id, project, output, budget, architectureModule?: generated module handle, stages?: ["architecture", "rationale", "organizer", "legacy"] }.
  * Output must be new; budget is an existing finite request ledger. No destination is evaluated.
  */
 import assert from 'node:assert/strict';
@@ -13,6 +13,7 @@ import { evidenceAccess } from '../../_build/src/lib/evidence-access.js';
 import { sessionLedger, moduleEntity } from '../../_build/src/lib/contributions/modules.js';
 import { contributionOperations, resultContract } from '../../_build/src/lib/contributions/operations.js';
 import { contributionEvaluation } from '../../_build/src/lib/contributions/evaluation.js';
+import { selectContributionAnswer } from '../../_build/src/lib/contributions/answers.js';
 import { assessFulfillment } from '../../_build/src/lib/contributions/outcomes.js';
 import { InvestigationUsage } from '../../_build/src/lib/investigation/usage.js';
 import { productionChatGPTCredentials } from '../../_build/src/lib/application/accounts.js';
@@ -43,7 +44,10 @@ try {
   store = new MemoryProgramRecordStore(); ledger = sessionLedger(store, opened.session, operations);
   const evidence = evidenceAccess(store, opened.analysis, opened.session);
   const check = async () => { if (controller.signal.aborted) throw controller.signal.reason; if (await opened.changed()) throw new Error('Captured project input changed'); };
-  const inventory = evidence.query({ kind: 'modules' });
+  const inventory = { selected: [] };
+  let inventoryPage = evidence.query({ kind: 'modules' });
+  inventory.selected.push(...inventoryPage.selected);
+  while (inventoryPage.page?.next) { inventoryPage = evidence.query({ kind: 'modules', cursor: inventoryPage.page.next }); inventory.selected.push(...inventoryPage.selected); }
   const project = { kind: 'scope', scope: 'configured-project' };
   const request = (operation, subjects = [project], parameters = {}) => ({ operation, subjects: subjects.map(subject => ({ role: null, subject })), context: [], parameters, resultContract: operations[operation].resultContracts?.[0] ?? null });
   const page = ledger.registerPage(request('trial-destination', [project], { perspective: 'responsibilities' }));
@@ -74,12 +78,15 @@ try {
     bounds: { milliseconds: 240000, calls: 24, toolCalls: 96, characters: 2000000 }, onReport: report => append('attempts.jsonl', { stage, report }) }, check, controller.signal);
   for (stage of spec.stages ?? ['architecture', 'rationale', 'organizer', 'legacy']) {
     const operation = stage === 'architecture' ? 'architectural-survey' : stage === 'rationale' ? 'organizing-rationale' : stage === 'organizer' ? 'trial-organizer' : 'functionality';
-    const module = inventory.selected.find(id => store.lookup(id)?.kind === 'module');
+    const modules = inventory.selected.filter(id => store.lookup(id)?.kind === 'module');
+    const module = spec.architectureModule ? modules.find(id => store.lookup(store.lookup(id).claim)?.information.handle === spec.architectureModule) : modules[0];
+    if ((stage === 'architecture' && spec.architectureModule) || stage === 'legacy') assert.ok(module, 'Requested module must be in the captured inventory');
     const subjects = stage === 'rationale' ? [{ kind: 'book-object', object: page.id }, { kind: 'book-object', object: second.id }]
-      : stage === 'legacy' ? [{ kind: 'entity', entity: moduleEntity(store, module) }] : [project];
+      : stage === 'legacy' || stage === 'architecture' && spec.architectureModule ? [{ kind: 'entity', entity: moduleEntity(store, module) }] : [project];
     const inquiry = request(operation, subjects);
     const result = await evaluate.evaluate(inquiry, operations[operation], resultContract(inquiry.resultContract), { fresh: true, subject: opened.session });
     save(`${stage}.json`, { request: inquiry, ...result });
+    save(`${stage}-answer.json`, selectContributionAnswer(store, ledger, { lens: operation, subject: opened.session, parameters: {}, result: result.result, contract: resultContract(inquiry.resultContract) }));
     console.log(JSON.stringify({ stage, outcome: result.execution?.outcome.kind, fulfillment: result.attemptResult?.fulfillment?.status, calls: result.execution?.usage.length }));
   }
   await check();

@@ -1,0 +1,55 @@
+{
+  "date": "2026-11-29",
+  "applicationChecks": [
+    {
+      "command": "npm run check",
+      "exitCode": 0
+    },
+    {
+      "command": "npm test",
+      "exitCode": 0,
+      "tests": 566,
+      "passed": 566,
+      "failed": 0,
+      "skipped": 0,
+      "cancelled": 0,
+      "durationMilliseconds": 77052.839881
+    },
+    {
+      "command": "npm run build && node --test _build/test/book-presentation.test.js",
+      "exitCode": 0,
+      "tests": 2,
+      "note": "Renderer refinements after full suite; subsequent focused run also passed."
+    },
+    {
+      "command": "node --check scripts/book-organization/{archive-trial,render,run-organizing-trial,run-account-trial}.mjs (each separately)",
+      "exitCode": 0
+    },
+    {
+      "command": "git diff --check",
+      "exitCode": 0
+    }
+  ],
+  "projectBasis": {
+    "commit": "80b5ed67966dfcc5410a912285fcb3eeb2dc5e5e",
+    "trackedFilesChecked": 64,
+    "hashMismatches": [],
+    "gitStatusPorcelain": ""
+  },
+  "requestBudget": {
+    "ceiling": 120,
+    "reservations": 57,
+    "statusCounts": {
+      "response": 57
+    }
+  },
+  "presentation": {
+    "method": "trial/book-organization-html@1",
+    "fieldCounts": {
+      "initial": 2943,
+      "accounts": 118,
+      "final": 3612
+    },
+    "browserVisualCheck": "Not completed: local-file URL rejected by browser policy. No workaround attempted. Content, escaping, qualification and source exclusion checked separately."
+  }
+}

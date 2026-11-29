@@ -74,7 +74,7 @@ page-situation exercise and the final integrated review remain outstanding.
 
 ## Gate conclusion
 
-The two-round M4 review cycle is clean. Human acceptance of the M4 gate remains
-pending; the re-review notification does not constitute acceptance. Under the
-existing handoff, M5 stays paused until the human directs it to proceed. The task
-remains active, and neither closure nor merging is authorized by this review result.
+The two-round M4 review cycle is clean. On 2026-11-29 the human accepted the gate:
+“M4 is accepted, proceed to M5”. The active task record and commit `51cc6e6` preserve
+that direction. M5 may proceed. The task remains active; final integrated review,
+task closure and merging are not authorized by this intermediate acceptance.

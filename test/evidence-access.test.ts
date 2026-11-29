@@ -425,6 +425,12 @@ test('organizer orientation supplies qualified small hierarchies and navigable l
       const detail = pages(f.evidence, { kind: 'orientation', subject: group.subject });
       detail.forEach(response => checkQualified(response, f.store));
       assert.equal(new Set(detail.flatMap(response => response.records).filter(record => record.kind === 'module').map(record => record.id)).size, 3);
+      const flat = records.find(record => record.kind === 'claim' && record.information.type === 'group' && record.information.name === 'unrelated');
+      assert.ok(flat?.kind === 'claim');
+      const flatPages = pages(f.evidence, { kind: 'orientation', subject: flat.subject });
+      assert.ok(flatPages.length > 1, 'a wide flat group is delivered over explicit continuation pages');
+      flatPages.forEach(response => checkQualified(response, f.store));
+      assert.equal(new Set(flatPages.flatMap(response => response.records).filter(record => record.kind === 'module').map(record => record.id)).size, count);
       const wrong = f.evidence.query({ kind: 'orientation', cursor: orientation[0]!.page!.next ?? 'unknown' });
       assert.equal(wrong.status, 'unavailable');
     }

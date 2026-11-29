@@ -1,0 +1,317 @@
+{
+  "notice": "Captured mechanical navigation labels, not inferred architectural roles. Support names, where supplied, take precedence. No program source is reacquired for rendering.",
+  "labels": {
+    "session:f85ba87a-4f24-4120-84b6-32465ed55381:entity:dcc3d565c341a37900e9f02694db0d6b673500e32a2e2abac1d39fcbeea3f5a0": "circuit-breaker-policy",
+    "session:f85ba87a-4f24-4120-84b6-32465ed55381:entity:594dd71597e328e40ddcefb9f4315bd07068d0c98d61e73cc09d7b653f0f9861": "src",
+    "session:f85ba87a-4f24-4120-84b6-32465ed55381:entity:8619e438361fa00fe5fdb74af5881c9c92b9472026ce0f61b07b19b1bbc798a1": "IHalfOpenSamplingOptions",
+    "session:f85ba87a-4f24-4120-84b6-32465ed55381:entity:f756cb0a551835bb7b2458598391b201fd42f7c772b5d51c75bbaf93b8806b09": "IHalfOpenAfterBackoffContext",
+    "session:f85ba87a-4f24-4120-84b6-32465ed55381:entity:dc5adb7d216c49178ff96fdea2da441ded5fca95a30547706e4465557d514be9": "ICircuitBreakerOptions",
+    "session:f85ba87a-4f24-4120-84b6-32465ed55381:entity:852ae60e2da7d538bbe148447162e2320c1199bc1be6aae91628776744e8485b": "CircuitState",
+    "session:f85ba87a-4f24-4120-84b6-32465ed55381:entity:1b07327d98b1572993ba3f720fd839efec9a825ac568df2a2059ce3e895663f1": "CircuitBreakerPolicy"
+  },
+  "labelEvidence": [
+    {
+      "entity": "session:f85ba87a-4f24-4120-84b6-32465ed55381:entity:dcc3d565c341a37900e9f02694db0d6b673500e32a2e2abac1d39fcbeea3f5a0",
+      "record": {
+        "kind": "module",
+        "id": "session:f85ba87a-4f24-4120-84b6-32465ed55381:module:781db98c1f744dddd5b0463069f0fe316398499e28c4787ddd8cc98bb3684c4e",
+        "session": "session:f85ba87a-4f24-4120-84b6-32465ed55381",
+        "method": "postcode/typescript-modules@13;typescript@6.0.3",
+        "claim": "session:f85ba87a-4f24-4120-84b6-32465ed55381:claim:893234c787bf3fae2da01d98bae422ccbacd22a887988e959e57a6f36d296e54"
+      },
+      "claim": {
+        "kind": "claim",
+        "id": "session:f85ba87a-4f24-4120-84b6-32465ed55381:claim:893234c787bf3fae2da01d98bae422ccbacd22a887988e959e57a6f36d296e54",
+        "session": "session:f85ba87a-4f24-4120-84b6-32465ed55381",
+        "method": "postcode/typescript-modules@13;typescript@6.0.3",
+        "subject": "session:f85ba87a-4f24-4120-84b6-32465ed55381:module:781db98c1f744dddd5b0463069f0fe316398499e28c4787ddd8cc98bb3684c4e",
+        "context": "session:f85ba87a-4f24-4120-84b6-32465ed55381:context:893234c787bf3fae2da01d98bae422ccbacd22a887988e959e57a6f36d296e54",
+        "information": {
+          "type": "module",
+          "name": null,
+          "handle": "circuit-breaker-policy",
+          "handleProvenance": "source-basename",
+          "handleStatus": "generated-navigation-aid",
+          "discoveryFacets": [
+            "project",
+            "implementation-available"
+          ]
+        }
+      },
+      "context": {
+        "kind": "claim-context",
+        "id": "session:f85ba87a-4f24-4120-84b6-32465ed55381:context:893234c787bf3fae2da01d98bae422ccbacd22a887988e959e57a6f36d296e54",
+        "session": "session:f85ba87a-4f24-4120-84b6-32465ed55381",
+        "method": "postcode/typescript-modules@13;typescript@6.0.3",
+        "scope": "session:f85ba87a-4f24-4120-84b6-32465ed55381:module:781db98c1f744dddd5b0463069f0fe316398499e28c4787ddd8cc98bb3684c4e",
+        "evidence": [
+          "session:f85ba87a-4f24-4120-84b6-32465ed55381:source:3437740c6e7120d8cc4d6055d99fb97dd661d9cc883ba46124fd1011896f6496",
+          "session:f85ba87a-4f24-4120-84b6-32465ed55381:source:4ed6a414cb09c515e330c6b5684ece6bb629a689a4b9c1b39be47d1c5ed84375",
+          "session:f85ba87a-4f24-4120-84b6-32465ed55381:source:2479ed677225f0c557716b9eea672ec72c02006e3898eaf0c4787ec0aeead551",
+          "session:f85ba87a-4f24-4120-84b6-32465ed55381:source:8294aa43b591238b239c0b60b3b45b6578f84649a797a1eb00cd1af8e1d74967",
+          "session:f85ba87a-4f24-4120-84b6-32465ed55381:source:02f7e4e59b77b11cb8fedbc49a4db7355d64c77eb5d06d0e34c788d7a03df753",
+          "session:f85ba87a-4f24-4120-84b6-32465ed55381:source:d5766b8e817966f23d7ec81daf04aaf30959ba68b656ba065deb884dc10f4534",
+          "session:f85ba87a-4f24-4120-84b6-32465ed55381:source:7d6ee240ef336c86b6da25d4c92d4e82b33560635ad3b12ef6a5a91681223b86",
+          "session:f85ba87a-4f24-4120-84b6-32465ed55381:source:726b7340b6c8671ae0c7adf537767269362bb87e75c3756d9f2feeed7aac5728",
+          "session:f85ba87a-4f24-4120-84b6-32465ed55381:source:b6fe332014def68682235f1f2e748d1ac18a21b8a1fd295cf0805972c9b5759f",
+          "session:f85ba87a-4f24-4120-84b6-32465ed55381:source:3e09b267c3d8d1c38f39240e31ee7166219c440560534693417a93fa4348c222"
+        ],
+        "status": "mechanically-derived",
+        "guarantee": "Module membership established by the supported TypeScript compiler operations.",
+        "limitations": [
+          "Population covers configured files the analyzer treats as separate modules and visible named modules described by declarations (including interfaces to external implementations). Files treated as shared global code and other compiler module categories are not established as modules.",
+          "Configured generated-output locations are explicitly excluded from repository evidence.",
+          "No atomic filesystem snapshot is claimed; inputs are memoized as first observed."
+        ],
+        "diagnostics": [],
+        "inputs": "session:f85ba87a-4f24-4120-84b6-32465ed55381:analysis-inputs:b8466c21c2d7a1f156b0b91bd32a802eaa22ce3abed9a9a79d3a3ab7d92be24f"
+      }
+    },
+    {
+      "entity": "session:f85ba87a-4f24-4120-84b6-32465ed55381:entity:594dd71597e328e40ddcefb9f4315bd07068d0c98d61e73cc09d7b653f0f9861",
+      "record": {
+        "session": "session:f85ba87a-4f24-4120-84b6-32465ed55381",
+        "method": "postcode/organization@3",
+        "kind": "group",
+        "id": "session:f85ba87a-4f24-4120-84b6-32465ed55381:group:8cc331fecac31345b98d6ea39d7860a60ed077f8fd2597a7d0df3b5010124057",
+        "claim": "session:f85ba87a-4f24-4120-84b6-32465ed55381:organization-claim:6f1df125dd3d459ebae57d25b5e51b4af17728b947705a7fc7347a540a4531a8"
+      },
+      "claim": {
+        "session": "session:f85ba87a-4f24-4120-84b6-32465ed55381",
+        "method": "postcode/organization@3",
+        "kind": "claim",
+        "subject": "session:f85ba87a-4f24-4120-84b6-32465ed55381:group:8cc331fecac31345b98d6ea39d7860a60ed077f8fd2597a7d0df3b5010124057",
+        "context": "session:f85ba87a-4f24-4120-84b6-32465ed55381:organization-context:4b54ada4041bf1192932f774c83204807b3f7cd60386793bf2f1c50804d82a79",
+        "id": "session:f85ba87a-4f24-4120-84b6-32465ed55381:organization-claim:6f1df125dd3d459ebae57d25b5e51b4af17728b947705a7fc7347a540a4531a8",
+        "information": {
+          "type": "group",
+          "name": "src"
+        }
+      },
+      "context": {
+        "session": "session:f85ba87a-4f24-4120-84b6-32465ed55381",
+        "method": "postcode/organization@3",
+        "kind": "claim-context",
+        "id": "session:f85ba87a-4f24-4120-84b6-32465ed55381:organization-context:4b54ada4041bf1192932f774c83204807b3f7cd60386793bf2f1c50804d82a79",
+        "scope": "session:f85ba87a-4f24-4120-84b6-32465ed55381:group:8cc331fecac31345b98d6ea39d7860a60ed077f8fd2597a7d0df3b5010124057",
+        "evidence": [
+          "session:f85ba87a-4f24-4120-84b6-32465ed55381:repository-region:447a7dfe2e04d9334ab5a988378a8b872f8b02fd7ed2eeca55deb662c7741ca5"
+        ],
+        "status": "mechanically-derived",
+        "guarantee": "The group name is its captured directory segment; the repository root has no intrinsic segment name.",
+        "limitations": [],
+        "diagnostics": []
+      }
+    },
+    {
+      "entity": "session:f85ba87a-4f24-4120-84b6-32465ed55381:entity:8619e438361fa00fe5fdb74af5881c9c92b9472026ce0f61b07b19b1bbc798a1",
+      "record": {
+        "kind": "symbol",
+        "id": "session:f85ba87a-4f24-4120-84b6-32465ed55381:symbol:779d2f78737ccfb6545494570d91dc1d444bcfa83d5ffcd5d3830c18e5848457",
+        "session": "session:f85ba87a-4f24-4120-84b6-32465ed55381",
+        "method": "postcode/typescript-expansions@3;typescript@6.0.3",
+        "claim": "session:f85ba87a-4f24-4120-84b6-32465ed55381:symbol-claim:bca86322fd1d9555255a8034695306dd3eaf06a0c6ecca5b8244fcf0ecfb1fe2"
+      },
+      "claim": {
+        "kind": "claim",
+        "id": "session:f85ba87a-4f24-4120-84b6-32465ed55381:symbol-claim:bca86322fd1d9555255a8034695306dd3eaf06a0c6ecca5b8244fcf0ecfb1fe2",
+        "session": "session:f85ba87a-4f24-4120-84b6-32465ed55381",
+        "method": "postcode/typescript-expansions@3;typescript@6.0.3",
+        "subject": "session:f85ba87a-4f24-4120-84b6-32465ed55381:symbol:779d2f78737ccfb6545494570d91dc1d444bcfa83d5ffcd5d3830c18e5848457",
+        "context": "session:f85ba87a-4f24-4120-84b6-32465ed55381:expansion-context:bca86322fd1d9555255a8034695306dd3eaf06a0c6ecca5b8244fcf0ecfb1fe2",
+        "information": {
+          "type": "symbol",
+          "name": "IHalfOpenSamplingOptions",
+          "roles": {
+            "type": true,
+            "value": false
+          },
+          "declarationCount": 1
+        }
+      },
+      "context": {
+        "kind": "claim-context",
+        "id": "session:f85ba87a-4f24-4120-84b6-32465ed55381:expansion-context:bca86322fd1d9555255a8034695306dd3eaf06a0c6ecca5b8244fcf0ecfb1fe2",
+        "session": "session:f85ba87a-4f24-4120-84b6-32465ed55381",
+        "method": "postcode/typescript-expansions@3;typescript@6.0.3",
+        "scope": "session:f85ba87a-4f24-4120-84b6-32465ed55381:symbol:779d2f78737ccfb6545494570d91dc1d444bcfa83d5ffcd5d3830c18e5848457",
+        "evidence": [
+          "session:f85ba87a-4f24-4120-84b6-32465ed55381:source:79599b7fd03b1e3860641bb4238f12bb4ae61921b26fb103a8d27719c17ed677"
+        ],
+        "status": "mechanically-derived",
+        "guarantee": "One compiler semantic symbol with its contributing declarations.",
+        "limitations": [],
+        "diagnostics": [],
+        "inputs": "session:f85ba87a-4f24-4120-84b6-32465ed55381:analysis-inputs:b8466c21c2d7a1f156b0b91bd32a802eaa22ce3abed9a9a79d3a3ab7d92be24f"
+      }
+    },
+    {
+      "entity": "session:f85ba87a-4f24-4120-84b6-32465ed55381:entity:f756cb0a551835bb7b2458598391b201fd42f7c772b5d51c75bbaf93b8806b09",
+      "record": {
+        "kind": "symbol",
+        "id": "session:f85ba87a-4f24-4120-84b6-32465ed55381:symbol:e643ecb3873a986dded07d0b316d563750e77072cf9aff1bc58c3955a12b45af",
+        "session": "session:f85ba87a-4f24-4120-84b6-32465ed55381",
+        "method": "postcode/typescript-expansions@3;typescript@6.0.3",
+        "claim": "session:f85ba87a-4f24-4120-84b6-32465ed55381:symbol-claim:f728a114038ea9ad0d28cb99537c5eb42d62aeb638da4952f346a61ae6a36631"
+      },
+      "claim": {
+        "kind": "claim",
+        "id": "session:f85ba87a-4f24-4120-84b6-32465ed55381:symbol-claim:f728a114038ea9ad0d28cb99537c5eb42d62aeb638da4952f346a61ae6a36631",
+        "session": "session:f85ba87a-4f24-4120-84b6-32465ed55381",
+        "method": "postcode/typescript-expansions@3;typescript@6.0.3",
+        "subject": "session:f85ba87a-4f24-4120-84b6-32465ed55381:symbol:e643ecb3873a986dded07d0b316d563750e77072cf9aff1bc58c3955a12b45af",
+        "context": "session:f85ba87a-4f24-4120-84b6-32465ed55381:expansion-context:f728a114038ea9ad0d28cb99537c5eb42d62aeb638da4952f346a61ae6a36631",
+        "information": {
+          "type": "symbol",
+          "name": "IHalfOpenAfterBackoffContext",
+          "roles": {
+            "type": true,
+            "value": false
+          },
+          "declarationCount": 1
+        }
+      },
+      "context": {
+        "kind": "claim-context",
+        "id": "session:f85ba87a-4f24-4120-84b6-32465ed55381:expansion-context:f728a114038ea9ad0d28cb99537c5eb42d62aeb638da4952f346a61ae6a36631",
+        "session": "session:f85ba87a-4f24-4120-84b6-32465ed55381",
+        "method": "postcode/typescript-expansions@3;typescript@6.0.3",
+        "scope": "session:f85ba87a-4f24-4120-84b6-32465ed55381:symbol:e643ecb3873a986dded07d0b316d563750e77072cf9aff1bc58c3955a12b45af",
+        "evidence": [
+          "session:f85ba87a-4f24-4120-84b6-32465ed55381:source:d3b35205a5040247655e1ca0b7d9645b65d8a394de1d6d9ebbf860ca8241f7fb"
+        ],
+        "status": "mechanically-derived",
+        "guarantee": "One compiler semantic symbol with its contributing declarations.",
+        "limitations": [],
+        "diagnostics": [],
+        "inputs": "session:f85ba87a-4f24-4120-84b6-32465ed55381:analysis-inputs:b8466c21c2d7a1f156b0b91bd32a802eaa22ce3abed9a9a79d3a3ab7d92be24f"
+      }
+    },
+    {
+      "entity": "session:f85ba87a-4f24-4120-84b6-32465ed55381:entity:dc5adb7d216c49178ff96fdea2da441ded5fca95a30547706e4465557d514be9",
+      "record": {
+        "kind": "symbol",
+        "id": "session:f85ba87a-4f24-4120-84b6-32465ed55381:symbol:8b27fbd6c707bfb3fc8525df5448f75502097f11d74ebd0569ff4c65666b0435",
+        "session": "session:f85ba87a-4f24-4120-84b6-32465ed55381",
+        "method": "postcode/typescript-expansions@3;typescript@6.0.3",
+        "claim": "session:f85ba87a-4f24-4120-84b6-32465ed55381:symbol-claim:891b76e2efb633dcd031e45995101de0fd07de58d2cc7f3f2b98b4fb6e9cdaf2"
+      },
+      "claim": {
+        "kind": "claim",
+        "id": "session:f85ba87a-4f24-4120-84b6-32465ed55381:symbol-claim:891b76e2efb633dcd031e45995101de0fd07de58d2cc7f3f2b98b4fb6e9cdaf2",
+        "session": "session:f85ba87a-4f24-4120-84b6-32465ed55381",
+        "method": "postcode/typescript-expansions@3;typescript@6.0.3",
+        "subject": "session:f85ba87a-4f24-4120-84b6-32465ed55381:symbol:8b27fbd6c707bfb3fc8525df5448f75502097f11d74ebd0569ff4c65666b0435",
+        "context": "session:f85ba87a-4f24-4120-84b6-32465ed55381:expansion-context:891b76e2efb633dcd031e45995101de0fd07de58d2cc7f3f2b98b4fb6e9cdaf2",
+        "information": {
+          "type": "symbol",
+          "name": "ICircuitBreakerOptions",
+          "roles": {
+            "type": true,
+            "value": false
+          },
+          "declarationCount": 1
+        }
+      },
+      "context": {
+        "kind": "claim-context",
+        "id": "session:f85ba87a-4f24-4120-84b6-32465ed55381:expansion-context:891b76e2efb633dcd031e45995101de0fd07de58d2cc7f3f2b98b4fb6e9cdaf2",
+        "session": "session:f85ba87a-4f24-4120-84b6-32465ed55381",
+        "method": "postcode/typescript-expansions@3;typescript@6.0.3",
+        "scope": "session:f85ba87a-4f24-4120-84b6-32465ed55381:symbol:8b27fbd6c707bfb3fc8525df5448f75502097f11d74ebd0569ff4c65666b0435",
+        "evidence": [
+          "session:f85ba87a-4f24-4120-84b6-32465ed55381:source:4136e025901ed0454fd968a73fd230c286fe41e7c45ad3ba2c94c05ee01c3cba"
+        ],
+        "status": "mechanically-derived",
+        "guarantee": "One compiler semantic symbol with its contributing declarations.",
+        "limitations": [],
+        "diagnostics": [],
+        "inputs": "session:f85ba87a-4f24-4120-84b6-32465ed55381:analysis-inputs:b8466c21c2d7a1f156b0b91bd32a802eaa22ce3abed9a9a79d3a3ab7d92be24f"
+      }
+    },
+    {
+      "entity": "session:f85ba87a-4f24-4120-84b6-32465ed55381:entity:852ae60e2da7d538bbe148447162e2320c1199bc1be6aae91628776744e8485b",
+      "record": {
+        "kind": "symbol",
+        "id": "session:f85ba87a-4f24-4120-84b6-32465ed55381:symbol:9bd066a50919c52067515c2e2d871ee2de5475625cbb4cd6672b8d48cf8b51ef",
+        "session": "session:f85ba87a-4f24-4120-84b6-32465ed55381",
+        "method": "postcode/typescript-expansions@3;typescript@6.0.3",
+        "claim": "session:f85ba87a-4f24-4120-84b6-32465ed55381:symbol-claim:0a7e32b83b81eaf688f41d22157a2a0e54c4445a87a4f28274b67240dc4707b0"
+      },
+      "claim": {
+        "kind": "claim",
+        "id": "session:f85ba87a-4f24-4120-84b6-32465ed55381:symbol-claim:0a7e32b83b81eaf688f41d22157a2a0e54c4445a87a4f28274b67240dc4707b0",
+        "session": "session:f85ba87a-4f24-4120-84b6-32465ed55381",
+        "method": "postcode/typescript-expansions@3;typescript@6.0.3",
+        "subject": "session:f85ba87a-4f24-4120-84b6-32465ed55381:symbol:9bd066a50919c52067515c2e2d871ee2de5475625cbb4cd6672b8d48cf8b51ef",
+        "context": "session:f85ba87a-4f24-4120-84b6-32465ed55381:expansion-context:0a7e32b83b81eaf688f41d22157a2a0e54c4445a87a4f28274b67240dc4707b0",
+        "information": {
+          "type": "symbol",
+          "name": "CircuitState",
+          "roles": {
+            "type": true,
+            "value": true
+          },
+          "declarationCount": 1
+        }
+      },
+      "context": {
+        "kind": "claim-context",
+        "id": "session:f85ba87a-4f24-4120-84b6-32465ed55381:expansion-context:0a7e32b83b81eaf688f41d22157a2a0e54c4445a87a4f28274b67240dc4707b0",
+        "session": "session:f85ba87a-4f24-4120-84b6-32465ed55381",
+        "method": "postcode/typescript-expansions@3;typescript@6.0.3",
+        "scope": "session:f85ba87a-4f24-4120-84b6-32465ed55381:symbol:9bd066a50919c52067515c2e2d871ee2de5475625cbb4cd6672b8d48cf8b51ef",
+        "evidence": [
+          "session:f85ba87a-4f24-4120-84b6-32465ed55381:source:44820eb8a92004b1b98dd0dd812a0e6046e69dc68bb9c8c6cb675e7d8fa3397b"
+        ],
+        "status": "mechanically-derived",
+        "guarantee": "One compiler semantic symbol with its contributing declarations.",
+        "limitations": [],
+        "diagnostics": [],
+        "inputs": "session:f85ba87a-4f24-4120-84b6-32465ed55381:analysis-inputs:b8466c21c2d7a1f156b0b91bd32a802eaa22ce3abed9a9a79d3a3ab7d92be24f"
+      }
+    },
+    {
+      "entity": "session:f85ba87a-4f24-4120-84b6-32465ed55381:entity:1b07327d98b1572993ba3f720fd839efec9a825ac568df2a2059ce3e895663f1",
+      "record": {
+        "kind": "symbol",
+        "id": "session:f85ba87a-4f24-4120-84b6-32465ed55381:symbol:7b9d2e8b9b28b91e1b06d30a9903e919fad9759c0c6e3101aa9085869f65cf12",
+        "session": "session:f85ba87a-4f24-4120-84b6-32465ed55381",
+        "method": "postcode/typescript-expansions@3;typescript@6.0.3",
+        "claim": "session:f85ba87a-4f24-4120-84b6-32465ed55381:symbol-claim:e349a1c715b275ba90fd0839c3c243ca5bdf6b3d5cfcc37524531d5b47f5ef98"
+      },
+      "claim": {
+        "kind": "claim",
+        "id": "session:f85ba87a-4f24-4120-84b6-32465ed55381:symbol-claim:e349a1c715b275ba90fd0839c3c243ca5bdf6b3d5cfcc37524531d5b47f5ef98",
+        "session": "session:f85ba87a-4f24-4120-84b6-32465ed55381",
+        "method": "postcode/typescript-expansions@3;typescript@6.0.3",
+        "subject": "session:f85ba87a-4f24-4120-84b6-32465ed55381:symbol:7b9d2e8b9b28b91e1b06d30a9903e919fad9759c0c6e3101aa9085869f65cf12",
+        "context": "session:f85ba87a-4f24-4120-84b6-32465ed55381:expansion-context:e349a1c715b275ba90fd0839c3c243ca5bdf6b3d5cfcc37524531d5b47f5ef98",
+        "information": {
+          "type": "symbol",
+          "name": "CircuitBreakerPolicy",
+          "roles": {
+            "type": true,
+            "value": true
+          },
+          "declarationCount": 1
+        }
+      },
+      "context": {
+        "kind": "claim-context",
+        "id": "session:f85ba87a-4f24-4120-84b6-32465ed55381:expansion-context:e349a1c715b275ba90fd0839c3c243ca5bdf6b3d5cfcc37524531d5b47f5ef98",
+        "session": "session:f85ba87a-4f24-4120-84b6-32465ed55381",
+        "method": "postcode/typescript-expansions@3;typescript@6.0.3",
+        "scope": "session:f85ba87a-4f24-4120-84b6-32465ed55381:symbol:7b9d2e8b9b28b91e1b06d30a9903e919fad9759c0c6e3101aa9085869f65cf12",
+        "evidence": [
+          "session:f85ba87a-4f24-4120-84b6-32465ed55381:source:39b05eebbf0f4c6e30538bc13906aa2f1085703657a6d99ed54d61dacce05927"
+        ],
+        "status": "mechanically-derived",
+        "guarantee": "One compiler semantic symbol with its contributing declarations.",
+        "limitations": [],
+        "diagnostics": [],
+        "inputs": "session:f85ba87a-4f24-4120-84b6-32465ed55381:analysis-inputs:b8466c21c2d7a1f156b0b91bd32a802eaa22ce3abed9a9a79d3a3ab7d92be24f"
+      }
+    }
+  ]
+}

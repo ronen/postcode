@@ -276,8 +276,19 @@ The [M3 round-1 corrections](../../records/validation/book-organization/m3-round
 record subsequent termination, per-submission knowledge and public follow-up fixes.
 The [M4 validation](../../records/validation/book-organization/m4-organizing.md)
 records direct-operation regressions and focused live survey/page-situation trials.
-The runner is `scripts/book-organization/run-organizing-trial.mjs`. M5 still supplies
-the integrated Cockatiel evaluation, readable trial maps and final review. Focused
-fixture results do not establish general organizing quality. Discovery is paged;
+The [M5 integrated evaluation](../../records/validation/book-organization/m5-integrated.md)
+adds fresh Cockatiel surveys, a real retained breaker answer, page-situation in a
+fresh dialog, direct account execution and readable captured maps. The
+[validation runner guide](../book-organization-validation.md) describes both runners,
+finite request accounting and the explicit stub-bound representative repertoire.
+The trial Presentation consumes supplied captures only; its exposed-field inventory
+is evidence for human-output assessment, not automatic semantic certification.
+
+The integrated trial exposed an answer-availability error in fresh survey prose.
+Organizing guidance now requires checking the PageNode inquiry’s result designations
+before claiming it is answered or unanswered; descriptions and relationships alone
+do not establish availability. Guidance also explicitly permits justified relationships
+involving the requesting page while still prohibiting its tag assignment. Focused
+fixture and live results do not establish general organizing quality. Discovery is paged;
 association inventories, exact support and maps are eager. Retention and continuation
 are Session-local; persistence and automatic reconsideration execution are absent.

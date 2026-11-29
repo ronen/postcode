@@ -10,11 +10,13 @@ there is no current human investigation interface. See the
 
 ## Implemented capabilities
 
-- **Book foundation and internal accounts.** Captured investigation classification,
-  qualified book objects, scoped discovery and reconsideration, and direct immutable
-  page-map access. Controlled producers exercise organizing authority and mixed-domain
-  outputs. Architectural Survey and Organizing Rationale execute internally, and
-  organizing dialogs can register inquiries and retain atomic interim contributions.
+- **Book organization and internal accounts.** Direct bounded book surveys and
+  targeted page-situation requests retain qualified accounts, tags, destinations
+  and relationships. Exact page inputs, survey prerequisites and injected destination
+  repertoires constrain organizing work. Architectural Survey and Organizing Rationale
+  also execute independently. Immutable maps and exact/current access preserve
+  alternatives and reconsideration causes; accepted interim work survives later
+  attempt failure without implying successful completion.
   [Book organization architecture](docs/architecture/book-organization.md)
   describes the delivered boundary.
 - **Direct application.** Complete qualified module, export, organization and
@@ -37,10 +39,11 @@ there is no current human investigation interface. See the
 
 ## Current limits
 
-- Book-survey, page-situation, executable destination repertoire binding and integrated
-  live evaluation remain in M4–M5 of the approved
-  [book organization plan](docs/plans/book-organization.md). Page registration does
-  not execute an investigation or establish useful organization.
+- The application has no substantive default destination repertoire or page
+  composition. Trial destination bindings are explicitly stubs; registration and
+  answer availability do not establish a useful explanation. Organizing quality and
+  context cost vary with the project and requested scope. Reconsideration identifies
+  changed inputs but does not automatically revise the book.
 - There is no GUI, replacement investigation CLI, save/resume, multi-state analysis,
   general participant-material ingestion, public transport or stable package API.
   TypeScript analysis covers one configured project with explicit qualified limits.
