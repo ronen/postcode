@@ -14,6 +14,10 @@ Please implement the approved plan at `docs/plans/book-organization.md`. This is
 
 > Yes, I accept the gate, proceed to M3
 
+2026-11-29 — Human acceptance of the M3 intermediate review gate:
+
+> M3 gate is accepted, proceed to M4
+
 ## Outcome
 
 ## Verification
