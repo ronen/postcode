@@ -111,6 +111,7 @@ export class ContributionLedger {
   readonly #investigrams = new Map<InvestigramId, Investigram>();
   readonly #providerKeys = new Map<string, InvestigramId>();
   readonly #productions = new Map<ProductionId, Production>();
+  readonly #performed = new Set<InvocationId>();
   readonly #items = new Map<string, ContentItem>();
   readonly #declarations = new Map<string, DeclarationEntry>();
   readonly #byTarget = new Map<string, AssociationEntry[]>();
@@ -259,9 +260,9 @@ export class ContributionLedger {
   /** Inconsistency reports discoverable from an exact content or use endpoint. */
   inconsistencies(endpoint: Member): readonly MetadataAddress[] { return [...(this.#inconsistencies.get(memberKey(endpoint)) ?? [])]; }
   inconsistenciesWithin(investigram: InvestigramId): readonly MetadataAddress[] { return [...(this.#inconsistenciesWithin.get(investigram) ?? [])]; }
-  /** Reverse lookup of investigations performed on an exact subject. Implies neither delivery nor reliance. */
+  /** Concluded producing attempts on an exact subject, including failures. Registration alone is not performed work. */
   investigationsOf(subject: SubjectRef): readonly Invocation[] {
-    return (this.#subjects.get(canonical(subject)) ?? []).map(id => this.invocation(id));
+    return (this.#subjects.get(canonical(subject)) ?? []).filter(id => this.#performed.has(id)).map(id => this.invocation(id));
   }
   /**
    * Exact-name lookup over identification uses, preserving zero, one or many matches.
@@ -346,6 +347,7 @@ export class ContributionLedger {
       evidence: handle.evidence, report, investigrams });
     this.#nativeAuthorities.delete(handle);
     this.#productions.set(production.id, production);
+    if (production.invocation) this.#performed.add(production.invocation);
     return production;
   }
 
@@ -431,6 +433,7 @@ export class ContributionLedger {
     // Nodes and tags precede relationships only for resolving local endpoints, not organizing precedence.
     for (const { staged, raw } of [...bookEntries.filter(entry => entry.raw.kind !== 'book-relationship'), ...bookEntries.filter(entry => entry.raw.kind === 'book-relationship')]) {
       const key = text(raw.key, 'book object key'), invocation = staged.handle.invocation ? this.invocation(staged.handle.invocation) : null;
+      if (invocation?.domain !== 'book') fail('Submission-borne book objects require a book-domain production');
       const authority = invocation ? this.investigation(invocation.request.operation)?.authority : undefined;
       if ((raw.kind === 'book-tag' || raw.kind === 'account-node') && authority !== 'book-organizer') fail('Only a book organizing investigation may create tags or AccountNodes');
       let object: BookObject;
@@ -720,7 +723,14 @@ export class ContributionLedger {
       for (const declaration of owner.declarations) {
         if (declaration.domain !== owner.domain && !declaration.qualification) fail('A declaration accepted under another domain requires its own qualification');
         if (declaration.domain === 'architecture' && declaration.grounds && !architecturalSupport(declaration.grounds.support)) fail('Architectural declaration grounds cannot contain book-domain support');
-        if (declaration.operation !== 'add' && declaration.domain === 'architecture' && declaration.displaces.some(address => this.association(address).declaration.domain === 'book')) fail('Architecture declarations cannot displace book uses');
+        if (declaration.operation !== 'add' && declaration.displaces.some(address => this.association(address).declaration.domain !== declaration.domain)) fail('Displacement must be accepted under the domain of every displaced use');
+        // An explicit account output is authority for that inquiry contract, not for
+        // every result in the same domain. Withdrawals have their targets on the old uses.
+        if (declaration.acceptanceContract !== null) {
+          const targets = declaration.operation === 'withdraw' ? declaration.displaces.map(address => this.association(address).declaration.target) : [declaration.target];
+          for (const target of targets) if (target.kind === 'result'
+            && this.invocation(this.result(target.result).origin).request.operation !== declaration.acceptanceContract) fail('Output contract does not match the designated inquiry');
+        }
         if (declaration.operation === 'withdraw') {
           continue;
         }

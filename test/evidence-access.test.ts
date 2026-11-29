@@ -19,7 +19,9 @@ import { evidencePageCharacters } from '../src/lib/evidence-delivery.js';
 import { InvestigationUsage } from '../src/lib/investigation/usage.js';
 import type { RecordId } from '../src/lib/records.js';
 import { bookAccess } from '../src/lib/application/book.js';
-import { ContributionLedger } from '../src/lib/contributions/ledger.js';
+import { contributionOperations } from '../src/lib/contributions/operations.js';
+import type { ContributionOperationCatalog } from '../src/lib/contributions/operations.js';
+import { selectContributionInspection } from '../src/lib/contributions/inspection.js';
 
 function evidenceResponse(value: DialogResponse): EvidenceResponse { assert.equal(value.tool, 'evidence'); return value.response; }
 async function runDialog(f: Awaited<ReturnType<typeof fixture>>, subject: RecordId, options: Omit<DialogOptions, 'ledger' | 'store' | 'invocation' | 'operation'>) {
@@ -28,7 +30,7 @@ async function runDialog(f: Awaited<ReturnType<typeof fixture>>, subject: Record
   return conductDialog({ ledger, store: f.store, invocation: invocation.invocation.id, operation: { id: 'functionality', method: 'test/evidence-dialog@1', objective: 'Inspect the supplied evidence.' }, repairs: 0, ...options });
 }
 
-async function fixture(t: TestContext, unrelated: number, hugeDocumentation = false, wideSupport = false, ancestorDocumentation = 0, excludeOutput = false) {
+async function fixture(t: TestContext, unrelated: number, hugeDocumentation = false, wideSupport = false, ancestorDocumentation = 0, excludeOutput = false, operations?: ContributionOperationCatalog) {
   const root = temporaryDirectory(t, 'postcode-evidence-');
   execFileSync('git', ['init', '--quiet', root]);
   mkdirSync(path.join(root, 'feature'));
@@ -46,6 +48,7 @@ async function fixture(t: TestContext, unrelated: number, hugeDocumentation = fa
   const opened = await openTypeScriptProject({ configPath: path.join(root, 'tsconfig.json'), ...(excludeOutput ? { excludedOutputDirectories: [path.join(root, 'output')] } : {}) });
   if (opened.status !== 'opened') throw new Error('Expected fixture');
   const store = new MemoryProgramRecordStore();
+  if (operations) sessionLedger(store, opened.session, operations);
   const evaluation = evaluateModules(store, opened.analysis);
   const module = (handle: string) => evaluation.modules.find(id => {
     const item = store.get(id);
@@ -78,18 +81,20 @@ function pages(evidence: ReturnType<typeof evidenceAccess>, query: EvidenceQuery
   return responses;
 }
 
-test('program-evidence acquisition cannot deliver a retained book-map Lens snapshot', async t => {
-  const f = await fixture(t, 0);
-  const ledger = new ContributionLedger({ session: f.opened.session, investigations: {
-    prospective: { id: 'prospective', audience: 'human-facing', domain: 'architecture', subjects: ['scope'], cardinality: 'one', parameters: {}, resultContracts: [null] },
-  } });
-  const book = bookAccess(f.store, ledger);
-  book.registerPage({ operation: 'prospective', subjects: [{ role: null, subject: { kind: 'scope', scope: 'configured-project' } }], parameters: {}, context: [], resultContract: null });
+test('book maps stay outside program storage and known book inspection projections are refused as evidence', async t => {
+  const f = await fixture(t, 0, false, false, 0, false, contributionOperations);
+  const ledger = sessionLedger(f.store, f.opened.session), book = bookAccess(f.store, ledger);
+  const node = book.registerPage({ operation: 'functionality', subjects: [{ role: null, subject: { kind: 'entity', entity: moduleEntity(f.store, f.module('entry'))! } }], parameters: {}, context: [], resultContract: null });
   const map = book.map();
-  const result = f.evidence.query({ kind: 'inspect', subject: map.id });
-  assert.equal(result.status, 'unavailable'); assert.deepEqual(result.records, []);
-  assert.deepEqual(result.selected, []); assert.equal(ledger.productions().length, 0);
-  assert.equal(book.exactMap(map.id), map, 'client retrieval does not create an investigator evidence path');
+  assert.equal(f.store.lookup(map.id), undefined, 'book maps are structurally outside the program-evidence store');
+  assert.equal(f.evidence.query({ kind: 'inspect', subject: map.id }).status, 'unavailable');
+  assert.equal(book.exactMap(map.id), map);
+  const inspection = selectContributionInspection(f.store, ledger, [{ kind: 'book-object', object: node.id }]);
+  assert.equal(f.store.lookup(inspection.id)?.kind, 'contribution-inspection-projection');
+  const result = f.evidence.query({ kind: 'inspect', subject: inspection.id });
+  assert.equal(result.status, 'unavailable'); assert.deepEqual(result.records, []); assert.deepEqual(result.selected, []);
+  assert.match(result.limitations.join(), /not an inspectable program subject/);
+  assert.equal(f.evidence.query({ kind: 'inspect', subject: f.module('entry') }).status, 'available', 'same live store accepts program evidence');
 });
 
 test('subject relationship delivery excludes unrelated project growth and preserves scoped support', async t => {

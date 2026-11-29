@@ -67,7 +67,7 @@ export type ChangeNotice = {
   readonly operation: 'add' | 'supersede' | 'withdraw';
   readonly displaces: readonly AssociationAddress[];
   readonly establishes: AssociationAddress | null;
-} | { readonly change: import('./discovery.js').RegistrationAddress; readonly operation: 'register'; readonly event: import('./discovery.js').RegistrationEvent };
+} | { readonly change: import('./discovery.js').RegistrationAddress; readonly operation: 'register'; readonly event: import('./discovery.js').RegistrationEvent } | import('./model.js').RestrictedConcernNotice;
 export interface DialogInput {
   readonly attempt: RecordId;
   readonly instructions: string;
@@ -239,7 +239,7 @@ export async function conductDialog(options: DialogOptions): Promise<DialogExecu
         : tool.kind === 'contribution' ? handle.investigram(tool.investigram)
         : tool.kind === 'designations' ? handle.designations(tool.result, { content: tool.content === true })
         : tool.kind === 'metadata' ? handle.metadata(tool.address)
-        : { referent: tool.entity, handles: handle.discover(tool.entity), limitation: 'Discovery handles only; no content was delivered.' };
+        : { ...handle.discover(tool.entity), limitation: 'Discovery handles only; no content was delivered.' };
       return { tool: 'contribution', kind: tool.kind, value };
     });
     work?.acquiredContributions(handle.deliveries.slice(start.deliveries), response.tool === 'unavailable' ? response.limitations : [], response.tool !== 'unavailable');
@@ -346,6 +346,8 @@ export async function conductDialog(options: DialogOptions): Promise<DialogExecu
       const notices: ChangeNotice[] = pending.map(cause => cause.operation === 'register'
         ? { change: cause.change, operation: 'register', event: handle.notifyRegistration(cause.change) }
         : handle.notify(cause.change));
+      const restricted = handle.notifyRestricted();
+      if (restricted) notices.push(restricted);
       const input: DialogInput = freezeOwned(structuredClone({ attempt, instructions, responses, notices,
         request: { invocation: invocation.id, result: invocation.result, operation: operation.id, fresh: invocation.fresh, subjects, context: invocation.request.context,
           parameters: invocation.request.parameters, resultContract: invocation.request.resultContract,

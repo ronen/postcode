@@ -20,7 +20,7 @@ export interface ContributionInspection extends RecordContext {
   readonly uses: readonly AssociationAddress[];
   readonly items: readonly ItemAddress[];
   readonly support: AnswerSupport;
-  /** Investigations of these exact subjects. This relationship implies neither delivery nor reliance. */
+  /** Investigations with concluded productions on these subjects; excludes registration-only inquiries. Implies neither delivery nor reliance. */
   readonly investigations: readonly Invocation[];
   readonly coverage: 'all-retained-associated-uses' | 'exact-selection';
 }

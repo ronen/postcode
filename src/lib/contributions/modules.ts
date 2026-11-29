@@ -50,6 +50,9 @@ export function sessionLedger(store: ProgramRecordStore, session: SessionId, ope
       qualifiesContext: (id, producer) => { const context = store.lookup(id); return context?.kind === 'claim-context' && context.session === session && context.method === producer.method; } });
     bySession.set(session, ledger);
   }
+  if (operations && canonical(ledger.investigations) !== canonical(operationContracts(operations))) {
+    throw new Error('Session contribution catalog was already captured with different investigation declarations');
+  }
   return ledger;
 }
 

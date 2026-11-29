@@ -14,29 +14,42 @@ audience, fixed or subject-derived domain, subject signature/cardinality, parame
 guidance, permitted result contracts and explicit organizing/output authority.
 Unordered subject sets are deduplicated and sorted before inquiry identity is
 allocated. Repeated requests share a Query result; fresh invocations do not create
-another registered question. Existing application operations are human-facing and
+another registered question. Performed-investigation inspection includes only inquiries
+with a concluded production, including failed attempts; registration alone is excluded.
+Existing application operations are human-facing and
 architecture-domain. Mechanical contributions without an invocation retain the
 architecture acceptance default. The standalone mechanism also preserves this
 default for legacy controlled tests without a captured investigation catalog;
 supported PageNode registration always requires a declared human-facing inquiry.
+Application initialization captures the catalog before other ledger consumers;
+subsequent attempts to supply different declarations fail explicitly.
 
 Items, declarations and their grounds carry the acceptance domain independently of
 their owning investigram. A book organizer may explicitly select an allowed
 architectural output contract, with its own qualification. This preserves the actual
 book producer and shared exposure without importing its book qualification as
-architectural evidence. Architecture outputs cannot select book items as members,
+architectural evidence. Permitted outputs must be fixed-domain agent-facing book-account
+contracts; an explicit output designation or withdrawal must match the target inquiry's
+operation. Entity associations remain common qualified uses of the architectural account
+content and do not designate an answer to another inquiry. Architecture outputs cannot select book items as members,
 support, dependencies or metadata input. Designations must be compatible with the
-target inquiry. Atomic rejection occurs before committing identities or content.
+target inquiry. Supersessions and withdrawals must use the same acceptance domain as
+every displaced use. An organizer revises architectural uses under its permitted
+architectural account contract, with separate architectural qualification and grounds.
+Atomic rejection occurs before committing identities or content.
 
 `ProductionHandle` enforces domain access for exact items/components, uses and
 declarations, whole investigrams, metadata, baselines, result inventories, book
 objects, scoped discovery and notices. A mixed whole-investigram request is refused
 without partial exposure. Selected architecture output from a book owner retains
 actual producer attribution, omits book owner context and discloses the omission.
-Restricted changes can displace an architecture use; standing and reference remain
-visible, but their book grounds and concern details are not delivered or recorded as
-known. Referent discovery returns permitted handles only and makes no completeness
-claim. Architecture inventory coverage explicitly reports withheld entries.
+Restricted concerns can propagate through the shared production history of an
+organizer's architectural account. Acquisition discloses bounded withheld counts.
+Mid-production notices identify the affected previously acquired references, with
+explicit bounds on that list, without revealing restricted change identities,
+operations, grounds or content. Such notices do not make the hidden changes known;
+they remain reconsideration causes. Referent discovery and association inventories
+report permitted handles, withheld counts and incomplete coverage after filtering.
 
 ## Identities and qualified attributes
 
@@ -45,6 +58,8 @@ BookMapTags, and relationship targets with two distinct fixed endpoints. Page
 registration and relationship establishment are mechanical operations. Neither
 contributes an organizing assertion. AccountNode and tag creation require a
 declared organizing producer; a new tag also requires qualified descriptive content.
+All submission-borne book objects require a book-domain production. Host mechanical
+registration/establishment remain the explicit non-producer routes.
 
 Book object roles use the existing association machinery. `book-description`
 retains a name and meaning, `book-tag-assignment` is one independently revisable
@@ -95,8 +110,9 @@ coverage, version, Session and a content-derived identity; `exactMap` retrieves 
 same frozen capture after later mutations. Projection support contains captured
 content and status, not callbacks into changing retained state.
 
-Map inspection is a client operation. The program-evidence acquisition boundary does
-not accept these projections as evidence records. Existing architecture investigations
+Map inspection is a client operation. The program-evidence acquisition boundary has
+no lookup route to these separately retained map captures. Known contribution-inspection
+projections in the paired program store are also refused as evidence by record kind. Existing architecture investigations
 also reject book-content subjects before execution. This is not a broad conformance
 claim for older client APIs assigned to the separate retained-access audit.
 
@@ -106,7 +122,8 @@ claim for older client APIs assigned to the separate retained-access audit.
 acceptance and real dialog acquisition. `test/book-application.test.ts` exercises
 the direct application lifecycle without inference. Run `npm run check` and
 `npm test`; the [checkpoint evidence](../../records/validation/book-organization/m1-m2-foundation.md)
-records the actual results and limitations.
+records the initial results and limitations. The [round-1 correction evidence](../../records/validation/book-organization/m1-m2-round-1-corrections.md)
+supersedes its displacement and map-refusal claims and records the corrected boundaries.
 
 The ordinary hosted schema and production instructions do not yet expose book
 operations. M3 adds executable account contracts, declaration-driven organizer

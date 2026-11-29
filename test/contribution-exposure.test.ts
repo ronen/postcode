@@ -296,7 +296,7 @@ test('explicit-referent discovery returns handles without content exposure, and 
     items: [{ key: 'p', type: 'prose', body: { text: 'Half-open admits one probe.' } }],
     options: [{ key: 'o', meaning: 'Examine probe admission.', request: { operation: 'examine', subjects: [{ subject: { kind: 'entity', entity: module } }] } }] }]);
   const finder = account(ledger, module, 'finder', handle => {
-    assert.deepEqual(handle.discover(module), [explained.item('x', 'p')]);
+    assert.deepEqual(handle.discover(module), { referent: module, handles: [explained.item('x', 'p')], complete: true, withheld: 0 });
   });
   const reader = account(ledger, module, 'reader', handle => {
     const whole = handle.investigram(a.investigram('a'));
@@ -327,7 +327,7 @@ test('a designation\'s recipient acquires member displacement through membership
   const noticed = open('noticed', handle => { handle.association(d); });
   // Controls: an address-only listing of D, a discovery handle, and the same content through the unrelated use.
   const lister = open('lister', handle => { assert.deepEqual(handle.inventory({ kind: 'result', result: result.id }, 'all-history').listed, [d]); });
-  const finder = open('finder', handle => { assert.deepEqual(handle.discover(module), [content]); });
+  const finder = open('finder', handle => { assert.deepEqual(handle.discover(module), { referent: module, handles: [content], complete: true, withheld: 0 }); });
   const viaOther = open('via-other', handle => { handle.association(unrelated, { content: true }); });
   const change = supersede(ledger, module, 'b', a).use('b', 'u');
   noticed.notify(change);

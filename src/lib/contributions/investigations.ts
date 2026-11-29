@@ -29,11 +29,16 @@ export function captureInvestigations(catalog: InvestigationCatalog): Investigat
       || !entry.resultContracts.length) throw new Error('Invalid investigation contract');
     if (entry.authority && (entry.audience !== 'agent-facing' || !['book-organizer', 'book-account'].includes(entry.authority))) throw new Error('Invalid book investigation authority');
     if (entry.authority === 'book-organizer' && entry.domain !== 'book') throw new Error('Organizing authority requires a book-domain inquiry');
+    if (entry.domain === 'architecture' && entry.subjects.includes('book-object')) throw new Error('Architecture investigations cannot declare book-object subjects');
     for (const [key, parameter] of Object.entries(entry.parameters)) {
       if (!key || !parameter.meaning.trim() || parameter.choices && (!parameter.choices.length || new Set(parameter.choices).size !== parameter.choices.length
         || parameter.choices.some(choice => typeof choice !== 'string' || !choice.trim()))) throw new Error('Invalid investigation parameter guidance');
     }
-    for (const output of entry.outputs ?? []) if (!Object.hasOwn(captured, output) || entry.authority !== 'book-organizer') throw new Error('Invalid permitted output contract');
+    for (const output of entry.outputs ?? []) {
+      const contract = Object.hasOwn(captured, output) ? captured[output] : undefined;
+      if (entry.authority !== 'book-organizer' || contract?.audience !== 'agent-facing' || contract.authority !== 'book-account'
+        || contract.domain === 'subjects') throw new Error('Permitted outputs require a fixed-domain agent-facing book-account contract');
+    }
   }
   return captured;
 }

@@ -3,7 +3,7 @@ import type { RecordId } from '../records.js';
 import type { ContributionLedger } from './ledger.js';
 import type { ChangeAddress, AssociationAddress, AssociationDeclaration, ContentItem, Declaration, DeclarationAddress, Delivery, EntityId, FollowUpOption,
   Illustration, InconsistencyReport, InvestigramId, Invocation, InvocationId, ItemAddress, MetadataAddress, Producer, ProductionId, Qualification,
-  BookObjectId, BookRole, InvestigationDomain, QueryResultId, SelectionScope } from './model.js';
+  AffectedInput, RestrictedConcernNotice, BookObjectId, BookRole, InvestigationDomain, QueryResultId, SelectionScope } from './model.js';
 import { InvalidAcquisition, addressKey } from './model.js';
 import type { AssociationStatus, Cause, Standing } from './status.js';
 
@@ -363,10 +363,11 @@ export class ProductionHandle {
   }
 
   /** Explicit-referent discovery: exact handles only, creating no content exposure. */
-  discover(referent: EntityId): readonly ItemAddress[] {
-    const handles = this.#ledger.referencing(referent).filter(address => this.#allowed(this.#ledger.item(address).domain));
-    this.#record({ kind: 'discovery', position: this.#ledger.position, referent, handles });
-    return handles;
+  discover(referent: EntityId): { readonly referent: EntityId; readonly handles: readonly ItemAddress[]; readonly complete: boolean; readonly withheld: number } {
+    const all = this.#ledger.referencing(referent), handles = all.filter(address => this.#allowed(this.#ledger.item(address).domain));
+    const result = this.#ledger.capture({ referent, handles, complete: handles.length === all.length, withheld: all.length - handles.length });
+    this.#record({ kind: 'discovery', position: this.#ledger.position, ...result });
+    return result;
   }
 
   /**
@@ -389,7 +390,38 @@ export class ProductionHandle {
     return event;
   }
 
-  /** Changes that would be reconsideration causes if this production submitted now; candidates for exact notices. */
+  /** Disclose restricted inherited concerns without identifying their changes or making them known.
+   * Domain-compatible displacement/membership cannot introduce a direct restricted cause;
+   * it reaches permitted content through the actual producer's shared input history.
+   */
+  notifyRestricted(): RestrictedConcernNotice | null {
+    this.#open();
+    const pending = this.#ledger.status.pending(this), permitted = new Set(this.#visible(pending).map(cause => addressKey(cause.change)));
+    const restricted = pending.filter(cause => !permitted.has(addressKey(cause.change)));
+    if (!restricted.length) return null;
+    const owners = new Map<InvestigramId, number>();
+    for (const cause of restricted) for (const route of cause.routes) if (route.kind === 'inherited') {
+      owners.set(route.from, Math.max(owners.get(route.from) ?? -1, cause.position));
+    }
+    const affected = new Map<string, AffectedInput>();
+    for (const delivery of this.#deliveries) {
+      const reference: AffectedInput | null = delivery.kind === 'item' ? { kind: 'item', item: delivery.item }
+        : delivery.kind === 'association' ? { kind: 'association', association: delivery.association }
+          : delivery.kind === 'declaration' ? { kind: 'declaration', declaration: delivery.declaration }
+            : delivery.kind === 'metadata' ? { kind: 'metadata', address: delivery.address } : null;
+      if (!reference) continue;
+      const address = reference.kind === 'item' ? reference.item : reference.kind === 'association' ? reference.association
+        : reference.kind === 'declaration' ? reference.declaration : reference.address;
+      if ((owners.get(address.investigram) ?? -1) > delivery.position) affected.set(JSON.stringify(reference), reference);
+    }
+    const notice = this.#ledger.capture({ operation: 'restricted-concerns' as const, change: null,
+      count: restricted.length, affected: [...affected.values()].slice(0, 24), omittedAffected: Math.max(0, affected.size - 24),
+      limitation: 'Book-domain concerns affect acquired input. Change identities, operations, grounds and content are withheld; this indication does not make those changes known.' });
+    this.#record({ kind: 'restricted-concern-notice', position: this.#ledger.position, notice });
+    return notice;
+  }
+
+  /** Permitted candidates for exact notices; notifyRestricted separately discloses bounded restricted concerns. */
   pending(): readonly Cause[] {
     return this.#visible(this.#ledger.status.pending(this));
   }

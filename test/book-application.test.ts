@@ -44,3 +44,18 @@ test('direct application book access registers without inference and exposes exa
     await assert.rejects(session.book.map(), SessionClosed);
   } finally { await session.close(); }
 });
+
+test('Session ledger catalog capture is explicit and rejects late or mismatched declarations', async () => {
+  const { sessionLedger } = await import('../src/lib/contributions/modules.js');
+  const { MemoryProgramRecordStore } = await import('../src/lib/memory-store.js');
+  const { session } = await import('./contribution-helpers.js');
+  const store = new MemoryProgramRecordStore();
+  const ledger = sessionLedger(store, session, catalog.operations);
+  assert.equal(sessionLedger(store, session), ledger);
+  assert.equal(sessionLedger(store, session, structuredClone(catalog.operations)), ledger);
+  assert.throws(() => sessionLedger(store, session, applicationCatalog.operations), /already captured/);
+  const early = new MemoryProgramRecordStore();
+  sessionLedger(early, session);
+  assert.throws(() => sessionLedger(early, session, catalog.operations), /already captured/);
+  assert.equal(ledger.registerPage(question('responsibilities')).kind, 'page-node');
+});

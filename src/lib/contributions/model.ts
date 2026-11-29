@@ -216,6 +216,20 @@ export type SelectionScope =
   | { readonly kind: 'entity'; readonly entity: EntityId; readonly role: 'topic'; readonly topic: string | null }
   | { readonly kind: 'result'; readonly result: QueryResultId };
 
+/** Only references already delivered to this producer; no restricted change identity or details. */
+export type AffectedInput =
+  | { readonly kind: 'item'; readonly item: ItemAddress }
+  | { readonly kind: 'association'; readonly association: AssociationAddress }
+  | { readonly kind: 'declaration'; readonly declaration: DeclarationAddress }
+  | { readonly kind: 'metadata'; readonly address: MetadataAddress };
+export interface RestrictedConcernNotice {
+  readonly operation: 'restricted-concerns';
+  readonly change: null;
+  readonly count: number;
+  readonly affected: readonly AffectedInput[];
+  readonly omittedAffected: number;
+  readonly limitation: string;
+}
 /**
  * Substantive information actually supplied to one producing execution, with its delivery position.
  * `concerns` records the exact changes disclosed with a delivery as concerns: producing-context
@@ -223,6 +237,7 @@ export type SelectionScope =
  * producer identified exactly, so the history must show them.
  */
 export type Delivery =
+  | { readonly kind: 'restricted-concern-notice'; readonly position: number; readonly notice: RestrictedConcernNotice }
   | { readonly kind: 'discovery-scope'; readonly position: number; readonly scope: DiscoveryScope; readonly domain: InvestigationDomain; readonly population: RecordId; readonly listed: readonly (QueryResultId | BookObjectId)[]; readonly assignments: readonly AssociationAddress[]; readonly complete: boolean }
   | { readonly kind: 'registration-notice'; readonly position: number; readonly change: RegistrationAddress }
   | { readonly kind: 'item'; readonly position: number; readonly item: ItemAddress;
@@ -244,7 +259,7 @@ export type Delivery =
   | { readonly kind: 'notice'; readonly position: number; readonly change: DeclarationAddress }
   | { readonly kind: 'metadata'; readonly position: number; readonly address: MetadataAddress; readonly concerns: readonly ChangeAddress[] }
   /** Discovery-only handles; no content exposure. */
-  | { readonly kind: 'discovery'; readonly position: number; readonly referent: EntityId; readonly handles: readonly ItemAddress[] };
+  | { readonly kind: 'discovery'; readonly position: number; readonly referent: EntityId; readonly handles: readonly ItemAddress[]; readonly complete: boolean; readonly withheld: number };
 
 export interface ProducerReport {
   /** Producer-reported inability or incompleteness, distinct from PostCode's contract checks. */

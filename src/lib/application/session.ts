@@ -89,11 +89,12 @@ export async function openApplication(options: ProjectOptions, lifetime: Applica
   // attempt accounting may arrive during cancellation; progress cannot revive work.
   const initialize = (project: Extract<typeof opened, { status: 'opened' }>) => {
     const store = new MemoryProgramRecordStore();
+    const ledger = sessionLedger(store, id, catalog.operations);
     const evidence = evidenceAccess(store, project.analysis, id);
     const report = (value: AttemptReport) => { if (!currentWork) return; const captured = freezeOwned(structuredClone(value)); reports.set(value.attempt, captured); investigation.onReport?.(captured); };
-    const contributions = contributionEvaluation(store, sessionLedger(store, id, catalog.operations), evidence, usage,
+    const contributions = contributionEvaluation(store, ledger, evidence, usage,
       { ...investigation, operations: catalog.operations, onReport: report, onProgress: value => { if (!currentWork || controller.signal.aborted) return; const captured = freezeOwned(structuredClone(value)); reports.set(value.attempt, captured); investigation.onProgress?.(captured); } }, check, controller.signal);
-    return { store, book: bookAccess(store, sessionLedger(store, id)), execute: requestExecutor(store, project.analysis, id, usageReport, catalog, contributions), changed: project.changed };
+    return { store, book: bookAccess(store, ledger), execute: requestExecutor(store, project.analysis, id, usageReport, catalog, contributions), changed: project.changed };
   };
   state = initialize(opened);
   const operation = async <T>(run: () => Promise<T>): Promise<T> => {

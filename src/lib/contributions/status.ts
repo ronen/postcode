@@ -155,7 +155,7 @@ export class ContributionStatus {
           break;
         }
         // A notice or a discovery-only handle is not content exposure.
-        case 'notice': case 'registration-notice': case 'discovery': break;
+        case 'notice': case 'registration-notice': case 'restricted-concern-notice': case 'discovery': break;
       }
     }
     return this.#finish(pending);

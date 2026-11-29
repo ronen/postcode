@@ -45,7 +45,10 @@ including subject-derived domain for declared explanatory investigations. Retain
 items and declarations retain their own acceptance classification. Architecture
 investigators cannot acquire book content through exact selections, mixed owners,
 support or metadata. Restricted owner qualification and change grounds are withheld
-with explicit limitations while standing remains visible. Book investigators may
+with explicit limitations while standing remains visible. Architectural uses can be
+displaced only under architectural acceptance contracts. Restricted transitive concerns
+are disclosed during production without exposing or marking the hidden change as known.
+Book investigators may
 acquire architectural material. Client book access is inspection, not investigator
 evidence delivery.
 

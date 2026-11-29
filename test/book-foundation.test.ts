@@ -68,7 +68,7 @@ test('mixed producer outputs preserve contract domains and every direct retained
   assert.equal(acquired.owner.origin, null);
   assert.equal(acquired.owner.qualification, null);
   assert.match(acquired.owner.withheld.join(), /withheld/);
-  assert.deepEqual(consumer.discover(module), [result.item('mixed', 'architecture')]);
+  assert.deepEqual(consumer.discover(module), { referent: module, handles: [result.item('mixed', 'architecture')], complete: false, withheld: 1 });
   assert.equal(consumer.designations(architecture.result.id, { content: true }).length, 1);
   for (const acquire of [
     () => consumer.item(result.item('mixed', 'book')),
@@ -110,23 +110,32 @@ test('incompatible designation and cross-domain support reject the whole pool at
   }
 });
 
-test('book changes to architectural uses disclose standing and bounded concerns without grounds or exposure', () => {
-  const ledger = create(), { result, architecture, survey } = mixed(ledger);
-  const earlier = submit(ledger, agentic(), handle => {
-    handle.association(result.use('mixed', 'entity-account'), { content: true });
-    return [{ key: 'consumer', qualification: caveat, items: [{ key: 'claim', type: 'prose', body: { text: 'Account based on supplied admission finding' } }] }];
-  }, { invocation: architecture.invocation.id });
-  const change = submit(ledger, agentic(), [{ key: 'change', qualification: caveat, declarations: [{ key: 'withdraw', operation: 'withdraw', displaces: [result.use('mixed', 'entity-account')], grounds: { text: 'Book-private editorial reasoning' } }] }], { invocation: survey.invocation.id });
+test('organizer revisions of architectural uses require an architectural acceptance contract', () => {
+  const ledger = create(), { result, architecture, survey, module } = mixed(ledger);
+  for (const old of [result.use('mixed', 'entity-account'), result.use('mixed', 'account')]) {
+    for (const operation of ['withdraw', 'supersede'] as const) {
+      const handle = ledger.begin({ producer: agentic(), invocation: survey.invocation.id });
+      const before = JSON.stringify([ledger.position, ledger.investigrams(), ledger.bookObjects()]);
+      const declaration = { key: 'change', operation, displaces: [old], grounds: { text: 'Book-only placement judgment' },
+        ...(operation === 'supersede' ? { target: ledger.association(old).declaration.target, members: [{ kind: 'item', item: result.item('mixed', 'book') }] } : {}) };
+      assert.throws(() => ledger.accept([{ production: handle, contribution: { investigrams: [{ key: 'bad', qualification: caveat, declarations: [declaration] }] } }]), /domain of every displaced use/);
+      assert.equal(JSON.stringify([ledger.position, ledger.investigrams(), ledger.bookObjects()]), before);
+      assert.equal(ledger.standing(old).state, 'standing');
+    }
+  }
+  const revised = submit(ledger, agentic(), [{ key: 'revision', qualification: caveat, declarations: [{ key: 'entity', operation: 'supersede',
+    acceptanceContract: 'architecture-account', qualification: caveat,
+    target: { kind: 'entity', entity: module, role: 'topic', topic: 'admission' }, members: [{ kind: 'item', item: result.item('mixed', 'architecture') }],
+    displaces: [result.use('mixed', 'entity-account')], grounds: { text: 'Narrow the claim to shared admission state.', support: [result.item('mixed', 'architecture')] } }] }], { invocation: survey.invocation.id });
+  submit(ledger, agentic(), [{ key: 'withdraw', qualification: caveat, declarations: [{ key: 'answer', operation: 'withdraw', acceptanceContract: 'architecture-account', qualification: caveat,
+    displaces: [result.use('mixed', 'account')], grounds: { text: 'The retained account omits the required failure cases.', support: [result.item('mixed', 'architecture')] } }] }], { invocation: survey.invocation.id });
   const consumer = ledger.begin({ producer: agentic(), invocation: architecture.invocation.id });
-  const use = consumer.association(result.use('mixed', 'entity-account'));
-  assert.equal(use.status.standing.state, 'displaced');
-  assert.equal(use.displacements.length, 0);
-  assert.match(use.withheld.join(), /withheld/);
-  const item = consumer.item(earlier.item('consumer', 'claim'));
-  assert.equal(item.owner.concerns.length, 0);
-  assert.match(item.owner.withheld.join(), /concern details withheld/);
-  assert.ok(!JSON.stringify([use, item]).includes('Book-private editorial reasoning'));
-  assert.ok(!consumer.deliveries.some(delivery => delivery.kind === 'declaration' && delivery.declaration.investigram === change.investigram('change')));
+  const old = consumer.association(result.use('mixed', 'entity-account'));
+  assert.equal(old.status.standing.state, 'displaced'); assert.equal(old.displacements.length, 1);
+  assert.equal(old.displacements[0]!.establishes?.investigram, revised.investigram('revision'));
+  assert.deepEqual(old.withheld, []);
+  assert.equal(consumer.association(result.use('mixed', 'account')).displacements[0]!.declaration.grounds?.text, 'The retained account omits the required failure cases.');
+  assert.deepEqual(consumer.designations(architecture.result.id), []);
 });
 
 function smallMap(ledger: ContributionLedger) {
@@ -174,7 +183,7 @@ test('tag and AccountNode creation require organizer authority and malformed boo
   const account = ledger.invoke(request('architecture-account'));
   for (const object of [{ key: 'illegal', kind: 'book-tag' }, { key: 'illegal', kind: 'account-node', result: account.result.id }]) {
     const handle = ledger.begin({ producer: agentic(), invocation: account.invocation.id });
-    assert.throws(() => ledger.accept([{ production: handle, contribution: { investigrams: [{ key: 'bad', qualification: caveat, bookObjects: [object], items: [{ key: 'text', type: 'prose', body: { text: 'Trying to create book objects' } }] }] } }]), /Only a book organizing/);
+    assert.throws(() => ledger.accept([{ production: handle, contribution: { investigrams: [{ key: 'bad', qualification: caveat, bookObjects: [object], items: [{ key: 'text', type: 'prose', body: { text: 'Trying to create book objects' } }] }] } }]), /book-domain production/);
   }
   const before = ledger.bookObjects();
   const invalid: SubmittedInvestigram = { key: 'invalid', qualification: caveat,
@@ -359,9 +368,9 @@ test('architecture inventories exclude book additions while preserving removal o
   const consumer = ledger.begin({ producer: agentic(), invocation: architecture.invocation.id });
   const listing = consumer.inventory({ kind: 'entity', entity: module, role: 'topic', topic: null }, 'current-only');
   assert.equal(listing.withheld, 1); assert.equal(listing.complete, false);
-  submit(ledger, agentic(), [{ key: 'withdraw', qualification: caveat, declarations: [{ key: 'remove', operation: 'withdraw', displaces: [result.use('mixed', 'entity-account')], grounds: { text: 'Book reconsideration of this earlier use.' } }] }], { invocation: survey.invocation.id });
+  submit(ledger, agentic(), [{ key: 'withdraw', qualification: caveat, declarations: [{ key: 'remove', operation: 'withdraw', acceptanceContract: 'architecture-account', qualification: caveat, displaces: [result.use('mixed', 'entity-account')], grounds: { text: 'The architectural account omitted relevant failure cases.' } }] }], { invocation: survey.invocation.id });
   assert.equal(ledger.status.investigram(observer.investigram('observer')).producing.length, 1);
-  assert.deepEqual(consumer.pending(), [], 'restricted change details are withheld from the architecture participant');
+  assert.equal(consumer.pending().length, 1, 'architectural revision is a permitted exact concern');
 });
 
 test('real dialog dispatch delivers registration notices once and records known context', async () => {
@@ -389,4 +398,147 @@ test('real dialog dispatch delivers registration notices once and records known 
   assert.equal(turn, 3); assert.equal(execution.outcome.kind, 'accepted');
   assert.equal(execution.production.deliveries.filter(delivery => delivery.kind === 'registration-notice').length, 1);
   assert.equal(ledger.status.production(execution.production.id).length, 0);
+});
+
+test('permitted output authority binds designations and withdrawals to the account inquiry', () => {
+  const ledger = create(), { result, architecture, survey, module } = mixed(ledger);
+  const human = ledger.invoke(request('overview', [project], { perspective: 'responsibility' }));
+  const humanAnswer = submit(ledger, agentic(), [{ key: 'human', qualification: caveat, declarations: [{ key: 'answer', operation: 'add', target: { kind: 'result', result: human.result.id }, members: [{ kind: 'item', item: result.item('mixed', 'architecture') }] }] }], { invocation: human.invocation.id });
+  for (const declaration of [
+    { key: 'answer', operation: 'add', target: { kind: 'result', result: human.result.id }, members: [{ kind: 'item', item: result.item('mixed', 'architecture') }] },
+    { key: 'answer', operation: 'withdraw', displaces: [humanAnswer.use('human', 'answer')], grounds: { text: 'An unrelated account contract cannot withdraw this destination answer.' } },
+  ]) {
+    const handle = ledger.begin({ producer: agentic(), invocation: survey.invocation.id });
+    const before = JSON.stringify([ledger.position, ledger.investigrams(), ledger.bookObjects()]);
+    assert.throws(() => ledger.accept([{ production: handle, contribution: { investigrams: [{ key: 'bad', qualification: caveat,
+      declarations: [{ ...declaration, acceptanceContract: 'architecture-account', qualification: caveat }] }] } }]), /does not match/);
+    assert.equal(JSON.stringify([ledger.position, ledger.investigrams(), ledger.bookObjects()]), before);
+  }
+  assert.equal(ledger.designations(human.result.id).length, 1);
+  assert.equal(ledger.designations(architecture.result.id).length, 1);
+  // Entity uses remain qualified associations of the account's content, not implicit answers.
+  assert.equal(ledger.association(result.use('mixed', 'entity-account')).declaration.target.kind, 'entity');
+  assert.equal(ledger.item(result.item('mixed', 'architecture')).acceptanceContract, 'architecture-account');
+  assert.equal(ledger.associations({ kind: 'entity', entity: module, role: 'topic', topic: 'admission' }, 'current').length, 1);
+  assert.throws(() => captureInvestigations({ ...contracts, survey: { ...contracts.survey!, outputs: ['overview'] } }), /book-account/);
+  assert.throws(() => captureInvestigations({ ...contracts, survey: { ...contracts.survey!, outputs: ['survey'] } }), /book-account/);
+  assert.throws(() => captureInvestigations({ ...contracts, impossible: { ...contracts['architecture-account']!, id: 'impossible', subjects: ['book-object'] } }), /book-object subjects/);
+});
+
+test('submission-borne page and relationship identities require a book-domain producer', () => {
+  const ledger = create(), { one, two, survey } = smallMap(ledger);
+  const prospect = ledger.invoke(request('overview', [project, { kind: 'entity', entity: discoverModule(ledger).entity('module') }], { perspective: 'responsibility' }));
+  const account = ledger.invoke(request('architecture-account'));
+  for (const invocation of [null, account.invocation.id]) for (const object of [
+    { key: 'page', kind: 'page-node', result: prospect.result.id },
+    { key: 'edge', kind: 'book-relationship', endpoints: [one.id, two.id] },
+  ]) {
+    const handle = ledger.begin({ producer: invocation ? agentic() : { mechanism: 'mechanical', method: 'test/mechanical@1', agent: null }, invocation });
+    const before = JSON.stringify([ledger.position, ledger.investigrams(), ledger.bookObjects(), ledger.registrations()]);
+    assert.throws(() => ledger.accept([{ production: handle, contribution: { investigrams: [{ key: 'bad', qualification: invocation ? caveat : { status: 'mechanically-derived' }, bookObjects: [object], items: [{ key: 'claim', type: 'prose', body: { text: 'No book creation authority' } }] }] } }]), /book-domain production/);
+    assert.equal(JSON.stringify([ledger.position, ledger.investigrams(), ledger.bookObjects(), ledger.registrations()]), before);
+  }
+  const accepted = submit(ledger, agentic(), [{ key: 'book', qualification: caveat, bookObjects: [{ key: 'page', kind: 'page-node', result: prospect.result.id }], items: [{ key: 'context', type: 'prose', body: { text: 'Prospective destination' } }] }], { invocation: survey.invocation.id });
+  assert.equal(ledger.registerPage(prospect.invocation.request).id, accepted.acceptance.productions[0]!.bookObjects.page);
+  assert.equal(ledger.establishRelationship([one.id, two.id]).kind, 'book-relationship');
+});
+
+test('restricted transitive concerns are disclosed during a real architecture dialog without acquiring them', async () => {
+  const { conductDialog } = await import('../src/lib/contributions/dialog.js');
+  const { MemoryProgramRecordStore } = await import('../src/lib/memory-store.js');
+  const ledger = create(), { survey, result: map } = smallMap(ledger);
+  const inquiry = ledger.invoke(request('architecture-account'));
+  const account = submit(ledger, agentic(), handle => {
+    handle.association(map.use('map', 'edge'), { content: true });
+    return [{ key: 'account', qualification: caveat, items: [{ key: 'architecture', type: 'prose', acceptanceContract: 'architecture-account', qualification: caveat, body: { text: 'Calls share an admission decision.' } }],
+      declarations: [{ key: 'answer', operation: 'add', target: { kind: 'result', result: inquiry.result.id }, acceptanceContract: 'architecture-account', qualification: caveat, members: [localItem('account', 'architecture')] }] }];
+  }, { invocation: survey.invocation.id });
+  let turn = 0, hidden: ReturnType<typeof submit> | undefined;
+  const inputs: import('../src/lib/contributions/dialog.js').DialogInput[] = [];
+  const execution = await conductDialog({ ledger, store: new MemoryProgramRecordStore(), invocation: inquiry.invocation.id,
+    operation: { id: 'architecture-account', method: 'test/account@1', objective: 'Inspect retained architectural input.' },
+    evidence: { lookup: () => undefined, query: () => { throw new Error('No source acquisition expected'); } }, check: async () => {},
+    agent: { identity: { provider: 'postcode-test', model: 'scripted', configuration: {}, origin: 'scripted' }, open: () => ({ close() {}, async exchange(input) {
+      inputs.push(input); turn++;
+      if (turn === 1) return { kind: 'tools' as const, requests: [{ kind: 'item', item: account.item('account', 'architecture') }] };
+      if (turn === 2) {
+        hidden = submit(ledger, agentic(), [{ key: 'private', qualification: caveat, declarations: [{ key: 'withdraw', operation: 'withdraw', displaces: [map.use('map', 'edge')], grounds: { text: 'PRIVATE BOOK GROUNDS' } }] }], { invocation: survey.invocation.id });
+        return { kind: 'tools' as const, requests: [] };
+      }
+      return { kind: 'submit' as const, contribution: { investigrams: [{ key: 'answer', qualification: caveat, items: [{ key: 'text', type: 'prose', body: { text: 'Answer with bounded input concerns.' } }] }] } };
+    } }) } });
+  assert.equal(execution.outcome.kind, 'accepted'); assert.equal(turn, 3); assert.ok(hidden);
+  const notices = inputs[2]!.notices;
+  assert.equal(notices.length, 1);
+  assert.deepEqual(notices[0], { operation: 'restricted-concerns', change: null, count: 1,
+    affected: [{ kind: 'item', item: account.item('account', 'architecture') }], omittedAffected: 0,
+    limitation: 'Book-domain concerns affect acquired input. Change identities, operations, grounds and content are withheld; this indication does not make those changes known.' });
+  assert.ok(!JSON.stringify(inputs).includes('PRIVATE BOOK GROUNDS'));
+  assert.ok(!JSON.stringify(notices).includes(hidden.investigram('private')));
+  const noticeDeliveries = execution.production.deliveries.filter(delivery => delivery.kind === 'restricted-concern-notice');
+  assert.equal(noticeDeliveries.length, 1);
+  assert.equal(ledger.status.production(execution.production.id).length, 1, 'bounded disclosure did not make the hidden change known');
+  const later = ledger.begin({ producer: agentic(), invocation: inquiry.invocation.id });
+  assert.match(later.item(account.item('account', 'architecture')).owner.withheld.join(), /concern details withheld/);
+  assert.equal(later.deliveries.some(delivery => delivery.kind === 'notice' || delivery.kind === 'declaration'), false);
+});
+
+test('registration-only inquiries stay out of performed inspection until a production concludes', async () => {
+  const { MemoryProgramRecordStore } = await import('../src/lib/memory-store.js');
+  const { selectContributionInspection } = await import('../src/lib/contributions/inspection.js');
+  const ledger = create(), store = new MemoryProgramRecordStore(), module = discoverModule(ledger).entity('module');
+  store.put([{ kind: 'session', id: session, session, method: 'test/session@1', methods: ['test/session@1'] }]);
+  const subject: SubjectRef = { kind: 'entity', entity: module };
+  const inquiry = request('overview', [subject], { perspective: 'responsibility' });
+  const node = ledger.registerPage(inquiry), position = ledger.position;
+  const original = ledger.invoke(inquiry);
+  for (let repeat = 0; repeat < 3; repeat++) {
+    assert.equal(ledger.registerPage(inquiry).id, node.id);
+    assert.equal(ledger.invoke(inquiry).invocation.id, original.invocation.id);
+  }
+  assert.equal(ledger.position, position); assert.equal(ledger.questions('overview').length, 1);
+  assert.deepEqual(ledger.investigationsOf(subject), []);
+  const before = selectContributionInspection(store, ledger, [subject]);
+  assert.deepEqual(before.investigations, []);
+  submit(ledger, agentic(), [{ key: 'executed', qualification: caveat, items: [{ key: 'text', type: 'prose', body: { text: 'A controlled performed investigation.' } }] }], { invocation: original.invocation.id });
+  assert.deepEqual(selectContributionInspection(store, ledger, [subject]).investigations.map(value => value.id), [original.invocation.id]);
+  const fresh = ledger.invoke(inquiry, { fresh: true });
+  const attempt = ledger.begin({ producer: agentic(), invocation: fresh.invocation.id });
+  assert.equal(ledger.investigationsOf(subject).length, 1, 'opening alone does not conclude an attempt');
+  ledger.abandon(attempt, 'Controlled failed attempt');
+  assert.deepEqual(ledger.investigationsOf(subject).map(value => value.id), [original.invocation.id, fresh.invocation.id]);
+  assert.deepEqual(before.investigations, [], 'earlier inspection remains exact');
+});
+
+test('restricted concern notices bound affected references and preserve actual delivery timing', () => {
+  const ledger = create(), { survey, result: map } = smallMap(ledger);
+  const inquiry = ledger.invoke(request('architecture-account'));
+  const account = submit(ledger, agentic(), handle => {
+    handle.association(map.use('map', 'edge'));
+    return [{ key: 'account', qualification: caveat, items: Array.from({ length: 26 }, (_, index) => ({ key: String(index), type: 'prose', acceptanceContract: 'architecture-account', qualification: caveat, body: { text: `Architectural facet ${index}` } })) }];
+  }, { invocation: survey.invocation.id });
+  const consumer = ledger.begin({ producer: agentic(), invocation: inquiry.invocation.id });
+  for (let index = 0; index < 25; index++) consumer.item(account.item('account', String(index)));
+  const hidden = submit(ledger, agentic(), [{ key: 'withdraw', qualification: caveat, declarations: [{ key: 'remove', operation: 'withdraw', displaces: [map.use('map', 'edge')], grounds: { text: 'Restricted organizing change' } }] }], { invocation: survey.invocation.id });
+  consumer.item(account.item('account', '25'));
+  const checkpoint = consumer.checkpoint(), notice = consumer.notifyRestricted();
+  assert.ok(notice); assert.equal(notice.count, 1); assert.equal(notice.affected.length, 24); assert.equal(notice.omittedAffected, 1);
+  assert.ok(!JSON.stringify(notice).includes(hidden.investigram('withdraw')));
+  assert.ok(!notice.affected.some(input => input.kind === 'item' && input.item.item === '25'), 'later delivery already disclosed the bounded concern');
+  assert.equal(consumer.noticed().size, 0);
+  consumer.discard(checkpoint);
+  assert.equal(consumer.deliveries.some(delivery => delivery.kind === 'restricted-concern-notice'), false, 'undispatched bounded notices are discardable');
+  assert.deepEqual(consumer.notifyRestricted(), notice, 'bounded notice does not suppress the underlying cause');
+});
+
+test('book-domain account production still cannot create organizer-owned tags or AccountNodes', () => {
+  const ledger = create(), { objects } = smallMap(ledger);
+  const account = ledger.invoke(request('architecture-account'));
+  const rationale = ledger.invoke(request('rationale', [{ kind: 'book-object', object: objects.tag! }]));
+  for (const object of [{ key: 'tag', kind: 'book-tag' }, { key: 'account', kind: 'account-node', result: account.result.id }]) {
+    const handle = ledger.begin({ producer: agentic(), invocation: rationale.invocation.id });
+    const before = JSON.stringify([ledger.position, ledger.bookObjects(), ledger.investigrams()]);
+    assert.throws(() => ledger.accept([{ production: handle, contribution: { investigrams: [{ key: 'bad', qualification: caveat, bookObjects: [object], items: [{ key: 'text', type: 'prose', body: { text: 'No organizer authority' } }] }] } }]), /Only a book organizing/);
+    assert.equal(JSON.stringify([ledger.position, ledger.bookObjects(), ledger.investigrams()]), before);
+  }
 });
