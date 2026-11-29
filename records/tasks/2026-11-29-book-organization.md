@@ -52,6 +52,13 @@ On the documented browser layout verification limit:
 >
 > Add focused regressions showing that shared identical acquisitions are delivered once, while distinct routes and all required content, qualifications and exposure remain represented. Leave general content compression and broader acquisition redesign out of scope.
 
+2026-11-29 — Human direction on round 8's two re-listed round-5 comments. Asked
+whether to record retained self-destinations and whole nested-answer delivery as
+already addressed by `99fc2a2`, citing fresh passing regressions and subsequent
+independent reviews, while fixing the new fresh-request reuse issue separately:
+
+> Record both as already addressed
+
 ## Outcome
 
 ## Verification
