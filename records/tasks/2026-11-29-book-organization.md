@@ -18,6 +18,16 @@ Please implement the approved plan at `docs/plans/book-organization.md`. This is
 
 > M3 gate is accepted, proceed to M4
 
+2026-11-29 — Human direction on M4 review findings 1 and 2. Asked whether only
+book-survey productions may add, supersede or withdraw survey-result designations:
+
+> Reserve survey-result changes to book-survey productions (Recommended)
+
+Asked whether organizers may reuse or relate existing map PageNodes outside their
+repertoire while new inquiry registrations and new PageNodes remain restricted:
+
+> Allow existing map pages; restrict new destinations (Recommended)
+
 ## Outcome
 
 ## Verification
