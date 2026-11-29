@@ -42,6 +42,16 @@ On the documented browser layout verification limit:
 
 > Accept the documented visual-check limit
 
+2026-11-29 — Human direction on round 6's duplicate startup delivery observation:
+
+> round 6 review (from claude, not re-review from copilot) is in.
+>
+> Please address round 6’s duplicate-delivery observation with a narrow fix: deduplicate identical startup acquisition requests across all supplied page-situation answers, rather than only within each answer.
+>
+> Deduplicate by the complete acquisition request, including its route and options—not by content identity. Preserve every outer answer’s identity and membership, and retain distinct qualified uses even when they reach the same content. Keep ordinary qualification, bounds, work accounting and actual-exposure behavior.
+>
+> Add focused regressions showing that shared identical acquisitions are delivered once, while distinct routes and all required content, qualifications and exposure remain represented. Leave general content compression and broader acquisition redesign out of scope.
+
 ## Outcome
 
 ## Verification
