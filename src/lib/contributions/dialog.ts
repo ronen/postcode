@@ -1,6 +1,7 @@
 import type { RequestWork, WorkScope, EvidenceWorkHandle } from '../work-attribution.js';
 import type { DiscoveryScope } from './discovery.js';
 import { bookDialogGuidance, registerBookInquiry } from './book-tools.js';
+import { selectedAnswerUses } from './book-organizing.js';
 import { performance } from 'node:perf_hooks';
 import { randomUUID } from 'node:crypto';
 import { CommandInterrupted, SessionInvalidated, TerminalFinalizationError } from '../execution-errors.js';
@@ -354,8 +355,15 @@ export async function conductDialog(options: DialogOptions): Promise<DialogExecu
     }
     let responses: DialogResponse[] = [...initial.values()].map(acquireSubject);
     if (operation.id === 'page-situation') for (const answer of invocation.request.parameters.answers as readonly import('./book-organizing.js').PageAnswerSelection[]) {
-      responses.push(answer.selection ? contribution({ kind: 'member', association: answer.designation, item: answer.selection.item })
-        : contribution({ kind: 'association', association: answer.designation, content: true }));
+      if (answer.selection) {
+        // Deliver the outer and intermediate uses with their qualifications and standing;
+        // only direct membership can deliver the selected body through the member tool.
+        // Each acquisition keeps the ordinary bounds, work and actual-exposure accounting.
+        for (const use of selectedAnswerUses(ledger, answer.designation, answer.selection.item)) {
+          responses.push(contribution(use.direct ? { kind: 'member', association: use.association, item: answer.selection.item }
+            : { kind: 'association', association: use.association }));
+        }
+      } else responses.push(contribution({ kind: 'association', association: answer.designation, content: true }));
     }
     const context = [...(options.context ?? []), ...(invocation.request.option ? [{ ...invocation.request.option, metadata: 'option' as const }] : [])];
     for (const address of new Map(context.map(address => [JSON.stringify([address.investigram, address.metadata, address.key]), address])).values()) responses.push(contribution({ kind: 'metadata', address }));

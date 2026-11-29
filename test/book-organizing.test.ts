@@ -10,12 +10,13 @@ import { applicationCatalog, captureApplicationCatalog } from '../src/lib/applic
 import type { ApplicationCatalog } from '../src/lib/application/catalog.js';
 import type { ApplicationResult, ApplicationSession } from '../src/lib/application/index.js';
 import type { DialogAgent, DialogInput, DialogReply } from '../src/lib/contributions/dialog.js';
+import type { DeliveredAssociation, DeliveredItem } from '../src/lib/contributions/production.js';
 import { contributionEvaluation } from '../src/lib/contributions/evaluation.js';
 import { sessionLedger } from '../src/lib/contributions/modules.js';
 import { MemoryProgramRecordStore } from '../src/lib/memory-store.js';
 import { InvestigationUsage } from '../src/lib/investigation/usage.js';
 import { capturePageAnswers, hasQualifyingSurvey, surveyContract } from '../src/lib/contributions/book-organizing.js';
-import type { BookNodeId, InvocationRequest, SubjectRef } from '../src/lib/contributions/model.js';
+import type { AssociationAddress, BookNodeId, InvocationRequest, SubjectRef } from '../src/lib/contributions/model.js';
 import { session as sessionId, agentic, caveat } from './contribution-helpers.js';
 
 const project: SubjectRef = { kind: 'scope', scope: 'configured-project' };
@@ -483,5 +484,73 @@ test('page-situation acquires both independently qualified answers and distingui
     for (const selection of selections) assert.ok(captured.includes(selection.designation.investigram));
     const one = projection(await session.execute({ kind: 'page-situation', page: first.page, answers: first.answers, need: 'Context spanning both perspectives' }));
     assert.notEqual(one.question.result, both.question.result);
+  } finally { await session.close(); }
+});
+
+for (const displaced of [false, true]) test(`page-situation supplies transitive selected content and exact qualified routes (${displaced ? 'displaced' : 'standing'} outer)`, async t => {
+  let outer: AssociationAddress | undefined;
+  const { agent, inputs } = participant(input => {
+    if (input.request.operation !== 'functionality') return input.request.operation === 'book-survey'
+      ? answer(input, 'book-survey-coverage', coverage) : answer(input, 'page-situation', situation);
+    if (outer) return { kind: 'submit', contribution: { investigrams: [{ key: 'withdrawal', qualification: caveat,
+      declarations: [{ key: 'withdraw', operation: 'withdraw', displaces: [outer], grounds: { text: 'The outer grouping is no longer endorsed.' } }] }] } };
+    const use = (declaration: string) => ({ kind: 'association', association: { investigram: { local: 'source' }, declaration } });
+    return { kind: 'submit', contribution: { investigrams: [{ key: 'source', qualification: caveat,
+      items: [{ key: 'text', type: 'prose', body: { text: 'Exact nested answer material.' }, qualification: { limitations: ['Selected item limitation.'] } },
+        { key: 'other', type: 'prose', body: { text: 'Unselected sibling content.' } }],
+      declarations: [
+        { key: 'inner', members: [local('source', 'text'), local('source', 'other')] },
+        { key: 'middle', members: [use('inner')] },
+        { key: 'alternate', members: [use('inner')] },
+        { key: 'unrelated', members: [local('source', 'other')] },
+        { key: 'outer', members: [use('middle'), use('alternate'), use('unrelated')] },
+      ].map(({ key, members }) => ({ key, operation: 'add', target: { kind: 'result', result: input.request.result }, members,
+        qualification: { limitations: [`${key} use limitation.`] }, grounds: { text: `${key} selection grounds.` } })) }] } };
+  });
+  const session = await opening(t, agent);
+  try {
+    const first = await origin(session);
+    const alternative = first.value.alternatives.find(value => value.designation.declaration === 'outer')!;
+    outer = alternative.designation;
+    const selected = alternative.items.find(value => value.address.item === 'text')!.address;
+    if (displaced) await session.execute({ kind: 'lens', lens: 'summarize', designation: { kind: 'name', value: 'counter' }, fresh: true });
+    await session.execute({ kind: 'book-survey' });
+    const answers = [{ designation: outer, selection: { item: selected, component: null } }];
+    const result = await session.execute({ kind: 'page-situation', page: first.page, answers, need: 'Context for this exact nested selection' });
+    const value = projection(result), startup = inputs.at(-1)!;
+    assert.deepEqual(startup.request.parameters.answers, answers);
+    assert.deepEqual(value.question.request.parameters.answers, answers, 'request identity retains the outer designation');
+    const uses: DeliveredAssociation[] = [], items: DeliveredItem[] = [];
+    for (const response of startup.responses) if (response.tool === 'contribution') {
+      if (response.kind === 'association') uses.push(response.value as DeliveredAssociation);
+      if (response.kind === 'member') {
+        const member = response.value as { association: DeliveredAssociation; item: DeliveredItem };
+        uses.push(member.association); items.push(member.item);
+      }
+    }
+    assert.equal(items.length, 1, 'shared nested membership delivers the selected body once');
+    assert.deepEqual(items[0]!.item!.body, { text: 'Exact nested answer material.' });
+    assert.deepEqual(items[0]!.qualification?.limitations, ['Selected item limitation.']);
+    const routeUses = uses.filter(use => use.address.investigram === outer!.investigram);
+    assert.deepEqual(routeUses.map(use => use.address.declaration).sort(), ['alternate', 'inner', 'middle', 'outer']);
+    for (const use of routeUses) {
+      assert.deepEqual(use.declaration.qualification?.limitations, [`${use.address.declaration} use limitation.`]);
+      assert.equal(use.declaration.grounds?.text, `${use.address.declaration} selection grounds.`);
+      assert.deepEqual(use.owner.qualification?.limitations, caveat.limitations);
+    }
+    const outerUse = routeUses.find(use => use.address.declaration === 'outer')!;
+    assert.equal(outerUse.status.standing.state, displaced ? 'displaced' : 'standing');
+    if (displaced) assert.equal(outerUse.displacements[0]!.declaration.grounds?.text, 'The outer grouping is no longer endorsed.');
+    assert.ok(!JSON.stringify(startup.responses).includes('Unselected sibling content.'));
+    assert.ok(!JSON.stringify(startup.responses).includes('Item is not a member'));
+    assert.equal(result.kind, 'answer'); if (result.kind !== 'answer') return;
+    const deliveries = result.usage.attempts.find(attempt => attempt.attempt === result.reporting!.attempt)!.contributionDeliveries!;
+    assert.deepEqual(deliveries.filter(delivery => delivery.kind === 'association' && delivery.association.investigram === outer!.investigram)
+      .map(delivery => delivery.kind === 'association' && delivery.association.declaration).sort(), ['alternate', 'inner', 'middle', 'outer']);
+    const deliveredItems = deliveries.filter(delivery => delivery.kind === 'item' && delivery.item.investigram === selected.investigram);
+    assert.equal(deliveredItems.length, 1);
+    assert.ok(deliveredItems[0]!.kind === 'item');
+    assert.deepEqual(deliveredItems[0]!.item, selected);
+    assert.deepEqual(deliveredItems[0]!.route, { ...outer, declaration: 'inner' });
   } finally { await session.close(); }
 });

@@ -2,7 +2,7 @@ import { canonical, methods } from '../identity.js';
 import { list, record, text } from './catalog.js';
 import type { ContentTypeContract } from './catalog.js';
 import type { ContributionLedger } from './ledger.js';
-import { InvalidContribution, itemKey } from './model.js';
+import { InvalidContribution, addressKey, itemKey } from './model.js';
 import type { AssociationAddress, BookNodeId, ItemAddress, SubjectRef } from './model.js';
 import { assessFulfillment, designatedItems } from './outcomes.js';
 import type { ResultContract } from './outcomes.js';
@@ -39,6 +39,31 @@ export function capturePageAnswers(ledger: ContributionLedger, page: BookNodeId,
 }
 export const pageAnswerContext = (answers: readonly PageAnswerSelection[]): readonly SubjectRef[] => answers.map(answer => answer.selection
   ? { kind: 'content', ...answer.selection } : { kind: 'designation', association: answer.designation });
+
+/** Exact uses on every membership path to a selected item, without acquiring unrelated branches. */
+export function selectedAnswerUses(ledger: ContributionLedger, designation: AssociationAddress, item: ItemAddress): readonly {
+  readonly association: AssociationAddress; readonly direct: boolean;
+}[] {
+  const uses = [designation, ...ledger.memberAssociations(designation)];
+  const parents = new Map<string, string[]>(), selected = new Set<string>(), direct = new Set<string>();
+  for (const association of uses) {
+    const key = addressKey(association);
+    for (const member of ledger.association(association).declaration.members) {
+      if (member.kind === 'item') {
+        if (itemKey(member.item) === itemKey(item)) { selected.add(key); direct.add(key); }
+      } else {
+        const child = addressKey(member.association), ancestors = parents.get(child) ?? [];
+        ancestors.push(key); parents.set(child, ancestors);
+      }
+    }
+  }
+  const queue = [...selected];
+  for (let index = 0; index < queue.length; index++) for (const parent of parents.get(queue[index]!) ?? []) {
+    if (!selected.has(parent)) { selected.add(parent); queue.push(parent); }
+  }
+  return uses.filter(association => selected.has(addressKey(association)))
+    .map(association => ({ association, direct: direct.has(addressKey(association)) }));
+}
 
 export interface SurveyCoverage {
   readonly coverage: string;

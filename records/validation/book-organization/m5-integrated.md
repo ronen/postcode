@@ -12,6 +12,8 @@ corrected @22 flow, not a claim that later review found no further inadequacies.
 The completion matrix and 566-test result below describe that earlier target. For
 the current @24 guidance, use the [refined live evaluation](m5-review-1/refined/results.html)
 and [updated verification](m5-review-1/verification.json), including 567 passing tests.
+The later [round 3 correction](m5-round-3-corrections.md) covers exact nested
+page-answer startup acquisition at dialog @25; the organizing guidance is unchanged.
 
 ## Result and evidence
 

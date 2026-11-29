@@ -121,6 +121,10 @@ and selections within them retain their precise routes. Validation checks every
 member against the page's inquiry, permits displaced designations, and rejects
 unrelated items or nonexistent components. The collection is deduplicated and sorted
 before identity allocation; selections arrive through qualified member acquisition.
+For nested membership, startup supplies each use on a path from the exact outer
+designation to the selected item, including intermediate qualifications, grounds
+and standing. Unrelated branches remain references. The outer designation remains
+request identity, and exposure records only the acquisitions actually delivered.
 The derived selected context cannot override the supplied answer collection.
 
 Before starting page-situation, the host requires any one standing book-survey
