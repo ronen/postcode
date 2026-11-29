@@ -1,5 +1,5 @@
 {
-  "presentationMethod": "trial/book-organization-html@1",
+  "presentationMethod": "trial/book-organization-html@2",
   "notice": "This is actual emitted field inventory, not automatic certification of semantic adequacy. Source-bearing evidence is retained separately and not rendered.",
   "fields": [
     {
@@ -27,16 +27,8 @@
       "value": "This is a fresh static architectural assessment, not a runtime verification or a complete project survey."
     },
     {
-      "field": "qualification-kind",
-      "value": "Producing account qualification: interpretation; method postcode/contribution-dialog@21 postcode/architectural-survey@1 definition:488bca608295d735b1579e043ec40b303ac6e08f60ba319b1fde3da4e63cc06f."
-    },
-    {
-      "field": "qualification-limitations/0",
-      "value": "This account is based on first-observed TypeScript source and mechanically established imports/exports for the selected module and a small set of directly relevant collaborators; it does not establish runtime deployment behavior, thread-safety under every host, performance characteristics, or the completeness of project-wide documentation and tests."
-    },
-    {
-      "field": "qualification-limitations/1",
-      "value": "Repository placement is used only to delimit the selected implementation, not as proof of architectural purpose."
+      "field": "shared-qualification-reference",
+      "value": "Shared producing-account qualification 1"
     },
     {
       "field": "answer-grounds",
@@ -191,40 +183,16 @@
       "value": "The account describes the selected module and only the surrounding context needed to explain its boundaries; it is not a survey of the entire configured project."
     },
     {
-      "field": "qualification-kind",
-      "value": "Item owner qualification: interpretation; method postcode/contribution-dialog@21 postcode/architectural-survey@1 definition:488bca608295d735b1579e043ec40b303ac6e08f60ba319b1fde3da4e63cc06f."
-    },
-    {
-      "field": "qualification-limitations/0",
-      "value": "This account is based on first-observed TypeScript source and mechanically established imports/exports for the selected module and a small set of directly relevant collaborators; it does not establish runtime deployment behavior, thread-safety under every host, performance characteristics, or the completeness of project-wide documentation and tests."
-    },
-    {
-      "field": "qualification-limitations/1",
-      "value": "Repository placement is used only to delimit the selected implementation, not as proof of architectural purpose."
+      "field": "shared-qualification-reference",
+      "value": "Shared producing-account qualification 1"
     },
     {
       "field": "unmet-result",
       "value": "None reported."
     },
     {
-      "field": "reference",
-      "value": "session:f85ba87a-4f24-4120-84b6-32465ed55381:investigram:6cc0a1db5935da198f45250220d40ed33249b1b5a47ce7b3e102c52580004cae"
-    },
-    {
-      "field": "qualification-kind",
-      "value": "Producing account qualification: interpretation; method postcode/contribution-dialog@21 postcode/architectural-survey@1 definition:488bca608295d735b1579e043ec40b303ac6e08f60ba319b1fde3da4e63cc06f."
-    },
-    {
-      "field": "qualification-limitations/0",
-      "value": "This account is based on first-observed TypeScript source and mechanically established imports/exports for the selected module and a small set of directly relevant collaborators; it does not establish runtime deployment behavior, thread-safety under every host, performance characteristics, or the completeness of project-wide documentation and tests."
-    },
-    {
-      "field": "qualification-limitations/1",
-      "value": "Repository placement is used only to delimit the selected implementation, not as proof of architectural purpose."
-    },
-    {
-      "field": "producer",
-      "value": "Producer: agentic; postcode/contribution-dialog@21 postcode/architectural-survey@1 definition:488bca608295d735b1579e043ec40b303ac6e08f60ba319b1fde3da4e63cc06f."
+      "field": "shared-qualification-reference",
+      "value": "Shared producing-account qualification 1"
     },
     {
       "field": "answer-title",
@@ -251,20 +219,8 @@
       "value": "Designation is based on the acquired current records; it does not assert undocumented historical intent or completeness beyond the available book and architecture domains."
     },
     {
-      "field": "qualification-kind",
-      "value": "Producing account qualification: interpretation; method postcode/contribution-dialog@21 postcode/organizing-rationale@1 definition:a5eb0a2689092fd1c7ba63dd9e448c8453128f05c1290ef1d049746e7a6cd859."
-    },
-    {
-      "field": "qualification-limitations/0",
-      "value": "This is a present interpretation of two unordered book page nodes and their acquired current book/account records; it is not a claim about the organizer's historical intent."
-    },
-    {
-      "field": "qualification-limitations/1",
-      "value": "The page nodes have no retained descriptions, answer designations, or relationship assertions. Only the responsibilities-perspective page has a current tag assignment."
-    },
-    {
-      "field": "qualification-limitations/2",
-      "value": "The architectural survey is relevant contextual evidence about one discovered module, but no retained book relationship ties that survey or module to either selected page node."
+      "field": "shared-qualification-reference",
+      "value": "Shared producing-account qualification 2"
     },
     {
       "field": "answer-grounds",
@@ -383,24 +339,48 @@
       "value": "No source code was independently re-inspected for this organizing inquiry; behavioral context is inherited from the qualified retained architectural survey."
     },
     {
-      "field": "qualification-kind",
-      "value": "Item owner qualification: interpretation; method postcode/contribution-dialog@21 postcode/organizing-rationale@1 definition:a5eb0a2689092fd1c7ba63dd9e448c8453128f05c1290ef1d049746e7a6cd859."
-    },
-    {
-      "field": "qualification-limitations/0",
-      "value": "This is a present interpretation of two unordered book page nodes and their acquired current book/account records; it is not a claim about the organizer's historical intent."
-    },
-    {
-      "field": "qualification-limitations/1",
-      "value": "The page nodes have no retained descriptions, answer designations, or relationship assertions. Only the responsibilities-perspective page has a current tag assignment."
-    },
-    {
-      "field": "qualification-limitations/2",
-      "value": "The architectural survey is relevant contextual evidence about one discovered module, but no retained book relationship ties that survey or module to either selected page node."
+      "field": "shared-qualification-reference",
+      "value": "Shared producing-account qualification 2"
     },
     {
       "field": "unmet-result",
       "value": "None reported."
+    },
+    {
+      "field": "shared-qualification-reference",
+      "value": "Shared producing-account qualification 2"
+    },
+    {
+      "field": "shared-qualification-reference",
+      "value": "Shared producing-account qualification 3"
+    },
+    {
+      "field": "shared-qualification-reference",
+      "value": "Shared producing-account qualification 1"
+    },
+    {
+      "field": "shared-qualification-scope",
+      "value": "These retained qualifications describe whole producing accounts, which may mix architectural findings and organizing judgments. They are not separate explanations of each organizing assertion. Their stated scope may concern only architectural sampling; item and declaration qualifications and grounds remain beside the assertions. No qualification has been rewritten or removed. Reconsideration status remains at each capture rather than being shared here."
+    },
+    {
+      "field": "reference",
+      "value": "session:f85ba87a-4f24-4120-84b6-32465ed55381:investigram:6cc0a1db5935da198f45250220d40ed33249b1b5a47ce7b3e102c52580004cae"
+    },
+    {
+      "field": "qualification-kind",
+      "value": "Whole producing-account qualification: interpretation; method postcode/contribution-dialog@21 postcode/architectural-survey@1 definition:488bca608295d735b1579e043ec40b303ac6e08f60ba319b1fde3da4e63cc06f."
+    },
+    {
+      "field": "qualification-limitations/0",
+      "value": "This account is based on first-observed TypeScript source and mechanically established imports/exports for the selected module and a small set of directly relevant collaborators; it does not establish runtime deployment behavior, thread-safety under every host, performance characteristics, or the completeness of project-wide documentation and tests."
+    },
+    {
+      "field": "qualification-limitations/1",
+      "value": "Repository placement is used only to delimit the selected implementation, not as proof of architectural purpose."
+    },
+    {
+      "field": "producer",
+      "value": "Producer: agentic; postcode/contribution-dialog@21 postcode/architectural-survey@1 definition:488bca608295d735b1579e043ec40b303ac6e08f60ba319b1fde3da4e63cc06f."
     },
     {
       "field": "reference",
@@ -408,7 +388,7 @@
     },
     {
       "field": "qualification-kind",
-      "value": "Producing account qualification: interpretation; method postcode/contribution-dialog@21 postcode/organizing-rationale@1 definition:a5eb0a2689092fd1c7ba63dd9e448c8453128f05c1290ef1d049746e7a6cd859."
+      "value": "Whole producing-account qualification: interpretation; method postcode/contribution-dialog@21 postcode/organizing-rationale@1 definition:a5eb0a2689092fd1c7ba63dd9e448c8453128f05c1290ef1d049746e7a6cd859."
     },
     {
       "field": "qualification-limitations/0",
@@ -432,7 +412,7 @@
     },
     {
       "field": "qualification-kind",
-      "value": "Producing account qualification: interpretation; method trial/controlled-organization@1."
+      "value": "Whole producing-account qualification: interpretation; method trial/controlled-organization@1."
     },
     {
       "field": "qualification-limitations/0",
@@ -443,32 +423,12 @@
       "value": "Producer: agentic; trial/controlled-organization@1."
     },
     {
-      "field": "reference",
-      "value": "session:f85ba87a-4f24-4120-84b6-32465ed55381:investigram:6cc0a1db5935da198f45250220d40ed33249b1b5a47ce7b3e102c52580004cae"
-    },
-    {
-      "field": "qualification-kind",
-      "value": "Producing account qualification: interpretation; method postcode/contribution-dialog@21 postcode/architectural-survey@1 definition:488bca608295d735b1579e043ec40b303ac6e08f60ba319b1fde3da4e63cc06f."
-    },
-    {
-      "field": "qualification-limitations/0",
-      "value": "This account is based on first-observed TypeScript source and mechanically established imports/exports for the selected module and a small set of directly relevant collaborators; it does not establish runtime deployment behavior, thread-safety under every host, performance characteristics, or the completeness of project-wide documentation and tests."
-    },
-    {
-      "field": "qualification-limitations/1",
-      "value": "Repository placement is used only to delimit the selected implementation, not as proof of architectural purpose."
-    },
-    {
-      "field": "producer",
-      "value": "Producer: agentic; postcode/contribution-dialog@21 postcode/architectural-survey@1 definition:488bca608295d735b1579e043ec40b303ac6e08f60ba319b1fde3da4e63cc06f."
-    },
-    {
       "field": "document-title",
       "value": "m5-direct-accounts-1"
     },
     {
       "field": "presentation-method",
-      "value": "trial/book-organization-html@1"
+      "value": "trial/book-organization-html@2"
     },
     {
       "field": "representation-notice",

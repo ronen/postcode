@@ -75,6 +75,11 @@ escaping markup alone does not establish that prose is intelligible without sour
 literacy. A trial must assess that boundary and its semantic quality before publishing
 the readable result. This is not replacement research observation or feedback tooling.
 
+Shared producing-account qualifications appear once with links from their uses.
+Their whole-account scope may differ from an individual organizing assertion;
+item/declaration qualifications and grounds remain local. Captured reconsideration
+status stays beside each capture and is not deduplicated with the shared qualification.
+
 After a run completes, archive and render it with
 `node scripts/book-organization/archive-trial.mjs raw-directory artifact-directory basis.json`.
 The optional fourth argument is a plain-text implementing-agent assessment, shown

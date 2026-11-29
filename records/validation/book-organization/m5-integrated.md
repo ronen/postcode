@@ -96,7 +96,10 @@ use at arbitrary scale. Exact per-turn usage and work choices remain in the arch
 
 The initial survey made one invalid submission (an `evidence` field inside an
 Architectural Survey body) and repaired it. Its fresh survey made two unavailable
-relationship requests before using the supported discovery route. Startup also
+relationship requests before using the supported discovery route. The initial
+situation also received two "Malformed or unsupported tool request" responses at
+request 13 before repairing its requests. All are preserved in the execution archive.
+Startup also
 reports the expected inability to acquire a scope as retained content; those notices
 are recorded separately from submission defects.
 
@@ -180,6 +183,35 @@ readers, and how an exact older map preserves a reversed relationship while fres
 composition considers its current direction. No page-composition implementation is
 claimed here.
 
+### Missed connections
+
+The final guide is useful but does not establish all of its suggested connections.
+"Retry versus circuit breaker" has a retained relationship only from Project
+responsibilities. Its shared-versus-per-call state question would also make a
+state-oriented connection useful, yet no relationship joins it to State ownership
+and lifetime or either circuit-breaker page. That is a navigation gap in this map,
+not evidence that those relationships would be invalid or that the existing edge
+implicitly supplies them.
+
+Page-situation recommended project-state and retry-contrast destinations but retained
+only the circuit-state-to-origin relationship. The project-state context is reachable
+through the existing circuit-state hierarchy; there is no additional direct edge.
+The retry contrast remains a recommendation without an asserted connection to the
+origin. Page composition may use qualified recommendations when choosing context,
+but this trial supplies neither that composition nor a promise that it will create
+missing relationships. Readers of the map alone do not receive that recommended
+contrast as a link from the breaker page.
+
+Bulkhead, timeout and fallback have no focused pages. Broad accounts discuss them;
+bulkhead's shared instance state and event-path exception remain without a dedicated
+destination or a focused contrast with the breaker. This is bounded selective coverage,
+not a demonstrated judgment that those topics would be unhelpful. Caller-supplied
+work likewise has no dedicated tag or page description centered on who supplies the
+action. The cooperation and Policy/classifier pages provide plausible routes, and the
+architectural account answers the question, but that route is less explicit than the
+state route. These omissions constrain discoverability and should be assessed in
+page-composition trials; no new map assertions are inferred from this evaluation.
+
 ## Independent account execution and residual quality
 
 The direct architectural inquiry selected CircuitBreakerPolicy, not the whole
@@ -208,6 +240,24 @@ outside this evidence. Prospective availability and plausible navigation are not
 validated human reading outcomes.
 
 ## Human-output assessment
+
+The first integrated review identified an inadequacy in the original assessment:
+the first survey submission (`architecture-and-map`, request 36) combined architecture
+and organizing items in one investigram. Its whole-account sampling qualifications
+therefore appeared after each tag and relationship, even though those statements do
+not explain the organizing judgment. That producer composition remains retained,
+not silently repaired. The original assessment overlooked the resulting repetition
+and scope ambiguity.
+
+Trial Presentation @2 now shows each exact producing-account qualification once,
+with links from its uses and an explicit distinction between whole-account scope
+and assertion-specific grounds. Item/declaration qualifications remain local;
+captured reconsideration status is not deduplicated across time. This preserves the
+mixed producer's actual qualification without presenting architectural sampling as
+the reason for a tag. The final HTML shrank from 536,436 to 379,508 bytes. All three
+trial renderings were regenerated from the same captured inputs; retained results,
+provider instructions and execution records are unchanged, and no inference was
+needed for this Presentation correction.
 
 The trial-only Presentation consumes supplied captures; it does not acquire source,
 refresh answers or invent an explanation from mechanical evidence. The maps include

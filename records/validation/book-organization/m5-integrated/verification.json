@@ -51,5 +51,52 @@
       "final": 3612
     },
     "browserVisualCheck": "Not completed: local-file URL rejected by browser policy. No workaround attempted. Content, escaping, qualification and source exclusion checked separately."
+  },
+  "reviewRound1": {
+    "basis": "M5 integrated review round 1 corrections; original checks above describe 422d582",
+    "checks": [
+      {
+        "command": "npm run check",
+        "exitCode": 0
+      },
+      {
+        "command": "npm test",
+        "exitCode": 0,
+        "tests": 567,
+        "passed": 567,
+        "failed": 0,
+        "skipped": 0,
+        "cancelled": 0,
+        "durationMilliseconds": 74810.776393
+      },
+      {
+        "command": "node --test _build/test/book-presentation.test.js",
+        "exitCode": 0,
+        "tests": 3
+      },
+      {
+        "command": "node --check scripts/book-organization/render.mjs",
+        "exitCode": 0
+      },
+      {
+        "command": "git diff --check",
+        "exitCode": 0
+      }
+    ],
+    "presentation": {
+      "method": "trial/book-organization-html@2",
+      "fieldCounts": {
+        "initial": 2330,
+        "accounts": 108,
+        "final": 2770
+      },
+      "qualificationAndGroundSetsPreserved": true,
+      "allSharedLinksResolve": true,
+      "finalHtmlBytesBefore": 536436,
+      "finalHtmlBytesAfter": 379508
+    },
+    "newInferenceRequests": 0,
+    "machineArchivesChanged": false,
+    "browserVisualCheck": "Unverified; human decision pending."
   }
 }

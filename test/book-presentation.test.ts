@@ -42,3 +42,22 @@ test('book answer rendering keeps recommendations distinct and discloses unsuppo
   for (const value of ['Answer grounds &lt;unsafe&gt;', 'Suggested tags; not an assignment', 'Only selected contexts.', 'Unexamined alternatives.', 'Bound reached.', 'No candidate reported in the stated searched scope', 'has no rendering here']) assert.ok(html.includes(value), value);
   assert.ok(!html.includes('MUST_NOT_RENDER'));
 });
+
+test('shared producer qualifications retain exact scope once while changed capture status stays local', async () => {
+  const { bookPresentation } = await import(renderer.href);
+  const view = bookPresentation();
+  const qualification = { status: 'interpretation', method: 'test/shared', limitations: ['Architectural sample only <bounded>.'] };
+  const owner = { investigram: 'mixed-owner', qualification, producer: { mechanism: 'agentic', method: 'test/shared' }, producing: [] };
+  const support = (producing: unknown[]) => ({ uses: [], owners: [{ ...owner, producing }], changes: [], metadata: [] });
+  const first = view.account(support([]), 'Earlier capture');
+  const second = view.account(support([{ operation: 'add', change: { investigram: 'later', declaration: 'change' } }]), 'Later capture');
+  const other = view.account({ ...support([]), owners: [{ ...owner, investigram: 'independent-owner' }] }, 'Independent account');
+  const html = view.document('Qualifications', [first, second, other]);
+  assert.equal((html.match(/id="owner-/g) ?? []).length, 2, 'equal text on distinct owners must not conflate provenance');
+  assert.equal((html.match(/href="#owner-1"/g) ?? []).length, 2);
+  assert.equal((html.match(/Architectural sample only &lt;bounded&gt;/g) ?? []).length, 2);
+  assert.ok(!first.includes('require reconsideration'));
+  assert.ok(second.includes('require reconsideration'));
+  assert.ok(html.includes('not separate explanations of each organizing assertion'));
+  assert.ok(html.includes('mixed-owner') && html.includes('independent-owner'));
+});
