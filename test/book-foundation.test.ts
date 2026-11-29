@@ -465,9 +465,10 @@ test('restricted transitive concerns are disclosed during a real architecture di
         hidden = submit(ledger, agentic(), [{ key: 'private', qualification: caveat, declarations: [{ key: 'withdraw', operation: 'withdraw', displaces: [map.use('map', 'edge')], grounds: { text: 'PRIVATE BOOK GROUNDS' } }] }], { invocation: survey.invocation.id });
         return { kind: 'tools' as const, requests: [] };
       }
+      if (turn === 3) return { kind: 'tools' as const, requests: [] };
       return { kind: 'submit' as const, contribution: { investigrams: [{ key: 'answer', qualification: caveat, items: [{ key: 'text', type: 'prose', body: { text: 'Answer with bounded input concerns.' } }] }] } };
     } }) } });
-  assert.equal(execution.outcome.kind, 'accepted'); assert.equal(turn, 3); assert.ok(hidden);
+  assert.equal(execution.outcome.kind, 'accepted'); assert.equal(turn, 4); assert.ok(hidden);
   const notices = inputs[2]!.notices;
   assert.equal(notices.length, 1);
   assert.deepEqual(notices[0], { operation: 'restricted-concerns', change: null, count: 1,
@@ -477,6 +478,7 @@ test('restricted transitive concerns are disclosed during a real architecture di
   assert.ok(!JSON.stringify(notices).includes(hidden.investigram('private')));
   const noticeDeliveries = execution.production.deliveries.filter(delivery => delivery.kind === 'restricted-concern-notice');
   assert.equal(noticeDeliveries.length, 1);
+  assert.deepEqual(inputs[3]!.notices, [], 'unchanged concerns are not presented as a new notice');
   assert.equal(ledger.status.production(execution.production.id).length, 1, 'bounded disclosure did not make the hidden change known');
   const later = ledger.begin({ producer: agentic(), invocation: inquiry.invocation.id });
   assert.match(later.item(account.item('account', 'architecture')).owner.withheld.join(), /concern details withheld/);
@@ -515,6 +517,7 @@ test('restricted concern notices bound affected references and preserve actual d
   const inquiry = ledger.invoke(request('architecture-account'));
   const account = submit(ledger, agentic(), handle => {
     handle.association(map.use('map', 'edge'));
+    handle.association(map.use('map', 'tag'));
     return [{ key: 'account', qualification: caveat, items: Array.from({ length: 26 }, (_, index) => ({ key: String(index), type: 'prose', acceptanceContract: 'architecture-account', qualification: caveat, body: { text: `Architectural facet ${index}` } })) }];
   }, { invocation: survey.invocation.id });
   const consumer = ledger.begin({ producer: agentic(), invocation: inquiry.invocation.id });
@@ -529,13 +532,26 @@ test('restricted concern notices bound affected references and preserve actual d
   consumer.discard(checkpoint);
   assert.equal(consumer.deliveries.some(delivery => delivery.kind === 'restricted-concern-notice'), false, 'undispatched bounded notices are discardable');
   assert.deepEqual(consumer.notifyRestricted(), notice, 'bounded notice does not suppress the underlying cause');
+  assert.equal(consumer.notifyRestricted(), null, 'an unchanged notice is not delivered again');
+  assert.equal(ledger.status.pending(consumer).length, 1, 'deduplication preserves the hidden cause');
+  submit(ledger, agentic(), [{ key: 'withdraw', qualification: caveat, declarations: [{ key: 'remove', operation: 'withdraw', displaces: [map.use('map', 'tag')], grounds: { text: 'Another restricted organizing change' } }] }], { invocation: survey.invocation.id });
+  const changed = consumer.notifyRestricted();
+  assert.ok(changed); assert.equal(changed.count, 2);
+  assert.equal(consumer.notifyRestricted(), null);
+  assert.equal(consumer.deliveries.filter(delivery => delivery.kind === 'restricted-concern-notice').length, 2);
+  assert.equal(ledger.status.pending(consumer).length, 2);
 });
 
-test('book-domain account production still cannot create organizer-owned tags or AccountNodes', () => {
-  const ledger = create(), { objects } = smallMap(ledger);
+test('book-domain account production cannot create any submission-borne book objects', () => {
+  const ledger = create(), { objects, one, two } = smallMap(ledger);
   const account = ledger.invoke(request('architecture-account'));
+  const prospect = ledger.invoke(request('overview', [project, { kind: 'entity', entity: discoverModule(ledger).entity('module') }], { perspective: 'responsibility' }));
   const rationale = ledger.invoke(request('rationale', [{ kind: 'book-object', object: objects.tag! }]));
-  for (const object of [{ key: 'tag', kind: 'book-tag' }, { key: 'account', kind: 'account-node', result: account.result.id }]) {
+  for (const object of [
+    { key: 'tag', kind: 'book-tag' }, { key: 'account', kind: 'account-node', result: account.result.id },
+    { key: 'page', kind: 'page-node', result: prospect.result.id },
+    { key: 'edge', kind: 'book-relationship', endpoints: [one.id, two.id] },
+  ]) {
     const handle = ledger.begin({ producer: agentic(), invocation: rationale.invocation.id });
     const before = JSON.stringify([ledger.position, ledger.bookObjects(), ledger.investigrams()]);
     assert.throws(() => ledger.accept([{ production: handle, contribution: { investigrams: [{ key: 'bad', qualification: caveat, bookObjects: [object], items: [{ key: 'text', type: 'prose', body: { text: 'No organizer authority' } }] }] } }]), /Only a book organizing/);

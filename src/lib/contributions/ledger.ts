@@ -435,7 +435,7 @@ export class ContributionLedger {
       const key = text(raw.key, 'book object key'), invocation = staged.handle.invocation ? this.invocation(staged.handle.invocation) : null;
       if (invocation?.domain !== 'book') fail('Submission-borne book objects require a book-domain production');
       const authority = invocation ? this.investigation(invocation.request.operation)?.authority : undefined;
-      if ((raw.kind === 'book-tag' || raw.kind === 'account-node') && authority !== 'book-organizer') fail('Only a book organizing investigation may create tags or AccountNodes');
+      if (authority !== 'book-organizer') fail('Only a book organizing investigation may create submitted book objects');
       let object: BookObject;
       if (raw.kind === 'book-tag') object = { kind: 'book-tag', id: recordId(session, 'book-tag', [identityReference(session, staged.id), key]) as BookTagId, position };
       else if (raw.kind === 'page-node' || raw.kind === 'account-node') {

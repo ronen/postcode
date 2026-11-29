@@ -1,5 +1,6 @@
 import type { DiscoveryScope } from './discovery.js';
 import type { RecordId } from '../records.js';
+import { canonical } from '../identity.js';
 import type { ContributionLedger } from './ledger.js';
 import type { ChangeAddress, AssociationAddress, AssociationDeclaration, ContentItem, Declaration, DeclarationAddress, Delivery, EntityId, FollowUpOption,
   Illustration, InconsistencyReport, InvestigramId, Invocation, InvocationId, ItemAddress, MetadataAddress, Producer, ProductionId, Qualification,
@@ -417,6 +418,8 @@ export class ProductionHandle {
     const notice = this.#ledger.capture({ operation: 'restricted-concerns' as const, change: null,
       count: restricted.length, affected: [...affected.values()].slice(0, 24), omittedAffected: Math.max(0, affected.size - 24),
       limitation: 'Book-domain concerns affect acquired input. Change identities, operations, grounds and content are withheld; this indication does not make those changes known.' });
+    const previous = this.#deliveries.findLast(delivery => delivery.kind === 'restricted-concern-notice');
+    if (previous && canonical(previous.notice) === canonical(notice)) return null;
     this.#record({ kind: 'restricted-concern-notice', position: this.#ledger.position, notice });
     return notice;
   }

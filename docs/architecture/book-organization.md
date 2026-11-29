@@ -48,8 +48,10 @@ organizer's architectural account. Acquisition discloses bounded withheld counts
 Mid-production notices identify the affected previously acquired references, with
 explicit bounds on that list, without revealing restricted change identities,
 operations, grounds or content. Such notices do not make the hidden changes known;
-they remain reconsideration causes. Referent discovery and association inventories
-report permitted handles, withheld counts and incomplete coverage after filtering.
+they remain reconsideration causes. Unchanged bounded notices are not repeated;
+discarding an undispatched notice also rolls back that suppression.
+Referent discovery and association inventories report permitted handles, withheld
+counts and incomplete coverage after filtering.
 
 ## Identities and qualified attributes
 
@@ -58,8 +60,8 @@ BookMapTags, and relationship targets with two distinct fixed endpoints. Page
 registration and relationship establishment are mechanical operations. Neither
 contributes an organizing assertion. AccountNode and tag creation require a
 declared organizing producer; a new tag also requires qualified descriptive content.
-All submission-borne book objects require a book-domain production. Host mechanical
-registration/establishment remain the explicit non-producer routes.
+All submission-borne book objects require a book-domain organizing production.
+Host mechanical registration/establishment remain the explicit non-producer routes.
 
 Book object roles use the existing association machinery. `book-description`
 retains a name and meaning, `book-tag-assignment` is one independently revisable
