@@ -777,7 +777,11 @@ export class ContributionLedger {
       const destinationNames = inquiry && this.investigation(inquiry.request.operation)?.destinations;
       for (const item of owner.items) if (item.type === 'page-situation' && destinationNames) {
         const value = item.body as import('./book-organizing.js').PageSituation;
-        for (const choice of value.destinations) destination(production, createdBooks.get(choice.page) ?? this.bookObject(choice.page), false);
+        for (const choice of value.destinations) {
+          const origin = inquiry.request.operation === 'page-situation' ? inquiry.request.subjects[0]?.subject : undefined;
+          if (origin?.kind === 'book-object' && origin.object === choice.page) fail('Page situation cannot recommend the requesting page as a destination');
+          destination(production, createdBooks.get(choice.page) ?? this.bookObject(choice.page), false);
+        }
         for (const choice of value.relationships) {
           const relationship = createdBooks.get(choice.relationship) ?? this.bookObject(choice.relationship);
           if (relationship.kind === 'book-relationship') relationship.endpoints.forEach(endpoint => destination(production, createdBooks.get(endpoint) ?? this.bookObject(endpoint)));

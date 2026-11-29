@@ -1,20 +1,22 @@
 import type { PageSituation } from '../contributions/book-organizing.js';
 import type { ContributionLedger } from '../contributions/ledger.js';
-import type { AssociationAddress, BookNodeId, DeclarationAddress, Invocation, Production, ItemAddress } from '../contributions/model.js';
-import type { RegistrationAddress } from '../contributions/discovery.js';
+import type { AssociationAddress, AssociationTarget, BookNodeId, Declaration, DeclarationAddress, Invocation, Production, ItemAddress } from '../contributions/model.js';
+import type { RegistrationAddress, RegistrationEvent } from '../contributions/discovery.js';
 import { designatedItems } from '../contributions/outcomes.js';
 import type { ContributionAnswer } from '../contributions/answers.js';
 
 /** Host-observed state, separate from an organizer's qualified recommendations and change report. */
 export interface OrganizingReport {
-  readonly acceptedChanges: readonly DeclarationAddress[];
-  readonly registrations: readonly RegistrationAddress[];
+  /** All accepted declarations, including answer designations; targets distinguish map changes. */
+  readonly acceptedChanges: readonly (DeclarationAddress & { readonly operation: Declaration['operation']; readonly targets: readonly AssociationTarget[] })[];
+  readonly registrations: readonly (RegistrationAddress & { readonly subject: RegistrationEvent['subject'] })[];
   readonly recommendations: readonly { readonly designation: AssociationAddress; readonly item: ItemAddress; readonly situation: PageSituation;
     readonly destinations: readonly { readonly page: BookNodeId; readonly inquiry: Invocation; readonly answers: readonly AssociationAddress[] }[] }[];
 }
 export function organizingReport(ledger: ContributionLedger, answer: ContributionAnswer, attempt: Production | null): OrganizingReport {
-  return { acceptedChanges: attempt?.investigrams.flatMap(investigram => ledger.investigram(investigram).declarations.map(declaration => ({ investigram, declaration: declaration.key }))) ?? [],
-    registrations: attempt ? ledger.registrations().filter(event => event.production === attempt.id).map(event => event.address) : [],
+  return { acceptedChanges: attempt?.investigrams.flatMap(investigram => ledger.investigram(investigram).declarations.map(declaration => ({ investigram, declaration: declaration.key,
+      operation: declaration.operation, targets: declaration.operation === 'withdraw' ? declaration.displaces.map(address => ledger.association(address).declaration.target) : [declaration.target] }))) ?? [],
+    registrations: attempt ? ledger.registrations().filter(event => event.production === attempt.id).map(event => ({ ...event.address, subject: event.subject })) : [],
     recommendations: answer.alternatives.flatMap(alternative => designatedItems(ledger, alternative.designation).flatMap(item => {
       const value = ledger.item(item);
       if (value.type !== 'page-situation') return [];

@@ -137,14 +137,19 @@ tag suggestions with grounds, registered destinations, relationship references,
 producer-reported changes, coverage, uncertainties and stopping reason. Empty arrays
 can express a successful bounded search. Attempt failure and absent/unfulfilled
 answers remain separate from these content claims. Application reporting supplies
-exact host-observed declarations and registrations, and each recommended destination's
+exact host-observed declarations with their operations and targets (including resolved
+targets for withdrawals), registrations with their subjects, and each recommended destination's
 underlying inquiry and currently standing answer references. It does not equate a
 prospective destination with an executed explanation. All qualified recommendations
 remain attached to their exact answer designation and item.
+An answer designation remains visible in accepted changes, distinguished by its result
+target from declarations about map objects; its presence alone does not imply a map change.
 
 Acceptance refuses page-situation additions, supersessions and withdrawals of the
 requesting page's tag assignments. Suggested tags must exist, including objects
 created in the same atomic submission. Other nodes can receive assignments.
+The requesting page cannot also be a recommended destination, even when its inquiry
+belongs to the supplied repertoire.
 
 ### Repertoire and startup
 

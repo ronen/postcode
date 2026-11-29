@@ -81,6 +81,10 @@ test('direct organizer requests gate before inference, preserve exact collection
     assert.ok(!startup.instructions.includes('functionality: one discovered module'), 'unsupplied operations are not advertised as organizer choices');
     const result = await session.execute(call);
     assert.equal(projection(result).fulfillment, 'fulfilled');
+    assert.equal(result.kind, 'answer'); if (result.kind !== 'answer') return;
+    assert.deepEqual(result.reporting!.organizing!.acceptedChanges.map(change => ({ operation: change.operation, targets: change.targets })),
+      [{ operation: 'add', targets: [{ kind: 'result', result: projection(result).question.result }] }]);
+    assert.deepEqual(result.reporting!.organizing!.registrations, []);
     assert.deepEqual(inputs.at(-1)!.request.parameters.answers, first.answers);
     const count = inputs.length;
     assert.equal(projection(await session.execute({ ...call, answers: [...first.answers, ...first.answers] })).question.result, projection(result).question.result);
@@ -310,4 +314,58 @@ test('relationship endpoints cannot introduce unsupplied destinations; the outsi
   const handle = ledger.begin({ producer: agentic(), invocation: situation.id });
   ledger.accept([{ production: handle, contribution }]);
   assert.equal(ledger.bookObjects().filter(object => object.kind === 'book-relationship').length, 1);
+});
+
+test('page-situation refuses its requesting page as a destination regardless of repertoire membership', () => {
+  for (const included of [true, false]) {
+    const definitions = configured();
+    const catalog = captureApplicationCatalog({ ...definitions, repertoire: included ? definitions.repertoire! : [] });
+    const ledger = sessionLedger(new MemoryProgramRecordStore(), sessionId, catalog.operations);
+    const page = ledger.registerPage(request('guide', { perspective: 'responsibilities' }));
+    const source = ledger.begin({ producer: agentic(), invocation: ledger.result(page.result).origin });
+    const accepted = ledger.accept([{ production: source, contribution: { investigrams: [{ key: 'source', qualification: caveat,
+      items: [{ key: 'answer', type: 'prose', body: { text: 'Local answer.' } }], declarations: [{ key: 'a', operation: 'add',
+        target: { kind: 'result', result: page.result }, members: [local('source')] }] }] } }]);
+    const inquiry = ledger.invoke(request('page-situation', { need: 'Context', answers: [{ designation: {
+      investigram: accepted.productions[0]!.investigrams.source!, declaration: 'a' } }] }, catalog.operations['page-situation']!.resultContracts![0]!,
+    [{ kind: 'book-object', object: page.id }])).invocation;
+    const handle = ledger.begin({ producer: agentic(), invocation: inquiry.id });
+    const position = ledger.position;
+    assert.throws(() => ledger.accept([{ production: handle, contribution: { investigrams: [{ key: 'self', qualification: caveat,
+      items: [{ key: 'answer', type: 'page-situation', body: { ...situation, destinations: [{ page: page.id, grounds: 'Self recommendation.' }] } }],
+      declarations: [{ key: 'a', operation: 'add', target: { kind: 'result', result: inquiry.result }, members: [local('self')] }] }] } }]), /cannot recommend the requesting page/);
+    assert.equal(ledger.position, position);
+    assert.equal(ledger.designations(inquiry.result).length, 0);
+    handle.close();
+  }
+});
+
+test('organizing reports distinguish answer designations, map changes, withdrawals and registrations', async t => {
+  const { agent } = participant((input, index) => {
+    if (!index) return { kind: 'submit', intermediate: true, contribution: { investigrams: [{ key: 'map', qualification: caveat,
+      bookObjects: [{ key: 'tag', kind: 'book-tag' }], items: [{ key: 'name', type: 'book-description', body: { name: 'Temporary', description: 'Controlled vocabulary.' } }],
+      declarations: [{ key: 'name', operation: 'add', target: { kind: 'book-object', object: { local: 'tag' }, role: 'description' }, members: [local('map', 'name')] }] }] } };
+    // The ordinary submission acknowledgement supplies the accepted address.
+    const acknowledgement = input.responses.find(response => response.tool === 'accepted-submission');
+    assert.ok(acknowledgement?.tool === 'accepted-submission');
+    const description = { investigram: acknowledgement.acceptance.productions[0]!.investigrams.map!, declaration: 'name' };
+    return { kind: 'submit', contribution: { investigrams: [{ key: 'final', qualification: caveat,
+      items: [{ key: 'answer', type: 'book-survey-coverage', body: coverage }], declarations: [
+        { key: 'withdraw', operation: 'withdraw', displaces: [description], grounds: { text: 'Remove the temporary description.' } },
+        { key: 'answer', operation: 'add', target: { kind: 'result', result: input.request.result }, members: [local('final')] }] }] } };
+  });
+  const session = await opening(t, agent);
+  try {
+    const result = await session.execute({ kind: 'book-survey' });
+    assert.equal(result.kind, 'answer'); if (result.kind !== 'answer') return;
+    assert.equal(result.failed, false);
+    const report = result.reporting!.organizing!;
+    assert.equal(report.registrations.length, 1);
+    const subject = report.registrations[0]!.subject;
+    assert.equal(subject.kind, 'book-object'); if (subject.kind !== 'book-object') return;
+    const target = { kind: 'book-object', object: subject.object, role: 'description' };
+    assert.deepEqual(report.acceptedChanges.map(change => ({ operation: change.operation, targets: change.targets })), [
+      { operation: 'add', targets: [target] }, { operation: 'withdraw', targets: [target] },
+      { operation: 'add', targets: [{ kind: 'result', result: projection(result).question.result }] }]);
+  } finally { await session.close(); }
 });
