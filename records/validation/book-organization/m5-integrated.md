@@ -9,6 +9,9 @@ presented at the first integrated handoff. Subsequent review corrections, the @2
 rationale evaluation and the human's accepted visual-check limit are tracked in
 [round 1 corrections](m5-round-1-corrections.md). The label `final` identifies the
 corrected @22 flow, not a claim that later review found no further inadequacies.
+The completion matrix and 566-test result below describe that earlier target. For
+the current @24 guidance, use the [refined live evaluation](m5-review-1/refined/results.html)
+and [updated verification](m5-review-1/verification.json), including 567 passing tests.
 
 ## Result and evidence
 
@@ -105,8 +108,7 @@ Architectural Survey body) and repaired it. Its fresh survey made two unavailabl
 relationship requests before using the supported discovery route. The initial
 situation also received two "Malformed or unsupported tool request" responses at
 request 13 before repairing its requests. All are preserved in the execution archive.
-Startup also
-reports the expected inability to acquire a scope as retained content; those notices
+Startup also reports the expected inability to acquire a scope as retained content; those notices
 are recorded separately from submission defects.
 
 More consequentially, the initial fresh survey described **all seven human-facing
