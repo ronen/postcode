@@ -1,3 +1,4 @@
+import { capturePageAnswers, pageAnswerContext } from './book-organizing.js';
 import { canonical } from '../identity.js';
 import { freezeOwned } from '../immutable.js';
 import type { ContributionLedger } from './ledger.js';
@@ -11,11 +12,12 @@ export interface InvestigationContract {
   readonly domain: InvestigationDomain | 'subjects';
   readonly subjects: readonly ('entity' | 'module' | 'scope' | 'content' | 'designation' | 'investigram' | 'book-object')[];
   readonly cardinality: 'one' | 'unordered-nonempty';
-  readonly parameters: Readonly<Record<string, { readonly meaning: string; readonly choices?: readonly string[] }>>;
+  readonly parameters: Readonly<Record<string, { readonly meaning: string; readonly kind?: 'page-answers'; readonly choices?: readonly string[] }>>;
   readonly resultContracts: readonly (string | null)[];
   readonly authority?: 'book-organizer' | 'book-account';
   /** Explicit contracts whose outputs this producer may supply without executing their inquiries. */
   readonly outputs?: readonly string[];
+  readonly destinations?: readonly string[];
 }
 export type InvestigationCatalog = Readonly<Record<string, InvestigationContract>>;
 
@@ -34,6 +36,8 @@ export function captureInvestigations(catalog: InvestigationCatalog): Investigat
       if (!key || !parameter.meaning.trim() || parameter.choices && (!parameter.choices.length || new Set(parameter.choices).size !== parameter.choices.length
         || parameter.choices.some(choice => typeof choice !== 'string' || !choice.trim()))) throw new Error('Invalid investigation parameter guidance');
     }
+    for (const destination of entry.destinations ?? []) if (entry.authority !== 'book-organizer' || captured[destination]?.audience !== 'human-facing') throw new Error('Invalid organizer destination repertoire');
+    for (const parameter of Object.values(entry.parameters)) if (parameter.kind !== undefined && (parameter.kind !== 'page-answers' || entry.id !== 'page-situation')) throw new Error('Unsupported parameter kind');
     for (const output of entry.outputs ?? []) {
       const contract = Object.hasOwn(captured, output) ? captured[output] : undefined;
       if (entry.authority !== 'book-organizer' || contract?.audience !== 'agent-facing' || contract.authority !== 'book-account'
@@ -69,8 +73,16 @@ export function normalizeInquiry(ledger: ContributionLedger, request: Invocation
   if (!contract.resultContracts.includes(request.resultContract)) fail('Unsupported investigation result contract');
   if (Object.keys(request.parameters).some(key => !Object.hasOwn(contract.parameters, key)) || Object.keys(contract.parameters).some(key => !Object.hasOwn(request.parameters, key))) fail('Investigation parameters do not match its declaration');
   for (const [key, rule] of Object.entries(contract.parameters)) {
+    if (rule.kind === 'page-answers') continue;
     const value = request.parameters[key];
     if (typeof value !== 'string' || !value.trim() || rule.choices && !rule.choices.includes(value)) fail('Unsupported investigation parameter value');
+  }
+  if (contract.id === 'book-survey' && (request.context.length || request.subjects[0]?.role !== null)) fail('Book survey has only the configured project subject, without additional selected context or roles');
+  if (contract.id === 'page-situation') {
+    const subject = request.subjects[0]?.subject;
+    if (request.subjects.length !== 1 || request.subjects[0]?.role !== null || subject?.kind !== 'book-object') fail('Page situation requires one PageNode');
+    const answers = capturePageAnswers(ledger, (subject as Extract<SubjectRef, {kind: 'book-object'}>).object as import('./model.js').BookNodeId, request.parameters.answers);
+    return { ...request, parameters: { ...request.parameters, answers }, context: pageAnswerContext(answers) };
   }
   if (contract.cardinality === 'one') return request;
   const subjects = [...new Map(request.subjects.map(subject => [canonical(subject), subject])).entries()]

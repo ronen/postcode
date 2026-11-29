@@ -76,7 +76,7 @@ current relationship and recorded no defect in it.
 ## Gate conclusion
 
 The three-round review cycle is clean, with no actionable findings in round 3.
-The reviewer recommends proceeding, but the human has not yet
-accepted the M3 gate. Human direction is required on proceeding to M4 or arranging
-further review. The task remains active; M4–M5 and final integrated review remain
-outstanding. Nothing in this disposition authorizes task closure or merging.
+On 2026-11-29 the human accepted the gate: “M3 gate is accepted, proceed to M4”.
+The instruction is preserved in the active task record and commit `0ecec9d`.
+M4 may proceed. M5 and final integrated review remain outstanding; this acceptance
+does not authorize task closure or merging.

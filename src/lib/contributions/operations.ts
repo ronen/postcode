@@ -6,6 +6,7 @@ import { freezeOwned } from '../immutable.js';
 import type { DialogOperation } from './dialog.js';
 import type { ResultContract } from './outcomes.js';
 import { stateBehaviorGuidance, stateDiagramContract } from './state-model.js';
+import { organizingResults } from './book-organizing.js';
 import { bookAccountOperations, bookAccountResults } from './book-accounts.js';
 
 /**
@@ -15,20 +16,22 @@ import { bookAccountOperations, bookAccountResults } from './book-accounts.js';
 export interface ContributionOperation extends Omit<DialogOperation, 'contract'> {
   readonly audience: InvestigationAudience;
   readonly domain: InvestigationDomain | 'subjects';
-  readonly subject: 'module' | 'selected-content' | 'project' | 'architecture-set' | 'book-set';
+  readonly subject: 'module' | 'selected-content' | 'project' | 'architecture-set' | 'book-set' | 'page';
   readonly parameters?: InvestigationContract['parameters'];
   readonly resultContracts?: InvestigationContract['resultContracts'];
   readonly authority?: InvestigationContract['authority'];
   readonly outputs?: readonly string[];
+  readonly destinations?: readonly string[];
+  readonly implementation?: 'dialog' | 'stub';
 }
 export function operationContracts(operations: ContributionOperationCatalog): InvestigationCatalog {
   return Object.fromEntries(Object.values(operations).map(operation => [operation.id, {
     id: operation.id, audience: operation.audience, domain: operation.domain,
     subjects: operation.subject === 'module' ? ['module'] : operation.subject === 'project' ? ['scope']
-      : operation.subject === 'architecture-set' ? ['entity', 'scope'] : operation.subject === 'book-set' ? ['book-object'] : ['content', 'designation', 'investigram'],
+      : operation.subject === 'architecture-set' ? ['entity', 'scope'] : ['book-set', 'page'].includes(operation.subject) ? ['book-object'] : ['content', 'designation', 'investigram'],
     cardinality: operation.subject.endsWith('-set') ? 'unordered-nonempty' : 'one',
     parameters: operation.parameters ?? {}, resultContracts: operation.resultContracts ?? [null, stateDiagramContract.id],
-    ...(operation.authority ? { authority: operation.authority } : {}), ...(operation.outputs ? { outputs: operation.outputs } : {}),
+    ...(operation.authority ? { authority: operation.authority } : {}), ...(operation.outputs ? { outputs: operation.outputs } : {}), ...(operation.destinations ? { destinations: operation.destinations } : {}),
   } satisfies InvestigationContract]));
 }
 export type ContributionOperationCatalog = Readonly<Record<string, ContributionOperation>>;
@@ -54,7 +57,7 @@ export const contributionOperations: Readonly<Record<string, ContributionOperati
     guidance: stateBehaviorGuidance },
 });
 const contributionResultContracts: Readonly<Record<string, ResultContract>> = freezeOwned({ [stateDiagramContract.id]: stateDiagramContract,
-  ...Object.fromEntries(bookAccountResults.map(contract => [contract.id, contract])) });
+  ...Object.fromEntries([...bookAccountResults, ...organizingResults].map(contract => [contract.id, contract])) });
 /** The supported result contract with this identity. An unknown identity is not a contract. */
 export function resultContract(id: string | null): ResultContract | null | undefined {
   return id === null ? null : Object.hasOwn(contributionResultContracts, id) ? contributionResultContracts[id] : undefined;

@@ -1,3 +1,5 @@
+import { organizingReport } from './book-result.js';
+import { capturePageAnswers, pageAnswerContext, hasQualifyingSurvey } from '../contributions/book-organizing.js';
 import { normalizeInquiry, subjectDomain } from '../contributions/investigations.js';
 import { InvalidContribution } from '../contributions/model.js';
 import { invalidParameters, invalidDesignation } from './requests.js';
@@ -99,12 +101,37 @@ export function requestExecutor(store: ProgramRecordStore, analysis: ModuleAnaly
       } else if (request.requirements && (!supportedRequirements(base.contract, request.requirements) || !suppliedRequirements(base, request.requirements))) {
         return exactRefusal('presentation-unavailable', 'The requested content requirements are not selected by this retained answer.', [id], materializationLimitations(base));
       }
-      const title = catalog.lenses[content.value.projection.lens]?.title;
+      const title = catalog.lenses[content.value.projection.lens]?.title ?? (['book-survey', 'page-situation'].includes(content.value.projection.lens) ? content.value.projection.lens : undefined);
       if (!title) throw new Error('Retained answer has no meaning in the fixed Session catalog');
       work.scope('Present the exact retained answer and fixed supporting content.').record('content', 'consumed', {
         records: [...new Set([id, ...(associated ? [base.value.projection.id, ...supportingWork(base)] : []), ...supportingWork(content)])],
         limitations: ['Exact retained answer and its fixed support; no selection, Evaluation or new evidence acquisition.'] });
       return delivery(content, base, decision, title, 'retained');
+    }
+    if (request.kind === 'book-survey' || request.kind === 'page-situation') {
+      const ledger = sessionLedger(store, session), operation = catalog.operations[request.kind]!;
+      let invocation: InvocationRequest;
+      try {
+        const answers = request.kind === 'page-situation' ? capturePageAnswers(ledger, request.page, request.answers) : [];
+        invocation = { operation: request.kind, subjects: [{ role: null, subject: request.kind === 'book-survey'
+          ? { kind: 'scope', scope: 'configured-project' } : { kind: 'book-object', object: request.page } }],
+          parameters: request.kind === 'page-situation' ? { need: request.need, answers } : {}, context: pageAnswerContext(answers), resultContract: operation.resultContracts![0]! };
+      } catch (error) {
+        if (!(error instanceof InvalidContribution || error instanceof UnknownReference)) throw error;
+        return basic('invalid-designation', error.message);
+      }
+      if (request.kind === 'page-situation' && !hasQualifyingSurvey(ledger)) return basic('prerequisite-not-met', 'Page situation requires a standing book-survey answer fulfilling the coverage contract. Request book-survey explicitly.');
+      if (!contributions) throw new Error('Contribution investigations are not available');
+      const contract = resultContract(invocation.resultContract)!;
+      const evaluated = await contributions.evaluate(invocation, operation, contract, { ...(request.fresh ? { fresh: true } : {}), subject: request.kind === 'book-survey' ? session : request.page, work });
+      answerWork.check();
+      const content: QualifiedContent = { contract: 'contribution', value: resolveContributionAnswer(store, selectContributionAnswer(store, ledger,
+        { lens: request.kind, subject: request.kind === 'book-survey' ? session : request.page, parameters: {}, result: evaluated.result, contract })) };
+      answerWork.record('interpretation', evaluated.reused ? 'reused' : 'established', { records: [content.value.projection.id] });
+      const outcome = evaluated.execution?.outcome ?? evaluated.attempt?.outcome;
+      return delivery(content, content, null, request.kind, 'fresh', undefined,
+        { organizing: organizingReport(ledger, content.value.projection, evaluated.execution?.production ?? evaluated.attempt), contribution: evaluated.attemptResult, unavailable: evaluated.unavailable, reused: evaluated.reused,
+          attempt: evaluated.execution?.attempt ?? evaluated.attempt?.id ?? null }, outcome?.kind !== 'accepted');
     }
     const definition = catalog.lenses[request.lens]!;
     const designation = request.designation;

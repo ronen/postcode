@@ -1,3 +1,4 @@
+import { operationBounds } from '../investigation/bounds.js';
 import { bookAccess } from './book.js';
 import type { BookAccess } from './book.js';
 import { untilAborted } from '../execution-wait.js';
@@ -123,7 +124,7 @@ export async function openApplication(options: ProjectOptions, lifetime: Applica
     : error instanceof SessionInvalidated ? 'invalidated' : error instanceof AnalysisFailure ? 'failed' : 'defect',
     'Execution threw before completing the request; work without a returned boundary outcome is unknown.');
   const perform = async (request: SemanticRequest, execution: { readonly requestId?: string; readonly invocation?: CapturedInvocation }): Promise<ApplicationResult> => {
-    const context: ApplicationContext = freezeOwned({ ...initiation(request, execution.requestId, investigation.bounds), ...(execution.invocation ? { invocation: execution.invocation } : {}) });
+    const context: ApplicationContext = freezeOwned({ ...initiation(request, execution.requestId, operationBounds(request.kind, investigation.bounds)), ...(execution.invocation ? { invocation: execution.invocation } : {}) });
     const work = new RequestWork(context, state!.store, progress, controller.signal); currentWork = work;
     try {
       await check();

@@ -408,3 +408,25 @@ test('source capture rejects forged mappings and changed artifact aliases invali
   assert.equal(await f.opened.changed(), true);
   assert.equal(JSON.stringify(old), frozen);
 });
+
+test('organizer orientation supplies qualified small hierarchies and navigable large-project levels without expansions', async t => {
+  for (const count of [0, 80]) {
+    const f = await fixture(t, count);
+    const orientation = pages(f.evidence, { kind: 'orientation' });
+    orientation.forEach(response => checkQualified(response, f.store));
+    const records = orientation.flatMap(response => response.records);
+    assert.ok(records.some(record => record.kind === 'group'));
+    assert.ok(records.every(record => record.kind !== 'claim' || !['export', 'dependency'].includes(record.information.type)));
+    if (count === 0) assert.equal(new Set(records.filter(record => record.kind === 'module').map(record => record.id)).size, 3);
+    else {
+      assert.equal(records.filter(record => record.kind === 'module').length, 0, 'large initial orientation contains the top hierarchy, not an arbitrary module prefix');
+      const group = records.find(record => record.kind === 'claim' && record.information.type === 'group' && record.information.name === 'feature');
+      assert.ok(group?.kind === 'claim');
+      const detail = pages(f.evidence, { kind: 'orientation', subject: group.subject });
+      detail.forEach(response => checkQualified(response, f.store));
+      assert.equal(new Set(detail.flatMap(response => response.records).filter(record => record.kind === 'module').map(record => record.id)).size, 3);
+      const wrong = f.evidence.query({ kind: 'orientation', cursor: orientation[0]!.page!.next ?? 'unknown' });
+      assert.equal(wrong.status, 'unavailable');
+    }
+  }
+});

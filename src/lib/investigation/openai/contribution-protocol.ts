@@ -8,7 +8,7 @@ import { hostedAgent } from './adapter.js';
 import type { OpenAIExchange, WireProtocol } from './adapter.js';
 import { InvestigatorReferences } from './references.js';
 
-export const contributionWireProtocol = 'postcode/contribution-dialog-wire@13';
+export const contributionWireProtocol = 'postcode/contribution-dialog-wire@14';
 
 /**
  * Reference positions of the contribution dialog. A string at one of these keys is an exact
@@ -37,6 +37,11 @@ function translate(value: unknown, key: string, path: string, map: (value: strin
   if ('id' in value && 'kind' in value && ['invocation', 'query-result', 'page-node', 'account-node', 'book-tag', 'book-relationship'].includes(String(value.kind))) {
     const { id, ...rest } = value;
     return { ...translate(rest, key, path, map, special, depth + 1) as object, id: typeof id === 'string' ? map(id, `${path}.id`) : id };
+  }
+  if ('operation' in value && value.operation === 'page-situation' && 'parameters' in value && value.parameters && typeof value.parameters === 'object') {
+    const { parameters, ...rest } = value;
+    return { ...translate(rest, key, path, map, special, depth + 1) as object, parameters: { ...parameters,
+      ...('answers' in parameters ? { answers: translate(parameters.answers, 'answers', `${path}.parameters.answers`, map, special, depth + 1) } : {}) } };
   }
   const replaced = special(value as Record<string, unknown>, path);
   if (replaced !== undefined) return replaced;
@@ -95,7 +100,7 @@ export const contributionFunctions: FunctionTool[] = [
   { type: 'function', name: 'request_information', strict: false,
     description: [
       'Request qualified information. Results correspond to requests in order. Use exact supplied handles, never paths or names.',
-      'Program evidence, by record handle: { kind: "modules" | "organization" }, or { kind: "inspect" | "exports" | "dependencies" | "dependents" | "membership" | "group" | "source", subject }. Follow page.next by repeating the request with cursor.',
+      'Program evidence, by record handle: { kind: "orientation", subject?: group } gives a bounded configured-module hierarchy; navigate with orientation(group). { kind: "modules" | "organization" }, or { kind: "inspect" | "exports" | "dependencies" | "dependents" | "membership" | "group" | "source", subject }. Follow page.next by repeating the request with cursor.',
       'Retained analysis, by exact identity: { kind: "baseline", entity } for the standing identifications of a thing; { kind: "inventory", scope, inventory: "current-only" | "all-history" } for addresses only, where scope is { kind: "entity", entity, role: "identification" | "any" }, { kind: "entity", entity, role: "topic", topic: <key or null> } or { kind: "result", result };',
       '{ kind: "association", association: { investigram, declaration }, content?: true } for one exact use with its grounds, standing and optionally its content; { kind: "declaration", declaration: { investigram, declaration } }; { kind: "item", item: { investigram, item }, excerptCharacters? } for content on its own; { kind: "member", association, item } for content as part of a use;',
       '{ kind: "contribution", investigram } for a whole contribution; { kind: "designations", result, content?: true } for the current answers of a question; { kind: "metadata", address: { investigram, metadata: "option" | "illustration" | "inconsistency", key } }; { kind: "referents", entity } for handles of content that names a thing.',
@@ -131,6 +136,11 @@ export const contributionProtocol: WireProtocol<DialogInput, DialogReply> = {
       if (!body || typeof body !== 'object' || Array.isArray(body)) return { ...fields, body };
       const value = body as Record<string, unknown>;
       const reference = (value: unknown, at: string) => typeof value === 'string' ? map(value, at) : value;
+      if (object.type === 'page-situation') {
+        const mapped = { ...value };
+        for (const [field, key] of [['tags', 'tag'], ['destinations', 'page'], ['relationships', 'relationship']] as const) if (Array.isArray(value[field])) mapped[field] = value[field].map((entry: Record<string, unknown>, index: number) => ({ ...entry, [key]: reference(entry[key], `${path}.body.${field}[${index}].${key}`) }));
+        return { ...fields, body: mapped };
+      }
       if (object.type === 'book-tag-assignment') return { ...fields, body: { ...value, tag: reference(value.tag, `${path}.body.tag`) } };
       if (object.type === 'book-relationship-assertion') return { ...fields, body: { ...value,
         broader: reference(value.broader, `${path}.body.broader`), narrower: reference(value.narrower, `${path}.body.narrower`),

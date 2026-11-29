@@ -1,8 +1,8 @@
 # Book organization and account execution
 
-This describes the retained foundation and M3 account execution of the approved
-[plan](../plans/book-organization.md). The production book-survey and page-situation
-operations remain for M4. The governing decisions are
+This describes retained book organization, account execution and the direct organizing
+operations implemented under the approved [plan](../plans/book-organization.md).
+The governing decisions are
 [book objects and access](../decisions/book-map-and-qualified-access.md),
 [classification and discovery](../decisions/investigation-audience-and-domain.md), and
 [organizing investigations](../decisions/book-organizing-investigations.md).
@@ -109,6 +109,77 @@ conversations and inspect retained questions, answers and objects rather than
 assuming an unacknowledged submission succeeded. No conversation reuse or grouped
 multi-operation execution is introduced.
 
+## Direct organizing operations
+
+`session.execute({ kind: 'book-survey', fresh? })` runs one bounded adaptive
+organizer for the configured project. `page-situation` accepts an existing `page`,
+nonempty `answers` collection, identity-bearing `need` text and optional `fresh`.
+Each answer is `{ designation: { investigram, declaration }, selection?:
+{ item: { investigram, item }, component: string | null } }`. Whole designations
+and selections within them retain their precise routes. Validation checks every
+member against the page's inquiry, permits displaced designations, and rejects
+unrelated items or nonexistent components. The collection is deduplicated and sorted
+before identity allocation; selections arrive through qualified member acquisition.
+The derived selected context cannot override the supplied answer collection.
+
+Before starting page-situation, the host requires any one standing book-survey
+answer that fulfills `postcode/book-survey-coverage-answer@1`. A limited coverage
+answer qualifies. Interim acceptance qualifies independently of subsequent failure;
+failed fresh attempts do not withdraw earlier answers. Incidental objects and failure
+reports do not qualify. An unmet gate returns `resolution.reason:
+'prerequisite-not-met'` without starting either investigation. Opening the application
+performs no inference. Both direct operations share ordinary Session exclusion,
+attribution, cancellation, validity checks, answer capture and reuse.
+
+`book-survey-coverage` content records coverage, limitations, unresolved leads and
+stopping reason. `page-situation` content records complete/limited status, existing
+tag suggestions with grounds, registered destinations, relationship references,
+producer-reported changes, coverage, uncertainties and stopping reason. Empty arrays
+can express a successful bounded search. Attempt failure and absent/unfulfilled
+answers remain separate from these content claims. Application reporting supplies
+exact host-observed declarations and registrations, and each recommended destination's
+underlying inquiry and currently standing answer references. It does not equate a
+prospective destination with an executed explanation. All qualified recommendations
+remain attached to their exact answer designation and item.
+
+Acceptance refuses page-situation additions, supersessions and withdrawals of the
+requesting page's tag assignments. Suggested tags must exist, including objects
+created in the same atomic submission. Other nodes can receive assignments.
+
+### Repertoire and startup
+
+Application assembly supplies `ApplicationCatalog.repertoire`, a build-time array
+of `{ operation, implementation: 'dialog' | 'stub' }`, with the operation declarations
+in `operations`. Capture validates human-facing audience, signature, parameter
+meaning/choices, result contracts and bindings before opening the project. The
+organizer receives only the supplied destination declarations, with their meaning
+and guidance, plus permitted internal account outputs. Registration and submitted
+PageNode/destination references enforce that selection boundary. An originating
+page may use another human-facing inquiry. The default repertoire is empty;
+selecting the eventual application's substantive repertoire belongs to page composition.
+The executable stub binding explicitly identifies itself and reports its question,
+subjects, context and parameters without claiming an architectural investigation.
+
+Startup uses the same qualified acquisition and exposure paths as requested tools.
+A survey receives `orientation`: a small configured-module hierarchy, or a navigable
+top level when there are more than twelve modules. `orientation(subject: group)`
+and evidence continuations navigate the captured placement and containment records.
+Unplaced modules remain available through module discovery. This obtains basic
+mechanical discovery/placement but does not expand exports or dependency analysis.
+Initial tag discovery selects up to twelve tags with a continuation, descriptions
+are independently qualified, and rationale-question/prior-survey discovery supplies
+routes to the retained accounts. Startup content has a 90,000-character aggregate
+bound; withheld content is disclosed and is not recorded as producer knowledge.
+Individual response bounds also apply. Initial exact page inputs remain explicit
+and use the common response/whole-dialog bounds.
+
+The default organizer safeguards are eight minutes, 32 provider calls, 128
+acquisitions and two million canonical exchange characters. Startup acquisitions,
+repeated and reused tool requests consume these safeguards. Caller-supplied bounds
+override defaults; the initiation report records the same bounds used by execution.
+Normal stopping follows usefulness and diminishing value. A guard stop remains a
+failed attempt with retained accepted submissions, not a successful empty search.
+
 ## Identities and qualified attributes
 
 The common ledger retains PageNodes and AccountNodes by Query-result identity,
@@ -194,8 +265,10 @@ records automated checks, both live runs, readable account outputs, usage and th
 remaining semantic concern about architectural supersession.
 The [M3 round-1 corrections](../../records/validation/book-organization/m3-round-1-corrections.md)
 record subsequent termination, per-submission knowledge and public follow-up fixes.
-M4 adds organizers, survey gating and executable injected repertoire binding; M5 supplies
-live semantic evaluation and readable trial maps. No current fixture or mechanical
-map establishes useful survey or page-situation behavior. Discovery is paged;
+The [M4 validation](../../records/validation/book-organization/m4-organizing.md)
+records direct-operation regressions and focused live survey/page-situation trials.
+The runner is `scripts/book-organization/run-organizing-trial.mjs`. M5 still supplies
+the integrated Cockatiel evaluation, readable trial maps and final review. Focused
+fixture results do not establish general organizing quality. Discovery is paged;
 association inventories, exact support and maps are eager. Retention and continuation
 are Session-local; persistence and automatic reconsideration execution are absent.

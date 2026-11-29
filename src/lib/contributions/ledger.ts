@@ -335,6 +335,7 @@ export class ContributionLedger {
     const origin = producer.invocation ? this.investigation(this.invocation(producer.invocation).request.operation) : undefined;
     const target = this.investigation(request.operation);
     if (origin?.authority !== 'book-organizer' || !target || target.audience !== 'human-facing' && !origin.outputs?.includes(target.id)) fail('Registration requires organizer authority and a supported destination or permitted account');
+    if (target?.audience === 'human-facing' && origin?.destinations && !origin.destinations.includes(target.id)) fail('Destination is outside the supplied repertoire');
     const registered = this.invoke(request, { producer });
     const node = target!.audience === 'human-facing' ? this.registerPage(request, producer) : null;
     if (!this.#continuing.has(producer.id)) this.#continuing.set(producer.id, { handle: producer, submissions: [] });
@@ -469,6 +470,13 @@ export class ContributionLedger {
       const id = localBooks.get(text(record(value, ['local'], 'book reference').local, 'local book key'));
       return id ? createdBooks.get(id) ?? this.bookObject(id) : fail('Unknown local book-object reference');
     };
+    const destination = (handle: ProductionHandle, object: BookObject, allowOrigin = true) => {
+      const invocation = handle.invocation ? this.invocation(handle.invocation) : null;
+      const names = invocation && this.investigation(invocation.request.operation)?.destinations;
+      const origin = invocation?.request.operation === 'page-situation' ? invocation.request.subjects[0]?.subject : undefined;
+      if (object.kind === 'page-node' && names && !names.includes(this.invocation(this.result(object.result).origin).request.operation)
+        && !(allowOrigin && origin?.kind === 'book-object' && origin.object === object.id)) fail('Destination is outside the supplied repertoire');
+    };
     const bookEntries = [...pool.values()].flatMap(staged => optional(staged.raw.bookObjects, 'book object').map(entry => ({ staged, raw: record(entry, ['key', 'kind', 'result', 'endpoints'], 'book object') })));
     const keys = new Set<string>();
     for (const { raw } of bookEntries) { const key = text(raw.key, 'book object key'); if (keys.has(key)) fail('Duplicate book object key'); keys.add(key); }
@@ -486,8 +494,10 @@ export class ContributionLedger {
         if (!contract || (raw.kind === 'page-node' ? inquiry.audience !== 'human-facing' : contract.authority !== 'book-account' || inquiry.audience !== 'agent-facing')) fail('Node kind is incompatible with its supported inquiry');
         const id = this.#nodes.get(result) ?? recordId(session, 'book-node', [identityReference(session, result)]) as BookNodeId;
         object = this.#bookObjects.get(id) ?? createdBooks.get(id) ?? { kind: raw.kind, id, result, position };
+        destination(staged.handle, object);
       } else if (raw.kind === 'book-relationship') {
         const endpoints = list(raw.endpoints, 'relationship endpoint').map(bookRef);
+        endpoints.forEach(object => destination(staged.handle, object));
         if (endpoints.length !== 2 || endpoints.some(node => !['page-node', 'account-node'].includes(node.kind)) || endpoints[0]!.id === endpoints[1]!.id) fail('A relationship requires two distinct nodes');
         object = { kind: 'book-relationship', id: recordId(session, 'book-relationship', [identityReference(session, staged.id), key]) as BookRelationshipId,
           endpoints: endpoints.map(node => node.id) as [BookNodeId, BookNodeId], position };
@@ -762,7 +772,23 @@ export class ContributionLedger {
     };
     for (const owner of retained) {
       for (const item of owner.items) if (item.domain === 'architecture' && !architecturalSupport([...item.support, ...item.dependencies])) fail('Architecture content cannot depend on book-domain content');
+      const production = [...pool.values()].find(entry => entry.id === owner.id)!.handle;
+      const inquiry = production.invocation ? this.invocation(production.invocation) : null;
+      const destinationNames = inquiry && this.investigation(inquiry.request.operation)?.destinations;
+      for (const item of owner.items) if (item.type === 'page-situation' && destinationNames) {
+        const value = item.body as import('./book-organizing.js').PageSituation;
+        for (const choice of value.destinations) destination(production, createdBooks.get(choice.page) ?? this.bookObject(choice.page), false);
+        for (const choice of value.relationships) {
+          const relationship = createdBooks.get(choice.relationship) ?? this.bookObject(choice.relationship);
+          if (relationship.kind === 'book-relationship') relationship.endpoints.forEach(endpoint => destination(production, createdBooks.get(endpoint) ?? this.bookObject(endpoint)));
+        }
+      }
       for (const declaration of owner.declarations) {
+        if (inquiry?.request.operation === 'page-situation') {
+          const origin = inquiry.request.subjects[0]!.subject;
+          const targets = declaration.operation === 'withdraw' ? declaration.displaces.map(address => this.association(address).declaration.target) : [declaration.target];
+          if (origin.kind === 'book-object' && targets.some(target => target.kind === 'book-object' && target.object === origin.object && target.role === 'tag-assignment')) fail('Page situation cannot assign or revise tags on the requesting page');
+        }
         if (declaration.domain !== owner.domain && !declaration.qualification) fail('A declaration accepted under another domain requires its own qualification');
         if (declaration.domain === 'architecture' && declaration.grounds && !architecturalSupport(declaration.grounds.support)) fail('Architectural declaration grounds cannot contain book-domain support');
         if (declaration.operation !== 'add' && declaration.displaces.some(address => this.association(address).declaration.domain !== declaration.domain)) fail('Displacement must be accepted under the domain of every displaced use');
@@ -791,6 +817,7 @@ export class ContributionLedger {
         if (target.role === 'relationship') {
           if (object.kind !== 'book-relationship' || items.length !== 1 || items[0]!.type !== 'book-relationship-assertion') fail('An operative relationship requires one complete assertion');
           const body = items[0]!.body as { broader: BookNodeId; narrower: BookNodeId };
+          for (const endpoint of [body.broader, body.narrower]) destination(production, createdBooks.get(endpoint) ?? this.bookObject(endpoint));
           if (object.kind === 'book-relationship' && (!object.endpoints.includes(body.broader) || !object.endpoints.includes(body.narrower))) fail('An assertion must use the relationship object’s fixed endpoints');
         }
       }

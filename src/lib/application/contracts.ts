@@ -32,7 +32,7 @@ export interface AnswerDelivery extends ApplicationDelivery {
   readonly title: string;
   readonly resolution?: SubjectResolution;
   readonly consumption: ConsumptionDecision | null;
-  readonly reporting: { readonly contribution?: import('../contributions/evaluation.js').ContributionAttemptResult | null;
+  readonly reporting: { readonly organizing?: import('./book-result.js').OrganizingReport; readonly contribution?: import('../contributions/evaluation.js').ContributionAttemptResult | null;
     readonly unavailable?: import('../investigation/contracts.js').AgentFailure | null;
     readonly reused: boolean; readonly attempt: RecordId | null;
     readonly provider?: NonNullable<AgentFailure['provider']> } | null;

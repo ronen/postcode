@@ -301,3 +301,22 @@ test('book registration, discovery, receipts and typed bodies translate exact re
   assert.deepEqual(decoded.contribution, { investigrams: [{ ...contribution.investigrams[0], bookObjects: [{ key: 'new', kind: 'account-node', result }], items: values.slice(2) }] });
   codec.close();
 });
+
+test('page-situation exact answer routes and typed recommendations use scoped wire handles without translating need prose', () => {
+  const codec = contributionProtocol.codec();
+  const page = id('book-node', '3'), tag = id('book-tag', '4'), relationship = id('book-relationship', '5');
+  const answers = [{ designation: { investigram, declaration: 'a' }, selection: { item: { investigram, item: 'finding' }, component: null } }];
+  const body = { status: 'complete', tags: [{ tag, grounds: literal }], destinations: [{ page, grounds: literal }], relationships: [{ relationship, grounds: literal }], changes: [literal], coverage: literal, uncertainties: [], stoppingReason: literal };
+  const message = codec.message({ ...input, request: { ...input.request, operation: 'page-situation', parameters: { need: literal, answers } },
+    responses: [{ tool: 'contribution', kind: 'item', value: { type: 'page-situation', body } }] });
+  const request = message.content.request as any, encoded = (message.responses as any[])[0].value;
+  assert.equal(request.parameters.need, literal);
+  assert.notEqual(request.parameters.answers[0].designation.investigram, investigram);
+  assert.equal(request.parameters.answers[0].designation.investigram, request.parameters.answers[0].selection.item.investigram);
+  assert.notEqual(encoded.body.destinations[0].page, page);
+  assert.equal(encoded.body.destinations[0].grounds, literal);
+  const decoded = codec.submission({ investigrams: [{ key: 'x', items: [{ key: 'answer', ...encoded }] }] }, false);
+  assert.equal(decoded.kind, 'submit'); if (decoded.kind !== 'submit') return;
+  assert.deepEqual(decoded.contribution, { investigrams: [{ key: 'x', items: [{ key: 'answer', type: 'page-situation', body }] }] });
+  codec.close();
+});
