@@ -28,6 +28,10 @@ repertoire while new inquiry registrations and new PageNodes remain restricted:
 
 > Allow existing map pages; restrict new destinations (Recommended)
 
+2026-11-29 — Human acceptance of the M4 intermediate review gate:
+
+> M4 is accepted, proceed to M5
+
 ## Outcome
 
 ## Verification
