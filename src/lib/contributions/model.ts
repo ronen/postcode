@@ -1,3 +1,4 @@
+import type { DiscoveryScope, RegistrationAddress } from './discovery.js';
 import type { RecordId, SessionId } from '../records.js';
 
 /**
@@ -6,6 +7,19 @@ import type { RecordId, SessionId } from '../records.js';
  * Field spellings are implementation choices; the governing semantics are in
  * docs/decisions/common-analysis-contributions.md and association-organization-and-exposure.md.
  */
+export type InvestigationAudience = 'human-facing' | 'agent-facing';
+export type InvestigationDomain = 'architecture' | 'book';
+
+export type BookObjectId = RecordId & { readonly bookObjectId: unique symbol };
+export type BookNodeId = BookObjectId & { readonly bookNodeId: unique symbol };
+export type BookTagId = BookObjectId & { readonly bookTagId: unique symbol };
+export type BookRelationshipId = BookObjectId & { readonly bookRelationshipId: unique symbol };
+export type BookObject =
+  | { readonly kind: 'page-node' | 'account-node'; readonly id: BookNodeId; readonly result: QueryResultId; readonly position: number }
+  | { readonly kind: 'book-tag'; readonly id: BookTagId; readonly position: number }
+  | { readonly kind: 'book-relationship'; readonly id: BookRelationshipId; readonly endpoints: readonly [BookNodeId, BookNodeId]; readonly position: number };
+export type BookRole = 'description' | 'tag-assignment' | 'relationship' | 'label';
+
 export type EntityId = RecordId & { readonly entityId: unique symbol };
 export type InvestigramId = RecordId & { readonly investigramId: unique symbol };
 export type ProductionId = RecordId & { readonly productionId: unique symbol };
@@ -16,6 +30,7 @@ export interface ItemAddress { readonly investigram: InvestigramId; readonly ite
 /** Every declaration is addressed through its owner. Additions and supersessions establish an association at that address. */
 export interface DeclarationAddress { readonly investigram: InvestigramId; readonly declaration: string }
 export type AssociationAddress = DeclarationAddress;
+export type ChangeAddress = DeclarationAddress | RegistrationAddress;
 export interface MetadataAddress {
   readonly investigram: InvestigramId;
   readonly metadata: 'option' | 'illustration' | 'inconsistency';
@@ -58,6 +73,7 @@ export interface Entity {
 export interface NativeIdentity { readonly provider: string; readonly rule: string; readonly scope: string; readonly key: string }
 
 export type SubjectRef =
+  | { readonly kind: 'book-object'; readonly object: BookObjectId }
   | { readonly kind: 'entity'; readonly entity: EntityId }
   | { readonly kind: 'investigram'; readonly investigram: InvestigramId }
   /** An exact content selection; a selected component is identified within its enclosing item. */
@@ -83,6 +99,8 @@ export interface Invocation {
   readonly id: InvocationId;
   readonly session: SessionId;
   readonly request: InvocationRequest;
+  readonly audience: InvestigationAudience;
+  readonly domain: InvestigationDomain;
   readonly result: QueryResultId;
   /** An explicit fresh investigation has its own invocation history and the repeated question's result. */
   readonly fresh: boolean;
@@ -91,6 +109,8 @@ export interface Invocation {
 export interface QueryResult { readonly kind: 'query-result'; readonly id: QueryResultId; readonly session: SessionId; readonly origin: InvocationId }
 
 export interface ContentItem {
+  readonly domain: InvestigationDomain;
+  readonly acceptanceContract: string | null;
   readonly key: string;
   readonly type: string;
   readonly body: unknown;
@@ -107,6 +127,7 @@ export interface ContentItem {
 }
 
 export type AssociationTarget =
+  | { readonly kind: 'book-object'; readonly object: BookObjectId; readonly role: BookRole }
   | { readonly kind: 'entity'; readonly entity: EntityId; readonly role: 'identification' }
   | { readonly kind: 'entity'; readonly entity: EntityId; readonly role: 'topic'; readonly topic: string }
   | { readonly kind: 'result'; readonly result: QueryResultId };
@@ -115,7 +136,7 @@ export type Member =
   | { readonly kind: 'association'; readonly association: AssociationAddress };
 export interface Grounds { readonly text: string; readonly evidence: readonly RecordId[]; readonly support: readonly ItemAddress[] }
 
-interface DeclarationBase { readonly key: string; readonly qualification: Qualification | null }
+interface DeclarationBase { readonly domain: InvestigationDomain; readonly acceptanceContract: string | null; readonly key: string; readonly qualification: Qualification | null }
 export interface Addition extends DeclarationBase {
   readonly operation: 'add'; readonly target: AssociationTarget; readonly members: readonly Member[]; readonly grounds: Grounds | null;
 }
@@ -130,6 +151,7 @@ export type Declaration = Addition | Supersession | Withdrawal;
 export type AssociationDeclaration = Addition | Supersession;
 
 export interface FollowUpOption {
+  readonly domain: InvestigationDomain;
   readonly key: string;
   /** Retained meaning of the available further inquiry; no temporal recommendation is implied. */
   readonly meaning: string;
@@ -138,6 +160,7 @@ export interface FollowUpOption {
   readonly qualification: Qualification | null;
 }
 export interface Illustration {
+  readonly domain: InvestigationDomain;
   readonly key: string;
   readonly diagramType: string;
   readonly inputs: readonly ItemAddress[];
@@ -145,6 +168,7 @@ export interface Illustration {
   readonly qualification: Qualification | null;
 }
 export interface InconsistencyReport {
+  readonly domain: InvestigationDomain;
   readonly key: string;
   /** Exact content items or association uses; whole investigrams are not endpoints. */
   readonly endpoints: readonly Member[];
@@ -155,6 +179,7 @@ export interface InconsistencyReport {
 /** An immutable, addressable analysis contribution in a flat accepted pool. */
 export interface Investigram {
   readonly kind: 'investigram';
+  readonly domain: InvestigationDomain;
   readonly id: InvestigramId;
   readonly session: SessionId;
   readonly method: string;
@@ -183,6 +208,7 @@ export interface Producer {
 }
 
 export type SelectionScope =
+  | { readonly kind: 'book-object'; readonly object: BookObjectId; readonly role: BookRole | 'any' }
   | { readonly kind: 'entity'; readonly entity: EntityId; readonly role: 'identification' }
   /** Every association of the Entity, whatever its role. */
   | { readonly kind: 'entity'; readonly entity: EntityId; readonly role: 'any' }
@@ -197,6 +223,8 @@ export type SelectionScope =
  * producer identified exactly, so the history must show them.
  */
 export type Delivery =
+  | { readonly kind: 'discovery-scope'; readonly position: number; readonly scope: DiscoveryScope; readonly domain: InvestigationDomain; readonly population: RecordId; readonly listed: readonly (QueryResultId | BookObjectId)[]; readonly assignments: readonly AssociationAddress[]; readonly complete: boolean }
+  | { readonly kind: 'registration-notice'; readonly position: number; readonly change: RegistrationAddress }
   | { readonly kind: 'item'; readonly position: number; readonly item: ItemAddress;
     /** The exact association route when delivered as a particular use. */
     readonly route: AssociationAddress | null; readonly coverage: 'complete' | 'excerpt';
@@ -205,16 +233,16 @@ export type Delivery =
      * UTF-16 code units. With the immutable item this identifies exactly what arrived. Null for complete delivery.
      */
     readonly excerpt: { readonly deliveredCharacters: number; readonly omittedCharacters: number } | null;
-    readonly concerns: readonly DeclarationAddress[] }
+    readonly concerns: readonly ChangeAddress[] }
   | { readonly kind: 'association'; readonly position: number; readonly association: AssociationAddress;
     /** Displacements already accepted and disclosed with this delivery. */
-    readonly disclosed: readonly DeclarationAddress[]; readonly concerns: readonly DeclarationAddress[] }
-  | { readonly kind: 'declaration'; readonly position: number; readonly declaration: DeclarationAddress; readonly concerns: readonly DeclarationAddress[] }
-  | { readonly kind: 'scope'; readonly position: number; readonly scope: SelectionScope;
+    readonly disclosed: readonly DeclarationAddress[]; readonly concerns: readonly ChangeAddress[] }
+  | { readonly kind: 'declaration'; readonly position: number; readonly declaration: DeclarationAddress; readonly concerns: readonly ChangeAddress[] }
+  | { readonly kind: 'scope'; readonly position: number; readonly scope: SelectionScope; readonly domain: InvestigationDomain;
     readonly inventory: 'current-only' | 'all-history'; readonly listed: readonly AssociationAddress[]; readonly complete: boolean }
   /** An exact change notice; not delivery of replacement content. */
   | { readonly kind: 'notice'; readonly position: number; readonly change: DeclarationAddress }
-  | { readonly kind: 'metadata'; readonly position: number; readonly address: MetadataAddress; readonly concerns: readonly DeclarationAddress[] }
+  | { readonly kind: 'metadata'; readonly position: number; readonly address: MetadataAddress; readonly concerns: readonly ChangeAddress[] }
   /** Discovery-only handles; no content exposure. */
   | { readonly kind: 'discovery'; readonly position: number; readonly referent: EntityId; readonly handles: readonly ItemAddress[] };
 
@@ -267,16 +295,17 @@ export interface SubmittedQualification {
 }
 export interface SubmittedGrounds { readonly text: string; readonly evidence?: readonly RecordId[]; readonly support?: readonly SubmittedItemRef[] }
 export type SubmittedTarget =
+  | { readonly kind: 'book-object'; readonly object: BookObjectId | { readonly local: string }; readonly role: BookRole }
   | { readonly kind: 'entity'; readonly entity: EntityRef; readonly role: 'identification' }
   | { readonly kind: 'entity'; readonly entity: EntityRef; readonly role: 'topic'; readonly topic: string }
   | { readonly kind: 'result'; readonly result: QueryResultId };
-export type SubmittedDeclaration =
+export type SubmittedDeclaration = { readonly acceptanceContract?: string } & (
   | { readonly key: string; readonly operation: 'add'; readonly target: SubmittedTarget; readonly members: readonly SubmittedMember[];
     readonly grounds?: SubmittedGrounds | null; readonly qualification?: SubmittedQualification | null }
   | { readonly key: string; readonly operation: 'supersede'; readonly target: SubmittedTarget; readonly members: readonly SubmittedMember[];
     readonly displaces: readonly SubmittedDeclarationRef[]; readonly grounds: SubmittedGrounds; readonly qualification?: SubmittedQualification | null }
   | { readonly key: string; readonly operation: 'withdraw'; readonly displaces: readonly SubmittedDeclarationRef[];
-    readonly grounds: SubmittedGrounds; readonly qualification?: SubmittedQualification | null };
+    readonly grounds: SubmittedGrounds; readonly qualification?: SubmittedQualification | null });
 export interface SubmittedEntity {
   readonly key: string;
   readonly entityKind: string;
@@ -284,6 +313,7 @@ export interface SubmittedEntity {
   readonly native?: NativeIdentity | null;
 }
 export type SubmittedSubject =
+  | { readonly kind: 'book-object'; readonly object: BookObjectId }
   | { readonly kind: 'entity'; readonly entity: EntityRef }
   | { readonly kind: 'investigram'; readonly investigram: InvestigramRef }
   | { readonly kind: 'content'; readonly item: SubmittedItemRef; readonly component?: string | null }
@@ -294,9 +324,14 @@ export interface SubmittedInvestigram {
   readonly providerKey?: string | null;
   readonly qualification?: SubmittedQualification | null;
   readonly entities?: readonly SubmittedEntity[];
+  readonly bookObjects?: readonly (
+    | { readonly key: string; readonly kind: 'book-tag' }
+    | { readonly key: string; readonly kind: 'page-node' | 'account-node'; readonly result: QueryResultId }
+    | { readonly key: string; readonly kind: 'book-relationship'; readonly endpoints: readonly [BookObjectId | { readonly local: string }, BookObjectId | { readonly local: string }] }
+  )[];
   readonly referents?: readonly EntityRef[];
   readonly items?: readonly {
-    readonly key: string; readonly type: string; readonly body: unknown; readonly referents?: readonly EntityRef[];
+    readonly key: string; readonly type: string; readonly body: unknown; readonly acceptanceContract?: string; readonly referents?: readonly EntityRef[];
     readonly evidence?: readonly RecordId[]; readonly support?: readonly SubmittedItemRef[]; readonly qualification?: SubmittedQualification | null;
   }[];
   readonly declarations?: readonly SubmittedDeclaration[];
@@ -327,13 +362,14 @@ export class UnknownReference extends Error {}
 /** A malformed acquisition request. Nothing is delivered or recorded for it. */
 export class InvalidAcquisition extends Error {}
 
-export const addressKey = (address: DeclarationAddress): string => `${address.investigram}#${address.declaration}`;
+export const addressKey = (address: ChangeAddress): string => 'registration' in address ? `registration ${address.registration}` : `${address.investigram}#${address.declaration}`;
 export const itemKey = (address: ItemAddress): string => `${address.investigram}#${address.item}`;
 export function targetKey(target: AssociationTarget): string {
-  return target.kind === 'result' ? `result ${target.result}`
+  return target.kind === 'book-object' ? `book ${target.object} ${target.role}` : target.kind === 'result' ? `result ${target.result}`
     : target.role === 'identification' ? `entity ${target.entity} identification` : `entity ${target.entity} topic ${JSON.stringify(target.topic)}`;
 }
 export function inScope(scope: SelectionScope, target: AssociationTarget): boolean {
+  if (scope.kind === 'book-object') return target.kind === 'book-object' && target.object === scope.object && (scope.role === 'any' || target.role === scope.role);
   if (scope.kind === 'result') return target.kind === 'result' && target.result === scope.result;
   if (target.kind !== 'entity' || target.entity !== scope.entity) return false;
   if (scope.role === 'any') return true;

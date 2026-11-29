@@ -1,3 +1,4 @@
+import type { BookAccess } from './book.js';
 import type { SessionId, RecordId } from '../records.js';
 import type { SubjectResolution } from '../subject-resolution.js';
 import type { InitiationContext, WorkReport, WorkProgress } from '../work-attribution.js';
@@ -77,6 +78,7 @@ export interface Capability {
     | Extract<LensDefinition['requirements'], { kind: 'contribution' | 'follow-up' }>;
 }
 export interface ApplicationSession {
+  readonly book: BookAccess;
   readonly id: SessionId;
   capabilities(): readonly Capability[];
   execute(request: ApplicationRequest, context?: ExecutionContext): Promise<ApplicationResult>;

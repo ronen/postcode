@@ -18,6 +18,8 @@ import type { EvidenceQuery, EvidenceResponse } from '../src/lib/evidence-access
 import { evidencePageCharacters } from '../src/lib/evidence-delivery.js';
 import { InvestigationUsage } from '../src/lib/investigation/usage.js';
 import type { RecordId } from '../src/lib/records.js';
+import { bookAccess } from '../src/lib/application/book.js';
+import { ContributionLedger } from '../src/lib/contributions/ledger.js';
 
 function evidenceResponse(value: DialogResponse): EvidenceResponse { assert.equal(value.tool, 'evidence'); return value.response; }
 async function runDialog(f: Awaited<ReturnType<typeof fixture>>, subject: RecordId, options: Omit<DialogOptions, 'ledger' | 'store' | 'invocation' | 'operation'>) {
@@ -75,6 +77,20 @@ function pages(evidence: ReturnType<typeof evidenceAccess>, query: EvidenceQuery
   } while (true);
   return responses;
 }
+
+test('program-evidence acquisition cannot deliver a retained book-map Lens snapshot', async t => {
+  const f = await fixture(t, 0);
+  const ledger = new ContributionLedger({ session: f.opened.session, investigations: {
+    prospective: { id: 'prospective', audience: 'human-facing', domain: 'architecture', subjects: ['scope'], cardinality: 'one', parameters: {}, resultContracts: [null] },
+  } });
+  const book = bookAccess(f.store, ledger);
+  book.registerPage({ operation: 'prospective', subjects: [{ role: null, subject: { kind: 'scope', scope: 'configured-project' } }], parameters: {}, context: [], resultContract: null });
+  const map = book.map();
+  const result = f.evidence.query({ kind: 'inspect', subject: map.id });
+  assert.equal(result.status, 'unavailable'); assert.deepEqual(result.records, []);
+  assert.deepEqual(result.selected, []); assert.equal(ledger.productions().length, 0);
+  assert.equal(book.exactMap(map.id), map, 'client retrieval does not create an investigator evidence path');
+});
 
 test('subject relationship delivery excludes unrelated project growth and preserves scoped support', async t => {
   const sizes: Record<string, number>[] = [];

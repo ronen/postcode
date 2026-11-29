@@ -11,7 +11,7 @@ import type { ClaimContextRecord, EvaluationRecord, EvaluationState, ProgramReco
 import type { OrganizationEvaluationRecord } from './organization/records.js';
 import type { LensDefinition, SubjectDesignation } from './application/lenses.js';
 
-export type EntityKind = 'module' | 'group' | 'investigram' | 'contribution' | 'content' | 'designation' | 'entity';
+export type EntityKind = 'book-object' | 'module' | 'group' | 'investigram' | 'contribution' | 'content' | 'designation' | 'entity';
 export interface ResolvedSubject {
   readonly id: RecordId;
   readonly kind: EntityKind;

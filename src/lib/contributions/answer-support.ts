@@ -1,3 +1,4 @@
+import type { RegistrationEvent } from './discovery.js';
 import { evidenceDelivery } from '../evidence-delivery.js';
 import type { ProgramRecord, ProgramRecordStore } from '../records.js';
 import type { ContributionLedger } from './ledger.js';
@@ -26,6 +27,7 @@ export interface AnswerUse {
 }
 /** Fixed, resolved support. Links retain their exact meaning; inclusion is not selection or exposure. */
 export interface AnswerSupport {
+  readonly registrations: readonly RegistrationEvent[];
   readonly owners: readonly AnswerOwner[];
   readonly items: readonly { readonly address: ItemAddress; readonly item: ContentItem; readonly identifyingNames: readonly IdentifyingName[]; readonly inconsistencies: readonly MetadataAddress[] }[];
   readonly uses: readonly AnswerUse[];
@@ -40,10 +42,11 @@ export function answerSupport(store: ProgramRecordStore, ledger: ContributionLed
   const owners = new Map<InvestigramId, AnswerOwner>(), items = new Map<string, AnswerSupport['items'][number]>();
   const uses = new Map<string, AnswerUse>(), changes = new Map<string, AnswerSupport['changes'][number]>();
   const metadata = new Map<string, AnswerSupport['metadata'][number]>(), bearers = new Map<EntityId, AnswerSupport['bearers'][number]>();
+  const registrations = new Map<string, RegistrationEvent>();
   const evidence = new Set<ProgramRecord['id']>();
   const qualification = (value: Qualification | null) => value?.contexts.forEach(id => evidence.add(id));
   const grounds = (value: Grounds | null) => { value?.evidence.forEach(id => evidence.add(id)); value?.support.forEach(item); };
-  const causes = (values: readonly Cause[]) => values.forEach(value => change(value.change));
+  const causes = (values: readonly Cause[]) => values.forEach(value => { if (value.operation === 'register') registrations.set(addressKey(value.change), value.event); else change(value.change); });
   function owner(id: InvestigramId): void {
     if (owners.has(id)) return;
     const source = ledger.investigram(id), production = ledger.production(source.production);
@@ -110,7 +113,7 @@ export function answerSupport(store: ProgramRecordStore, ledger: ContributionLed
       const records = new Map(composed.records.map(record => [record.id, record]));
       for (const record of [...records.values()]) if ('inputs' in record && typeof record.inputs === 'string') records.set(record.inputs, store.get(record.inputs));
       for (const repository of composed.repositories ?? []) records.set(repository.id, store.get(repository.id));
-      return { owners: [...owners.values()], items: [...items.values()], uses: [...uses.values()], changes: [...changes.values()],
+      return { registrations: [...registrations.values()], owners: [...owners.values()], items: [...items.values()], uses: [...uses.values()], changes: [...changes.values()],
         metadata: [...metadata.values()], bearers: [...bearers.values()], evidence: [...records.values()] };
     } };
 }

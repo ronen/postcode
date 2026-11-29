@@ -1,6 +1,7 @@
+import { captureInvestigations } from '../contributions/investigations.js';
 import { representationProblem } from './input.js';
 import { contributionLenses, lenses } from './lenses.js';
-import { contributionOperations, resultContract } from '../contributions/operations.js';
+import { contributionOperations, operationContracts, resultContract } from '../contributions/operations.js';
 import type { LensDefinition } from './lenses.js';
 import type { ContributionOperationCatalog as OperationCatalog } from '../contributions/operations.js';
 import { freezeOwned } from '../immutable.js';
@@ -20,9 +21,10 @@ export function captureApplicationCatalog(source: ApplicationCatalog): CapturedA
   const problem = representationProblem(source, 'catalog');
   if (problem) throw new Error(`Invalid application catalog at ${problem.field}: ${problem.reason}`);
   const captured = freezeOwned(structuredClone({ ...source, presentations: capturePresentations(source.presentations ?? []) }));
+  captureInvestigations(operationContracts(captured.operations));
   for (const [id, operation] of Object.entries(captured.operations)) {
     if (id !== operation.id || !id || !operation.objective.trim() || !operation.method.trim()
-      || !['module', 'selected-content'].includes(operation.subject)) throw new Error('Invalid operation definition');
+      || !['module', 'selected-content', 'project', 'architecture-set', 'book-set'].includes(operation.subject)) throw new Error('Invalid operation definition');
   }
   for (const [id, lens] of Object.entries(captured.lenses)) {
     if (id !== lens.id || !id || !lens.question.trim() || !lens.title.trim()) throw new Error('Invalid Lens definition');

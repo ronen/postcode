@@ -1,7 +1,8 @@
+import type { DiscoveryScope, RegistrationAddress, RegistrationEvent } from './discovery.js';
 import { compare, methods } from '../identity.js';
 import { freezeOwned } from '../immutable.js';
 import type { ContributionLedger } from './ledger.js';
-import type { AssociationAddress, Declaration, DeclarationAddress, Delivery, InvestigramId, MetadataAddress, ProductionId, SelectionScope } from './model.js';
+import type { AssociationAddress, ChangeAddress, Declaration, DeclarationAddress, Delivery, InvestigramId, MetadataAddress, ProductionId, SelectionScope } from './model.js';
 import { addressKey } from './model.js';
 
 /** An association is displaced once an accepted supersession or withdrawal targets it; otherwise it is standing. */
@@ -9,6 +10,7 @@ export interface Standing { readonly state: 'standing' | 'displaced'; readonly d
 
 /** How a recorded change reached the status bearer. Proximal references; not an enumeration of every path. */
 export type CauseRoute =
+  | { readonly kind: 'discovery-scope'; readonly scope: DiscoveryScope; readonly effect: 'addition' | 'removal' }
   /** Later displacement of an exact association use that was received. */
   | { readonly kind: 'exact'; readonly association: AssociationAddress }
   /** Later addition within, or removal from, an acquired inventory or selection scope. */
@@ -18,15 +20,14 @@ export type CauseRoute =
   /** Later displacement of an association included, directly or through declaration membership. */
   | { readonly kind: 'membership'; readonly association: AssociationAddress };
 
-export interface Cause {
-  /** The exact change declaration; its identity survives direct and transitive propagation. */
-  readonly change: DeclarationAddress;
-  readonly operation: Declaration['operation'];
+export type Cause = {
   readonly position: number;
   readonly routes: readonly CauseRoute[];
-  /** Current standing of the association the change established; null for a withdrawal. */
   readonly standing: Standing | null;
-}
+} & (
+  | { readonly change: DeclarationAddress; readonly operation: Declaration['operation'] }
+  | { readonly change: RegistrationAddress; readonly operation: 'register'; readonly event: RegistrationEvent }
+);
 
 /**
  * Derived claims about recorded Session relationships under a versioned method. They
@@ -54,7 +55,7 @@ export interface AssociationStatus {
   readonly inconsistencies: readonly MetadataAddress[];
 }
 
-type Pending = Map<string, { change: DeclarationAddress; routes: Map<string, CauseRoute> }>;
+type Pending = Map<string, { change: ChangeAddress; routes: Map<string, CauseRoute> }>;
 
 export class ContributionStatus {
   readonly #ledger: ContributionLedger;
@@ -64,14 +65,14 @@ export class ContributionStatus {
 
   #finish(pending: Pending): readonly Cause[] {
     const ledger = this.#ledger;
-    return freezeOwned(structuredClone([...pending.values()]
-      .sort((a, b) => ledger.declarationEntry(a.change).sequence - ledger.declarationEntry(b.change).sequence)
-      .map(({ change, routes }) => {
-        const entry = ledger.declarationEntry(change);
-        return { change, operation: entry.declaration.operation, position: entry.owner.position,
-          routes: [...routes].sort(([a], [b]) => compare(a, b)).map(([, route]) => route),
-          standing: entry.declaration.operation === 'withdraw' ? null : ledger.standing(change) };
-      })));
+    const position = (change: ChangeAddress) => 'registration' in change ? ledger.registration(change).position : ledger.declarationEntry(change).owner.position;
+    return freezeOwned([...pending.values()].sort((a, b) => position(a.change) - position(b.change)
+      || ('registration' in a.change ? 'registration' in b.change ? 0 : -1 : 'registration' in b.change ? 1 : ledger.declarationEntry(a.change).sequence - ledger.declarationEntry(b.change).sequence)).map(({ change, routes }): Cause => {
+      const common = { position: position(change), routes: [...routes].sort(([a], [b]) => compare(a, b)).map(([, route]) => route) };
+      if ('registration' in change) return { ...common, change, operation: 'register', event: ledger.registration(change), standing: null };
+      const entry = ledger.declarationEntry(change);
+      return { ...common, change, operation: entry.declaration.operation, standing: entry.declaration.operation === 'withdraw' ? null : ledger.standing(change) };
+    }));
   }
 
   /** Later displacements of an association's transitive member associations, relative to a position. */
@@ -90,14 +91,14 @@ export class ContributionStatus {
     // disclosed displacement, as qualified grounds, or as the exact use it established; or because
     // it was disclosed, identified exactly, as a concern on a delivery. A known change is not a
     // cause by any route. A listing that merely reflects a change does not make it known.
-    const noticed = new Set(deliveries.flatMap(delivery => (delivery.kind === 'notice' ? [delivery.change]
+    const noticed = new Set(deliveries.flatMap(delivery => (delivery.kind === 'notice' || delivery.kind === 'registration-notice' ? [delivery.change]
       : delivery.kind === 'declaration' ? [delivery.declaration, ...delivery.concerns]
       : delivery.kind === 'association' ? [delivery.association, ...delivery.disclosed, ...delivery.concerns]
       : delivery.kind === 'item' || delivery.kind === 'metadata' ? delivery.concerns : []).map(addressKey)));
-    const add = (change: DeclarationAddress, route: CauseRoute) => {
+    const add = (change: ChangeAddress, route: CauseRoute) => {
       const key = addressKey(change);
       // A production acquires no cause solely from its own declarations.
-      if (noticed.has(key) || ledger.declarationEntry(change).owner.production === self) return;
+      if (noticed.has(key) || ('registration' in change ? ledger.registration(change).production === self : ledger.declarationEntry(change).owner.production === self)) return;
       const entry = pending.get(key) ?? { change, routes: new Map() };
       entry.routes.set(JSON.stringify(route), route); pending.set(key, entry);
     };
@@ -114,6 +115,22 @@ export class ContributionStatus {
     };
     for (const delivery of deliveries) {
       switch (delivery.kind) {
+        case 'discovery-scope': {
+          for (const event of ledger.registrations()) if (event.position > delivery.position && (delivery.domain === 'book' || event.domain === 'architecture') && ledger.discovery.matches(delivery.scope, event)) {
+            add(event.address, { kind: 'discovery-scope', scope: delivery.scope, effect: 'addition' });
+          }
+          if (delivery.scope.kind === 'nodes-by-tag') {
+            const tag = delivery.scope.tag;
+            for (const object of ledger.bookObjects()) {
+              if (object.kind !== 'page-node' && object.kind !== 'account-node') continue;
+              for (const entry of ledger.associations({ kind: 'book-object', object: object.id, role: 'tag-assignment' }, 'all')) {
+                if (entry.owner.position > delivery.position && entry.declaration.members.some(member => member.kind === 'item' && (ledger.item(member.item).body as { tag: string }).tag === tag)) add(entry.address, { kind: 'discovery-scope', scope: delivery.scope, effect: 'addition' });
+              }
+            }
+            for (const association of delivery.assignments) for (const displacement of ledger.displacements(association)) if (displacement.position > delivery.position) add(displacement.change, { kind: 'discovery-scope', scope: delivery.scope, effect: 'removal' });
+          }
+          break;
+        }
         case 'association':
           exact(delivery.association, delivery.position);
           this.#membership(delivery.association, delivery.position, add);
@@ -127,7 +144,7 @@ export class ContributionStatus {
         case 'metadata': inherit(delivery.address.investigram, delivery.position); break;
         case 'scope': {
           for (const entry of ledger.associations(delivery.scope, 'all')) {
-            if (entry.owner.position > delivery.position) add(entry.address, { kind: 'scope', scope: delivery.scope, effect: 'addition', association: entry.address });
+            if (entry.owner.position > delivery.position && (delivery.domain === 'book' || entry.declaration.domain === 'architecture')) add(entry.address, { kind: 'scope', scope: delivery.scope, effect: 'addition', association: entry.address });
           }
           // Membership of an all-history address inventory is unchanged by withdrawal.
           if (delivery.inventory === 'current-only') for (const association of delivery.listed) {
@@ -138,7 +155,7 @@ export class ContributionStatus {
           break;
         }
         // A notice or a discovery-only handle is not content exposure.
-        case 'notice': case 'discovery': break;
+        case 'notice': case 'registration-notice': case 'discovery': break;
       }
     }
     return this.#finish(pending);

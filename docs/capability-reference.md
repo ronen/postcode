@@ -15,6 +15,46 @@ inconsistency and reconsideration causes; exact retained answers preserve their
 captured support and status. Interpretations remain qualified accounts, not established
 program truth. Reconsideration identifies changes to received information, not error.
 
+<a id="book-foundation"></a>
+## Book foundation
+
+The M1–M2 implementation exposes `session.book` on the internal direct application
+Session. Calls share Session serialization and unchanged-input/lifecycle checks.
+They perform no inference. Their returned captures remain readable after Session
+closure; further calls require a live valid Session.
+
+| Operation | Result and boundary |
+| --- | --- |
+| `registerPage(request)` | Stable PageNode for a declared human-facing inquiry; validates subjects, parameters and result contract before registration. No inquiry execution or organizing assertion. |
+| `establishRelationship([a, b])` | New fixed-endpoint relationship identity between distinct existing nodes. Multiple targets for the same pair are allowed; an empty target asserts no relationship. |
+| `inspect(object, history?)` | Identity, underlying node inquiry and qualified current uses with fixed support; `true` includes displaced uses. |
+| `inventory(scope, history?)` | Exact book association addresses in the requested object/role scope, without acquiring their content. |
+| `acquire({ item })` / `acquire({ association })` | Immutable exact content/use and qualified support, with standing captured at acquisition. |
+| `discover(scope, options?)` | Questions by investigation, node/tag identities, relationship endpoints/pairs, or nodes by tag. Pages retain their population, domain, bounds, exact references and continuation. |
+| `map()` / `exactMap(id)` | Apply the `book-map` Lens to the configured project, or retrieve that exact earlier capture. Includes all PageNodes and eligible tags/relationships; omits AccountNode paths without inventing edges. |
+
+Discovery defaults to 100 entries and accepts limits from 1 to 1000. A continuation
+reads the same captured population even after additions or withdrawals. Inventories,
+object inspection and maps currently return their complete selected population in
+one response. Qualified alternatives remain distinct; ordering establishes no rank.
+The book-map Lens is applied through `session.book.map()`, not the general
+`session.execute` Lens dispatcher. These APIs create no producer exposure.
+
+Captured investigation contracts specify audience and architecture/book domain,
+including subject-derived domain for declared explanatory investigations. Retained
+items and declarations retain their own acceptance classification. Architecture
+investigators cannot acquire book content through exact selections, mixed owners,
+support or metadata. Restricted owner qualification and change grounds are withheld
+with explicit limitations while standing remains visible. Book investigators may
+acquire architectural material. Client book access is inspection, not investigator
+evidence delivery.
+
+The supported production catalog still contains the existing architectural
+investigations. Book organizers, account execution, repertoire bindings, hosted book
+tools and live evaluation remain for M3–M5. Controlled fixtures exercise the new
+authority and acceptance contracts; they do not establish investigative usefulness.
+See [implemented book architecture](architecture/book-organization.md).
+
 <a id="mechanical-exploration"></a>
 ## Mechanical exploration
 

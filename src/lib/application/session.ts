@@ -1,3 +1,5 @@
+import { bookAccess } from './book.js';
+import type { BookAccess } from './book.js';
 import { untilAborted } from '../execution-wait.js';
 import { freezeOwned } from '../immutable.js';
 import { initiation, RequestWork } from '../work-attribution.js';
@@ -30,7 +32,7 @@ export async function openApplication(options: ProjectOptions, lifetime: Applica
   const controller = new AbortController(), reports = new Map<RecordId, AttemptReport>();
   const usage = new InvestigationUsage();
   const usageReport = () => usageSummary([...reports.values()]);
-  let state: { store: MemoryProgramRecordStore; execute: ReturnType<typeof requestExecutor>;
+  let state: { store: MemoryProgramRecordStore; book: ReturnType<typeof bookAccess>; execute: ReturnType<typeof requestExecutor>;
     changed: () => Promise<boolean> } | undefined;
   let disposed: Error | undefined, busy = false, invalid = false, requestFinalized = false;
   let activeDone: Promise<void> | undefined, shutdown: Promise<void> | undefined;
@@ -89,9 +91,9 @@ export async function openApplication(options: ProjectOptions, lifetime: Applica
     const store = new MemoryProgramRecordStore();
     const evidence = evidenceAccess(store, project.analysis, id);
     const report = (value: AttemptReport) => { if (!currentWork) return; const captured = freezeOwned(structuredClone(value)); reports.set(value.attempt, captured); investigation.onReport?.(captured); };
-    const contributions = contributionEvaluation(store, sessionLedger(store, id), evidence, usage,
+    const contributions = contributionEvaluation(store, sessionLedger(store, id, catalog.operations), evidence, usage,
       { ...investigation, operations: catalog.operations, onReport: report, onProgress: value => { if (!currentWork || controller.signal.aborted) return; const captured = freezeOwned(structuredClone(value)); reports.set(value.attempt, captured); investigation.onProgress?.(captured); } }, check, controller.signal);
-    return { store, execute: requestExecutor(store, project.analysis, id, usageReport, catalog, contributions), changed: project.changed };
+    return { store, book: bookAccess(store, sessionLedger(store, id)), execute: requestExecutor(store, project.analysis, id, usageReport, catalog, contributions), changed: project.changed };
   };
   state = initialize(opened);
   const operation = async <T>(run: () => Promise<T>): Promise<T> => {
@@ -139,7 +141,24 @@ export async function openApplication(options: ProjectOptions, lifetime: Applica
       failWork(work, error); throw error;
     }
   };
+  // Each book operation shares direct Session exclusion, validity and terminal lifecycle.
+  // Capture caller arguments before the first asynchronous check.
+  const bookCall = <K extends keyof BookAccess>(key: K, args: Parameters<BookAccess[K]>): ReturnType<BookAccess[K]> => {
+    const captured = freezeOwned(structuredClone(args));
+    return operation(async () => {
+      await check();
+      const run = state!.book[key] as (...args: Parameters<BookAccess[K]>) => Awaited<ReturnType<BookAccess[K]>>;
+      const result = run(...captured);
+      await check(); alive(); requestFinalized = true;
+      return result;
+    }) as ReturnType<BookAccess[K]>;
+  };
   const session: ApplicationSession = {
+    book: {
+      registerPage: (...args) => bookCall('registerPage', args), establishRelationship: (...args) => bookCall('establishRelationship', args),
+      inspect: (...args) => bookCall('inspect', args), inventory: (...args) => bookCall('inventory', args), acquire: (...args) => bookCall('acquire', args),
+      discover: (...args) => bookCall('discover', args), map: (...args) => bookCall('map', args), exactMap: (...args) => bookCall('exactMap', args),
+    },
     id,
     capabilities: () => freezeOwned(Object.values(catalog.lenses).map(({ requirements, ...lens }) => ({ ...lens, requirements: requirements.kind === 'contribution' || requirements.kind === 'follow-up' ? requirements : { kind: requirements.kind } }))),
     check: () => operation(check), usage: usageReport, work: () => currentWork?.snapshot() ?? latestWork,

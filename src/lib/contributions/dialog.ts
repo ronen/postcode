@@ -12,7 +12,7 @@ import { InvestigationUsage } from '../investigation/usage.js';
 import type { ProgramRecord, ProgramRecordStore, RecordId } from '../records.js';
 import type { Acceptance, ContributionLedger } from './ledger.js';
 import { InvalidAcquisition, InvalidContribution, UnknownReference } from './model.js';
-import type { AssociationAddress, DeclarationAddress, EntityId, InvestigramId, InvocationId, ItemAddress, MetadataAddress, Production, QueryResultId,
+import type { AssociationAddress, BookObjectId, DeclarationAddress, EntityId, InvestigramId, InvocationId, ItemAddress, MetadataAddress, Production, QueryResultId,
   SelectionScope, SubjectRef } from './model.js';
 import { nativeEntity } from './native.js';
 import { entityRecord } from './subjects.js';
@@ -33,6 +33,7 @@ export interface DialogOperation {
 
 /** Acquisition of retained contributions. Every request is exact; nothing is discovered by path or search. */
 export type ContributionTool =
+  | { readonly kind: 'book-object'; readonly object: BookObjectId }
   | { readonly kind: 'baseline'; readonly entity: EntityId }
   | { readonly kind: 'inventory'; readonly scope: SelectionScope; readonly inventory: 'current-only' | 'all-history' }
   | { readonly kind: 'association'; readonly association: AssociationAddress; readonly content?: boolean }
@@ -44,7 +45,7 @@ export type ContributionTool =
   | { readonly kind: 'metadata'; readonly address: MetadataAddress }
   | { readonly kind: 'referents'; readonly entity: EntityId };
 export type DialogTool = EvidenceQuery | ContributionTool;
-const contributionTools = ['baseline', 'inventory', 'association', 'declaration', 'item', 'member', 'contribution', 'designations', 'metadata', 'referents'];
+const contributionTools = ['book-object', 'baseline', 'inventory', 'association', 'declaration', 'item', 'member', 'contribution', 'designations', 'metadata', 'referents'];
 const evidenceTools = ['modules', 'organization', 'group', 'inspect', 'exports', 'dependencies', 'dependents', 'membership', 'source'];
 
 export type DialogResponse =
@@ -61,12 +62,12 @@ export type DialogResponse =
   | { readonly tool: 'invalid-submission'; readonly problem: string };
 
 /** An exact notice of one accepted change. It delivers no replacement content. */
-export interface ChangeNotice {
+export type ChangeNotice = {
   readonly change: DeclarationAddress;
   readonly operation: 'add' | 'supersede' | 'withdraw';
   readonly displaces: readonly AssociationAddress[];
   readonly establishes: AssociationAddress | null;
-}
+} | { readonly change: import('./discovery.js').RegistrationAddress; readonly operation: 'register'; readonly event: import('./discovery.js').RegistrationEvent };
 export interface DialogInput {
   readonly attempt: RecordId;
   readonly instructions: string;
@@ -229,7 +230,7 @@ export async function conductDialog(options: DialogOptions): Promise<DialogExecu
   const contribution = (tool: ContributionTool): DialogResponse => {
     const work = options.work?.evidence({ kind: 'contribution', request: tool }, attempt), start = handle.checkpoint();
     const response = bounded(() => {
-      const value = tool.kind === 'baseline' ? handle.baseline(tool.entity)
+      const value = tool.kind === 'book-object' ? handle.bookObject(tool.object) : tool.kind === 'baseline' ? handle.baseline(tool.entity)
         : tool.kind === 'inventory' ? handle.inventory(tool.scope, tool.inventory)
         : tool.kind === 'association' ? handle.association(tool.association, { content: tool.content === true })
         : tool.kind === 'declaration' ? handle.declaration(tool.declaration)
@@ -281,6 +282,7 @@ export async function conductDialog(options: DialogOptions): Promise<DialogExecu
     const excerpt = tool.excerptCharacters === undefined || typeof tool.excerptCharacters === 'number' && Number.isSafeInteger(tool.excerptCharacters) && tool.excerptCharacters >= 0;
     let valid = false;
     switch (kind) {
+      case 'book-object': valid = text(tool.object); break;
       case 'baseline': case 'referents': valid = text(tool.entity); break;
       // The production boundary validates the exact inventory scope and mode before recording anything.
       case 'inventory': valid = tool.scope !== null && typeof tool.scope === 'object' && !Array.isArray(tool.scope); break;
@@ -317,7 +319,7 @@ export async function conductDialog(options: DialogOptions): Promise<DialogExecu
     await wait(options.check);
     // Initial context obeys the same capture and exposure contract as anything requested later.
     const acquireSubject = (subject: SubjectRef): DialogResponse =>
-      subject.kind === 'entity' ? contribution({ kind: 'baseline', entity: subject.entity })
+      subject.kind === 'book-object' ? contribution({ kind: 'book-object', object: subject.object }) : subject.kind === 'entity' ? contribution({ kind: 'baseline', entity: subject.entity })
         : subject.kind === 'designation' ? contribution({ kind: 'association', association: subject.association, content: true })
         : subject.kind === 'content' ? contribution({ kind: 'item', item: subject.item })
         : subject.kind === 'investigram' ? contribution({ kind: 'contribution', investigram: subject.investigram })
@@ -341,7 +343,9 @@ export async function conductDialog(options: DialogOptions): Promise<DialogExecu
       if (calls >= bounds.calls) throw new LimitStop('Provider call guard reached.');
       // Exact notices for changes accepted since this production's deliveries. Each is recorded as actually delivered with this exchange.
       const pending = handle.pending().slice(0, noticesPerExchange);
-      const notices: ChangeNotice[] = pending.map(cause => handle.notify(cause.change));
+      const notices: ChangeNotice[] = pending.map(cause => cause.operation === 'register'
+        ? { change: cause.change, operation: 'register', event: handle.notifyRegistration(cause.change) }
+        : handle.notify(cause.change));
       const input: DialogInput = freezeOwned(structuredClone({ attempt, instructions, responses, notices,
         request: { invocation: invocation.id, result: invocation.result, operation: operation.id, fresh: invocation.fresh, subjects, context: invocation.request.context,
           parameters: invocation.request.parameters, resultContract: invocation.request.resultContract,

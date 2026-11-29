@@ -1,3 +1,5 @@
+import { normalizeInquiry, subjectDomain } from '../contributions/investigations.js';
+import { InvalidContribution } from '../contributions/model.js';
 import { invalidParameters, invalidDesignation } from './requests.js';
 import { mechanicalImplementation } from '../mechanical-implementations.js';
 import { evaluateModules } from '../evaluation.js';
@@ -118,6 +120,12 @@ export function requestExecutor(store: ProgramRecordStore, analysis: ModuleAnaly
       }
       const ledger = sessionLedger(store, session), contract = resultContract(invocation.resultContract);
       if (contract === undefined) return basic('invalid-parameters', `The requested result contract ${invocation.resultContract} is not supported.`, ['Supported result contract']);
+      const declaration = ledger.investigation(invocation.operation);
+      try { if (declaration) invocation = normalizeInquiry(ledger, invocation, declaration); }
+      catch (error) { if (!(error instanceof InvalidContribution)) throw error; return basic('invalid-parameters', error.message, ['Declared investigation signature']); }
+      if (operation.domain === 'architecture' && [...invocation.subjects.map(entry => entry.subject), ...invocation.context].some(selected => subjectDomain(ledger, selected) === 'book')) {
+        return basic('unsupported-subject', 'This architecture-domain investigation cannot acquire book-domain input.', ['Investigation domain']);
+      }
       const evaluated: ContributionEvaluated = await contributions.evaluate(invocation, operation, contract, { ...(request.fresh ? { fresh: true } : {}), subject, work });
       answerWork.check();
       const content: QualifiedContent = { contract: 'contribution', value: resolveContributionAnswer(store, selectContributionAnswer(store, ledger,

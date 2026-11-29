@@ -21,6 +21,7 @@ export function exactSubjectShape(value: unknown): value is ExactSubject {
     return Object.keys(item).length === 2 && typeof item.investigram === 'string' && typeof item[key] === 'string' && item[key] !== '';
   };
   switch (subject.kind) {
+    case 'book-object': return keys('kind', 'object') && typeof subject.object === 'string';
     case 'entity': return keys('kind', 'entity') && typeof subject.entity === 'string';
     case 'investigram': return keys('kind', 'investigram') && typeof subject.investigram === 'string';
     case 'content': return keys('kind', 'item', 'component') && address(subject.item, 'item')
@@ -33,6 +34,7 @@ export function exactSubjectShape(value: unknown): value is ExactSubject {
 export function availableSubject(ledger: ContributionLedger, subject: ExactSubject): boolean {
   try {
     switch (subject.kind) {
+      case 'book-object': ledger.bookObject(subject.object); return true;
       case 'entity': ledger.entity(subject.entity); return true;
       case 'investigram': ledger.investigram(subject.investigram); return true;
       case 'content': { const item = ledger.item(subject.item); return subject.component === null || item.components.includes(subject.component); }
@@ -42,6 +44,7 @@ export function availableSubject(ledger: ContributionLedger, subject: ExactSubje
 }
 export function subjectOwner(subject: ExactSubject): RecordId {
   switch (subject.kind) {
+    case 'book-object': return subject.object;
     case 'entity': return subject.entity;
     case 'investigram': return subject.investigram;
     case 'content': return subject.item.investigram;
