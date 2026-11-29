@@ -283,14 +283,17 @@ export interface Production {
   readonly producer: Producer;
   readonly invocation: InvocationId | null;
   readonly opened: number;
-  /** Acceptance position of the submission, or the position at which the attempt ended without one. */
-  readonly concluded: number;
-  readonly outcome: { readonly kind: 'accepted' } | { readonly kind: 'no-contribution'; readonly reason: string; readonly failure: ProductionFailure };
+  /** Terminal acceptance/stop position; null while accepted side effects belong to a continuing execution. */
+  readonly concluded: number | null;
+  readonly outcome: { readonly kind: 'running' } | { readonly kind: 'accepted' }
+    | { readonly kind: 'no-contribution' | 'incomplete'; readonly reason: string; readonly failure: ProductionFailure };
   readonly deliveries: readonly Delivery[];
   /** Program evidence actually supplied to, or acquired as the source basis of, this production. */
   readonly evidence: readonly RecordId[];
   readonly report: ProducerReport | null;
   readonly investigrams: readonly InvestigramId[];
+  /** Accepted organizer submissions, including interim reports, independent of terminal outcome. */
+  readonly submissions?: readonly { readonly position: number; readonly investigrams: readonly InvestigramId[]; readonly report: ProducerReport | null }[];
 }
 
 // Submission shapes. References are either retained identities or submission-local keys.

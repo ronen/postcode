@@ -10,11 +10,13 @@ there is no current human investigation interface. See the
 
 ## Implemented capabilities
 
-- **Book foundation (M1–M2 checkpoint).** Captured investigation classification,
+- **Book foundation and internal accounts.** Captured investigation classification,
   qualified book objects, scoped discovery and reconsideration, and direct immutable
   page-map access. Controlled producers exercise organizing authority and mixed-domain
-  outputs. [Book organization architecture](docs/architecture/book-organization.md)
-  describes the delivered boundary; the intermediate review remains pending.
+  outputs. Architectural Survey and Organizing Rationale execute internally, and
+  organizing dialogs can register inquiries and retain atomic interim contributions.
+  [Book organization architecture](docs/architecture/book-organization.md)
+  describes the delivered boundary.
 - **Direct application.** Complete qualified module, export, organization and
   dependency content; exact names/generated handles, precise same-Session IDs,
   qualified resolution and exact retained answers. There is no compact-alias route.
@@ -35,8 +37,8 @@ there is no current human investigation interface. See the
 
 ## Current limits
 
-- Book-survey, page-situation, independent Architectural Survey/Organizing Rationale
-  execution, hosted book tools and live evaluation remain in M3–M5 of the approved
+- Book-survey, page-situation, executable destination repertoire binding and integrated
+  live evaluation remain in M4–M5 of the approved
   [book organization plan](docs/plans/book-organization.md). Page registration does
   not execute an investigation or establish useful organization.
 - There is no GUI, replacement investigation CLI, save/resume, multi-state analysis,

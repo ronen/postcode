@@ -1,8 +1,8 @@
-# Book organization foundation
+# Book organization and account execution
 
-This describes the M1–M2 checkpoint of the approved [plan](../plans/book-organization.md).
-It implements the retained semantic foundation; organizing agents and independent
-account execution remain for M3 onward. The governing decisions are
+This describes the retained foundation and M3 account execution of the approved
+[plan](../plans/book-organization.md). The production book-survey and page-situation
+operations remain for M4. The governing decisions are
 [book objects and access](../decisions/book-map-and-qualified-access.md),
 [classification and discovery](../decisions/investigation-audience-and-domain.md), and
 [organizing investigations](../decisions/book-organizing-investigations.md).
@@ -16,7 +16,7 @@ Unordered subject sets are deduplicated and sorted before inquiry identity is
 allocated. Repeated requests share a Query result; fresh invocations do not create
 another registered question. Performed-investigation inspection includes only inquiries
 with a concluded production, including failed attempts; registration alone is excluded.
-Existing application operations are human-facing and
+The pre-book application operations are human-facing and
 architecture-domain. Mechanical contributions without an invocation retain the
 architecture acceptance default. The standalone mechanism also preserves this
 default for legacy controlled tests without a captured investigation catalog;
@@ -52,6 +52,48 @@ they remain reconsideration causes. Unchanged bounded notices are not repeated;
 discarding an undispatched notice also rolls back that suppression.
 Referent discovery and association inventories report permitted handles, withheld
 counts and incomplete coverage after filtering.
+
+## Account execution and accepted submissions
+
+Architectural Survey and Organizing Rationale are separate internal investigations
+in the captured operation catalog. The former accepts unordered sets of established
+Entities and/or the configured project; the latter accepts unordered book-object
+sets. Both execute through the common evaluator and fresh-dialog boundary, without
+a survey prerequisite or a new public application operation. Shared general
+organizing principles guide investigation; architectural execution cannot acquire
+the particular book's judgments.
+
+Each account has a specialized content type and result contract. A summary and
+explicit aspect lists address responsibilities/interactions/structural context or
+decisions/grounds/alternatives, with uncertainties in both. Missing aspects remain
+retainable but unfulfilled. Qualification, evidence and support use the common
+contracts. The same checks assess organizer-produced designations and independent
+execution; fulfillment establishes structure, not relevance or truth. A changed
+rationale subject set creates another inquiry: replacement uses an addition and
+grounded withdrawal, preserving the old designation's history.
+
+Hosted tools expose captured question declarations, registration without execution,
+scoped discovery, book acquisition and common contribution authoring. Registration
+events identify the actual organizer production. Account investigators have no
+organizer creation or registration authority. Explicit acceptance contracts name
+investigations, not the result-contract identifiers used for fulfillment.
+
+Only an agentic organizer may submit with continuation. Each submission is validated
+atomically, returns exact accepted identities, and requires previously unused
+investigram keys. Accepted work retains one actual producer and its continuing
+input history. The ledger captures the running production on demand and freezes its
+terminal history; earlier captured snapshots remain exact. Status memoization is
+invalidated when that history gains or discards deliveries. Accepted submission
+reports remain individually available, and their explicit returned answers remain
+part of the attempt's answer selection.
+
+Final acceptance, structural fulfillment and interim retention are separate. A
+producer stopped after interim acceptance has an incomplete terminal outcome with
+failure details and retained submissions. Cancellation prevents late acceptance;
+undispatched acquisitions are rolled back. Replacement executions use fresh
+conversations and inspect retained questions, answers and objects rather than
+assuming an unacknowledged submission succeeded. No conversation reuse or grouped
+multi-operation execution is introduced.
 
 ## Identities and qualified attributes
 
@@ -127,12 +169,16 @@ the direct application lifecycle without inference. Run `npm run check` and
 records the initial results and limitations. The [round-1 correction evidence](../../records/validation/book-organization/m1-m2-round-1-corrections.md)
 supersedes its displacement and map-refusal claims and records the corrected boundaries.
 The [foundation review disposition](../../records/reviews/book-organization/2026-11-29-m1-m2-foundation-disposition.md)
-records all three rounds, the additional authority and notice corrections, and the pending human gate.
+records all three rounds, the additional authority and notice corrections, and human acceptance of the foundation gate.
 
-The ordinary hosted schema and production instructions do not yet expose book
-operations. M3 adds executable account contracts, declaration-driven organizer
-tools, interim accepted submissions and hosted reference translation; M4 adds
-organizers, survey gating and executable injected repertoire binding; M5 supplies
+The hosted schema and production instructions expose the internal account and
+organizing contribution capabilities. The focused account trial runner is
+`scripts/book-organization/run-account-trial.mjs`; it uses the actual hosted
+integration and a controlled organizer declaration, not a production book survey.
+The [M3 validation](../../records/validation/book-organization/m3-accounts.md)
+records automated checks, both live runs, readable account outputs, usage and the
+remaining semantic concern about architectural supersession.
+M4 adds organizers, survey gating and executable injected repertoire binding; M5 supplies
 live semantic evaluation and readable trial maps. No current fixture or mechanical
 map establishes useful survey or page-situation behavior. Discovery is paged;
 association inventories, exact support and maps are eager. Retention and continuation

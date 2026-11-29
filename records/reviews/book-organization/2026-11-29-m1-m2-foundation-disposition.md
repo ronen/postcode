@@ -79,7 +79,9 @@ concerns and association-based affected references were not newly evaluated here
 
 ## Gate conclusion
 
-The three-round review cycle is clean. The human has not yet determined that the
-accumulated review satisfies the M1–M2 gate. Human direction is required on
-proceeding to M3 or arranging further review.
-The task remains active; M3–M5 and final integrated review remain outstanding.
+The three-round review cycle is clean. On 2026-11-29 the human accepted the gate:
+
+> Yes, I accept the gate, proceed to M3
+
+The direction is preserved in the active task's follow-ups. The M1–M2 gate is
+satisfied. The task remains active; M3–M5 and final integrated review remain outstanding.

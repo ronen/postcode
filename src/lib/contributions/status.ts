@@ -62,6 +62,8 @@ export class ContributionStatus {
   #memoPosition = -1;
   readonly #memo = new Map<ProductionId, readonly Cause[]>();
   constructor(ledger: ContributionLedger) { this.#ledger = ledger; }
+  /** Ongoing producers can gain or discard actual exposure without a new acceptance position. */
+  invalidate(): void { this.#memo.clear(); }
 
   #finish(pending: Pending): readonly Cause[] {
     const ledger = this.#ledger;

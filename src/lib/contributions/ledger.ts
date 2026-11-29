@@ -111,6 +111,7 @@ export class ContributionLedger {
   readonly #investigrams = new Map<InvestigramId, Investigram>();
   readonly #providerKeys = new Map<string, InvestigramId>();
   readonly #productions = new Map<ProductionId, Production>();
+  readonly #continuing = new Map<ProductionId, { handle: ProductionHandle; submissions: NonNullable<Production['submissions']> }>();
   readonly #performed = new Set<InvocationId>();
   readonly #items = new Map<string, ContentItem>();
   readonly #declarations = new Map<string, DeclarationEntry>();
@@ -149,14 +150,15 @@ export class ContributionLedger {
   bookObjects(): readonly BookObject[] { return [...this.#bookObjects.values()]; }
   investigation(id: string): InvestigationContract | undefined { return Object.hasOwn(this.investigations, id) ? this.investigations[id] : undefined; }
   /** Mechanical registration creates no qualified organizing assertion. */
-  registerPage(request: InvocationRequest): BookObject & { readonly kind: 'page-node' | 'account-node' } {
+  registerPage(request: InvocationRequest, producer?: ProductionHandle): BookObject & { readonly kind: 'page-node' | 'account-node' } {
+    if (producer) this.#owns(producer);
     const contract = this.investigation(request.operation);
     if (!contract || contract.audience !== 'human-facing') throw new InvalidContribution('A PageNode requires a supported human-facing inquiry');
-    const { result } = this.invoke(request), earlier = this.#nodes.get(result.id);
+    const { result } = this.invoke(request, producer ? { producer } : {}), earlier = this.#nodes.get(result.id);
     if (earlier) return this.bookObject(earlier) as BookObject & { readonly kind: 'page-node' | 'account-node' };
     const node = this.capture({ kind: 'page-node' as const, id: recordId(this.session, 'book-node', [identityReference(this.session, result.id)]) as BookNodeId, result: result.id, position: this.#position + 1 });
     this.#position++; this.#nodes.set(result.id, node.id); this.#bookObjects.set(node.id, node);
-    this.#registered({ kind: 'book-object', object: node.id }, 'book');
+    this.#registered({ kind: 'book-object', object: node.id }, 'book', producer?.id ?? null);
     return node;
   }
   /** Endpoints do not deduplicate relationships. Reuse requires selecting an existing identity. */
@@ -195,8 +197,12 @@ export class ContributionLedger {
       : address.metadata === 'illustration' ? owner.illustrations : owner.inconsistencies;
     return values.find(value => value.key === address.key) ?? this.#missing(address.metadata, `${address.investigram}#${address.key}`);
   }
-  production(id: ProductionId): Production { return this.#productions.get(id) ?? this.#missing('production', id); }
-  productions(): readonly Production[] { return [...this.#productions.values()]; }
+  production(id: ProductionId): Production {
+    const active = this.#continuing.get(id);
+    return active ? this.#snapshot(active.handle, { kind: 'running' }, null, [], active.submissions, null)
+      : this.#productions.get(id) ?? this.#missing('production', id);
+  }
+  productions(): readonly Production[] { return [...this.#productions.values(), ...[...this.#continuing.keys()].map(id => this.production(id))]; }
   invocation(id: InvocationId): Invocation { return this.#invocations.get(id) ?? this.#missing('invocation', id); }
   result(id: QueryResultId): QueryResult { return this.#results.get(id) ?? this.#missing('Query result', id); }
   #missing(what: string, id: string): never { throw new UnknownReference(`Missing ${what}: ${id}`); }
@@ -295,7 +301,8 @@ export class ContributionLedger {
    * equivalent request reuses both. An explicit fresh request records a new invocation
    * that keeps the repeated question's Query result as its organizing target.
    */
-  invoke(request: InvocationRequest, options: { readonly fresh?: boolean } = {}): { readonly invocation: Invocation; readonly result: QueryResult; readonly reused: boolean } {
+  invoke(request: InvocationRequest, options: { readonly fresh?: boolean; readonly producer?: ProductionHandle } = {}): { readonly invocation: Invocation; readonly result: QueryResult; readonly reused: boolean } {
+    if (options.producer) this.#owns(options.producer);
     const contract = this.investigation(request.operation);
     const owned = this.capture(contract ? normalizeInquiry(this, request, contract) : request);
     const domain = contract?.domain === 'subjects'
@@ -315,11 +322,23 @@ export class ContributionLedger {
     const invocation: Invocation = freezeOwned({ kind: 'invocation', id, session: this.session, request: owned, audience: contract?.audience ?? 'human-facing', domain, result: result.id,
       fresh: options.fresh ?? false, position: this.#position });
     this.#invocations.set(id, invocation); this.#results.set(result.id, result);
-    if (!earlier) { this.#requests.set(key, id); this.#position++; this.#registered({ kind: 'question', result: result.id, investigation: owned.operation }, domain); }
+    if (!earlier) { this.#requests.set(key, id); this.#position++; this.#registered({ kind: 'question', result: result.id, investigation: owned.operation }, domain, options.producer?.id ?? null); }
     for (const subject of new Set(owned.subjects.map(item => canonical(item.subject)))) {
       const invocations = this.#subjects.get(subject) ?? []; invocations.push(id); this.#subjects.set(subject, invocations);
     }
     return { invocation, result, reused: false };
+  }
+
+  /** Register an inquiry without execution, attributing new identities to the organizer. */
+  registerInquiry(producer: ProductionHandle, request: InvocationRequest) {
+    this.#owns(producer);
+    const origin = producer.invocation ? this.investigation(this.invocation(producer.invocation).request.operation) : undefined;
+    const target = this.investigation(request.operation);
+    if (origin?.authority !== 'book-organizer' || !target || target.audience !== 'human-facing' && !origin.outputs?.includes(target.id)) fail('Registration requires organizer authority and a supported destination or permitted account');
+    const registered = this.invoke(request, { producer });
+    const node = target!.audience === 'human-facing' ? this.registerPage(request, producer) : null;
+    if (!this.#continuing.has(producer.id)) this.#continuing.set(producer.id, { handle: producer, submissions: [] });
+    return { ...registered, node };
   }
 
   /** Open one producing execution. Its acquisitions are the only source of recorded exposure. */
@@ -327,27 +346,44 @@ export class ContributionLedger {
     if (init.invocation) this.invocation(init.invocation);
     const id = (init.id ?? recordId(this.session, 'production', [randomUUID()])) as ProductionId;
     if (this.#productions.has(id)) throw new Error('Production identity already concluded');
+    if (this.#continuing.has(id)) throw new Error('Production identity already continuing');
     const handle = new ProductionHandle(this, { id, producer: this.capture(init.producer), invocation: init.invocation ?? null });
     if (init.nativeIdentityAuthority !== undefined) this.#nativeAuthorities.set(handle, init.nativeIdentityAuthority);
     return handle;
   }
 
-  /** Conclude an attempt that returned no contribution. Its actual deliveries remain attributable; nothing unsubmitted is accepted. */
+  /** Conclude without a final submission, preserving accepted interim work and actual deliveries. */
   abandon(handle: ProductionHandle, reason: string, failure: ProductionFailure = { kind: 'investigation-failure', reason }): Production {
     this.#owns(handle);
-    handle.close();
     return this.#conclude(handle, { kind: 'no-contribution', reason, failure }, null, []);
   }
   #owns(handle: ProductionHandle): void {
-    if (handle.ledger !== this || handle.closed || this.#productions.has(handle.id)) throw new Error('Production is not open in this ledger');
+    if (handle.ledger !== this || handle.closed || this.#productions.has(handle.id)
+      || this.#continuing.has(handle.id) && this.#continuing.get(handle.id)!.handle !== handle) throw new Error('Production is not open in this ledger');
   }
   #conclude(handle: ProductionHandle, outcome: Production['outcome'], report: ProducerReport | null, investigrams: readonly InvestigramId[]): Production {
-    const production: Production = this.capture({ kind: 'production', id: handle.id, session: this.session, producer: handle.producer,
-      invocation: handle.invocation, opened: handle.opened, concluded: this.#position, outcome, deliveries: handle.deliveries,
-      evidence: handle.evidence, report, investigrams });
+    const submissions = this.#continuing.get(handle.id)?.submissions;
+    const terminal = outcome.kind === 'no-contribution' && submissions?.length ? { ...outcome, kind: 'incomplete' as const } : outcome;
+    const production = this.#snapshot(handle, terminal, report, investigrams, submissions, this.#position);
+    this.#continuing.delete(handle.id);
+    handle.close();
     this.#nativeAuthorities.delete(handle);
     this.#productions.set(production.id, production);
+    this.status.invalidate();
     if (production.invocation) this.#performed.add(production.invocation);
+    return production;
+  }
+  /** Closing a continuing producer retains accepted work and its final actual exposure. */
+  productionClosed(handle: ProductionHandle): void {
+    if (this.#continuing.get(handle.id)?.handle === handle) this.#conclude(handle,
+      { kind: 'no-contribution', reason: 'ended-without-final-submission', failure: { kind: 'investigation-failure', reason: 'Execution ended without a final submission; accepted interim work remains retained.' } }, null, []);
+  }
+  #snapshot(handle: ProductionHandle, outcome: Production['outcome'], report: ProducerReport | null, investigrams: readonly InvestigramId[],
+    submissions: Production['submissions'], concluded: number | null): Production {
+    const production: Production = this.capture({ kind: 'production', id: handle.id, session: this.session, producer: handle.producer,
+      invocation: handle.invocation, opened: handle.opened, concluded, outcome, deliveries: handle.deliveries,
+      evidence: handle.evidence, report, investigrams: [...new Set([...(submissions ?? []).flatMap(submission => submission.investigrams), ...investigrams])],
+      ...(submissions ? { submissions } : {}) });
     return production;
   }
 
@@ -357,7 +393,7 @@ export class ContributionLedger {
    * acceptance checks ownership, addressability, references and contract shape; it does
    * not assess request fulfillment, reachability through associations or correctness.
    */
-  accept(submissions: readonly { readonly production: ProductionHandle; readonly contribution: unknown }[]): Acceptance {
+  accept(submissions: readonly { readonly production: ProductionHandle; readonly contribution: unknown }[], options: { readonly intermediate?: boolean } = {}): Acceptance {
     if (!submissions.length) throw new Error('Nothing submitted');
     const session = this.session, position = this.#position + 1;
     interface Staged {
@@ -367,6 +403,8 @@ export class ContributionLedger {
     const handles = new Set<ProductionHandle>(), pool = new Map<string, Staged>(), reports = new Map<ProductionHandle, unknown>();
     for (const { production: handle, contribution } of submissions) {
       this.#owns(handle);
+      if (options.intermediate && (handle.producer.mechanism !== 'agentic' || !handle.invocation
+        || this.investigation(this.invocation(handle.invocation).request.operation)?.authority !== 'book-organizer')) fail('Only an organizing investigation may submit intermediate contributions');
       // Distinct handles can carry the same caller-supplied identity; one would overwrite the other's history.
       if (handles.has(handle) || [...handles].some(other => other.id === handle.id)) throw new Error('Production submitted twice');
       handles.add(handle);
@@ -378,6 +416,7 @@ export class ContributionLedger {
         const raw = record(entry, ['key', 'providerKey', 'qualification', 'entities', 'bookObjects', 'referents', 'items', 'declarations', 'options', 'illustrations', 'inconsistencies'], 'investigram');
         const key = text(raw.key, 'investigram key');
         if (pool.has(key)) fail(`Duplicate investigram key: ${key}.`);
+        if (this.#investigrams.has(recordId(session, 'investigram', [identityReference(session, handle.id), key]) as InvestigramId)) fail('An accepted investigram key cannot be reused within this execution');
         // A provider contribution's identity follows its provider key, so it does not depend on which
         // producing execution happened to establish it first. Other contributions are identified within their production.
         const provided = raw.providerKey === undefined || raw.providerKey === null ? null : text(raw.providerKey, 'provider key');
@@ -509,7 +548,7 @@ export class ContributionLedger {
         if (value === undefined) return { domain, acceptanceContract: null };
         const name = text(value, 'acceptance contract'), contract = this.investigation(name);
         const producerContract = invocation ? this.investigation(invocation.request.operation) : undefined;
-        if (!contract || contract.domain === 'subjects' || !(invocation?.request.operation === name || producerContract?.outputs?.includes(name))) fail('Output contract is not permitted for this producing investigation');
+        if (!contract || contract.domain === 'subjects' || !(invocation?.request.operation === name || producerContract?.outputs?.includes(name))) fail(`Output contract is not permitted for this producing investigation. acceptanceContract names an investigation, not a result-contract ID or a handle. Omit it for the producer's own domain, or use one of: ${[invocation?.request.operation, ...(producerContract?.outputs ?? [])].filter(Boolean).join(', ')}.`);
         return { domain: contract!.domain as InvestigationDomain, acceptanceContract: name };
       };
       const evidence = (value: unknown): RecordId[] => optional(value, 'evidence').map(entry => {
@@ -813,9 +852,14 @@ export class ContributionLedger {
       }
     }
     const productions = [...handles].map(handle => {
-      handle.close();
       const mine = [...pool.values()].filter(staged => staged.handle === handle);
-      this.#conclude(handle, { kind: 'accepted' }, concluded.get(handle) ?? null, mine.map(staged => staged.id));
+      const report = concluded.get(handle) ?? null, investigrams = mine.map(staged => staged.id);
+      if (options.intermediate || this.#continuing.has(handle.id)) {
+        const earlier = this.#continuing.get(handle.id)?.submissions ?? [];
+        this.#continuing.set(handle.id, { handle, submissions: [...earlier, this.capture({ position, investigrams, report })] });
+      }
+      if (!options.intermediate) this.#conclude(handle, { kind: 'accepted' }, report, investigrams);
+      this.status.invalidate();
       return { production: handle.id, bookObjects: Object.fromEntries(mine.flatMap(staged => optional(staged.raw.bookObjects, 'book object').map(entry => { const key = (entry as { key: string }).key; return [key, localBooks.get(key)!]; }))), investigrams: Object.fromEntries(mine.map(staged => [staged.key, staged.id])),
         entities: Object.fromEntries(mine.flatMap(staged => optional(staged.raw.entities, 'entity').map(entry => {
           const key = (entry as { key: string }).key;

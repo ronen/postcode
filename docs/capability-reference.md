@@ -52,10 +52,21 @@ Book investigators may
 acquire architectural material. Client book access is inspection, not investigator
 evidence delivery.
 
-The supported production catalog still contains the existing architectural
-investigations. Book organizers, account execution, repertoire bindings, hosted book
-tools and live evaluation remain for M3–M5. Controlled fixtures exercise the new
-authority and acceptance contracts; they do not establish investigative usefulness.
+The internal catalog also implements `architectural-survey` (architecture-domain)
+and `organizing-rationale` (book-domain), both agent-facing and independently
+executable without a survey gate through the internal evaluator. Their identities
+use unordered nonempty subject sets. Their specialized account content requires a
+summary and explicit aspects/uncertainties to fulfill the result contract; partial
+content remains retainable. These are not new public application operations.
+
+Hosted organizing contributions support declaration-driven inquiry registration,
+book discovery/acquisition, tags/nodes/relationships, account designation and atomic
+interim submissions. Accepted interim work survives a later failure or interruption
+with its actual shared production history; it does not imply final fulfillment.
+The focused validation runner is `scripts/book-organization/run-account-trial.mjs`.
+Production book-survey/page-situation operations, repertoire bindings and integrated
+live evaluation remain for M4–M5. Controlled fixture results do not establish
+organizing usefulness on arbitrary projects.
 See [implemented book architecture](architecture/book-organization.md).
 
 <a id="mechanical-exploration"></a>

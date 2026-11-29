@@ -109,7 +109,7 @@ export function attemptAnswers(ledger: ContributionLedger, production: Productio
       answers.set(addressKey(address), address);
     }
   }
-  for (const address of production.report?.answer ?? []) {
+  for (const address of [...(production.submissions ?? []).flatMap(submission => submission.report?.answer ?? []), ...(production.report?.answer ?? [])]) {
     const target = ledger.association(address).declaration.target;
     if (target.kind === 'result' && target.result === result) answers.set(addressKey(address), address);
   }

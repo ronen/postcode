@@ -1,4 +1,6 @@
 import type { RequestWork, WorkScope, EvidenceWorkHandle } from '../work-attribution.js';
+import type { DiscoveryScope } from './discovery.js';
+import { bookDialogGuidance, registerBookInquiry } from './book-tools.js';
 import { performance } from 'node:perf_hooks';
 import { randomUUID } from 'node:crypto';
 import { CommandInterrupted, SessionInvalidated, TerminalFinalizationError } from '../execution-errors.js';
@@ -31,8 +33,10 @@ export interface DialogOperation {
   readonly contract?: ResultContract | null;
 }
 
-/** Acquisition of retained contributions. Every request is exact; nothing is discovered by path or search. */
+/** Retained-content access and declared inquiry registration; discovery uses explicit captured scopes. */
 export type ContributionTool =
+  | { readonly kind: 'discovery'; readonly scope: DiscoveryScope; readonly limit?: number; readonly continuation?: string }
+  | { readonly kind: 'register-inquiry'; readonly request: unknown }
   | { readonly kind: 'book-object'; readonly object: BookObjectId }
   | { readonly kind: 'baseline'; readonly entity: EntityId }
   | { readonly kind: 'inventory'; readonly scope: SelectionScope; readonly inventory: 'current-only' | 'all-history' }
@@ -45,10 +49,11 @@ export type ContributionTool =
   | { readonly kind: 'metadata'; readonly address: MetadataAddress }
   | { readonly kind: 'referents'; readonly entity: EntityId };
 export type DialogTool = EvidenceQuery | ContributionTool;
-const contributionTools = ['book-object', 'baseline', 'inventory', 'association', 'declaration', 'item', 'member', 'contribution', 'designations', 'metadata', 'referents'];
+const contributionTools = ['discovery', 'register-inquiry', 'book-object', 'baseline', 'inventory', 'association', 'declaration', 'item', 'member', 'contribution', 'designations', 'metadata', 'referents'];
 const evidenceTools = ['modules', 'organization', 'group', 'inspect', 'exports', 'dependencies', 'dependents', 'membership', 'source'];
 
 export type DialogResponse =
+  | { readonly tool: 'accepted-submission'; readonly acceptance: Acceptance }
   | { readonly tool: 'evidence'; readonly response: EvidenceResponse;
     /** Host identity mapping from native records to common Entities. Not content. */
     readonly entities: readonly { readonly record: RecordId; readonly entity: EntityId }[];
@@ -80,7 +85,7 @@ export interface DialogInput {
 }
 export type DialogReply =
   | { readonly kind: 'tools'; readonly requests: readonly unknown[] }
-  | { readonly kind: 'submit'; readonly contribution: unknown }
+  | { readonly kind: 'submit'; readonly contribution: unknown; readonly intermediate?: boolean }
   | { readonly kind: 'ended' | 'refused' | 'truncated' }
   | AgentFailure;
 /** The agent-communication participant. Provider protocol, credentials and transport stay behind it. */
@@ -183,7 +188,7 @@ export async function conductDialog(options: DialogOptions): Promise<DialogExecu
   const identity = freezeOwned(structuredClone(options.agent.identity));
   const attempt = recordId(ledger.session, 'production', [operation.method, randomUUID()]);
   const handle = ledger.begin({ producer: { mechanism: 'agentic', method: operation.method, agent: { ...identity } }, invocation: invocation.id, id: attempt });
-  const instructions = dialogInstructions(operation, options.operations);
+  const instructions = [dialogInstructions(operation, options.operations), bookDialogGuidance(ledger, handle)].filter(Boolean).join('\n');
   const start = performance.now(), controller = new AbortController();
   let stopped: Error | undefined, calls = 0, toolCalls = 0, characters = 0, activeUsage = true, conversation: DialogAgentConversation | undefined;
   let rejectStop: (error: Error) => void = () => {};
@@ -216,7 +221,7 @@ export async function conductDialog(options: DialogOptions): Promise<DialogExecu
     let response: DialogResponse;
     try { response = acquire(); } catch (error) {
       handle.discard(mark);
-      if (error instanceof InvalidAcquisition || error instanceof UnknownReference) {
+      if (error instanceof InvalidAcquisition || error instanceof UnknownReference || error instanceof InvalidContribution) {
         return { tool: 'unavailable', limitations: [`The request could not be satisfied: ${error.message} This does not establish an empty result.`] };
       }
       throw error;
@@ -230,7 +235,9 @@ export async function conductDialog(options: DialogOptions): Promise<DialogExecu
   const contribution = (tool: ContributionTool): DialogResponse => {
     const work = options.work?.evidence({ kind: 'contribution', request: tool }, attempt), start = handle.checkpoint();
     const response = bounded(() => {
-      const value = tool.kind === 'book-object' ? handle.bookObject(tool.object) : tool.kind === 'baseline' ? handle.baseline(tool.entity)
+      const value = tool.kind === 'discovery' ? handle.discoverScope(tool.scope, { ...(tool.limit === undefined ? {} : { limit: tool.limit }), ...(tool.continuation === undefined ? {} : { continuation: tool.continuation }) })
+        : tool.kind === 'register-inquiry' ? registerBookInquiry(ledger, handle, tool.request)
+        : tool.kind === 'book-object' ? handle.bookObject(tool.object) : tool.kind === 'baseline' ? handle.baseline(tool.entity)
         : tool.kind === 'inventory' ? handle.inventory(tool.scope, tool.inventory)
         : tool.kind === 'association' ? handle.association(tool.association, { content: tool.content === true })
         : tool.kind === 'declaration' ? handle.declaration(tool.declaration)
@@ -282,6 +289,10 @@ export async function conductDialog(options: DialogOptions): Promise<DialogExecu
     const excerpt = tool.excerptCharacters === undefined || typeof tool.excerptCharacters === 'number' && Number.isSafeInteger(tool.excerptCharacters) && tool.excerptCharacters >= 0;
     let valid = false;
     switch (kind) {
+      case 'register-inquiry': valid = tool.request !== null && typeof tool.request === 'object'; break;
+      case 'discovery': valid = tool.scope !== null && typeof tool.scope === 'object'
+        && (tool.limit === undefined || typeof tool.limit === 'number' && Number.isSafeInteger(tool.limit))
+        && (tool.continuation === undefined || text(tool.continuation)); break;
       case 'book-object': valid = text(tool.object); break;
       case 'baseline': case 'referents': valid = text(tool.entity); break;
       // The production boundary validates the exact inventory scope and mode before recording anything.
@@ -376,11 +387,15 @@ export async function conductDialog(options: DialogOptions): Promise<DialogExecu
         // Submission before any stop enters ordinary validation; validation is not another agent turn.
         await wait(options.check);
         let acceptance: Acceptance;
-        try { acceptance = ledger.accept([{ production: handle, contribution: reply.contribution }]); } catch (error) {
+        try { acceptance = ledger.accept([{ production: handle, contribution: reply.contribution }], { intermediate: reply.intermediate === true }); } catch (error) {
           if (!(error instanceof InvalidContribution)) throw error;
           problems.push(error.message);
           if (problems.length > repairs) return abandon({ kind: 'invalid-submission', problems });
           responses = [{ tool: 'invalid-submission', problem: error.message }];
+          continue;
+        }
+        if (reply.intermediate) {
+          responses = [{ tool: 'accepted-submission', acceptance }];
           continue;
         }
         const production = ledger.production(handle.id);

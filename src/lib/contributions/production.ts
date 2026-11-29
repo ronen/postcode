@@ -130,7 +130,11 @@ export class ProductionHandle {
   get deliveries(): readonly Delivery[] { return [...this.#deliveries]; }
   get evidence(): readonly RecordId[] { return [...this.#evidence]; }
   /** Ends acquisition. Called when the ledger accepts or abandons this production; later deliveries are refused. */
-  close(): void { this.#closed = true; }
+  close(): void {
+    if (this.#closed) return;
+    this.#closed = true;
+    this.#ledger.productionClosed(this);
+  }
   #open(): void { if (this.#closed) throw new Error('Production has concluded'); }
   /**
    * A well-formed scope over an existing target. An unknown target or malformed rule is
@@ -163,6 +167,7 @@ export class ProductionHandle {
   #record(delivery: Delivery): void {
     if (this.#closed) throw new Error('Production has concluded');
     this.#deliveries.push(this.#ledger.capture(delivery));
+    this.#ledger.status.invalidate();
   }
 
   /**
@@ -178,6 +183,7 @@ export class ProductionHandle {
     this.#deliveries.length = Math.min(this.#deliveries.length, checkpoint.deliveries);
     this.#evidence.clear();
     checkpoint.evidence.forEach(id => this.#evidence.add(id));
+    this.#ledger.status.invalidate();
   }
 
   /** Register program evidence actually supplied to, or acquired as the source basis of, this production. */
