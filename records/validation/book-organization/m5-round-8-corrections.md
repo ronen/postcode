@@ -45,10 +45,24 @@ was performed, and no historical live archive was rewritten.
 
 The new overall review also lists comments `4732170478` (retained self-destinations)
 and `4732170488` (whole nested-answer delivery) as open. Their unchanged bodies and
-original targets are preserved in the round 8 record. The new runner correction
-does not itself dispose of those repeated comments. Human direction has been
-requested before materially qualifying their current status, under the review
-workflow; that direction remains pending.
+original targets are preserved in the round 8 record. Under human direction in
+task follow-up `946f421`, both are recorded as **already addressed** by `99fc2a2`:
+
+- `4732170478`: acceptance checks every selected situation item, including retained
+  and nested membership, against the target result inquiry's origin before commit.
+  The atomic rejection and valid-reuse regression passed again in this round.
+- `4732170488`: whole-designation startup traverses nested uses and delivers their
+  direct content with qualifications. Both standing and displaced outer-designation
+  regressions passed again in this round. Later request-level deduplication preserves
+  the outer identities, distinct routes and complete required content.
+
+The [round 5 corrections](m5-round-5-corrections.md) record the fixes and verification.
+[Round 6 Claude review](../../reviews/book-organization/2026-11-29-m5-integrated-round-6-claude-findings.md)
+independently confirms both resolutions, and
+[round 7 Claude review](../../reviews/book-organization/2026-11-29-m5-integrated-round-7-claude-findings.md)
+confirms the later startup sharing correction. No additional product change is made
+for these re-listed comments. Their source text remains unchanged in the findings
+record; this is the human-directed disposition, not a claim that Copilot withdrew them.
 
 The original integrated handoff remains the assignment. The task remains active,
 and the final review gate has not been accepted.
