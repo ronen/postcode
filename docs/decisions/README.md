@@ -63,6 +63,7 @@ This directory's `README.md` is also the entry point for decisions. Once decisio
 
 - [Book map objects and qualified access](book-map-and-qualified-access.md)
 - [Book organizing and account investigations](book-organizing-investigations.md)
+- [Survey-answer authority and reuse of existing map pages](book-organizing-authority.md)
 - [Investigation audience, domain and discovery](investigation-audience-and-domain.md)
 
 - [Share terminal finalization for Session invalidation and abort](terminal-session-invalidation.md)

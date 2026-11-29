@@ -1,6 +1,6 @@
 /** Focused M4 live trial through the public application request path.
  * node scripts/book-organization/run-organizing-trial.mjs spec.json
- * Spec: { id, project, output, budget }. Output must be new; budget is a finite request ledger.
+ * Spec: { id, project, output, budget, stages?, repertoire?, existingPages?, situationNeed? }. Output must be new; budget is a finite request ledger.
  */
 import assert from 'node:assert/strict';
 import { appendFileSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
@@ -23,7 +23,7 @@ const definitions = { ...applicationCatalog, operations: { ...applicationCatalog
     parameters: { perspective: { meaning: 'responsibilities: division of work and boundaries; interactions: cooperation and significant call paths; state: what persists across calls and who controls it. Choose the perspective that answers the context need.', choices: ['responsibilities', 'interactions', 'state'] } } },
   'explain-account': { id: 'explain-account', audience: 'human-facing', domain: 'subjects', subject: 'selected-content', method: 'trial/explain-account@1', resultContracts: [null],
     objective: 'Explain an exact retained account or finding, preserving its qualifications. Use when a retained account supplies the desired architectural or organizing context.' },
-}, repertoire: [{ operation: 'project-guide', implementation: 'stub' }, { operation: 'explain-account', implementation: 'stub' }] };
+}, repertoire: spec.repertoire ?? [{ operation: 'project-guide', implementation: 'stub' }, { operation: 'explain-account', implementation: 'stub' }] };
 const budget = requestBudget(spec.budget);
 let stage, ordinal, session;
 const interrupt = () => { void session?.interrupt(); };
@@ -46,6 +46,8 @@ try {
   assert.equal(opened.status, 'opened'); session = opened.session;
   save('spec.json', spec); save('methods.json', methods); save('catalog.json', captureApplicationCatalog(definitions));
   assert.equal(session.usage().calls?.length ?? 0, 0);
+  for (const request of spec.existingPages ?? []) await session.book.registerPage(request);
+  save('initial-map.json', await session.book.map());
   for (stage of spec.stages ?? ['survey', 'local', 'situation']) {
     let request;
     if (stage === 'survey' || stage === 'fresh-survey') request = { kind: 'book-survey', ...(stage === 'fresh-survey' ? { fresh: true } : {}) };
@@ -54,7 +56,7 @@ try {
       const local = JSON.parse(readFileSync(path.join(spec.output, 'local.json'), 'utf8')).answer.content.value.projection;
       const page = await session.book.registerPage(local.question.request);
       request = { kind: 'page-situation', page: page.id, answers: local.alternatives.map(answer => ({ designation: answer.designation })),
-        need: 'Suggest suitable tags and broader or contrasting context for this local answer. Reuse justified existing destinations where they fit; investigate a specific gap only when useful.' };
+        need: spec.situationNeed ?? 'Suggest suitable tags and broader or contrasting context for this local answer. Reuse justified existing destinations where they fit; investigate a specific gap only when useful.' };
     }
     const result = await session.execute(request);
     save(`${stage}.json`, result); save(`${stage}-work.json`, session.work()); save(`${stage}-map.json`, await session.book.map());

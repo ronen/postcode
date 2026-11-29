@@ -145,7 +145,8 @@ test('gate uses each standing coverage answer, including interim coverage follow
 
 test('repertoires are captured before opening and bindings execute independently without selecting destinations by inference', async () => {
   for (const names of [['guide'], ['overview', 'perspective']]) {
-    const catalog = captureApplicationCatalog(configured(names));
+    const definitions = configured(names);
+    const catalog = captureApplicationCatalog({ ...definitions, operations: { ...definitions.operations, outside: { ...definitions.operations[names[0]!]!, id: 'outside' } } });
     const store = new MemoryProgramRecordStore(), ledger = sessionLedger(store, sessionId, catalog.operations);
     const evaluate = contributionEvaluation(store, ledger, { lookup: () => undefined, query: () => { throw new Error('No source needed'); } }, new InvestigationUsage(), { operations: catalog.operations }, async () => {}, new AbortController().signal);
     const name = names[0]!;
@@ -156,7 +157,7 @@ test('repertoires are captured before opening and bindings execute independently
     const organizer = ledger.invoke(request('book-survey', {}, surveyContract.id)).invocation;
     const handle = ledger.begin({ producer: agentic(), invocation: organizer.id });
     assert.throws(() => ledger.registerInquiry(handle, request(name, { perspective: 'invented' })), /parameter/);
-    assert.throws(() => ledger.registerInquiry(handle, request('functionality')), /repertoire/);
+    assert.throws(() => ledger.registerInquiry(handle, request('outside', { perspective: 'responsibilities' })), /repertoire/);
     const page = ledger.registerInquiry(handle, request(name, { perspective: 'responsibilities' })).node;
     assert.ok(page); assert.equal(ledger.productions().filter(production => production.outcome.kind !== 'running').length, 1);
     handle.close();
@@ -293,7 +294,7 @@ test('failed page-situation preserves its qualified interim answer separately fr
   } finally { await session.close(); }
 });
 
-test('relationship endpoints cannot introduce unsupplied destinations; the outside-repertoire origin remains usable', () => {
+test('organizers reuse existing outside-repertoire pages but cannot introduce new destinations outside it', () => {
   const definitions = configured();
   const catalog = captureApplicationCatalog({ ...definitions, operations: { ...definitions.operations, outside: { ...definitions.operations.guide!, id: 'outside' } } });
   const ledger = sessionLedger(new MemoryProgramRecordStore(), sessionId, catalog.operations);
@@ -304,16 +305,40 @@ test('relationship endpoints cannot introduce unsupplied destinations; the outsi
   const contribution = { investigrams: [{ key: 'relationship', qualification: caveat,
     bookObjects: [{ key: 'relationship', kind: 'book-relationship', endpoints: [guide.id, outside.id] }],
     items: [{ key: 'note', type: 'prose', body: { text: 'Controlled relationship proposal.' } }] }] };
-  assert.throws(() => ledger.accept([{ production: survey, contribution }]), /repertoire/); survey.close();
+  const position = ledger.position;
+  const reused = ledger.registerInquiry(survey, request('outside', { perspective: 'responsibilities' }));
+  assert.equal(reused.node!.id, outside.id);
+  assert.equal(ledger.position, position);
+  assert.throws(() => ledger.registerInquiry(survey, request('outside', { perspective: 'interactions' })), /repertoire/);
+  assert.equal(ledger.position, position, 'refused registration creates no inquiry');
+  const unplaced = ledger.invoke(request('outside', { perspective: 'interactions' })).result;
+  const before = ledger.position;
+  assert.throws(() => ledger.registerInquiry(survey, request('outside', { perspective: 'interactions' })), /repertoire/);
+  assert.throws(() => ledger.accept([{ production: survey, contribution: { investigrams: [{ key: 'new', qualification: caveat,
+    bookObjects: [{ key: 'new', kind: 'page-node', result: unplaced.id }],
+    items: [{ key: 'note', type: 'prose', body: { text: 'Attempt to create an outside page.' } }] }] } }]), /repertoire/);
+  assert.equal(ledger.position, before, 'an existing inquiry is insufficient authority to create a new page');
+  ledger.accept([{ production: survey, contribution: { investigrams: [{ ...contribution.investigrams[0]!,
+    bookObjects: [...contribution.investigrams[0]!.bookObjects, { key: 'reused', kind: 'page-node', result: outside.result }],
+    items: [{ key: 'assertion', type: 'book-relationship-assertion', body: { type: 'broader-than', broader: guide.id, narrower: outside.id, perspectives: [], grounds: 'Existing pages provide complementary context.' } }],
+    declarations: [{ key: 'assert', operation: 'add', target: { kind: 'book-object', object: { local: 'relationship' }, role: 'relationship' },
+      members: [local('relationship', 'assertion')], grounds: { text: 'Existing pages provide complementary context.' } }] }] } }]);
   const producer = ledger.begin({ producer: agentic(), invocation: ledger.result(outside.result).origin });
   const accepted = ledger.accept([{ production: producer, contribution: { investigrams: [{ key: 'answer', qualification: caveat,
     items: [{ key: 'answer', type: 'prose', body: { text: 'An outside-repertoire origin answer.' } }],
     declarations: [{ key: 'a', operation: 'add', target: { kind: 'result', result: outside.result }, members: [local('answer')] }] }] } }]);
   const input = { need: 'Context', answers: [{ designation: { investigram: accepted.productions[0]!.investigrams.answer!, declaration: 'a' } }] };
-  const situation = ledger.invoke(request('page-situation', input, catalog.operations['page-situation']!.resultContracts![0]!, [{ kind: 'book-object', object: outside.id }])).invocation;
-  const handle = ledger.begin({ producer: agentic(), invocation: situation.id });
+  const situationInquiry = ledger.invoke(request('page-situation', input, catalog.operations['page-situation']!.resultContracts![0]!, [{ kind: 'book-object', object: outside.id }])).invocation;
+  const handle = ledger.begin({ producer: agentic(), invocation: situationInquiry.id });
   ledger.accept([{ production: handle, contribution }]);
-  assert.equal(ledger.bookObjects().filter(object => object.kind === 'book-relationship').length, 1);
+  assert.equal(ledger.bookObjects().filter(object => object.kind === 'book-relationship').length, 2);
+  const other = ledger.registerPage(request('outside', { perspective: 'interactions' }));
+  const recommend = ledger.begin({ producer: agentic(), invocation: situationInquiry.id });
+  const relationship = ledger.bookObjects().find(object => object.kind === 'book-relationship')!;
+  ledger.accept([{ production: recommend, contribution: { investigrams: [{ key: 'recommend', qualification: caveat,
+    items: [{ key: 'answer', type: 'page-situation', body: { ...situation,
+      destinations: [{ page: other.id, grounds: 'Existing perspective.' }], relationships: [{ relationship: relationship.id, grounds: 'Existing connection.' }] } }],
+    declarations: [{ key: 'a', operation: 'add', target: { kind: 'result', result: situationInquiry.result }, members: [local('recommend')] }] }] } }]);
 });
 
 test('page-situation refuses its requesting page as a destination regardless of repertoire membership', () => {
@@ -368,4 +393,46 @@ test('organizing reports distinguish answer designations, map changes, withdrawa
       { operation: 'add', targets: [target] }, { operation: 'withdraw', targets: [target] },
       { operation: 'add', targets: [{ kind: 'result', result: projection(result).question.result }] }]);
   } finally { await session.close(); }
+});
+
+test('only survey productions can add, supersede or withdraw survey-result designations', () => {
+  const catalog = captureApplicationCatalog(configured()), ledger = sessionLedger(new MemoryProgramRecordStore(), sessionId, catalog.operations);
+  const page = ledger.registerPage(request('guide', { perspective: 'responsibilities' }));
+  const source = ledger.begin({ producer: agentic(), invocation: ledger.result(page.result).origin });
+  const accepted = ledger.accept([{ production: source, contribution: { investigrams: [{ key: 'source', qualification: caveat,
+    items: [{ key: 'answer', type: 'prose', body: { text: 'Local answer.' } }], declarations: [{ key: 'a', operation: 'add',
+      target: { kind: 'result', result: page.result }, members: [local('source')] }] }] } }]);
+  const subjects: SubjectRef[] = [{ kind: 'book-object', object: page.id }];
+  const rationale = ledger.invoke(request('organizing-rationale', {}, catalog.operations['organizing-rationale']!.resultContracts![0]!, subjects)).invocation;
+  const situationInquiry = ledger.invoke(request('page-situation', { need: 'Context', answers: [{ designation: {
+    investigram: accepted.productions[0]!.investigrams.source!, declaration: 'a' } }] }, catalog.operations['page-situation']!.resultContracts![0]!, subjects)).invocation;
+  const survey = ledger.invoke(request('book-survey', {}, surveyContract.id)).invocation;
+  const addition = { key: 'answer', operation: 'add', target: { kind: 'result', result: survey.result }, members: [local('coverage')] };
+  const contribution = { investigrams: [{ key: 'coverage', qualification: caveat,
+    items: [{ key: 'answer', type: 'book-survey-coverage', body: coverage }], declarations: [addition] }] };
+  for (const inquiry of [rationale, situationInquiry]) {
+    const handle = ledger.begin({ producer: agentic(), invocation: inquiry.id }), position = ledger.position;
+    assert.throws(() => ledger.accept([{ production: handle, contribution }]), /Only book-survey productions/);
+    assert.equal(ledger.position, position);
+    assert.equal(hasQualifyingSurvey(ledger), false);
+    handle.close();
+  }
+  const seed = ledger.begin({ producer: agentic(), invocation: survey.id });
+  const seeded = ledger.accept([{ production: seed, contribution }]);
+  const designation = { investigram: seeded.productions[0]!.investigrams.coverage!, declaration: 'answer' };
+  for (const inquiry of [rationale, situationInquiry]) for (const operation of ['supersede', 'withdraw']) {
+    const handle = ledger.begin({ producer: agentic(), invocation: inquiry.id }), position = ledger.position;
+    const declaration = { key: 'revision', operation, displaces: [designation], grounds: { text: 'Controlled revision.' },
+      ...(operation === 'supersede' ? { target: addition.target, members: addition.members } : {}) };
+    assert.throws(() => ledger.accept([{ production: handle, contribution: { investigrams: [{ ...contribution.investigrams[0]!, declarations: [declaration] }] } }]), /Only book-survey productions/);
+    assert.equal(ledger.position, position);
+    assert.equal(ledger.standing(designation).state, 'standing');
+    assert.equal(hasQualifyingSurvey(ledger), true);
+    handle.close();
+  }
+  const revise = ledger.begin({ producer: agentic(), invocation: survey.id });
+  ledger.accept([{ production: revise, contribution: { investigrams: [{ ...contribution.investigrams[0]!, declarations: [
+    { ...addition, operation: 'supersede', displaces: [designation], grounds: { text: 'The survey updates its own coverage.' } }] }] } }]);
+  assert.equal(ledger.standing(designation).state, 'displaced');
+  assert.equal(hasQualifyingSurvey(ledger), true);
 });

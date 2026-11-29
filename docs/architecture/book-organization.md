@@ -5,7 +5,8 @@ operations implemented under the approved [plan](../plans/book-organization.md).
 The governing decisions are
 [book objects and access](../decisions/book-map-and-qualified-access.md),
 [classification and discovery](../decisions/investigation-audience-and-domain.md), and
-[organizing investigations](../decisions/book-organizing-investigations.md).
+[organizing investigations](../decisions/book-organizing-investigations.md), and
+[survey-answer and existing-page authority](../decisions/book-organizing-authority.md).
 
 ## Captured contracts and acceptance
 
@@ -123,7 +124,8 @@ before identity allocation; selections arrive through qualified member acquisiti
 The derived selected context cannot override the supplied answer collection.
 
 Before starting page-situation, the host requires any one standing book-survey
-answer that fulfills `postcode/book-survey-coverage-answer@1`. A limited coverage
+answer that fulfills `postcode/book-survey-coverage-answer@1`. Only book-survey
+productions may add, supersede or withdraw designations on that result. A limited coverage
 answer qualifies. Interim acceptance qualifies independently of subsequent failure;
 failed fresh attempts do not withdraw earlier answers. Incidental objects and failure
 reports do not qualify. An unmet gate returns `resolution.reason:
@@ -158,8 +160,10 @@ of `{ operation, implementation: 'dialog' | 'stub' }`, with the operation declar
 in `operations`. Capture validates human-facing audience, signature, parameter
 meaning/choices, result contracts and bindings before opening the project. The
 organizer receives only the supplied destination declarations, with their meaning
-and guidance, plus permitted internal account outputs. Registration and submitted
-PageNode/destination references enforce that selection boundary. An originating
+and guidance, plus permitted internal account outputs. New inquiry registration and submitted
+PageNode creation enforce that selection boundary. Existing map PageNodes may be reused,
+recommended or related outside the repertoire; an unplaced inquiry does not suffice.
+Repeating registration of an existing outside-repertoire page reuses its inquiry and node. An originating
 page may use another human-facing inquiry. The default repertoire is empty;
 selecting the eventual application's substantive repertoire belongs to page composition.
 The executable stub binding explicitly identifies itself and reports its question,
