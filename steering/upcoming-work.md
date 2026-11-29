@@ -1,6 +1,6 @@
 # Upcoming work
 
-Last considered: 2026-11-27
+Last considered: 2026-11-29
 
 A living document for keeping track of upcoming work and deciding what order to
 do it in. Major checkpoints are useful occasions to reconsider it in strategy
@@ -76,7 +76,7 @@ Codes identify items independently of ordering.
 flowchart TD
     ORGANIZE["✦ ORGANIZE — Initial book organization"] --> BOOK["✦ BOOK — Initial book capability"]
     BOOK --> MINIGUI["✦ MINIGUI — Minimal graphical investigation"]
-    BOOK --> INVEST["✦ INVEST — Broader investigation capabilities"]
+    BOOK -. Reading path identifies a content need .-> INVEST["✦ INVEST — Human-facing investigation repertoire"]
     MINIGUI -. Interaction needs revealed through use .-> GUI["✦ GUI — Broader graphical investigation 🧱"]
     CHANGE["✦ ⚠️ CHANGE — Investigation across target changes"]
     PERSIST["✦ ⚠️ PERSIST — Retain investigations across sessions"]
@@ -86,18 +86,17 @@ flowchart TD
 ```
 
 PERSIST and CHANGE are independently triggered by the experience needed and can come
-in either order. Broader investigations can move before MINIGUI if a concrete content
-gap prevents useful evaluation of the book.
+in either order.
 
 <a id="tentative-ordering"></a>
 ## Tentative ordering
 
 | Position | Item | Why here / what could change it |
 | --- | --- | --- |
-| Next | [ORGANIZE — Initial book organization](#organize) | Build and exercise a book map that BOOK planning can inspect before settling page composition. |
+| Next (plan approved) | [ORGANIZE — Initial book organization](#organize) | Build and exercise a book map that BOOK planning can inspect before settling page composition. |
 | Resume planning after ORGANIZE | [BOOK — Initial book capability](#book) | Use the Cockatiel map and trial results to decide how a page selects useful context and links. |
 | After BOOK | [MINIGUI — Minimal graphical investigation](#minigui) | Make the book readable and navigable, so actual use can reveal gaps in its content and interaction. |
-| Tentatively after MINIGUI | [INVEST — Broader investigation capabilities](#invest) | Add a few investigations in response to needs encountered in the book. Bring a bounded capability forward if it is needed to exercise the book meaningfully. |
+| When a reading path needs new investigative content | [INVEST — Human-facing investigation repertoire](#invest) | Bring a specific investigation forward if a reader needs its explanation to evaluate the GUI journey. If existing investigations suffice, use experience with MINIGUI to guide expansion. |
 | Conditional, when investigation must span input changes | [CHANGE — Investigation across target changes](#change) | The intended experience or actual use supplies the trigger. Can precede or follow PERSIST. |
 | Conditional, when cross-session return is needed | [PERSIST — Retain investigations across sessions](#persist) | The intended experience or actual use supplies the trigger. Can precede or follow CHANGE. |
 | Following experience with MINIGUI | [GUI — Broader graphical investigation](#gui) | Extend the graphical experience where sustained use identifies valuable capabilities. May become several plans. |
@@ -114,11 +113,13 @@ Alphabetical by code.
 - **Kind:** ✦
 - **Outcome:** investigations develop connected book pages with qualified explanations,
   surrounding context and routes to further treatments, available through the application API.
-- **Scope:** build on entity overviews and the book map from ORGANIZE. Implement
+- **Scope:** use the book map from ORGANIZE to place investigation answers in context. Implement
   the page-composition Lens and the book objects, associations and investigation
   contracts needed to supply connected pages. Page composition chooses which
-  destinations to link from a given treatment. Specialized architectural
-  investigations can follow.
+  destinations to link from a given treatment.
+- **Reading path:** what explanation should a reader reach by following a link
+  from the Cockatiel breaker page, and can an existing investigation supply it?
+  The trial declarations and stubs can be reused or adjusted to explore composition.
 - **Planning:** use the book-model handoff to develop the implementation plan,
   decisions and coordinated governing-document revisions. Direct requests still use
   information requirements selected through Presentation negotiation, and Expansion
@@ -128,7 +129,7 @@ Alphabetical by code.
   context, and how changed inputs to composition lead to revised material or new
   composition. Automatic updating is the preferred experience; reconsideration alone
   does not schedule it. MINIGUI supplies the visible interaction and notification.
-- **Validation:** compose connected pages from generated overviews and the book map,
+- **Validation:** compose connected pages from investigation answers and the book map,
   including cases with qualified alternatives and revisions. The authored example guides
   validation without hard-coding its pages or relationships. Check that returned
   content carries the meaning needed for rendering; human-use evaluation follows in MINIGUI.
@@ -170,24 +171,27 @@ Alphabetical by code.
 - **Source:** [backlog: whole-journey UX review](../docs/backlog.md#review-the-investigation-ui-and-ux-as-a-whole).
 
 <a id="invest"></a>
-### INVEST — Broader investigation capabilities
+### INVEST — Human-facing investigation repertoire
 
 - **Kind:** ✦
-- **Outcome:** the book can pursue a few useful architectural questions beyond the
-  initial entity overviews.
-- **Scope:** add or improve investigations and the account content they produce.
-  Selection could draw on use, a systematic review of architectural concepts, or
-  another approach. The Cockatiel state, responsibility and
-  interaction examples are candidates, not a required package or a complete catalogue.
+- **Outcome:** readers can follow a book destination and obtain the architectural
+  explanation its investigation promises.
+- **Scope:** select the initial investigations and define each one's supported
+  subjects, parameters and expected answer. Reuse, adapt or implement them and
+  evaluate the explanations they actually produce. Candidates include
+  `entity-overview`, investigations organized around architectural concepts, and
+  explanation of retained content. Selection can draw on use or a systematic
+  review of architectural concepts. The Cockatiel state, responsibility and
+  interaction examples offer possible cases.
   Extend content types and diagram support where the selected investigations need them.
 - **Catalogue:** consider an architectural-concept catalogue for investigating
   agents, with concept meanings, relationships, reference material and diagram
   suggestions to help them identify useful investigative perspectives, apply concepts
   appropriately and choose suitable representations.
-- **Sequencing:** tentatively after MINIGUI, using experience to distinguish missing
-  investigative content from organization or interaction problems. Bring a bounded
-  investigation forward if its absence prevents meaningful use of the initial book.
-  This item may become several plans as the capabilities develop.
+- **Sequencing:** BOOK planning can identify a missing explanation as soon as it
+  examines a reading path. If a destination on that path has only a stub, supply
+  a real answer before using the path to evaluate the GUI experience. Further
+  investigations can be selected individually as needs arise.
 - **Sources:** [book-model handoff: further architectural investigations](../notes/book-model/future-work.md#further-architectural-investigations),
   [book-model handoff: stable and familiar investigations](../notes/book-model/implementation-notes.md#stable-and-familiar-investigations),
   [book-model handoff: architectural vocabulary](../notes/book-model/future-work.md#architectural-vocabulary),
@@ -252,18 +256,18 @@ Alphabetical by code.
 - **Kind:** ✦
 - **Outcome:** a developing book map that can be inspected, queried and extended
   before page composition is available.
-- **Scope:** implement `entity-overview` first. Use the configured TypeScript project
-  as the root and its overview and module hierarchy to guide a bounded survey.
-  Record shared tags with descriptions, investigation destinations and qualified
-  broader-than relationships where warranted. A destination can be registered
+- **Scope:** survey the configured TypeScript project using an injected repertoire
+  of human-facing investigations. Record shared tags with descriptions,
+  investigation destinations and qualified broader-than relationships where
+  warranted. A destination can be registered
   before its investigation runs.
 - **Growth on request:** given an investigation answer and an explanation of the
   missing context, find an existing destination, extend the map or report that
   no suitable context was found.
-- **Validation:** exercise both the initial survey and a later context request.
-  Retain the Cockatiel map and trial outputs so BOOK planning can examine which
-  broader destination, if any, a breaker page should link to and what supports that choice.
-- **Sources:** BOOK planning discussion,
+- **Handoff:** the Cockatiel survey and later context request give BOOK planning
+  a before-and-after map, a real breaker investigation answer, and candidate
+  destinations with realistic declarations and explicitly identified stub implementations.
+- **Sources:** [approved plan: book organization and handoff](../docs/plans/book-organization.md#handoff),
   [backlog: organization of contributions and architectural entities](../docs/backlog.md#explore-organization-of-contributions-and-architectural-entities).
 
 <a id="persist"></a>
