@@ -87,8 +87,11 @@ invalidated when that history gains or discards deliveries. Accepted submission
 reports remain individually available, and their explicit returned answers remain
 part of the attempt's answer selection.
 
-Each submission records its delivery count as a knowledge boundary. The shared
-production history remains conservative exposure for every output, but only changes
+Each submission records its delivery count as a knowledge boundary. The
+handle rejects rollback below the latest accepted delivery boundary or removal of
+program evidence retained at that acceptance, including report-only submissions.
+Rollback to the accepted boundary remains available for undispatched later input.
+The shared production history remains conservative exposure for every output, but only changes
 actually disclosed before that output's acceptance can suppress its reconsideration
 causes. Later notices do not retroactively reconsider earlier work, even when notice
 delivery and submission have the same ledger position. Inherited causes, association

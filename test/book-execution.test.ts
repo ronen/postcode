@@ -15,7 +15,7 @@ import { MemoryProgramRecordStore } from '../src/lib/memory-store.js';
 import { InvestigationUsage } from '../src/lib/investigation/usage.js';
 import { CommandInterrupted, SessionInvalidated } from '../src/lib/execution-errors.js';
 import type { BookObjectId, InvocationRequest, SubjectRef, SubmittedInvestigram } from '../src/lib/contributions/model.js';
-import { agentic, caveat, session, submit } from './contribution-helpers.js';
+import { agentic, caveat, evidenceRecord, session, submit } from './contribution-helpers.js';
 
 const operations: ContributionOperationCatalog = { ...bookAccountOperations,
   organizer: { id: 'organizer', subject: 'project', audience: 'agent-facing', domain: 'book', authority: 'book-organizer',
@@ -317,4 +317,38 @@ for (const ending of ['accepted', 'abandoned'] as const) test(`later notices can
   const support = answerSupport(store, ledger); support.use({ investigram: first, declaration: 'answer' });
   assert.deepEqual(support.finish().owners.find(owner => owner.investigram === first)!.producing.map(cause => cause.change), [change]);
   assert.equal(JSON.stringify(snapshot), frozen);
+});
+
+test('rollback cannot remove accepted exposure or shift later knowledge into a submission boundary', () => {
+  const { ledger } = setup(), invocation = ledger.invoke(question('organizer')).invocation;
+  const source = submit(ledger, agentic(), [{ key: 'source', qualification: caveat,
+    items: [{ key: 'p', type: 'prose', body: { text: 'Controlled source.' } }], declarations: [{ key: 'use', operation: 'add',
+      target: { kind: 'result', result: invocation.result }, members: [local('source', 'p')] }] }], { invocation: invocation.id });
+  const handle = ledger.begin({ producer: agentic(), invocation: invocation.id });
+  const beforeDelivery = handle.checkpoint();
+  handle.association(source.use('source', 'use'), { content: true });
+  const beforeEvidence = handle.checkpoint();
+  handle.supplied([evidenceRecord]);
+  const acceptedInputs = handle.checkpoint();
+  const first = ledger.accept([{ production: handle, contribution: { investigrams: [{ key: 'first', qualification: caveat,
+    items: [{ key: 'p', type: 'prose', body: { text: 'Accepted from these inputs.' } }] }] } }], { intermediate: true }).productions[0]!.investigrams.first!;
+  const snapshot = JSON.stringify(ledger.production(handle.id));
+  for (const checkpoint of [beforeDelivery, beforeEvidence]) {
+    assert.throws(() => handle.discard(checkpoint), /accepted submission/);
+    assert.equal(JSON.stringify(ledger.production(handle.id)), snapshot, 'refusal must not mutate delivery or evidence history');
+  }
+  const removed = submit(ledger, agentic(), [{ key: 'withdraw', qualification: caveat, declarations: [{ key: 'remove', operation: 'withdraw',
+    displaces: [source.use('source', 'use')], grounds: { text: 'Controlled later change.' } }] }], { invocation: invocation.id });
+  handle.notify(removed.use('withdraw', 'remove'));
+  assert.equal(ledger.status.production(handle.id).length, 0);
+  assert.equal(ledger.status.investigram(first).producing.length, 1, 'later notice stays outside the earlier knowledge prefix');
+  handle.discard(acceptedInputs);
+  assert.deepEqual(handle.checkpoint(), acceptedInputs, 'rollback to the accepted boundary remains valid');
+  assert.equal(ledger.status.production(handle.id).length, 1);
+  handle.notify(removed.use('withdraw', 'remove'));
+  ledger.accept([{ production: handle, contribution: { investigrams: [], report: { statement: 'Later notice accepted as context.' } } }], { intermediate: true });
+  assert.throws(() => handle.discard(acceptedInputs), /accepted submission/, 'report-only acceptance also advances the protected boundary');
+  ledger.abandon(handle, 'controlled-stop');
+  assert.equal(ledger.status.investigram(first).producing.length, 1);
+  assert.deepEqual(ledger.production(handle.id).evidence, [evidenceRecord]);
 });

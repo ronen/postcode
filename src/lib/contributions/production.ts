@@ -119,6 +119,7 @@ export class ProductionHandle {
   readonly #ledger: ContributionLedger;
   readonly #deliveries: Delivery[] = [];
   readonly #evidence = new Set<RecordId>();
+  #acceptedInputs: { readonly deliveries: number; readonly evidence: readonly RecordId[] } = { deliveries: 0, evidence: [] };
   #closed = false;
 
   constructor(ledger: ContributionLedger, init: ProductionInit) {
@@ -178,8 +179,17 @@ export class ProductionHandle {
   checkpoint(): { readonly deliveries: number; readonly evidence: readonly RecordId[] } {
     return { deliveries: this.#deliveries.length, evidence: [...this.#evidence] };
   }
+  /** Called by atomic acceptance: inputs already used by retained work cannot be rolled back. */
+  retainInputs(): void {
+    this.#open();
+    this.#acceptedInputs = this.checkpoint();
+  }
   discard(checkpoint: { readonly deliveries: number; readonly evidence: readonly RecordId[] }): void {
     if (this.#closed) throw new Error('Production has concluded');
+    const evidence = new Set(checkpoint.evidence);
+    if (checkpoint.deliveries < this.#acceptedInputs.deliveries || this.#acceptedInputs.evidence.some(id => !evidence.has(id))) {
+      throw new Error('Cannot discard inputs retained by an accepted submission');
+    }
     this.#deliveries.length = Math.min(this.#deliveries.length, checkpoint.deliveries);
     this.#evidence.clear();
     checkpoint.evidence.forEach(id => this.#evidence.add(id));

@@ -858,6 +858,7 @@ export class ContributionLedger {
       const mine = [...pool.values()].filter(staged => staged.handle === handle);
       const report = concluded.get(handle) ?? null, investigrams = mine.map(staged => staged.id);
       if (options.intermediate || this.#continuing.has(handle.id)) {
+        handle.retainInputs();
         const earlier = this.#continuing.get(handle.id)?.submissions ?? [];
         this.#continuing.set(handle.id, { handle, submissions: [...earlier, this.capture({ position, deliveries: handle.deliveries.length, investigrams, report })] });
       }
