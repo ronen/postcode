@@ -10,6 +10,9 @@ A document whose lifecycle prevents later editorial repair must not link to note
 
 ## Current notes
 
+- [Investigation output formats](investigation-output-formats.md): Markdown for human-facing prose, explicit format contracts and experiments with agent-facing representations; ideas for later work.
+- [Cockatiel survey-procedure exploration](cockatiel-survey-procedure-exploration.md): manual source inspection to compare with survey choices and missed connections during book-organization implementation; revisit when the plan concludes.
+- [Cockatiel context-request exploration](cockatiel-context-request-exploration.md): worked cases for reusing survey context and investigating a missing distinction; retain through book-organization implementation and revisit when the plan concludes.
 - [Proposed investigations](proposed-investigations.md)
 - [Initial book planning guidance](book-planning.md): minimal scope, migration and retirement assessment, and the boundary with graphical-interface work.
 - [Reference-book model handoff](book-model/README.md): model and investigation contracts, implementation considerations, future capabilities and an evidence-grounded Cockatiel example for book-model implementation planning.

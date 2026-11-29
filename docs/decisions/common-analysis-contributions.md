@@ -1,9 +1,13 @@
 # Common qualified analysis contributions
 
-Status: accepted
+Status: partially superseded
 Decided: 2026-11-15
 Arising from: [Structured architectural accounts](../plans/structured-architectural-accounts.md)
 Scope: Session-local identities, analysis contributions, producer integration and retained-domain boundaries
+Superseded in part:
+
+- [Production and execution](#production-and-execution), only the exclusion of intermediate agentic submission for book organizing investigations, by [Organizing execution and accepted submissions](book-organizing-investigations.md#organizing-execution). The fresh-dialog rule and deferral of multi-operation dialog grouping remain in force. All other producer, acquisition, readiness, retention and execution obligations remain applicable; unaffected operation families retain their execution contract.
+
 Supersedes:
 
 - [Generalize interpretation contracts without changing their other obligations](structured-investigram-content.md#generalize-interpretation-contracts), jointly with [association organization and exposure](association-organization-and-exposure.md), [qualified answers](qualified-answers-over-contributions.md) and [structured explanation](structured-architectural-explanation.md); the [inherited-contract disposition](association-organization-and-exposure.md#inherited-contract-disposition) identifies the replacement responsibilities.
