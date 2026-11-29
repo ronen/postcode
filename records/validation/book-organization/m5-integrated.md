@@ -19,6 +19,8 @@ whole nested answers, the numeric opening-call assertion and subject-derived dom
 refusals at contributions @10 / dialog @26, without changing that guidance.
 [Round 6 corrections](m5-round-6-corrections.md) record human-directed deduplication
 of identical startup acquisition requests across page-situation answers at dialog @27.
+[Round 8 corrections](m5-round-8-corrections.md) repair the trial runner's ordinary
+reuse check after a caller-supplied fresh local request; product methods are unchanged.
 
 ## Result and evidence
 

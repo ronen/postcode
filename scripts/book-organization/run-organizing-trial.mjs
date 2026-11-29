@@ -71,7 +71,8 @@ try {
     assert.equal(result.kind, 'answer'); assert.equal(result.failed, false);
     if (stage !== 'local') assert.equal(result.answer.content.value.projection.fulfillment, 'fulfilled');
     if (stage !== 'fresh-survey') {
-      const before = session.usage().calls, reused = await session.execute(request);
+      const { fresh: _fresh, ...ordinaryRequest } = request;
+      const before = session.usage().calls, reused = await session.execute(ordinaryRequest);
       assert.equal(session.usage().calls, before, 'ordinary request must reuse without a new provider call');
       assert.equal(reused.answer.content.value.projection.question.result, result.answer.content.value.projection.question.result);
     }
