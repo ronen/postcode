@@ -155,10 +155,11 @@ export function requestExecutor(store: ProgramRecordStore, analysis: ModuleAnaly
       }
       if (!option) return basic('invalid-parameters', `The designated contribution offers no follow-up option with key ${JSON.stringify(key)}.`, criteria);
       const operation = Object.hasOwn(catalog.operations, option.request.operation) ? catalog.operations[option.request.operation] : undefined;
+      if (operation?.audience === 'agent-facing') return basic('unsupported-subject', 'This follow-up option names an internal agent-facing investigation, which is not a public follow-up operation.', criteria);
       const subjects = option.request.subjects.map(item => item.subject);
       const moduleSubject = (item: SubjectRef | undefined) => item?.kind === 'entity' ? entityModule(store, session, item.entity) : undefined;
       const satisfied = operation && subjects.length === 1 && (operation.subject === 'module' ? moduleSubject(subjects[0]) !== undefined
-        : ['content', 'designation', 'investigram'].includes(subjects[0]!.kind));
+        : operation.subject === 'selected-content' && ['content', 'designation', 'investigram'].includes(subjects[0]!.kind));
       // Naming an unsupported operation, or a subject it does not accept, does not make an option executable.
       if (!operation || !satisfied) return basic('unsupported-subject', `This follow-up option requests ${JSON.stringify(option.request.operation)} on a subject no supported operation accepts, so it cannot be invoked.`, criteria);
       return contribution(operation, { ...option.request, option: { investigram: owner, key } }, owner, { option: key }, undefined);

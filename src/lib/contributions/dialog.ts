@@ -127,7 +127,7 @@ export type DialogOutcome =
   | AgentFailure;
 export interface DialogExecution {
   readonly outcome: DialogOutcome;
-  /** The concluded production with its actual deliveries; null only when an interruption discarded it. */
+  /** The concluded production with its actual deliveries. Exceptional termination propagates instead of returning an execution. */
   readonly production: Production;
   readonly attempt: RecordId;
   readonly agent: AgentIdentity;
@@ -418,7 +418,7 @@ export async function conductDialog(options: DialogOptions): Promise<DialogExecu
     if (error instanceof LimitStop) return abandon({ kind: 'limit-stop', reason: error.message });
     // Interruption, invalidation and defects end the execution; its production accepts nothing afterwards.
     termination = error instanceof CommandInterrupted ? 'interrupted' : error instanceof SessionInvalidated ? 'invalidated' : 'defect';
-    handle.close();
+    handle.close(termination);
     throw error;
   } finally {
     activeUsage = false;

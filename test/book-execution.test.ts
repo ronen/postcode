@@ -10,9 +10,10 @@ import { conductDialog } from '../src/lib/contributions/dialog.js';
 import type { DialogAgent, DialogInput, DialogReply } from '../src/lib/contributions/dialog.js';
 import { contributionEvaluation } from '../src/lib/contributions/evaluation.js';
 import { assessFulfillment } from '../src/lib/contributions/outcomes.js';
+import { answerSupport } from '../src/lib/contributions/answer-support.js';
 import { MemoryProgramRecordStore } from '../src/lib/memory-store.js';
 import { InvestigationUsage } from '../src/lib/investigation/usage.js';
-import { CommandInterrupted } from '../src/lib/execution-errors.js';
+import { CommandInterrupted, SessionInvalidated } from '../src/lib/execution-errors.js';
 import type { BookObjectId, InvocationRequest, SubjectRef, SubmittedInvestigram } from '../src/lib/contributions/model.js';
 import { agentic, caveat, session, submit } from './contribution-helpers.js';
 
@@ -161,7 +162,7 @@ for (const end of ['failure', 'interruption', 'limit'] as const) test(`accepted 
   if (end === 'interruption') await assert.rejects(work, CommandInterrupted);
   else assert.equal((await work).execution.outcome.kind, end === 'limit' ? 'limit-stop' : 'investigation-failure');
   const retained = ledger.investigrams()[0]!;
-  assert.equal(ledger.production(retained.production).outcome.kind, 'incomplete');
+  assert.equal(ledger.production(retained.production).outcome.kind, end === 'interruption' ? 'terminated' : 'incomplete');
   const recovered = await run('organizer', [project], [
     () => ({ kind: 'tools', requests: [{ kind: 'item', item: { investigram: retained.id, item: 'text' } }] }),
     input => { assert.equal(input.responses[0]!.tool, 'contribution'); return { kind: 'submit', contribution: { investigrams: [], report: { statement: 'Recovered accepted state.' } } }; },
@@ -237,4 +238,83 @@ test('a late reply cannot add work after interruption of a continuing organizer'
   late({ kind: 'submit', contribution: { investigrams: [{ key: 'late', qualification: caveat, items: [{ key: 'p', type: 'prose', body: { text: 'Must not be retained.' } }] }] } });
   await new Promise(resolve => setImmediate(resolve));
   assert.equal(JSON.stringify([ledger.position, ledger.investigrams(), ledger.productions()]), before);
+});
+
+for (const termination of ['interrupted', 'invalidated', 'defect'] as const) for (const retained of ['submission', 'registration'] as const)
+test(`${termination} after ${retained} preserves truthful termination and ordinary evaluation retries`, async () => {
+  const { ledger, store, evidence } = setup(), controller = new AbortController();
+  const error = termination === 'interrupted' ? new CommandInterrupted() : termination === 'invalidated' ? new SessionInvalidated() : new Error('Controlled host defect');
+  let opens = 0, invalid = false;
+  const reports: string[] = [];
+  const agent: DialogAgent = { identity: { provider: 'postcode-test', model: 'scripted', configuration: {}, origin: 'scripted' }, open() {
+    const first = ++opens === 1; let calls = 0;
+    return { close() {}, async exchange() {
+      if (!first) return { kind: 'submit', contribution: { investigrams: [], report: { statement: 'Replacement execution completed.' } } };
+      if (++calls === 1) return retained === 'registration'
+        ? { kind: 'tools', requests: [{ kind: 'register-inquiry', request: { operation: 'destination', subjects: [project], parameters: { perspective: 'interactions' } } }] }
+        : { kind: 'submit', intermediate: true, contribution: { investigrams: [{ key: 'retained', qualification: caveat, items: [{ key: 'p', type: 'prose', body: { text: 'Accepted before termination.' } }] }] } };
+      if (termination === 'interrupted') { controller.abort(error); return new Promise<DialogReply>(() => {}); }
+      if (termination === 'invalidated') { invalid = true; return { kind: 'tools', requests: [{ kind: 'discovery', scope: { kind: 'questions', investigation: 'destination' } }] }; }
+      throw error;
+    } };
+  } };
+  const evaluate = (signal: AbortSignal) => contributionEvaluation(store, ledger, evidence, new InvestigationUsage(),
+    { agent, operations, onReport: report => reports.push(report.termination) }, async () => { if (invalid) throw error; }, signal)
+    .evaluate(question('organizer'), operations.organizer!, null, { subject: session });
+  await assert.rejects(evaluate(controller.signal), caught => termination === 'interrupted' ? caught instanceof CommandInterrupted : caught === error);
+  const stopped = ledger.productions()[0]!;
+  assert.equal(stopped.outcome.kind, 'terminated');
+  if (stopped.outcome.kind !== 'terminated') throw new Error('Expected exceptional termination');
+  assert.equal(stopped.outcome.termination, termination);
+  assert.match(stopped.outcome.reason, retained === 'submission' ? /accepted submissions remain retained/ : /without an accepted submission/);
+  assert.equal(stopped.investigrams.length, retained === 'submission' ? 1 : 0);
+  assert.equal(ledger.bookObjects().length, retained === 'registration' ? 1 : 0);
+  const snapshot = JSON.stringify(stopped);
+  invalid = false;
+  // Internal retry uses a new execution signal; terminal public Sessions still cannot resume.
+  const retry = await evaluate(new AbortController().signal);
+  assert.equal(retry.reused, false); assert.equal(retry.execution!.outcome.kind, 'accepted'); assert.equal(opens, 2);
+  assert.notEqual(retry.execution!.production.id, stopped.id);
+  assert.deepEqual(reports, [termination, 'accepted']); assert.equal(JSON.stringify(stopped), snapshot);
+});
+
+for (const ending of ['accepted', 'abandoned'] as const) test(`later notices cannot clear earlier submission concerns through ${ending} completion`, () => {
+  const { ledger, store } = setup(), invocation = ledger.invoke(question('organizer')).invocation;
+  const value = (key: string): SubmittedInvestigram => ({ key, qualification: caveat, items: [{ key: 'p', type: 'prose', body: { text: key } }],
+    declarations: [{ key: 'answer', operation: 'add', target: { kind: 'result', result: invocation.result }, members: [local(key, 'p')] }] });
+  const source = submit(ledger, agentic(), [value('source')], { invocation: invocation.id });
+  const handle = ledger.begin({ producer: agentic(), invocation: invocation.id });
+  handle.association(source.use('source', 'answer'), { content: true });
+  const first = ledger.accept([{ production: handle, contribution: { investigrams: [value('first')] } }], { intermediate: true }).productions[0]!.investigrams.first!;
+  // A consumer acquires the earlier output before the source changes: later knowledge in its
+  // producer must not clear this consumer's inherited concern either.
+  const consumer = submit(ledger, agentic(), reader => {
+    reader.item({ investigram: first, item: 'p' });
+    const child = value('consumer');
+    return [{ ...child, declarations: [{ ...child.declarations![0]!, members: [local('consumer', 'p'), { kind: 'item', item: { investigram: first, item: 'p' } }] }] }];
+  }, { invocation: invocation.id });
+  const removed = submit(ledger, agentic(), [{ key: 'withdraw', qualification: caveat, declarations: [{ key: 'remove', operation: 'withdraw',
+    displaces: [source.use('source', 'answer')], grounds: { text: 'Controlled later change.' } }] }], { invocation: invocation.id });
+  const change = removed.use('withdraw', 'remove');
+  const second = ledger.accept([{ production: handle, contribution: { investigrams: [value('second')] } }], { intermediate: true }).productions[0]!.investigrams.second!;
+  const snapshot = ledger.status.investigram(first), frozen = JSON.stringify(snapshot);
+  assert.equal(snapshot.producing.length, 1);
+  const checkpoint = handle.checkpoint(); handle.notify(change);
+  assert.equal(handle.deliveries.at(-1)!.position, ledger.investigram(second).position, 'a ledger position alone cannot bound knowledge');
+  assert.equal(ledger.status.production(handle.id).length, 0);
+  for (const id of [first, second]) assert.deepEqual(ledger.status.investigram(id).producing.map(cause => cause.change), [change]);
+  handle.discard(checkpoint);
+  assert.equal(ledger.status.production(handle.id).length, 1);
+  handle.notify(change);
+  if (ending === 'accepted') {
+    const last = ledger.accept([{ production: handle, contribution: { investigrams: [value('last')] } }]).productions[0]!.investigrams.last!;
+    assert.equal(ledger.status.investigram(last).producing.length, 0, 'the final submission did receive the notice');
+  } else ledger.abandon(handle, 'controlled-failure');
+  assert.equal(ledger.status.production(handle.id).length, 0);
+  assert.deepEqual(ledger.status.association({ investigram: first, declaration: 'answer' }).producing.map(cause => cause.change), [change]);
+  assert.deepEqual(ledger.status.investigram(consumer.investigram('consumer')).producing.map(cause => cause.change), [change]);
+  assert.deepEqual(ledger.status.association(consumer.use('consumer', 'answer')).content[0]!.producing.map(cause => cause.change), [change]);
+  const support = answerSupport(store, ledger); support.use({ investigram: first, declaration: 'answer' });
+  assert.deepEqual(support.finish().owners.find(owner => owner.investigram === first)!.producing.map(cause => cause.change), [change]);
+  assert.equal(JSON.stringify(snapshot), frozen);
 });

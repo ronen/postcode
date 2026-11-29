@@ -52,7 +52,7 @@ export function answerSupport(store: ProgramRecordStore, ledger: ContributionLed
     const source = ledger.investigram(id), production = ledger.production(source.production);
     const value: AnswerOwner = { investigram: id, production: production.id, producer: production.producer, qualification: source.qualification,
       origin: production.invocation ? originatingQuestion(ledger, production.invocation) : null, report: production.report,
-      producing: ledger.status.production(production.id) };
+      producing: ledger.status.investigram(id).producing };
     owners.set(id, value);
     qualification(value.qualification); causes(value.producing);
   }

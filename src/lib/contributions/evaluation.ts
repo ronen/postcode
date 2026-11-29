@@ -63,7 +63,7 @@ export function contributionEvaluation(store: ProgramRecordStore, ledger: Contri
       // A completed accepted investigation remains reusable even if an earlier attempt failed.
       // This selects execution reporting only; every standing claim is still selected independently.
       const attempt = candidates.find(production => production.outcome.kind === 'accepted') ?? candidates[0];
-      if (attempt && attempt.outcome.kind !== 'running') {
+      if (attempt && (attempt.outcome.kind === 'accepted' || attempt.outcome.kind === 'no-contribution' || attempt.outcome.kind === 'incomplete')) {
         options.work?.scope('Reuse a retained producing outcome.', attempt.id).record('interpretation', 'reused', {
           records: [attempt.id, ...attempt.investigrams] });
         return { invocation, result: result.id, reused: true, execution: null, attempt, unavailable: null,

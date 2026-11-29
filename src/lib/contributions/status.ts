@@ -60,7 +60,7 @@ type Pending = Map<string, { change: ChangeAddress; routes: Map<string, CauseRou
 export class ContributionStatus {
   readonly #ledger: ContributionLedger;
   #memoPosition = -1;
-  readonly #memo = new Map<ProductionId, readonly Cause[]>();
+  readonly #memo = new Map<string, readonly Cause[]>();
   constructor(ledger: ContributionLedger) { this.#ledger = ledger; }
   /** Ongoing producers can gain or discard actual exposure without a new acceptance position. */
   invalidate(): void { this.#memo.clear(); }
@@ -86,14 +86,16 @@ export class ContributionStatus {
     }
   }
 
-  #derive(self: ProductionId, deliveries: readonly Delivery[]): readonly Cause[] {
+  #derive(self: ProductionId, deliveries: readonly Delivery[], knownThrough = deliveries.length): readonly Cause[] {
     const ledger = this.#ledger, pending: Pending = new Map();
+    // Preserve conservative shared exposure across the actual production. Only knowledge
+    // that can suppress a cause is bounded by each retained submission's delivery count.
     // A change is known once the production was actually told of that particular change before it
     // submitted: by an exact notice; because the change declaration itself was delivered, as a
     // disclosed displacement, as qualified grounds, or as the exact use it established; or because
     // it was disclosed, identified exactly, as a concern on a delivery. A known change is not a
     // cause by any route. A listing that merely reflects a change does not make it known.
-    const noticed = new Set(deliveries.flatMap(delivery => (delivery.kind === 'notice' || delivery.kind === 'registration-notice' ? [delivery.change]
+    const noticed = new Set(deliveries.slice(0, knownThrough).flatMap(delivery => (delivery.kind === 'notice' || delivery.kind === 'registration-notice' ? [delivery.change]
       : delivery.kind === 'declaration' ? [delivery.declaration, ...delivery.concerns]
       : delivery.kind === 'association' ? [delivery.association, ...delivery.disclosed, ...delivery.concerns]
       : delivery.kind === 'item' || delivery.kind === 'metadata' ? delivery.concerns : []).map(addressKey)));
@@ -113,7 +115,7 @@ export class ContributionStatus {
     const inherit = (from: InvestigramId, after: number) => {
       const source = ledger.investigram(from).production;
       if (source === self) return;
-      for (const cause of this.production(source)) if (cause.position > after) add(cause.change, { kind: 'inherited', from });
+      for (const cause of this.#producing(from)) if (cause.position > after) add(cause.change, { kind: 'inherited', from });
     };
     for (const delivery of deliveries) {
       switch (delivery.kind) {
@@ -163,11 +165,22 @@ export class ContributionStatus {
     return this.#finish(pending);
   }
 
-  /** Producing-context causes of one concluded production, from its actual input history. */
+  /** Causes for the production's latest knowledge; earlier submissions have their own knowledge boundary. */
   production(id: ProductionId): readonly Cause[] {
+    return this.#causes(id);
+  }
+
+  #producing(id: InvestigramId): readonly Cause[] {
+    const owner = this.#ledger.investigram(id), production = this.#ledger.production(owner.production);
+    const submission = production.submissions?.find(submission => submission.investigrams.includes(id));
+    return this.#causes(production.id, submission?.deliveries);
+  }
+
+  #causes(id: ProductionId, knownThrough?: number): readonly Cause[] {
     if (this.#memoPosition !== this.#ledger.position) { this.#memo.clear(); this.#memoPosition = this.#ledger.position; }
-    let causes = this.#memo.get(id);
-    if (!causes) { causes = this.#derive(id, this.#ledger.production(id).deliveries); this.#memo.set(id, causes); }
+    const key = `${id}:${knownThrough ?? 'current'}`;
+    let causes = this.#memo.get(key);
+    if (!causes) { causes = this.#derive(id, this.#ledger.production(id).deliveries, knownThrough); this.#memo.set(key, causes); }
     return causes;
   }
 
@@ -179,7 +192,7 @@ export class ContributionStatus {
   investigram(id: InvestigramId): InvestigramStatus {
     const owner = this.#ledger.investigram(id);
     return freezeOwned({ investigram: id, method: methods.contributionStatus, position: this.#ledger.position,
-      producing: this.production(owner.production), inconsistencies: [...this.#ledger.inconsistenciesWithin(id)] });
+      producing: this.#producing(owner.id), inconsistencies: [...this.#ledger.inconsistenciesWithin(id)] });
   }
 
   association(address: AssociationAddress): AssociationStatus {
@@ -191,8 +204,8 @@ export class ContributionStatus {
     const owners = [...new Set(entry.declaration.members.flatMap(member => member.kind === 'item' ? [member.item.investigram] : []))]
       .filter(owner => owner !== address.investigram);
     return freezeOwned({ address, method: methods.contributionStatus, position: ledger.position, standing: ledger.standing(address),
-      membership: this.#finish(pending), producing: this.production(entry.owner.production),
-      content: owners.map(investigram => ({ investigram, producing: this.production(ledger.investigram(investigram).production) })),
+      membership: this.#finish(pending), producing: this.#producing(entry.owner.id),
+      content: owners.map(investigram => ({ investigram, producing: this.#producing(investigram) })),
       inconsistencies: [...ledger.inconsistencies({ kind: 'association', association: address })] });
   }
 }

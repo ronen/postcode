@@ -3,7 +3,7 @@ import type { RecordId } from '../records.js';
 import { canonical } from '../identity.js';
 import type { ContributionLedger } from './ledger.js';
 import type { ChangeAddress, AssociationAddress, AssociationDeclaration, ContentItem, Declaration, DeclarationAddress, Delivery, EntityId, FollowUpOption,
-  Illustration, InconsistencyReport, InvestigramId, Invocation, InvocationId, ItemAddress, MetadataAddress, Producer, ProductionId, Qualification,
+  Illustration, InconsistencyReport, InvestigramId, Invocation, InvocationId, ItemAddress, MetadataAddress, Producer, ProductionId, ProductionTermination, Qualification,
   AffectedInput, RestrictedConcernNotice, BookObjectId, BookRole, InvestigationDomain, QueryResultId, SelectionScope } from './model.js';
 import { InvalidAcquisition, addressKey } from './model.js';
 import type { AssociationStatus, Cause, Standing } from './status.js';
@@ -130,10 +130,10 @@ export class ProductionHandle {
   get deliveries(): readonly Delivery[] { return [...this.#deliveries]; }
   get evidence(): readonly RecordId[] { return [...this.#evidence]; }
   /** Ends acquisition. Called when the ledger accepts or abandons this production; later deliveries are refused. */
-  close(): void {
+  close(termination: ProductionTermination = 'defect'): void {
     if (this.#closed) return;
     this.#closed = true;
-    this.#ledger.productionClosed(this);
+    this.#ledger.productionClosed(this, termination);
   }
   #open(): void { if (this.#closed) throw new Error('Production has concluded'); }
   /**

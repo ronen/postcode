@@ -374,9 +374,12 @@ export class ContributionLedger {
     return production;
   }
   /** Closing a continuing producer retains accepted work and its final actual exposure. */
-  productionClosed(handle: ProductionHandle): void {
-    if (this.#continuing.get(handle.id)?.handle === handle) this.#conclude(handle,
-      { kind: 'no-contribution', reason: 'ended-without-final-submission', failure: { kind: 'investigation-failure', reason: 'Execution ended without a final submission; accepted interim work remains retained.' } }, null, []);
+  productionClosed(handle: ProductionHandle, termination: import('./model.js').ProductionTermination): void {
+    const continuing = this.#continuing.get(handle.id);
+    if (continuing?.handle === handle) this.#conclude(handle,
+      { kind: 'terminated', termination, reason: continuing.submissions.length
+        ? `Execution ended (${termination}) without a final submission; accepted submissions remain retained.`
+        : `Execution ended (${termination}) after inquiry registration without an accepted submission; registered identities remain retained.` }, null, []);
   }
   #snapshot(handle: ProductionHandle, outcome: Production['outcome'], report: ProducerReport | null, investigrams: readonly InvestigramId[],
     submissions: Production['submissions'], concluded: number | null): Production {
@@ -856,7 +859,7 @@ export class ContributionLedger {
       const report = concluded.get(handle) ?? null, investigrams = mine.map(staged => staged.id);
       if (options.intermediate || this.#continuing.has(handle.id)) {
         const earlier = this.#continuing.get(handle.id)?.submissions ?? [];
-        this.#continuing.set(handle.id, { handle, submissions: [...earlier, this.capture({ position, investigrams, report })] });
+        this.#continuing.set(handle.id, { handle, submissions: [...earlier, this.capture({ position, deliveries: handle.deliveries.length, investigrams, report })] });
       }
       if (!options.intermediate) this.#conclude(handle, { kind: 'accepted' }, report, investigrams);
       this.status.invalidate();

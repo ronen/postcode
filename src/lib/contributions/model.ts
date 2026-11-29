@@ -275,6 +275,9 @@ export type ProductionFailure =
   | { readonly kind: 'invalid-submission'; readonly problems: readonly string[] }
   | { readonly kind: 'communication-failure' | 'configuration-unavailable'; readonly code: string; readonly diagnostic: string };
 
+/** Execution stopped outside the investigation-outcome contract; never reusable as completed work. */
+export type ProductionTermination = 'interrupted' | 'invalidated' | 'defect';
+
 /** One producing execution. Each of its investigrams inherits exactly this input history. */
 export interface Production {
   readonly kind: 'production';
@@ -286,14 +289,15 @@ export interface Production {
   /** Terminal acceptance/stop position; null while accepted side effects belong to a continuing execution. */
   readonly concluded: number | null;
   readonly outcome: { readonly kind: 'running' } | { readonly kind: 'accepted' }
+    | { readonly kind: 'terminated'; readonly termination: ProductionTermination; readonly reason: string }
     | { readonly kind: 'no-contribution' | 'incomplete'; readonly reason: string; readonly failure: ProductionFailure };
   readonly deliveries: readonly Delivery[];
   /** Program evidence actually supplied to, or acquired as the source basis of, this production. */
   readonly evidence: readonly RecordId[];
   readonly report: ProducerReport | null;
   readonly investigrams: readonly InvestigramId[];
-  /** Accepted organizer submissions, including interim reports, independent of terminal outcome. */
-  readonly submissions?: readonly { readonly position: number; readonly investigrams: readonly InvestigramId[]; readonly report: ProducerReport | null }[];
+  /** Accepted organizer submissions and their knowledge boundaries (delivery counts), independent of terminal outcome. */
+  readonly submissions?: readonly { readonly position: number; readonly deliveries: number; readonly investigrams: readonly InvestigramId[]; readonly report: ProducerReport | null }[];
 }
 
 // Submission shapes. References are either retained identities or submission-local keys.

@@ -87,9 +87,20 @@ invalidated when that history gains or discards deliveries. Accepted submission
 reports remain individually available, and their explicit returned answers remain
 part of the attempt's answer selection.
 
+Each submission records its delivery count as a knowledge boundary. The shared
+production history remains conservative exposure for every output, but only changes
+actually disclosed before that output's acceptance can suppress its reconsideration
+causes. Later notices do not retroactively reconsider earlier work, even when notice
+delivery and submission have the same ledger position. Inherited causes, association
+content status and captured answer support use the same per-submission boundary.
+
 Final acceptance, structural fulfillment and interim retention are separate. A
-producer stopped after interim acceptance has an incomplete terminal outcome with
-failure details and retained submissions. Cancellation prevents late acceptance;
+producer reporting an investigation failure after interim acceptance has an incomplete
+outcome with failure details and retained submissions. Interruption, invalidation
+and host defects instead retain their actual exceptional termination when registration
+or accepted work needs attribution; these records are never reused as completed
+investigation outcomes. Registration-only termination does not claim accepted work.
+Cancellation prevents late acceptance;
 undispatched acquisitions are rolled back. Replacement executions use fresh
 conversations and inspect retained questions, answers and objects rather than
 assuming an unacknowledged submission succeeded. No conversation reuse or grouped
@@ -178,6 +189,8 @@ integration and a controlled organizer declaration, not a production book survey
 The [M3 validation](../../records/validation/book-organization/m3-accounts.md)
 records automated checks, both live runs, readable account outputs, usage and the
 remaining semantic concern about architectural supersession.
+The [M3 round-1 corrections](../../records/validation/book-organization/m3-round-1-corrections.md)
+record subsequent termination, per-submission knowledge and public follow-up fixes.
 M4 adds organizers, survey gating and executable injected repertoire binding; M5 supplies
 live semantic evaluation and readable trial maps. No current fixture or mechanical
 map establishes useful survey or page-situation behavior. Discovery is paged;

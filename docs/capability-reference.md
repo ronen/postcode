@@ -63,6 +63,9 @@ Hosted organizing contributions support declaration-driven inquiry registration,
 book discovery/acquisition, tags/nodes/relationships, account designation and atomic
 interim submissions. Accepted interim work survives a later failure or interruption
 with its actual shared production history; it does not imply final fulfillment.
+Later notices cannot clear concerns on an earlier accepted submission. Exceptional
+termination retains its actual reason and is not a reusable investigation failure.
+Public follow-up execution explicitly refuses agent-facing account operations.
 The focused validation runner is `scripts/book-organization/run-account-trial.mjs`.
 Production book-survey/page-situation operations, repertoire bindings and integrated
 live evaluation remain for M4–M5. Controlled fixture results do not establish
