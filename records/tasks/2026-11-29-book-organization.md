@@ -59,6 +59,10 @@ independent reviews, while fixing the new fresh-request reuse issue separately:
 
 > Record both as already addressed
 
+2026-11-30 — Human acceptance of the final M5 gate and authorization to close and merge:
+
+> M5 gate is accepted. Close the task and merge PR #16.
+
 ## Outcome
 
 ## Verification
