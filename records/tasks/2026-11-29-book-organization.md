@@ -1,8 +1,8 @@
 # Implement book organization
 
-Status: active
+Status: completed
 Opened: 2026-11-29
-Closed:
+Closed: 2026-11-30
 
 ## Task
 
@@ -65,4 +65,49 @@ independent reviews, while fixing the new fresh-request reuse issue separately:
 
 ## Outcome
 
+Implemented the approved book-organization plan through M1–M5: qualified book
+objects, immutable map/inspection access, scoped discovery and reconsideration,
+audience/domain and organizing-authority enforcement, independent Architectural
+Survey and Organizing Rationale, and direct survey/page-situation operations with
+exact answers, injected repertoires, interim submissions and separate attempt
+reporting. Capability/architecture documentation, repeatable trial clients and
+durable semantic evaluation evidence accompany the implementation.
+
+All intermediate gates and the final M5 gate were accepted by the human. Review
+corrections preserve the directed survey authority, reuse of existing map pages,
+exact rationale subject sets and useful earlier accounts. Nested answer delivery,
+retained recommendation validation, startup request sharing, domain refusals and
+trial reuse checks are corrected. The
+[final integrated disposition](../reviews/book-organization/2026-11-30-m5-integrated-disposition.md)
+records all nine final review rounds and their resolutions. The human authorized
+task closure and PR #16 merging on 2026-11-30.
+
+The implementation retains the approved scope boundaries. Substantive destination
+implementations/default repertoire, page composition, persistence, automatic
+reconsideration execution and AccountNode path bridging remain future work.
+The live cases demonstrate bounded usefulness with substantial context cost, not
+general reliability or scale. Browser layout inspection remains an explicitly
+accepted verification limit. No unresolved actionable finding remains; the
+declared limits and original unsuccessful trials remain visible in the evidence.
+
 ## Verification
+
+- Final independent round 9 verification at
+  `4466b6b745ec1318f1ccd613244956c8c311c067`: `npm run check` and `npm test` passed,
+  **579 tests**, zero failures, skips or cancellations, with loopback permitted.
+  Subsequent changes are review, acceptance and closure records only.
+- Controlled application/ledger tests cover atomic rejection, authority and domain
+  boundaries, exact/current/historical access, nested qualification and actual
+  exposure, continuation stability, reuse, interruption/invalidation, interim work,
+  and the ordinary/fresh trial runner. Focused regression failures before their
+  fixes and the passing reruns are preserved in linked correction records.
+- The [integrated evaluation](../validation/book-organization/m5-integrated.md)
+  preserves actual Cockatiel organizing flows, a real breaker answer, independent
+  account investigations, readable maps/diagram, qualifications, provider/model
+  provenance, retained outputs and semantic assessments. M5's cumulative ledger
+  reconciles 119 requests and 6,115,087 tokens, including failures and refinement,
+  within the disclosed final 140-request ceiling. The final live guidance is @24;
+  later deterministic host corrections through dialog @27 and runner corrections
+  do not claim another live run.
+- The final disposition and closure record passed documentation/link and diff
+  checks. No new inference or visual inspection was performed for closure.
