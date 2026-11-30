@@ -77,6 +77,7 @@ flowchart TD
     PAGE["✦ PAGE — Page composition"] --> BOOK["✦ BOOK — Initial book capability"]
     BOOK --> MINIGUI["✦ MINIGUI — Minimal graphical investigation"]
     BOOK -. If a new or adapted investigation is needed .-> INVEST["✦ INVEST — Human-facing investigation repertoire"]
+    BOOK -. If a reading path needs reassessment .-> RECONSIDER["✦ RECONSIDER — Reassess a flagged judgment"]
     MINIGUI -. Interaction needs revealed through use .-> GUI["✦ GUI — Broader graphical investigation 🧱"]
     CHANGE["✦ ⚠️ CHANGE — Investigation across target changes"]
     PERSIST["✦ ⚠️ PERSIST — Retain investigations across sessions"]
@@ -96,6 +97,7 @@ in either order.
 | Next | [PAGE — Page composition](#page) | Exercise the composer and its links through the application API using substantive fixture answers. |
 | Resume after PAGE | [BOOK — Initial book capability](#book) | Follow the composed pages from the Cockatiel breaker case to assess what the reader learns and what needs work. |
 | During BOOK if a needed explanation calls for a new or adapted investigation | [INVEST — Human-facing investigation repertoire](#invest) | Select a repertoire that supplies the needed explanations and return real answers for BOOK to assess. |
+| Conditional; review at PAGE completion | [RECONSIDER — Reassess a flagged judgment](#reconsider) | Bring forward when BOOK needs to follow a reading path across a revision and determine whether a flagged judgment still holds. |
 | After BOOK | [MINIGUI — Minimal graphical investigation](#minigui) | Make the book readable and navigable, so actual use can reveal gaps in its content and interaction. |
 | Conditional, when investigation must span input changes | [CHANGE — Investigation across target changes](#change) | The intended experience or actual use supplies the trigger. Can precede or follow PERSIST. |
 | Conditional, when cross-session return is needed | [PERSIST — Retain investigations across sessions](#persist) | The intended experience or actual use supplies the trigger. Can precede or follow CHANGE. |
@@ -265,7 +267,10 @@ Alphabetical by code.
 - **Validation and handoff:** exercise the real composer with supplied investigations
   and substantive fixture answers, including complementary and conflicting accounts.
   Exercise both a sufficient map and a request for organizing help. Follow a selected
-  link and compose its destination through the same API. Retain the pages, exact
+  link and compose its destination through the same API. Reverse a broader-context
+  relationship the composer relied on and verify that the existing
+  `needs-reconsideration` mechanism identifies the cause for the affected composition.
+  Retain the pages, exact
   inputs, selected links and grounds for BOOK to inspect. The Cockatiel captures
   are available as an integration example.
 - **Sources:** [book-model handoff: model](../notes/book-model/model.md),
@@ -288,6 +293,23 @@ Alphabetical by code.
   cross-session return. Can precede or follow CHANGE. If changing-target support comes first,
   include retention and restoration of its multiple input states and their relationships.
 - **Source:** [candidate UX: returning to an investigation](candidate-ux.md#returning-to-an-investigation).
+
+<a id="reconsider"></a>
+### RECONSIDER — Reassess a flagged judgment
+
+- **Kind:** ✦
+- **Outcome:** an explicit request reassesses a flagged judgment in light of the
+  judgments it depends on. Show why the requested judgment was revised, still
+  holds or remains in doubt.
+- **Scope:** follow the recorded dependencies relevant to the concern, working
+  back through them as far as needed. Reassess prerequisites that are themselves
+  in doubt, then use those findings to reassess the requested judgment. Record
+  the causes addressed, the grounds and any unresolved dependencies. Preserve
+  exact earlier judgments and independent concerns.
+- **Deferred:** extending the request to other judgments that depend on the
+  reassessed work, and automatically scheduling reassessment.
+- **Sources:** [backlog: reassessment and cause clearing](../docs/backlog.md#reconsider-investigrams-after-context-corrections),
+  [backlog: reassessment of book organization](../docs/backlog.md#reconsider-book-organization).
 
 <a id="principles-for-choosing-the-order"></a>
 ## Principles for choosing the order
