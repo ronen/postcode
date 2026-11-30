@@ -6,13 +6,14 @@ import { freezeOwned } from '../immutable.js';
 import type { ProgramRecordStore, RecordContext, RecordId } from '../records.js';
 import type { ContributionLedger } from './ledger.js';
 import type { AssociationAddress, DeclarationAddress, FollowUpOption, Grounds, InvocationRequest, InvestigramId, ItemAddress, MetadataAddress, Producer,
-  Qualification, QueryResultId } from './model.js';
+  InvestigationDomain, Qualification, QueryResultId } from './model.js';
 import { assessFulfillment, designatedItems } from './outcomes.js';
 import type { Fulfillment, ResultContract } from './outcomes.js';
 import type { Cause } from './status.js';
 
 /** One selected content item with its owner's provenance and both applicable qualifications. */
 export interface AnswerItem {
+  readonly domain: InvestigationDomain;
   readonly address: ItemAddress;
   readonly type: string;
   readonly body: unknown;
@@ -26,6 +27,7 @@ export interface AnswerItem {
 }
 /** One designated answer, exactly as selected, with its status when the answer was constructed. */
 export interface AnswerAlternative {
+  readonly domain: InvestigationDomain;
   readonly designation: AssociationAddress;
   readonly producer: Producer;
   readonly qualification: Qualification | null;
@@ -86,10 +88,10 @@ export function selectContributionAnswer(store: ProgramRecordStore, ledger: Cont
       for (const option of owner.options) support.metadata({ investigram, metadata: 'option', key: option.key });
       for (const illustration of owner.illustrations) support.metadata({ investigram, metadata: 'illustration', key: illustration.key });
     }
-    return { designation: entry.address, producer: producer(entry.address), qualification: entry.declaration.qualification ?? entry.owner.qualification, ownerQualification: entry.owner.qualification, uses, grounds: entry.declaration.grounds,
+    return { domain: entry.declaration.domain, designation: entry.address, producer: producer(entry.address), qualification: entry.declaration.qualification ?? entry.owner.qualification, ownerQualification: entry.owner.qualification, uses, grounds: entry.declaration.grounds,
       items: items.map(address => {
         const item = ledger.item(address), owner = ledger.investigram(address.investigram);
-        return { address, type: item.type, body: item.body, qualification: item.qualification, ownerQualification: owner.qualification, producer: producer(address),
+        return { domain: item.domain, address, type: item.type, body: item.body, qualification: item.qualification, ownerQualification: owner.qualification, producer: producer(address),
           evidence: item.evidence, support: item.support, producing: ledger.status.investigram(address.investigram).producing };
       }),
       membership: status.membership, producing: status.producing, inconsistencies: status.inconsistencies,

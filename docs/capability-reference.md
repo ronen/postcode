@@ -15,6 +15,111 @@ inconsistency and reconsideration causes; exact retained answers preserve their
 captured support and status. Interpretations remain qualified accounts, not established
 program truth. Reconsideration identifies changes to received information, not error.
 
+<a id="book-foundation"></a>
+## Book foundation
+
+The application exposes `session.book` on the internal direct application
+Session. Calls share Session serialization and unchanged-input/lifecycle checks.
+They perform no inference. Their returned captures remain readable after Session
+closure; further calls require a live valid Session.
+
+| Operation | Result and boundary |
+| --- | --- |
+| `registerPage(request)` | Stable PageNode for a declared human-facing inquiry; validates subjects, parameters and result contract before registration. No inquiry execution or organizing assertion. |
+| `establishRelationship([a, b])` | New fixed-endpoint relationship identity between distinct existing nodes. Multiple targets for the same pair are allowed; an empty target asserts no relationship. |
+| `inspect(object, history?)` | Identity, underlying node inquiry and qualified current uses with fixed support; `true` includes displaced uses. |
+| `inventory(scope, history?)` | Exact book association addresses in the requested object/role scope, without acquiring their content. |
+| `acquire({ item })` / `acquire({ association })` | Immutable exact content/use and qualified support, with standing captured at acquisition. |
+| `discover(scope, options?)` | Questions by investigation, node/tag identities, relationship endpoints/pairs, or nodes by tag. Pages retain their population, domain, bounds, exact references and continuation. |
+| `map()` / `exactMap(id)` | Apply the `book-map` Lens to the configured project, or retrieve that exact earlier capture. Includes all PageNodes and eligible tags/relationships; omits AccountNode paths without inventing edges. |
+
+Discovery defaults to 100 entries and accepts limits from 1 to 1000. A continuation
+reads the same captured population even after additions or withdrawals. Inventories,
+object inspection and maps currently return their complete selected population in
+one response. Qualified alternatives remain distinct; ordering establishes no rank.
+The book-map Lens is applied through `session.book.map()`, not the general
+`session.execute` Lens dispatcher. These APIs create no producer exposure.
+
+Captured investigation contracts specify audience and architecture/book domain,
+including subject-derived domain for declared explanatory investigations. Retained
+items and declarations retain their own acceptance classification. Architecture
+investigators cannot acquire book content through exact selections, mixed owners,
+support or metadata. Restricted owner qualification and change grounds are withheld
+with explicit limitations while standing remains visible. Architectural uses can be
+displaced only under architectural acceptance contracts. Restricted transitive concerns
+are disclosed during production without exposing or marking the hidden change as known.
+Book investigators may
+acquire architectural material. Client book access is inspection, not investigator
+evidence delivery.
+
+The internal catalog also implements `architectural-survey` (architecture-domain)
+and `organizing-rationale` (book-domain), both agent-facing and independently
+executable without a survey gate through the internal evaluator. Their identities
+use unordered nonempty subject sets. Their specialized account content requires a
+summary and explicit aspects/uncertainties to fulfill the result contract; partial
+content remains retainable. These are not new public application operations.
+
+Hosted organizing contributions support declaration-driven inquiry registration,
+book discovery/acquisition, tags/nodes/relationships, account designation and atomic
+interim submissions. Accepted interim work survives a later failure or interruption
+with its actual shared production history; it does not imply final fulfillment.
+Later notices cannot clear concerns on an earlier accepted submission. Exceptional
+termination retains its actual reason and is not a reusable investigation failure.
+Public follow-up execution explicitly refuses agent-facing account operations.
+The focused validation runner is `scripts/book-organization/run-account-trial.mjs`.
+Direct organizing operations and captured repertoire bindings are implemented.
+Controlled tests and bounded live trials do not establish organizing usefulness
+or explanation adequacy on arbitrary projects.
+See [implemented book architecture](architecture/book-organization.md).
+
+<a id="direct-book-organizing"></a>
+## Direct book organizing
+
+| Request | Meaning and boundary |
+| --- | --- |
+| `{ kind: 'book-survey', fresh? }` | One bounded, agent-facing, book-domain investigation of the configured project. Its designated answer reports coverage, limitations, unresolved leads and stopping reason; retained accounts and map changes are separate side effects. |
+| `{ kind: 'page-situation', page, answers, need, fresh? }` | Targeted agent-facing, book-domain organizing help for an existing PageNode and exact answers of its inquiry. Returns qualified tag/destination/relationship suggestions, coverage and uncertainty; it cannot assign tags to the requesting page or recommend that page itself. |
+
+Each `answers` member supplies a designation address and optionally an exact item
+and component within it. Every member must belong to the page's inquiry; displaced
+exact inputs remain valid. Collection order and duplicates do not change identity.
+Changing the selected collection or the `need` changes the question. The entire
+collection is delivered with its qualifications; a current alternative does not
+silently replace an exact input.
+
+Page-situation requires one current survey designation that individually fulfills
+the coverage-answer contract, including limited coverage or interim coverage from
+an attempt that later failed. Only survey productions may change survey-result
+designations. An unmet gate returns `prerequisite-not-met` before starting an agent;
+it does not run a survey automatically. Mechanical book access and internal account
+execution remain ungated. Session invalidation still ends further requests.
+
+Application assembly injects the human-facing destination repertoire and its
+implementation bindings before Session opening. Organizers may create new
+inquiries/pages only from that repertoire, and may reuse existing map pages outside
+it. An unplaced inquiry is insufficient to create an outside-repertoire PageNode.
+Registration never executes an inquiry. The default repertoire is empty; choosing
+substantive destination investigations and composing pages remain later work.
+A stub binding reports its question and arguments and explicitly claims no
+substantive explanation.
+
+Host reporting includes accepted declaration operations/targets and registration
+subjects, separately from the producer's change prose. Recommended destinations
+include exact inquiry identities and captured current answer availability; an
+answer's presence does not certify usefulness. Failures, absent or unfulfilled
+answers, limited coverage and successful empty recommendations remain distinct.
+Ordinary requests can reuse retained outcomes; `fresh: true` requests another
+investigation of the same inquiry. Exact `present` access preserves the selected
+answer and its status without re-running an organizer.
+
+Default organizing bounds are 480 seconds, 32 model exchanges, 128 acquisitions and
+2,000,000 canonical exchange characters. Reused/repeated acquisitions count toward
+the bound; configured caller bounds override defaults. Startup gives compact,
+qualified orientation and scoped vocabulary/rationale/survey access. These are
+resource safeguards, not completeness or cost guarantees. No automatic
+reconsideration execution, persistence or page composition is implemented.
+See [trial invocation and output](book-organization-validation.md).
+
 <a id="mechanical-exploration"></a>
 ## Mechanical exploration
 

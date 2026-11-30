@@ -1,0 +1,316 @@
+# Book organization and account execution
+
+This describes retained book organization, account execution and the direct organizing
+operations implemented under the approved [plan](../plans/book-organization.md).
+The governing decisions are
+[book objects and access](../decisions/book-map-and-qualified-access.md),
+[classification and discovery](../decisions/investigation-audience-and-domain.md), and
+[organizing investigations](../decisions/book-organizing-investigations.md), and
+[survey-answer and existing-page authority](../decisions/book-organizing-authority.md).
+
+## Captured contracts and acceptance
+
+`contributions/investigations.ts` captures declarations before a Session opens:
+audience, fixed or subject-derived domain, subject signature/cardinality, parameter
+guidance, permitted result contracts and explicit organizing/output authority.
+Unordered subject sets are deduplicated and sorted before inquiry identity is
+allocated. Repeated requests share a Query result; fresh invocations do not create
+another registered question. Performed-investigation inspection includes only inquiries
+with a concluded production, including failed attempts; registration alone is excluded.
+The pre-book application operations are human-facing and
+architecture-domain. Mechanical contributions without an invocation retain the
+architecture acceptance default. The standalone mechanism also preserves this
+default for legacy controlled tests without a captured investigation catalog;
+supported PageNode registration always requires a declared human-facing inquiry.
+Application initialization captures the catalog before other ledger consumers;
+subsequent attempts to supply different declarations fail explicitly.
+
+Items, declarations and their grounds carry the acceptance domain independently of
+their owning investigram. A book organizer may explicitly select an allowed
+architectural output contract, with its own qualification. This preserves the actual
+book producer and shared exposure without importing its book qualification as
+architectural evidence. Permitted outputs must be fixed-domain agent-facing book-account
+contracts; an explicit output designation or withdrawal must match the target inquiry's
+operation. Entity associations remain common qualified uses of the architectural account
+content and do not designate an answer to another inquiry. Architecture outputs cannot select book items as members,
+support, dependencies or metadata input. Designations must be compatible with the
+target inquiry. Supersessions and withdrawals must use the same acceptance domain as
+every displaced use. An organizer revises architectural uses under its permitted
+architectural account contract, with separate architectural qualification and grounds.
+Atomic rejection occurs before committing identities or content.
+
+`ProductionHandle` enforces domain access for exact items/components, uses and
+declarations, whole investigrams, metadata, baselines, result inventories, book
+objects, scoped discovery and notices. A mixed whole-investigram request is refused
+without partial exposure. Selected architecture output from a book owner retains
+actual producer attribution, omits book owner context and discloses the omission.
+Restricted concerns can propagate through the shared production history of an
+organizer's architectural account. Acquisition discloses bounded withheld counts.
+Mid-production notices identify the affected previously acquired references, with
+explicit bounds on that list, without revealing restricted change identities,
+operations, grounds or content. Such notices do not make the hidden changes known;
+they remain reconsideration causes. Unchanged bounded notices are not repeated;
+discarding an undispatched notice also rolls back that suppression.
+Referent discovery and association inventories report permitted handles, withheld
+counts and incomplete coverage after filtering.
+
+## Account execution and accepted submissions
+
+Architectural Survey and Organizing Rationale are separate internal investigations
+in the captured operation catalog. The former accepts unordered sets of established
+Entities and/or the configured project; the latter accepts unordered book-object
+sets. Both execute through the common evaluator and fresh-dialog boundary, without
+a survey prerequisite or a new public application operation. Shared general
+organizing principles guide investigation; architectural execution cannot acquire
+the particular book's judgments.
+
+Each account has a specialized content type and result contract. A summary and
+explicit aspect lists address responsibilities/interactions/structural context or
+decisions/grounds/alternatives, with uncertainties in both. Missing aspects remain
+retainable but unfulfilled. Qualification, evidence and support use the common
+contracts. The same checks assess organizer-produced designations and independent
+execution; fulfillment establishes structure, not relevance or truth. A changed
+rationale subject set creates another inquiry: replacement uses an addition and
+grounded withdrawal, preserving the old designation's history.
+
+Hosted tools expose captured question declarations, registration without execution,
+scoped discovery, book acquisition and common contribution authoring. Registration
+events identify the actual organizer production. Account investigators have no
+organizer creation or registration authority. Explicit acceptance contracts name
+investigations, not the result-contract identifiers used for fulfillment.
+
+Only an agentic organizer may submit with continuation. Each submission is validated
+atomically, returns exact accepted identities, and requires previously unused
+investigram keys. Accepted work retains one actual producer and its continuing
+input history. The ledger captures the running production on demand and freezes its
+terminal history; earlier captured snapshots remain exact. Status memoization is
+invalidated when that history gains or discards deliveries. Accepted submission
+reports remain individually available, and their explicit returned answers remain
+part of the attempt's answer selection.
+
+Each submission records its delivery count as a knowledge boundary. The
+handle rejects rollback below the latest accepted delivery boundary or removal of
+program evidence retained at that acceptance, including report-only submissions.
+Rollback to the accepted boundary remains available for undispatched later input.
+The shared production history remains conservative exposure for every output, but only changes
+actually disclosed before that output's acceptance can suppress its reconsideration
+causes. Later notices do not retroactively reconsider earlier work, even when notice
+delivery and submission have the same ledger position. Inherited causes, association
+content status and captured answer support use the same per-submission boundary.
+
+Final acceptance, structural fulfillment and interim retention are separate. A
+producer reporting an investigation failure after interim acceptance has an incomplete
+outcome with failure details and retained submissions. Interruption, invalidation
+and host defects instead retain their actual exceptional termination when registration
+or accepted work needs attribution; these records are never reused as completed
+investigation outcomes. Registration-only termination does not claim accepted work.
+Cancellation prevents late acceptance;
+undispatched acquisitions are rolled back. Replacement executions use fresh
+conversations and inspect retained questions, answers and objects rather than
+assuming an unacknowledged submission succeeded. No conversation reuse or grouped
+multi-operation execution is introduced.
+
+## Direct organizing operations
+
+`session.execute({ kind: 'book-survey', fresh? })` runs one bounded adaptive
+organizer for the configured project. `page-situation` accepts an existing `page`,
+nonempty `answers` collection, identity-bearing `need` text and optional `fresh`.
+Each answer is `{ designation: { investigram, declaration }, selection?:
+{ item: { investigram, item }, component: string | null } }`. Whole designations
+and selections within them retain their precise routes. Validation checks every
+member against the page's inquiry, permits displaced designations, and rejects
+unrelated items or nonexistent components. The collection is deduplicated and sorted
+before identity allocation; selections arrive through qualified member acquisition.
+For nested membership, startup supplies each use on a path from the exact outer
+designation to the selected item, including intermediate qualifications, grounds
+and standing. Unrelated branches remain references. The outer designation remains
+request identity, and exposure records only the acquisitions actually delivered.
+For a whole-designation input, startup traverses all nested uses and acquires each
+use with its direct content, preserving distinct qualified routes and existing bounds.
+Across the supplied answer collection, identical complete startup acquisition requests
+share one delivery and work entry. The key includes the tool, route and options;
+different uses or content options remain separate even for the same item. This does
+not change outer answer identity or membership, or deduplicate later tool requests.
+The derived selected context cannot override the supplied answer collection.
+
+Before starting page-situation, the host requires any one standing book-survey
+answer that fulfills `postcode/book-survey-coverage-answer@1`. Only book-survey
+productions may add, supersede or withdraw designations on that result. A limited coverage
+answer qualifies. Interim acceptance qualifies independently of subsequent failure;
+failed fresh attempts do not withdraw earlier answers. Incidental objects and failure
+reports do not qualify. An unmet gate returns `resolution.reason:
+'prerequisite-not-met'` without starting either investigation. Opening the application
+performs no inference. Both direct operations share ordinary Session exclusion,
+attribution, cancellation, validity checks, answer capture and reuse.
+
+`book-survey-coverage` content records coverage, limitations, unresolved leads and
+stopping reason. `page-situation` content records complete/limited status, existing
+tag suggestions with grounds, registered destinations, relationship references,
+producer-reported changes, coverage, uncertainties and stopping reason. Empty arrays
+can express a successful bounded search. Attempt failure and absent/unfulfilled
+answers remain separate from these content claims. Application reporting supplies
+exact host-observed declarations with their operations and targets (including resolved
+targets for withdrawals), registrations with their subjects, and each recommended destination's
+underlying inquiry and currently standing answer references. It does not equate a
+prospective destination with an executed explanation. All qualified recommendations
+remain attached to their exact answer designation and item.
+An answer designation remains visible in accepted changes, distinguished by its result
+target from declarations about map objects; its presence alone does not imply a map change.
+
+Acceptance refuses page-situation additions, supersessions and withdrawals of the
+requesting page's tag assignments. Suggested tags must exist, including objects
+created in the same atomic submission. Other nodes can receive assignments.
+The requesting page cannot also be a recommended destination, even when its inquiry
+belongs to the supplied repertoire. Before atomic acceptance, every situation item
+selected by a situation-result designation is checked against that result inquiry's
+origin, including retained items and nested membership supplied by another producer.
+
+Public follow-ups resolve a subject-derived investigation domain by the same rule
+as invocation registration. Architectural subjects cannot acquire book context;
+unsupported combinations return an `unsupported-subject` resolution before evaluation.
+
+### Repertoire and startup
+
+Application assembly supplies `ApplicationCatalog.repertoire`, a build-time array
+of `{ operation, implementation: 'dialog' | 'stub' }`, with the operation declarations
+in `operations`. Capture validates human-facing audience, signature, parameter
+meaning/choices, result contracts and bindings before opening the project. The
+organizer receives only the supplied destination declarations, with their meaning
+and guidance, plus permitted internal account outputs. New inquiry registration and submitted
+PageNode creation enforce that selection boundary. Existing map PageNodes may be reused,
+recommended or related outside the repertoire; an unplaced inquiry does not suffice.
+Repeating registration of an existing outside-repertoire page reuses its inquiry and node. An originating
+page may use another human-facing inquiry. The default repertoire is empty;
+selecting the eventual application's substantive repertoire belongs to page composition.
+The executable stub binding explicitly identifies itself and reports its question,
+subjects, context and parameters without claiming an architectural investigation.
+
+Startup uses the same qualified acquisition and exposure paths as requested tools.
+A survey receives `orientation`: a small configured-module hierarchy, or a navigable
+top level when there are more than twelve modules. `orientation(subject: group)`
+and evidence continuations navigate the captured placement and containment records.
+Unplaced modules remain available through module discovery. This obtains basic
+mechanical discovery/placement but does not expand exports or dependency analysis.
+Initial tag discovery selects up to twelve tags with a continuation, descriptions
+are independently qualified, and rationale-question/prior-survey discovery supplies
+routes to the retained accounts. Startup content has a 90,000-character aggregate
+bound; withheld content is disclosed and is not recorded as producer knowledge.
+Individual response bounds also apply. Initial exact page inputs remain explicit
+and use the common response/whole-dialog bounds.
+
+The default organizer safeguards are eight minutes, 32 provider calls, 128
+acquisitions and two million canonical exchange characters. Startup acquisitions,
+repeated and reused tool requests consume these safeguards. Caller-supplied bounds
+override defaults; the initiation report records the same bounds used by execution.
+Normal stopping follows usefulness and diminishing value. A guard stop remains a
+failed attempt with retained accepted submissions, not a successful empty search.
+
+## Identities and qualified attributes
+
+The common ledger retains PageNodes and AccountNodes by Query-result identity,
+BookMapTags, and relationship targets with two distinct fixed endpoints. Page
+registration and relationship establishment are mechanical operations. Neither
+contributes an organizing assertion. AccountNode and tag creation require a
+declared organizing producer; a new tag also requires qualified descriptive content.
+All submission-borne book objects require a book-domain organizing production.
+Host mechanical registration/establishment remain the explicit non-producer routes.
+
+Book object roles use the existing association machinery. `book-description`
+retains a name and meaning, `book-tag-assignment` is one independently revisable
+assignment, and `book-relationship-assertion` retains type, direction, perspectives
+and grounds together. Acceptance checks operative assertions against fixed endpoints.
+Multiple targets for one pair and multiple independent assignments/assertions remain
+distinct. Revision/withdrawal changes standing while exact content stays immutable.
+An empty or fully withdrawn target remains discoverable and asserts no connection.
+
+## Discovery and reconsideration
+
+`DiscoveryIndex` captures typed populations for registered questions, node/tag
+identities, relationship endpoint/pair scopes and nodes matching a tag. Lookup is
+independent of the producer that first answered an inquiry. Query and object
+registrations have exact event identities and retained-state positions. Continuation
+is bound to the captured scope and domain, with an explicit offset, total and next
+token. Content, tag meaning and relationship assertions require separate acquisition.
+
+Deliveries record captured scope and position even for empty results. New matching
+registrations and qualified tag assignments cause scoped reconsideration; withdrawal
+of a delivered matching assignment causes removal. Endpoint lookup is deliberately
+conservative: assertion acquisition is separately necessary to receive role/grounds
+changes. Unrelated endpoints and renaming a tag do not change identity membership.
+Current-only and all-history inventories preserve their different removal semantics.
+
+Registration causes propagate through actual producer input, can be delivered as
+exact notices, and are captured separately from change declarations in answer
+support. Notices or disclosed concerns make that event known without delivering
+replacement content. Identity bookkeeping, client reads and map construction create
+no producer exposure. The existing status memo is invalidated by registration as
+well as contribution acceptance.
+
+## Application access and map snapshots
+
+`application/book.ts` provides the typed `BookAccess` facade exposed as
+`session.book`. Its calls share the Session's operation exclusion, validity checks
+and terminal lifecycle. It returns captured data, never a ledger/store handle or
+resolver. Exact acquisition retains support at selection time; explicit current
+inspection reselects standing/status and may return a different capture.
+
+The `book-map` Lens is packaged as `session.book.map()` with fixed
+`configured-project` subject and empty parameters. It selects every PageNode,
+current assignments and answer references, tags referenced by those assignments or
+included relationship perspectives, and fixed relationship targets whose endpoints
+are both PageNodes. Qualified assertions/alternatives remain separate. AccountNode
+paths are omitted without contraction into edges. Each projection records explicit
+coverage, version, Session and a content-derived identity; `exactMap` retrieves the
+same frozen capture after later mutations. Projection support contains captured
+content and status, not callbacks into changing retained state.
+
+Map inspection is a client operation. The program-evidence acquisition boundary has
+no lookup route to these separately retained map captures. Known contribution-inspection
+projections in the paired program store are also refused as evidence by record kind. Existing architecture investigations
+also reject book-content subjects before execution. This is not a broad conformance
+claim for older client APIs assigned to the separate retained-access audit.
+
+## Verification and remaining work
+
+`test/book-foundation.test.ts` uses controlled declared producers through common
+acceptance and real dialog acquisition. `test/book-application.test.ts` exercises
+the direct application lifecycle without inference. Run `npm run check` and
+`npm test`; the [checkpoint evidence](../../records/validation/book-organization/m1-m2-foundation.md)
+records the initial results and limitations. The [round-1 correction evidence](../../records/validation/book-organization/m1-m2-round-1-corrections.md)
+supersedes its displacement and map-refusal claims and records the corrected boundaries.
+The [foundation review disposition](../../records/reviews/book-organization/2026-11-29-m1-m2-foundation-disposition.md)
+records all three rounds, the additional authority and notice corrections, and human acceptance of the foundation gate.
+
+The hosted schema and production instructions expose the internal account and
+organizing contribution capabilities. The focused account trial runner is
+`scripts/book-organization/run-account-trial.mjs`; it uses the actual hosted
+integration and a controlled organizer declaration, not a production book survey.
+The [M3 validation](../../records/validation/book-organization/m3-accounts.md)
+records automated checks, both live runs, readable account outputs, usage and the
+remaining semantic concern about architectural supersession.
+The [M3 round-1 corrections](../../records/validation/book-organization/m3-round-1-corrections.md)
+record subsequent termination, per-submission knowledge and public follow-up fixes.
+The [M4 validation](../../records/validation/book-organization/m4-organizing.md)
+records direct-operation regressions and focused live survey/page-situation trials.
+The [M5 integrated evaluation](../../records/validation/book-organization/m5-integrated.md)
+adds fresh Cockatiel surveys, a real retained breaker answer, page-situation in a
+fresh dialog, direct account execution and readable captured maps. The
+[validation runner guide](../book-organization-validation.md) describes both runners,
+finite request accounting and the explicit stub-bound representative repertoire.
+The trial Presentation consumes supplied captures only; its exposed-field inventory
+is evidence for human-output assessment, not automatic semantic certification.
+
+The integrated trial exposed an answer-availability error in fresh survey prose.
+Organizing guidance now requires checking the PageNode inquiry’s result designations
+before claiming it is answered or unanswered; descriptions and relationships alone
+do not establish availability. Guidance also explicitly permits justified relationships
+involving the requesting page while still prohibiting its tag assignment. Organizers
+obtain relevant book-object identities before registering rationale inquiries and
+check whether significant decisions have adequate retained rationale before finishing.
+This preserves useful earlier accounts and exact subject sets without requiring one
+comprehensive rationale or a separate account for every object. A routine description
+or application of an established tag can reuse adequate existing rationale and local
+grounds; another account should address a substantive unexplained decision. Focused
+fixture and live results do not establish general organizing quality. Discovery is paged;
+association inventories, exact support and maps are eager. Retention and continuation
+are Session-local; persistence and automatic reconsideration execution are absent.

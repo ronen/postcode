@@ -79,7 +79,7 @@ export function arrangeContributionAnswer(content: ContributionAnswerContent, ti
     const concerns = [...uses.flatMap(use => [...use.status.membership, ...use.status.producing]), ...owners.flatMap(owner => owner.producing)];
     const conflicts = new Set([...uses.flatMap(use => use.status.inconsistencies), ...selectedItems.flatMap(item => item.inconsistencies)].map(address => JSON.stringify(address)));
     const displacements = uses.flatMap(use => use.status.standing.displacedBy.map(address => changeSupport.get(addressKey(address))!));
-    const changes = [...new Map([...displacements, ...concerns.map(cause => changeSupport.get(addressKey(cause.change))!)].map(change => [addressKey(change.address), change])).values()];
+    const changes = [...new Map([...displacements, ...concerns.flatMap(cause => cause.operation === 'register' ? [] : [changeSupport.get(addressKey(cause.change))!])].map(change => [addressKey(change.address), change])).values()];
     const reports = projection.support.metadata.filter(meta => conflicts.has(JSON.stringify(meta.address)));
     const bearer = (model: StateModel): string => {
       if (model.bearer.kind === 'role') return model.bearer.role;

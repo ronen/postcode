@@ -1,4 +1,5 @@
-/** Focused dialog @14 live regression. Controlled setup, then unchanged production invocation.
+/** Focused dialog @14 context regression, also supported by @15–20 classification/delivery.
+ * Controlled setup, then unchanged production invocation.
  * node scripts/structured-accounts/run-dialog14-trial.mjs spec.json [--offline]
  * Spec: { id, project: absolute tsconfig, output: new absolute directory, budget: request ledger }.
  * --offline validates the fixture/delivery without opening credentials or dispatching inference.
@@ -16,11 +17,11 @@ import { requestBudget } from '../module-investigation/request-budget.mjs';
 const spec = JSON.parse(readFileSync(process.argv[2], 'utf8'));
 const offline = process.argv.includes('--offline');
 for (const field of ['id', 'project', 'output', 'budget']) assert.ok(typeof spec[field] === 'string' && spec[field]);
-assert.equal(methods.contributionDialog, 'postcode/contribution-dialog@14');
+assert.ok(['postcode/contribution-dialog@14', 'postcode/contribution-dialog@15', 'postcode/contribution-dialog@16', 'postcode/contribution-dialog@17', 'postcode/contribution-dialog@18', 'postcode/contribution-dialog@19', 'postcode/contribution-dialog@20', 'postcode/contribution-dialog@21', 'postcode/contribution-dialog@22', 'postcode/contribution-dialog@23', 'postcode/contribution-dialog@24', 'postcode/contribution-dialog@25', 'postcode/contribution-dialog@26', 'postcode/contribution-dialog@27'].includes(methods.contributionDialog));
 mkdirSync(spec.output, { recursive: false, mode: 0o700 });
 const save = (name, value) => writeFileSync(path.join(spec.output, name), JSON.stringify(value, null, 2) + '\n', { mode: 0o600 });
 const append = (name, value) => appendFileSync(path.join(spec.output, name), JSON.stringify(value) + '\n', { mode: 0o600 });
-save('spec.json', { ...spec, offline });
+save('spec.json', { ...spec, offline, method: methods.contributionDialog });
 const scripted = { provider: 'postcode-trial', model: 'controlled-dialog14-setup', origin: 'scripted', configuration: {} };
 const qualification = { limitations: ['Controlled trial fixture: manually prepared notes about pinned Cockatiel code. This producing attempt has not verified source behavior. These retained input claims are not mechanically established facts.'] };
 const notes = [

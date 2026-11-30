@@ -1,5 +1,5 @@
 import { InvalidContribution } from './model.js';
-import type { EntityId, ItemAddress } from './model.js';
+import type { BookObject, EntityId, InvestigationDomain, ItemAddress } from './model.js';
 
 /** Shared wording for production instructions and the hosted content-subject schema. */
 export const componentSelectorGuidance = 'component selects a locally addressable part of a content item, not a separate Entity. Supported selectors are declared by the content-type contract and listed in the retained item’s components array. For a submission-local item, use only selectors defined by that type’s documented contract. An arbitrary content-body field name is not automatically a valid selector. When no supported selector is available, omit component and target the whole item.';
@@ -8,6 +8,7 @@ export const componentSelectorGuidance = 'component selects a locally addressabl
 export interface IdentifyingName { readonly text: string; readonly origin: 'system-under-study' | 'assigned' | 'generated-handle' }
 
 export interface ReferenceResolver {
+  bookObject(reference: unknown): BookObject;
   entity(reference: unknown): EntityId;
   item(reference: unknown): ItemAddress;
 }
@@ -27,6 +28,7 @@ export interface AcceptedBody {
  */
 export interface ContentTypeContract {
   readonly type: string;
+  readonly domain?: InvestigationDomain;
   readonly method: string;
   readonly meaning: string;
   accept(body: unknown, resolve: ReferenceResolver): AcceptedBody;

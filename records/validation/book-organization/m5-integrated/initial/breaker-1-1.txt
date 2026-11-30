@@ -1,0 +1,81 @@
+States of each CircuitBreakerPolicy instance, specifically its innerState field
+  [Closed]  Normal operation. Calls are admitted; handled outcomes are reported to the configured breaker, and only a breaker decision to trip changes the state.
+  [Open]  Automatically tripped. Calls are rejected until the selected backoff duration has elapsed; the first later execution attempt starts recovery.
+  [HalfOpen]  Recovery sampling. A bounded number of calls are admitted and counted; further calls wait for the sample decision.
+  [Isolated]  Manually held open. Calls are rejected, and a reference count keeps the state active until all isolation handles are disposed.
+Transitions
+T1  Closed → Open
+      trigger: An admitted execution produces a handled failure.
+      guard: The configured breaker.failure(Closed) call returns true.
+      effect: Stores the failure as lastFailure, obtains the first backoff, records the opening time and attempt 1, then emits onBreak with the reason and onStateChange(Open).
+T2  Open → HalfOpen
+      trigger: execute is called.
+      guard: The current backoff duration has elapsed since openedAt.
+      effect: Creates a fresh recovery sample with attempt number incremented and zero counts, emits onHalfOpen and onStateChange(HalfOpen), and admits the triggering call into that sample.
+T3  HalfOpen → Open
+      trigger: A sampled call produces a handled failure.
+      guard: The accumulated failures become greater than threshold multiplied by configured sample calls.
+      effect: Reports failure(HalfOpen) to the breaker, advances the backoff using the failure, records a new opening time while retaining the recovery attempt number, resolves waiters on the sample decision, and emits onBreak and onStateChange(Open).
+T4  HalfOpen → Closed
+      trigger: Recorded sample outcomes reach the configured call count.
+      guard: No sampled call remains in flight and the failure threshold has not already reopened the circuit.
+      effect: Reports success(HalfOpen) to the breaker, resolves sample-decision waiters, and emits onReset and onStateChange(Closed).
+T5  Closed → Isolated
+      trigger: isolate is called.
+      effect: Creates an isolation reference count of one and emits onBreak with an isolated marker and onStateChange(Isolated).
+T6  Open → Isolated
+      trigger: isolate is called.
+      effect: Replaces the automatic-open state with isolation count one and emits onBreak with an isolated marker and onStateChange(Isolated).
+T7  HalfOpen → Isolated
+      trigger: isolate is called.
+      effect: Resolves the pending half-open decision, creates isolation count one, and emits onBreak with an isolated marker and onStateChange(Isolated). Late sample results are ignored because they no longer belong to the current state.
+T8  Isolated → Isolated
+      trigger: isolate is called again.
+      effect: Increments the isolation reference count and returns another independently disposable handle; it does not emit another state-change or break event.
+T9  Isolated → Isolated
+      trigger: An active isolation handle is disposed.
+      guard: More than one isolation reference remains before disposal.
+      effect: Decrements the isolation reference count without admitting calls or emitting reset/state-change events.
+T10  Isolated → Closed
+      trigger: An active isolation handle is disposed.
+      guard: It is the final isolation reference.
+      effect: Changes to Closed and emits onReset and onStateChange(Closed).
+State bearer: each CircuitBreakerPolicy instance, specifically its innerState field.
+Entry: Closed, No initialState is supplied; otherwise construction restores the serialized ownState instead of using this default..
+States shown: the account claims these are all the states.
+Transitions shown: the account claims these are all the transitions.
+Applies to: The model describes source-visible lifecycle states and state-changing operations of CircuitBreakerPolicy instances after construction; state-preserving call outcomes and rejection behavior are explained in the accompanying prose.
+Not representable in this diagram: Construction from initialState can begin in a restored serialized state rather than Closed; the flat model has no constructor pseudo-state for showing those alternate entries. Restoration also reconstructs backoff progress for Open or HalfOpen and uses HydratingCircuitError as lastFailure.
+Not representable in this diagram: toJSON serializes a live HalfOpen state as Open with openedAt zero and its attempt number; persistence transformations are not modeled as runtime state transitions.
+Not representable in this diagram: The configured IBreaker has separately serialized state and decides whether Closed failures trip. Its implementation-specific states are outside this module's four-state policy model.
+Not representable in this diagram: HalfOpen contains concurrent in-flight calls, outcome counters, a sample admission cap, and a deferred decision shared by waiting calls. These concurrency mechanics are not represented as nested or parallel states.
+Not representable in this diagram: initialState is accepted as unknown and cast without source-visible validation; malformed external snapshots and their resulting behavior are not modeled.
+The diagram arranges the supplied account. It adds no state, transition or completeness claim, and the absence of an arrow is not a claim that no transition exists unless stated above.
+Trial record
+Trial answer: session:f60f7296-4078-4337-944e-f3ca5233fa4d:contribution-projection:7361bc41b9c099c0917f20970c3dd19ddd42868a352c2d0de3d8be5562983276
+Alternative 1 of 1.
+Alternative designation: {"investigram":"session:f60f7296-4078-4337-944e-f3ca5233fa4d:investigram:0d66e2e104a3f02354e3e3b965f490d29875d1a6c5703d9932f8a723303b1db8","declaration":"answer"}
+Account item: {"investigram":"session:f60f7296-4078-4337-944e-f3ca5233fa4d:investigram:0d66e2e104a3f02354e3e3b965f490d29875d1a6c5703d9932f8a723303b1db8","item":"model"}
+Qualifications of this alternative
+Selected content: model: Interpretation (postcode/contribution-dialog@21 postcode/state-behavior@1 definition:e025c5b325bb2145a96c02e5bc8456d0d021178748bd6f42826d9e2451054bb9).
+Selected content: model: This is a static interpretation of the captured full file, not an execution trace.
+Selected content: model: Transition coverage means all source-visible changes among the four declared CircuitState values after construction. It excludes no-op calls, ordinary state-preserving executions, snapshot serialization, and malformed externally supplied initialState values.
+Selected content: model: The breaker decision and backoff duration/advancement are delegated through configured interfaces; their concrete algorithms are not established by this source alone.
+Selected content: model — owner: Interpretation (postcode/contribution-dialog@21 postcode/state-behavior@1 definition:e025c5b325bb2145a96c02e5bc8456d0d021178748bd6f42826d9e2451054bb9).
+Selected content: model — owner: The account is derived from the captured full source of CircuitBreakerPolicy.ts; it does not claim runtime observation.
+Selected content: model — owner: The model covers the policy's explicit innerState and its source-visible state-changing operations. The configured IBreaker is pluggable and may carry additional implementation-specific state that is not modeled here.
+Selected content: model — owner: Concurrent half-open calls are summarized in prose and transition guards rather than represented as nested or parallel states.
+Selected content: explanation: Interpretation (postcode/contribution-dialog@21 postcode/state-behavior@1 definition:e025c5b325bb2145a96c02e5bc8456d0d021178748bd6f42826d9e2451054bb9).
+Selected content: explanation: The explanation follows only delegation needed to characterize this module: the configured breaker supplies trip/reset decisions and the backoff supplies delay progression. Their concrete implementations were not examined.
+Selected content: explanation: Event delivery behavior beyond the source-visible emit calls is not asserted.
+Selected content: explanation: Concurrency behavior is described from identity checks, counters, and the deferred decision in the captured source; no scheduling or race behavior was executed.
+Selected content: explanation — owner: Interpretation (postcode/contribution-dialog@21 postcode/state-behavior@1 definition:e025c5b325bb2145a96c02e5bc8456d0d021178748bd6f42826d9e2451054bb9).
+Selected content: explanation — owner: The account is derived from the captured full source of CircuitBreakerPolicy.ts; it does not claim runtime observation.
+Selected content: explanation — owner: The model covers the policy's explicit innerState and its source-visible state-changing operations. The configured IBreaker is pluggable and may carry additional implementation-specific state that is not modeled here.
+Selected content: explanation — owner: Concurrent half-open calls are summarized in prose and transition guards rather than represented as nested or parallel states.
+Selected use: answer: Interpretation (postcode/contribution-dialog@21 postcode/state-behavior@1 definition:e025c5b325bb2145a96c02e5bc8456d0d021178748bd6f42826d9e2451054bb9).
+Selected use: answer: The designation is based on static analysis of one captured full source file and does not establish behavior of malformed snapshots or concrete pluggable breaker/backoff implementations.
+Selected use: answer — owner: Interpretation (postcode/contribution-dialog@21 postcode/state-behavior@1 definition:e025c5b325bb2145a96c02e5bc8456d0d021178748bd6f42826d9e2451054bb9).
+Selected use: answer — owner: The account is derived from the captured full source of CircuitBreakerPolicy.ts; it does not claim runtime observation.
+Selected use: answer — owner: The model covers the policy's explicit innerState and its source-visible state-changing operations. The configured IBreaker is pluggable and may carry additional implementation-specific state that is not modeled here.
+Selected use: answer — owner: Concurrent half-open calls are summarized in prose and transition guards rather than represented as nested or parallel states.

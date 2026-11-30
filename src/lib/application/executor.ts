@@ -1,3 +1,7 @@
+import { organizingReport } from './book-result.js';
+import { capturePageAnswers, pageAnswerContext, hasQualifyingSurvey } from '../contributions/book-organizing.js';
+import { inquiryDomain, normalizeInquiry, subjectDomain } from '../contributions/investigations.js';
+import { InvalidContribution } from '../contributions/model.js';
 import { invalidParameters, invalidDesignation } from './requests.js';
 import { mechanicalImplementation } from '../mechanical-implementations.js';
 import { evaluateModules } from '../evaluation.js';
@@ -97,12 +101,37 @@ export function requestExecutor(store: ProgramRecordStore, analysis: ModuleAnaly
       } else if (request.requirements && (!supportedRequirements(base.contract, request.requirements) || !suppliedRequirements(base, request.requirements))) {
         return exactRefusal('presentation-unavailable', 'The requested content requirements are not selected by this retained answer.', [id], materializationLimitations(base));
       }
-      const title = catalog.lenses[content.value.projection.lens]?.title;
+      const title = catalog.lenses[content.value.projection.lens]?.title ?? (['book-survey', 'page-situation'].includes(content.value.projection.lens) ? content.value.projection.lens : undefined);
       if (!title) throw new Error('Retained answer has no meaning in the fixed Session catalog');
       work.scope('Present the exact retained answer and fixed supporting content.').record('content', 'consumed', {
         records: [...new Set([id, ...(associated ? [base.value.projection.id, ...supportingWork(base)] : []), ...supportingWork(content)])],
         limitations: ['Exact retained answer and its fixed support; no selection, Evaluation or new evidence acquisition.'] });
       return delivery(content, base, decision, title, 'retained');
+    }
+    if (request.kind === 'book-survey' || request.kind === 'page-situation') {
+      const ledger = sessionLedger(store, session), operation = catalog.operations[request.kind]!;
+      let invocation: InvocationRequest;
+      try {
+        const answers = request.kind === 'page-situation' ? capturePageAnswers(ledger, request.page, request.answers) : [];
+        invocation = { operation: request.kind, subjects: [{ role: null, subject: request.kind === 'book-survey'
+          ? { kind: 'scope', scope: 'configured-project' } : { kind: 'book-object', object: request.page } }],
+          parameters: request.kind === 'page-situation' ? { need: request.need, answers } : {}, context: pageAnswerContext(answers), resultContract: operation.resultContracts![0]! };
+      } catch (error) {
+        if (!(error instanceof InvalidContribution || error instanceof UnknownReference)) throw error;
+        return basic('invalid-designation', error.message);
+      }
+      if (request.kind === 'page-situation' && !hasQualifyingSurvey(ledger)) return basic('prerequisite-not-met', 'Page situation requires a standing book-survey answer fulfilling the coverage contract. Request book-survey explicitly.');
+      if (!contributions) throw new Error('Contribution investigations are not available');
+      const contract = resultContract(invocation.resultContract)!;
+      const evaluated = await contributions.evaluate(invocation, operation, contract, { ...(request.fresh ? { fresh: true } : {}), subject: request.kind === 'book-survey' ? session : request.page, work });
+      answerWork.check();
+      const content: QualifiedContent = { contract: 'contribution', value: resolveContributionAnswer(store, selectContributionAnswer(store, ledger,
+        { lens: request.kind, subject: request.kind === 'book-survey' ? session : request.page, parameters: {}, result: evaluated.result, contract })) };
+      answerWork.record('interpretation', evaluated.reused ? 'reused' : 'established', { records: [content.value.projection.id] });
+      const outcome = evaluated.execution?.outcome ?? evaluated.attempt?.outcome;
+      return delivery(content, content, null, request.kind, 'fresh', undefined,
+        { organizing: organizingReport(ledger, content.value.projection, evaluated.execution?.production ?? evaluated.attempt), contribution: evaluated.attemptResult, unavailable: evaluated.unavailable, reused: evaluated.reused,
+          attempt: evaluated.execution?.attempt ?? evaluated.attempt?.id ?? null }, outcome?.kind !== 'accepted');
     }
     const definition = catalog.lenses[request.lens]!;
     const designation = request.designation;
@@ -118,6 +147,13 @@ export function requestExecutor(store: ProgramRecordStore, analysis: ModuleAnaly
       }
       const ledger = sessionLedger(store, session), contract = resultContract(invocation.resultContract);
       if (contract === undefined) return basic('invalid-parameters', `The requested result contract ${invocation.resultContract} is not supported.`, ['Supported result contract']);
+      const declaration = ledger.investigation(invocation.operation);
+      try { if (declaration) invocation = normalizeInquiry(ledger, invocation, declaration); }
+      catch (error) { if (!(error instanceof InvalidContribution)) throw error; return basic('invalid-parameters', error.message, ['Declared investigation signature']); }
+      if (inquiryDomain(ledger, invocation, declaration?.domain ?? operation.domain) === 'architecture'
+        && [...invocation.subjects.map(entry => entry.subject), ...invocation.context].some(selected => subjectDomain(ledger, selected) === 'book')) {
+        return basic('unsupported-subject', 'This architecture-domain investigation cannot acquire book-domain input.', ['Investigation domain']);
+      }
       const evaluated: ContributionEvaluated = await contributions.evaluate(invocation, operation, contract, { ...(request.fresh ? { fresh: true } : {}), subject, work });
       answerWork.check();
       const content: QualifiedContent = { contract: 'contribution', value: resolveContributionAnswer(store, selectContributionAnswer(store, ledger,
@@ -147,10 +183,11 @@ export function requestExecutor(store: ProgramRecordStore, analysis: ModuleAnaly
       }
       if (!option) return basic('invalid-parameters', `The designated contribution offers no follow-up option with key ${JSON.stringify(key)}.`, criteria);
       const operation = Object.hasOwn(catalog.operations, option.request.operation) ? catalog.operations[option.request.operation] : undefined;
+      if (operation?.audience === 'agent-facing') return basic('unsupported-subject', 'This follow-up option names an internal agent-facing investigation, which is not a public follow-up operation.', criteria);
       const subjects = option.request.subjects.map(item => item.subject);
       const moduleSubject = (item: SubjectRef | undefined) => item?.kind === 'entity' ? entityModule(store, session, item.entity) : undefined;
       const satisfied = operation && subjects.length === 1 && (operation.subject === 'module' ? moduleSubject(subjects[0]) !== undefined
-        : ['content', 'designation', 'investigram'].includes(subjects[0]!.kind));
+        : operation.subject === 'selected-content' && ['content', 'designation', 'investigram'].includes(subjects[0]!.kind));
       // Naming an unsupported operation, or a subject it does not accept, does not make an option executable.
       if (!operation || !satisfied) return basic('unsupported-subject', `This follow-up option requests ${JSON.stringify(option.request.operation)} on a subject no supported operation accepts, so it cannot be invoked.`, criteria);
       return contribution(operation, { ...option.request, option: { investigram: owner, key } }, owner, { option: key }, undefined);

@@ -92,8 +92,8 @@ test('the hosted transport carries the contribution dialog with exact handles an
   const request = option.properties.request;
   assert.ok(!request.required.includes('context'));
   assert.equal(request.properties.context.type, 'array');
-  assert.deepEqual(request.properties.context.items.anyOf.map((entry: any) => entry.properties.kind.const), ['investigram', 'designation', 'entity', 'content', 'scope']);
-  assert.deepEqual(request.properties.context.items.anyOf.slice(0, 4), request.properties.subjects.items.properties.subject.anyOf);
+  assert.deepEqual(request.properties.context.items.anyOf.map((entry: any) => entry.properties.kind.const), ['book-object', 'scope', 'investigram', 'designation', 'entity', 'content']);
+  assert.deepEqual(request.properties.context.items.anyOf, request.properties.subjects.items.properties.subject.anyOf);
   assert.match(request.properties.context.description, /distinct from the investigation subjects/);
   assert.deepEqual(Object.keys(shape.properties.declarations.items.properties.grounds.properties), ['text', 'evidence', 'support']);
   assert.equal(JSON.stringify([sent, captures]).includes(sentinel), false);
@@ -269,4 +269,54 @@ test('real retained export bodies supply usable handles and copy back without ch
   assert.deepEqual(copied.evidence, original.evidence);
   codec.close();
   ledger.abandon(production, 'Offline wire regression completed.');
+});
+
+test('book registration, discovery, receipts and typed bodies translate exact references while preserving literal keys and prose', () => {
+  const codec = contributionProtocol.codec();
+  const page = id('book-node', '3'), tag = id('book-tag', '4'), relationship = id('book-relationship', '5');
+  const receipt = { position: 4, productions: [{ production: input.attempt, investigrams: { key: investigram }, entities: { subject: entity }, bookObjects: { tag, page, relationship } }] };
+  const values = [
+    { kind: 'page-node', id: page, result, position: 2 },
+    { kind: 'book-relationship', id: relationship, endpoints: [page, id('book-node', '6')], position: 3 },
+    { key: 'assignment', type: 'book-tag-assignment', body: { tag } },
+    { key: 'edge', type: 'book-relationship-assertion', body: { type: 'broader-than', broader: page, narrower: id('book-node', '6'), perspectives: [tag], grounds: literal } },
+  ];
+  const message = codec.message({ ...input, responses: [
+    { tool: 'accepted-submission', acceptance: receipt as never },
+    { tool: 'contribution', kind: 'discovery', value: { entries: [{ identity: result, question: { kind: 'invocation', id: input.request.invocation, result } }], next: id('continuation', '7'), population: id('population', '8') } },
+    { tool: 'contribution', kind: 'book-object', value: values },
+  ] });
+  const responses = message.responses as any[];
+  const encoded = responses[2].value;
+  assert.notEqual(encoded[0].id, page); assert.equal(encoded[0].id, responses[0].acceptance.productions[0].bookObjects.page);
+  assert.notEqual(responses[0].acceptance.productions[0].investigrams.key, investigram);
+  assert.notEqual(responses[1].value.entries[0].question.id, input.request.invocation);
+  assert.equal(encoded[3].body.grounds, literal);
+  assert.deepEqual(codec.tools({ requests: [{ kind: 'discovery', scope: { kind: 'relationships', endpoint: encoded[0].id, other: encoded[1].endpoints[1] }, continuation: responses[1].value.next }] }),
+    { kind: 'tools', requests: [{ kind: 'discovery', scope: { kind: 'relationships', endpoint: page, other: id('book-node', '6') }, continuation: id('continuation', '7') }] });
+  const contribution = { investigrams: [{ key: 'literal-key', qualification: { limitations: [literal] }, bookObjects: [{ key: 'new', kind: 'account-node', result: responses[1].value.entries[0].identity }], items: encoded.slice(2) }] };
+  const decoded = codec.submission({ ...contribution, continue: true }, false);
+  assert.equal(decoded.kind, 'submit'); if (decoded.kind !== 'submit') return;
+  assert.equal(decoded.intermediate, true);
+  assert.deepEqual(decoded.contribution, { investigrams: [{ ...contribution.investigrams[0], bookObjects: [{ key: 'new', kind: 'account-node', result }], items: values.slice(2) }] });
+  codec.close();
+});
+
+test('page-situation exact answer routes and typed recommendations use scoped wire handles without translating need prose', () => {
+  const codec = contributionProtocol.codec();
+  const page = id('book-node', '3'), tag = id('book-tag', '4'), relationship = id('book-relationship', '5');
+  const answers = [{ designation: { investigram, declaration: 'a' }, selection: { item: { investigram, item: 'finding' }, component: null } }];
+  const body = { status: 'complete', tags: [{ tag, grounds: literal }], destinations: [{ page, grounds: literal }], relationships: [{ relationship, grounds: literal }], changes: [literal], coverage: literal, uncertainties: [], stoppingReason: literal };
+  const message = codec.message({ ...input, request: { ...input.request, operation: 'page-situation', parameters: { need: literal, answers } },
+    responses: [{ tool: 'contribution', kind: 'item', value: { type: 'page-situation', body } }] });
+  const request = message.content.request as any, encoded = (message.responses as any[])[0].value;
+  assert.equal(request.parameters.need, literal);
+  assert.notEqual(request.parameters.answers[0].designation.investigram, investigram);
+  assert.equal(request.parameters.answers[0].designation.investigram, request.parameters.answers[0].selection.item.investigram);
+  assert.notEqual(encoded.body.destinations[0].page, page);
+  assert.equal(encoded.body.destinations[0].grounds, literal);
+  const decoded = codec.submission({ investigrams: [{ key: 'x', items: [{ key: 'answer', ...encoded }] }] }, false);
+  assert.equal(decoded.kind, 'submit'); if (decoded.kind !== 'submit') return;
+  assert.deepEqual(decoded.contribution, { investigrams: [{ key: 'x', items: [{ key: 'answer', type: 'page-situation', body }] }] });
+  codec.close();
 });

@@ -84,3 +84,29 @@ test('dialog14 offline runner retains exact option targets and deduplicated qual
   const input = readFileSync(path.join(output, 'domain-inputs.jsonl'), 'utf8').trim().split('\n').map(line => JSON.parse(line)).find(entry => entry.phase === 'invocation').input;
   assert.equal(input.request.context.length, 6); assert.deepEqual(input.responses.map((response: { kind: string }) => response.kind), ['item', 'item', 'item', 'metadata']);
 });
+
+for (const fresh of [false, true]) test(`organizing trial verifies ordinary reuse after a local request (fresh=${fresh})`, t => {
+  const root = temporaryDirectory(t, 'postcode-organizing-trial-control-');
+  const project = path.join(root, 'tsconfig.json'), output = path.join(root, 'result'), budget = path.join(root, 'budget.json');
+  writeFileSync(project, '{"compilerOptions":{"noLib":true,"types":[]},"files":["gate.ts"]}');
+  writeFileSync(path.join(root, 'gate.ts'), 'export const gate = 1;');
+  writeFileSync(budget, JSON.stringify({ ceiling: 4, requests: [] }));
+  const loader = path.join(root, 'loader.mjs'), preflight = path.join(root, 'preflight.mjs');
+  writeFileSync(loader, `export async function load(url, context, next) {
+    if (url.endsWith('/application/accounts.js')) return { format: 'module', shortCircuit: true, source: 'export async function productionChatGPTCredentials() { return { session: async () => ({}) }; }' };
+    if (url.endsWith('/investigation/openai/contribution-protocol.js')) return { format: 'module', shortCircuit: true, source: ${JSON.stringify(agentModule)} };
+    return next(url, context);
+  }`);
+  writeFileSync(preflight, `import { register } from 'node:module'; register(${JSON.stringify(pathToFileURL(loader).href)});`);
+  const request = { kind: 'lens', lens: 'state-behavior', designation: { kind: 'name', value: 'gate' }, fresh };
+  const spec = path.join(root, 'spec.json');
+  writeFileSync(spec, JSON.stringify({ id: 'offline-organizing-reuse', project, output, budget, localRequest: request, stages: ['local'] }));
+  const stdout = execFileSync(process.execPath, ['--import', preflight, path.resolve('scripts/book-organization/run-organizing-trial.mjs'), spec], { encoding: 'utf8' });
+  assert.equal(JSON.parse(stdout.trim()).calls, 1, 'the verification repeat incurs no second provider call');
+  assert.deepEqual(JSON.parse(readFileSync(path.join(output, 'local-request.json'), 'utf8')), request, 'the original fresh intent stays in the archive');
+  const inputs = readFileSync(path.join(output, 'inputs.jsonl'), 'utf8').trim().split('\n').map(line => JSON.parse(line));
+  assert.equal(inputs.length, 1); assert.equal(inputs[0].input.request.fresh, fresh);
+  const result = JSON.parse(readFileSync(path.join(output, 'local.json'), 'utf8'));
+  assert.equal(result.failed, false); assert.equal(result.usage.calls, 1); assert.equal(result.reporting.reused, false);
+  assert.equal(existsSync(budget + '.lock'), false, 'the successful runner releases its budget lease');
+});

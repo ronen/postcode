@@ -37,7 +37,7 @@ test('ordinary equivalent requests reuse the invocation and Query result; a diff
   assert.equal(ledger.result(first.result.id).origin, first.invocation.id);
   // A later ordinary request still reuses the original invocation.
   assert.equal(summaryInvocation(ledger, module).invocation.id, first.invocation.id);
-  assert.deepEqual(ledger.investigationsOf({ kind: 'entity', entity: module }).map(item => item.id), [first.invocation.id, diagram.invocation.id, fresh.invocation.id]);
+  assert.deepEqual(ledger.investigationsOf({ kind: 'entity', entity: module }), [], 'registered invocations alone are not performed investigations');
   assert.throws(() => summaryInvocation(ledger, 'session:x:entity:0' as EntityId), /Missing Entity/);
 });
 

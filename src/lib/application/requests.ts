@@ -1,3 +1,5 @@
+import type { BookNodeId } from '../contributions/model.js';
+import type { PageAnswerSelection } from '../contributions/book-organizing.js';
 import { exactSubjectShape } from '../contributions/subjects.js';
 import { freezeOwned } from '../immutable.js';
 import { representationProblem } from './input.js';
@@ -19,11 +21,15 @@ export interface ConsumptionRequirements {
   readonly requirements?: InformationRequirements;
   readonly consumption?: ConsumptionChoice;
 }
+export type OrganizingRequest =
+  | { readonly kind: 'book-survey'; readonly fresh?: boolean }
+  | { readonly kind: 'page-situation'; readonly page: BookNodeId; readonly answers: readonly PageAnswerSelection[]; readonly need: string; readonly fresh?: boolean };
 export type ApplicationRequest = ConsumptionRequirements & (
   | { readonly kind: 'lens'; readonly lens: string; readonly designation: SubjectDesignation;
       readonly parameters?: Readonly<Record<string, ParameterValue>>;
       /** Explicitly investigate the same question again instead of reusing a retained outcome. */
       readonly fresh?: boolean }
+  | OrganizingRequest
   | { readonly kind: 'present'; readonly target: string }
   | { readonly kind: 'report'; readonly report: 'usage' }
 );
@@ -52,6 +58,7 @@ export class InvalidRequestId extends TypeError {
 export type SemanticRequest = ConsumptionRequirements & (
   | { readonly kind: 'lens'; readonly lens: string; readonly question: string; readonly designation: SubjectDesignation;
       readonly parameters: Readonly<Record<string, ParameterValue>>; readonly programInput: 'session-configured-project'; readonly fresh?: true }
+  | OrganizingRequest
   | { readonly kind: 'present'; readonly target: string }
   | { readonly kind: 'report'; readonly report: 'usage' }
   | RejectedInput
@@ -97,11 +104,15 @@ export function normalizeInformation(lens: string, designation: SubjectDesignati
 export function captureApplicationRequest(value: unknown, catalog: Readonly<Record<string, LensDefinition>> = lenses): SemanticRequest {
   const captured = captureFields(value), input = captured.input, problems = [...captured.problems];
   const problem = (field: string, reason: string) => problems.push({ field, reason, representation: Object.hasOwn(input, field) ? 'preserved' : 'absent' });
-  if (!['lens', 'present', 'report'].includes(input.kind as string)) problem('kind', 'Request kind must be lens, present or report.');
+  if (!['lens', 'present', 'report', 'book-survey', 'page-situation'].includes(input.kind as string)) problem('kind', 'Unsupported request kind.');
   const allowed = input.kind === 'lens' ? ['kind', 'lens', 'designation', 'parameters', 'requirements', 'consumption', 'fresh']
+    : input.kind === 'book-survey' ? ['kind', 'fresh'] : input.kind === 'page-situation' ? ['kind', 'page', 'answers', 'need', 'fresh']
     : input.kind === 'present' ? ['kind', 'target', 'requirements', 'consumption'] : ['kind', 'report'];
   for (const field of Object.keys(input)) if (!allowed.includes(field)) problem(field, 'This field is not supported for the requested operation.');
-  if (input.kind === 'lens') {
+  if (input.kind === 'book-survey' || input.kind === 'page-situation') {
+    if (input.fresh !== undefined && typeof input.fresh !== 'boolean') problem('fresh', 'Fresh intent must be boolean.');
+    if (input.kind === 'page-situation' && (typeof input.page !== 'string' || typeof input.need !== 'string' || !input.need.trim() || !Array.isArray(input.answers) || !input.answers.length)) problem('answers', 'Supply an existing page, nonempty need and exact answer selections.');
+  } else if (input.kind === 'lens') {
     if (typeof input.lens !== 'string' || !Object.hasOwn(catalog, input.lens)) problem('lens', 'The supplied name does not identify a registered Lens.');
     const designation = input.designation as Record<string, ParameterValue> | undefined;
     if (!designation || typeof designation !== 'object' || Array.isArray(designation)

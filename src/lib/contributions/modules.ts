@@ -1,3 +1,8 @@
+import { operationContracts } from './operations.js';
+import type { ContributionOperationCatalog } from './operations.js';
+import { bookContentContracts } from './book-content.js';
+import { organizingContent } from './book-organizing.js';
+import { bookAccountContent } from './book-accounts.js';
 import { authorizesNativeIdentity, nativeIdentity, nativeRecordEntity, programProviderIdentityAuthority } from './native-identity.js';
 import { entityRecord } from './subjects.js';
 import { canonical, identityReference, methods, recordId } from '../identity.js';
@@ -36,16 +41,19 @@ const ledgers = new WeakMap<ProgramRecordStore, Map<SessionId, ContributionLedge
  * The contribution ledger of a Session, paired with its program record store. Both are
  * released together when the Session's retained state is released; neither outlives the other.
  */
-export function sessionLedger(store: ProgramRecordStore, session: SessionId): ContributionLedger {
+export function sessionLedger(store: ProgramRecordStore, session: SessionId, operations?: ContributionOperationCatalog): ContributionLedger {
   let bySession = ledgers.get(store);
   if (!bySession) { bySession = new Map(); ledgers.set(store, bySession); }
   let ledger = bySession.get(session);
   if (!ledger) {
-    ledger = new ContributionLedger({ session, capture: value => store.capture(value), catalog: new ContentCatalog([proseContract, identificationContract, moduleIdentificationContract, moduleExportsContract, nativeFindingContract(store, session), stateModelContract]),
+    ledger = new ContributionLedger({ session, investigations: operations ? operationContracts(operations) : {}, capture: value => store.capture(value), catalog: new ContentCatalog([proseContract, identificationContract, moduleIdentificationContract, moduleExportsContract, nativeFindingContract(store, session), stateModelContract, ...bookContentContracts, ...bookAccountContent, ...organizingContent]),
       authorizesNativeIdentity: (authority, native) => authorizesNativeIdentity(store, session, authority, native),
       resolvesRecord: id => store.lookup(id)?.session === session,
       qualifiesContext: (id, producer) => { const context = store.lookup(id); return context?.kind === 'claim-context' && context.session === session && context.method === producer.method; } });
     bySession.set(session, ledger);
+  }
+  if (operations && canonical(ledger.investigations) !== canonical(operationContracts(operations))) {
+    throw new Error('Session contribution catalog was already captured with different investigation declarations');
   }
   return ledger;
 }

@@ -5,7 +5,7 @@ export type PublicLensId = 'modules' | 'inspect' | 'organization' | 'dependency-
   | 'summarize' | 'explain' | 'decompose' | 'examine';
 export type LensId = string;
 /** `contribution` is an accepted contribution of the common ledger, designated by its exact identity. */
-export type SubjectKind = 'configured-project' | 'repository' | 'module' | 'group' | 'investigram' | 'contribution' | 'content' | 'designation' | 'entity';
+export type SubjectKind = 'book-object' | 'configured-project' | 'repository' | 'module' | 'group' | 'investigram' | 'contribution' | 'content' | 'designation' | 'entity';
 export type SubjectDesignation = { readonly kind: 'default' | 'configured-project' | 'repository' | 'missing' }
   | { readonly kind: 'name' | 'reference'; readonly value: string }
   | { readonly kind: 'selection'; readonly subject: ExactSubject };

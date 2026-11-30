@@ -1,3 +1,5 @@
+import { operationBounds } from '../investigation/bounds.js';
+import { stubInvestigation } from './stub.js';
 import { untilAborted } from '../execution-wait.js';
 import type { RequestWork } from '../work-attribution.js';
 import type { AgentFailure, AttemptReport } from '../investigation/contracts.js';
@@ -59,11 +61,11 @@ export function contributionEvaluation(store: ProgramRecordStore, ledger: Contri
     const { invocation, result } = ledger.invoke(request, { fresh: options.fresh === true });
     if (!options.fresh) {
       const candidates = ledger.productions().filter(production => production.producer.method === method && production.invocation !== null && ledger.invocation(production.invocation).result === result.id
-        && (production.outcome.kind === 'accepted' || !transient.includes(production.outcome.failure.kind)));
+        && (production.outcome.kind === 'accepted' || (production.outcome.kind === 'no-contribution' || production.outcome.kind === 'incomplete') && !transient.includes(production.outcome.failure.kind)));
       // A completed accepted investigation remains reusable even if an earlier attempt failed.
       // This selects execution reporting only; every standing claim is still selected independently.
       const attempt = candidates.find(production => production.outcome.kind === 'accepted') ?? candidates[0];
-      if (attempt) {
+      if (attempt && (attempt.outcome.kind === 'accepted' || attempt.outcome.kind === 'no-contribution' || attempt.outcome.kind === 'incomplete')) {
         options.work?.scope('Reuse a retained producing outcome.', attempt.id).record('interpretation', 'reused', {
           records: [attempt.id, ...attempt.investigrams] });
         return { invocation, result: result.id, reused: true, execution: null, attempt, unavailable: null,
@@ -72,7 +74,7 @@ export function contributionEvaluation(store: ProgramRecordStore, ledger: Contri
           fulfillment: contract && attempt.outcome.kind === 'accepted' ? assessFulfillment(ledger, contract, result.id, attemptAnswers(ledger, attempt, result.id)) : null, report: attempt.report } };
       }
     }
-    const agent = dependencies.selectDialogAgent ? await untilAborted(() => dependencies.selectDialogAgent!(request), signal) : dependencies.dialogAgent ?? dependencies.agent;
+    const agent = operation.implementation === 'stub' ? stubInvestigation : dependencies.selectDialogAgent ? await untilAborted(() => dependencies.selectDialogAgent!(request), signal) : dependencies.dialogAgent ?? dependencies.agent;
     if (!agent) {
       const unavailable: AgentFailure = { kind: 'configuration-unavailable', code: 'investigating-agent-not-configured',
         diagnostic: 'No investigating agent is configured for contribution investigations.' };
@@ -90,7 +92,7 @@ export function contributionEvaluation(store: ProgramRecordStore, ledger: Contri
           meaning: ledger.investigram(request.option.investigram).options.find(option => option.key === request.option!.key)!.meaning } } : {}) });
     const execution = await conductDialog({ ledger, store, evidence, operation: { ...operation, method, contract }, invocation: invocation.id, agent, ...(options.work ? { work: options.work } : {}), ...(dependencies.operations ? { operations: dependencies.operations } : {}), usage, check, signal,
       onReport: value => dependencies.onReport?.(report(value)), onProgress: value => dependencies.onProgress?.(report(value)),
-      ...(dependencies.bounds ? { bounds: dependencies.bounds } : {}), ...(options.context ? { context: options.context } : {}) });
+      bounds: operationBounds(operation.id, dependencies.bounds), ...(options.context ? { context: options.context } : {}) });
     if (signal.aborted) throw signal.reason;
     const { outcome } = execution;
     options.work?.scope('Retain the producing outcome and its accepted contributions.', execution.production.id).record('interpretation', 'established', {

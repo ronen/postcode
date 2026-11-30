@@ -15,6 +15,11 @@ describes broader intended behavior without claiming its implementation.
 
 ## Common contribution mechanism
 
+The [book organization foundation](book-organization.md) adds captured classification,
+qualified book identities and discovery, registration causes, and immutable client
+page maps at the plan's M1–M2 review checkpoint. Organizing and account execution
+remain unimplemented pending the later milestones.
+
 The [common analysis contribution mechanism](contributions.md) is implemented under
 `src/lib/contributions/` and verified with controlled producers. It retains Session
 identities, immutable investigrams, exact association declarations, Query-result

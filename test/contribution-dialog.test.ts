@@ -342,12 +342,12 @@ test('retained failures preserve their domain kind and details when evaluation i
   ];
   for (const scenario of cases) {
     const { invocation } = invoke(entity('barrel'), scenario.kind);
-    const { execution } = await run(scenario.script, invocation, { ...scenario.extra, operation: { ...operation, method: contributionOperationMethod({ ...operation, subject: 'module' }) } });
+    const { execution } = await run(scenario.script, invocation, { ...scenario.extra, operation: { ...operation, method: contributionOperationMethod({ ...operation, audience: 'human-facing' as const, domain: 'architecture' as const, subject: 'module' }) } });
     assert.equal(execution.outcome.kind, scenario.kind);
     const rebuilt = contributionEvaluation(store, ledger,
       { lookup: id => store.lookup(id), query: async () => { throw new Error('Reuse must acquire nothing'); } },
       new InvestigationUsage(), {}, async () => {}, new AbortController().signal);
-    const reused = await rebuilt.evaluate(invocation.request, { ...operation, subject: 'module' }, null, { subject: record('barrel') });
+    const reused = await rebuilt.evaluate(invocation.request, { ...operation, audience: 'human-facing' as const, domain: 'architecture' as const, subject: 'module' }, null, { subject: record('barrel') });
     assert.equal(reused.reused, true);
     assert.equal(reused.attempt?.id, execution.production.id);
     assert.deepEqual(reused.attemptResult?.outcome, execution.outcome);
@@ -539,7 +539,7 @@ test('report-only returns need no placeholder investigram; the observed empty re
 test('common operation reuse fingerprints the complete definition and fixed follow-up catalog', async () => {
   const { store, ledger, record, entity, invoke } = await setup();
   const request = invoke(entity('barrel')).invocation.request;
-  const original = { ...operation, subject: 'module' as const };
+  const original = { ...operation, audience: 'human-facing' as const, domain: 'architecture' as const, subject: 'module' as const };
   const agent = new ScriptedDialogAgent([() => ({ kind: 'submit', contribution: { investigrams: [], report: { inability: 'Controlled empty answer.' } } })]);
   const evaluate = (definition: typeof original, catalog = { functionality: definition }) => contributionEvaluation(store, ledger,
     { lookup: id => store.lookup(id), query: async () => { throw Error('No evidence query expected'); } }, new InvestigationUsage(),

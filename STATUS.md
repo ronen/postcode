@@ -1,6 +1,6 @@
 # Project Status
 
-Last reviewed: 2026-11-25
+Last reviewed: 2026-11-29
 
 PostCode currently supplies an internal in-process application for investigating
 one configured TypeScript project. The CLI provides authentication/help only;
@@ -10,6 +10,15 @@ there is no current human investigation interface. See the
 
 ## Implemented capabilities
 
+- **Book organization and internal accounts.** Direct bounded book surveys and
+  targeted page-situation requests retain qualified accounts, tags, destinations
+  and relationships. Exact page inputs, survey prerequisites and injected destination
+  repertoires constrain organizing work. Architectural Survey and Organizing Rationale
+  also execute independently. Immutable maps and exact/current access preserve
+  alternatives and reconsideration causes; accepted interim work survives later
+  attempt failure without implying successful completion.
+  [Book organization architecture](docs/architecture/book-organization.md)
+  describes the delivered boundary.
 - **Direct application.** Complete qualified module, export, organization and
   dependency content; exact names/generated handles, precise same-Session IDs,
   qualified resolution and exact retained answers. There is no compact-alias route.
@@ -30,6 +39,11 @@ there is no current human investigation interface. See the
 
 ## Current limits
 
+- The application has no substantive default destination repertoire or page
+  composition. Trial destination bindings are explicitly stubs; registration and
+  answer availability do not establish a useful explanation. Organizing quality and
+  context cost vary with the project and requested scope. Reconsideration identifies
+  changed inputs but does not automatically revise the book.
 - There is no GUI, replacement investigation CLI, save/resume, multi-state analysis,
   general participant-material ingestion, public transport or stable package API.
   TypeScript analysis covers one configured project with explicit qualified limits.

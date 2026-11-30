@@ -1,0 +1,271 @@
+{
+  "date": "2026-11-29",
+  "checks": [
+    {
+      "command": "npm run check",
+      "exitCode": 0
+    },
+    {
+      "command": "npm test",
+      "exitCode": 0,
+      "tests": 567,
+      "passed": 567,
+      "failed": 0,
+      "skipped": 0,
+      "cancelled": 0,
+      "durationMilliseconds": 78527.990873
+    },
+    {
+      "command": "node --check scripts/book-organization/archive-trial.mjs",
+      "exitCode": 0
+    }
+  ],
+  "basis": {
+    "commit": "80b5ed67966dfcc5410a912285fcb3eeb2dc5e5e",
+    "trackedHashesMatched": 64,
+    "gitStatusPorcelain": ""
+  },
+  "budget": {
+    "ceiling": 140,
+    "reservations": 119,
+    "allOrdinalsContiguous": true,
+    "allResponsesRecorded": true,
+    "unused": 21,
+    "adjustments": [
+      {
+        "afterRequests": 88,
+        "from": 120,
+        "to": 140,
+        "reason": "Human-directed rationale evaluation exposed redundant routine-label/tag rationale at @23. A further complete @24 flow is estimated at 31 requests plus repair headroom; all earlier requests remain counted."
+      }
+    ],
+    "totalTokens": 6115087
+  },
+  "runs": [
+    {
+      "name": "ordering",
+      "id": "m5-review-1-rationale",
+      "dialog": "postcode/contribution-dialog@23",
+      "requestCap": 120,
+      "requests": 31,
+      "firstOrdinal": 58,
+      "lastOrdinal": 88,
+      "usage": {
+        "survey": {
+          "requests": 14,
+          "inputTokens": 1205948,
+          "outputTokens": 7587,
+          "totalTokens": 1213535,
+          "cachedInputTokens": 522624
+        },
+        "local": {
+          "requests": 3,
+          "inputTokens": 77713,
+          "outputTokens": 3804,
+          "totalTokens": 81517,
+          "cachedInputTokens": 20096
+        },
+        "situation": {
+          "requests": 7,
+          "inputTokens": 247195,
+          "outputTokens": 4774,
+          "totalTokens": 251969,
+          "cachedInputTokens": 125184
+        },
+        "fresh-survey": {
+          "requests": 7,
+          "inputTokens": 248358,
+          "outputTokens": 4881,
+          "totalTokens": 253239,
+          "cachedInputTokens": 101376
+        }
+      },
+      "rationaleRegistrationAudit": [
+        {
+          "registeredAtRequest": 68,
+          "subjectCount": 6,
+          "result": "session:cfd32edf-acc9-4af5-9cb9-ec65223df78e:query-result:1edc518959a0f5cb3b101b2ef24ca3552ada215d0d7ca5822a4f43ba38004731",
+          "statePosition": 12,
+          "subjectPositions": [
+            7,
+            11,
+            9,
+            12,
+            12,
+            12
+          ],
+          "precedingReceiptPositions": []
+        },
+        {
+          "registeredAtRequest": 80,
+          "subjectCount": 4,
+          "result": "session:cfd32edf-acc9-4af5-9cb9-ec65223df78e:query-result:6316243a415ad9f46413db654a21b5db23d05cef21636f2b68970b71d891b0b1",
+          "statePosition": 23,
+          "subjectPositions": [
+            11,
+            21,
+            23,
+            12
+          ],
+          "precedingReceiptPositions": [
+            23
+          ]
+        },
+        {
+          "registeredAtRequest": 85,
+          "subjectCount": 2,
+          "result": "session:cfd32edf-acc9-4af5-9cb9-ec65223df78e:query-result:30b37ed8121b9b2ba1db900583d51c57a15bca29c05673e02d1844892109ccfd",
+          "statePosition": 25,
+          "subjectPositions": [
+            21,
+            12
+          ],
+          "precedingReceiptPositions": []
+        }
+      ],
+      "finalRationaleInquiries": 3,
+      "freshRegistrations": 1,
+      "fieldCount": 1823,
+      "sharedQualificationLinksResolve": true,
+      "maps": {
+        "fresh-survey-map": {
+          "pages": 4,
+          "tags": 1,
+          "relationships": 3,
+          "pageAnswers": 1
+        },
+        "situation-before-map": {
+          "pages": 4,
+          "tags": 1,
+          "relationships": 2,
+          "pageAnswers": 1
+        },
+        "situation-map": {
+          "pages": 4,
+          "tags": 1,
+          "relationships": 3,
+          "pageAnswers": 1
+        },
+        "survey-map": {
+          "pages": 3,
+          "tags": 1,
+          "relationships": 2,
+          "pageAnswers": 0
+        }
+      }
+    },
+    {
+      "name": "refined",
+      "id": "m5-review-1-refined-rationale",
+      "dialog": "postcode/contribution-dialog@24",
+      "requestCap": 140,
+      "requests": 31,
+      "firstOrdinal": 89,
+      "lastOrdinal": 119,
+      "usage": {
+        "survey": {
+          "requests": 14,
+          "inputTokens": 1168972,
+          "outputTokens": 11795,
+          "totalTokens": 1180767,
+          "cachedInputTokens": 465152
+        },
+        "local": {
+          "requests": 2,
+          "inputTokens": 41649,
+          "outputTokens": 3021,
+          "totalTokens": 44670,
+          "cachedInputTokens": 5632
+        },
+        "situation": {
+          "requests": 8,
+          "inputTokens": 279718,
+          "outputTokens": 4638,
+          "totalTokens": 284356,
+          "cachedInputTokens": 103552
+        },
+        "fresh-survey": {
+          "requests": 7,
+          "inputTokens": 367912,
+          "outputTokens": 4502,
+          "totalTokens": 372414,
+          "cachedInputTokens": 75136
+        }
+      },
+      "rationaleRegistrationAudit": [
+        {
+          "registeredAtRequest": 99,
+          "subjectCount": 12,
+          "result": "session:aa2c8292-1668-4d25-833c-a002864e1893:query-result:3cf25025cd86edcd2229041ae86e25c44b1b92df2246fd45eba8bc1341d98d96",
+          "statePosition": 18,
+          "subjectPositions": [
+            9,
+            13,
+            11,
+            15,
+            17,
+            18,
+            18,
+            18,
+            18,
+            18,
+            18,
+            18
+          ],
+          "precedingReceiptPositions": [
+            18
+          ]
+        },
+        {
+          "registeredAtRequest": 111,
+          "subjectCount": 4,
+          "result": "session:aa2c8292-1668-4d25-833c-a002864e1893:query-result:9c4426e011eaed96070b5e26f8ffee58359a2b21ca3675ec59b0e13cbd9abfcf",
+          "statePosition": 28,
+          "subjectPositions": [
+            26,
+            15,
+            28,
+            18
+          ],
+          "precedingReceiptPositions": [
+            28
+          ]
+        }
+      ],
+      "finalRationaleInquiries": 2,
+      "freshRegistrations": 0,
+      "fieldCount": 2732,
+      "sharedQualificationLinksResolve": true,
+      "maps": {
+        "fresh-survey-map": {
+          "pages": 6,
+          "tags": 3,
+          "relationships": 5,
+          "pageAnswers": 1
+        },
+        "situation-before-map": {
+          "pages": 6,
+          "tags": 3,
+          "relationships": 4,
+          "pageAnswers": 1
+        },
+        "situation-map": {
+          "pages": 6,
+          "tags": 3,
+          "relationships": 5,
+          "pageAnswers": 1
+        },
+        "survey-map": {
+          "pages": 5,
+          "tags": 3,
+          "relationships": 4,
+          "pageAnswers": 0
+        }
+      }
+    }
+  ],
+  "orderingQualification": "State positions may be equal. Accepted-submission receipts delivered before the registration requests establish the acceptance-before-registration sequence. Wire bindings match the exact retained inquiry subjects.",
+  "presentationMethod": "trial/book-organization-html@2",
+  "browserVisualCheck": "Not performed; documented limit explicitly accepted by human in task follow-up 7e5f0d2.",
+  "finalGate": "Pending human-arranged rereview; no final acceptance inferred."
+}

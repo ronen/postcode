@@ -20,7 +20,7 @@ export interface ContributionInspection extends RecordContext {
   readonly uses: readonly AssociationAddress[];
   readonly items: readonly ItemAddress[];
   readonly support: AnswerSupport;
-  /** Investigations of these exact subjects. This relationship implies neither delivery nor reliance. */
+  /** Investigations with concluded productions on these subjects; excludes registration-only inquiries. Implies neither delivery nor reliance. */
   readonly investigations: readonly Invocation[];
   readonly coverage: 'all-retained-associated-uses' | 'exact-selection';
 }
@@ -32,6 +32,7 @@ export function selectContributionInspection(store: ProgramRecordStore, ledger: 
   const use = (address: AssociationAddress) => { uses.set(addressKey(address), address); support.use(address); designatedItems(ledger, address).forEach(item); };
   for (const subject of subjects) {
     switch (subject.kind) {
+      case 'book-object': ledger.associations({ kind: 'book-object', object: subject.object, role: 'any' }, 'all').forEach(entry => use(entry.address)); break;
       case 'entity': ledger.associations({ kind: 'entity', entity: subject.entity, role: 'any' }, 'all').forEach(entry => use(entry.address)); break;
       case 'content': item(subject.item); break;
       case 'designation': use(subject.association); break;
@@ -56,7 +57,7 @@ export function selectContributionInspection(store: ProgramRecordStore, ledger: 
   const ref = (id: RecordId | null) => identityReference(ledger.session, id);
   const address = <T extends { investigram: ItemAddress['investigram'] }>(value: T) => ({ ...value, investigram: ref(value.investigram) });
   const identity = { kind: payload.kind, method: payload.method, lens: payload.lens, parameters: payload.parameters,
-    subjects: subjects.map(subject => subject.kind === 'entity' ? { ...subject, entity: ref(subject.entity) }
+    subjects: subjects.map(subject => subject.kind === 'book-object' ? { ...subject, object: ref(subject.object) } : subject.kind === 'entity' ? { ...subject, entity: ref(subject.entity) }
       : subject.kind === 'investigram' ? { ...subject, investigram: ref(subject.investigram) }
         : subject.kind === 'content' ? { ...subject, item: address(subject.item) } : { ...subject, association: address(subject.association) }),
     mechanical: ref(mechanical), uses: payload.uses.map(address), items: payload.items.map(address),

@@ -28,7 +28,7 @@ export interface ContentResult {
   readonly limitations: readonly string[];
 }
 
-export type EvidenceQuery = ({ readonly kind: 'modules' | 'organization' }
+export type EvidenceQuery = ({ readonly kind: 'orientation'; readonly subject?: RecordId; readonly cursor?: string }) | ({ readonly kind: 'modules' | 'organization' }
   | { readonly kind: 'exports' | 'dependencies' | 'dependents' | 'membership' | 'group' | 'inspect'; readonly subject: RecordId }) & { readonly cursor?: string }
   | { readonly kind: 'source'; readonly subject: RecordId };
 
@@ -40,8 +40,8 @@ export function evidenceAccess(store: ProgramRecordStore, analysis: ModuleAnalys
     lookup: (id: RecordId) => { const item = store.lookup(id); return item?.session === session ? item : undefined; },
     query(query: EvidenceQuery, _signal?: AbortSignal, work?: WorkScope): EvidenceResponse {
       work?.check();
-      const subject = 'subject' in query ? store.lookup(query.subject) : undefined;
-      if ('subject' in query && (!subject || subject.session !== session)) return unavailable('Unknown subject in this session.');
+      const subject = 'subject' in query && query.subject !== undefined ? store.lookup(query.subject) : undefined;
+      if ('subject' in query && query.subject !== undefined && (!subject || subject.session !== session)) return unavailable('Unknown subject in this session.');
       const key = canonical({ kind: query.kind, ...('subject' in query ? { subject: query.subject } : {}) });
       if ('cursor' in query && query.cursor !== undefined) return delivery.resume(key, query.cursor);
       if (query.kind === 'inspect') {
@@ -87,6 +87,7 @@ export function evidenceAccess(store: ProgramRecordStore, analysis: ModuleAnalys
         return unavailable('This evidence query requires a module.');
       }
       if (query.kind === 'group' && subject!.kind !== 'group') return unavailable('Group navigation requires a group.');
+      if (query.kind === 'orientation' && subject && subject.kind !== 'group') return unavailable('Orientation navigation requires a group reference.');
       if (query.kind === 'dependencies' || query.kind === 'dependents') {
         const evaluation = evaluateDependencies(store, analysis, [], work);
         const relationships = evaluation.relationships.filter(id => {
@@ -122,6 +123,30 @@ export function evidenceAccess(store: ProgramRecordStore, analysis: ModuleAnalys
           missing.length ? expansions.length ? 'partial' : 'unavailable' : undefined);
       }
       const organization = evaluateOrganization(store, modules, undefined, work);
+      if (query.kind === 'orientation') {
+        const claims = organization.claims.map(id => store.get(id)).filter(record => record.kind === 'claim');
+        const placements = claims.filter(claim => claim.information.type === 'module-placement');
+        const edges = claims.filter(claim => claim.information.type === 'group-containment');
+        const relevant = new Set(placements.flatMap(claim => claim.information.type === 'module-placement' ? [...claim.information.groups, ...claim.information.candidates] : []));
+        let changed = true;
+        while (changed) {
+          changed = false;
+          for (const edge of edges) if (edge.information.type === 'group-containment' && relevant.has(edge.information.child) && !relevant.has(edge.subject)) { relevant.add(edge.subject); changed = true; }
+        }
+        const children = new Set(edges.flatMap(edge => edge.information.type === 'group-containment' ? [edge.information.child] : []));
+        const roots = [...relevant].filter(group => !children.has(group));
+        const small = !subject && modules.modules.length <= 12;
+        const parents = new Set(subject ? [subject.id] : roots);
+        const selectedEdges = edges.filter(edge => edge.information.type === 'group-containment' && relevant.has(edge.information.child) && (small || parents.has(edge.subject)));
+        const selectedPlacements = placements.filter(claim => claim.information.type === 'module-placement' && (small || [...claim.information.groups, ...claim.information.candidates].some(group => parents.has(group))));
+        return delivery.select(key, [...parents, ...selectedEdges.map(edge => edge.id),
+          ...(small ? modules.modules : selectedPlacements.map(claim => claim.subject)), ...selectedPlacements.map(claim => claim.id)], [modules, organization], [
+          `Orientation covers the configured module population (${modules.modules.length} modules), using captured placement and ancestor containment. It does not expand exports or dependencies.`,
+          small ? 'This selection contains the small module population and its relevant hierarchy, subject to paging and stated placement limits.' : 'This is a navigable level of the relevant hierarchy. Use orientation(subject: group) for the next level, or modules for the complete bounded module population.',
+          'Placement and candidate relationships retain their own qualifications. Unplaced/unavailable modules remain accessible through modules; this hierarchy does not establish their absence.',
+          'Repository directory names and containment are structural orientation, not architectural responsibilities. Use group to discover documentation references only when relevant.',
+        ], undefined, true);
+      }
       const selected = query.kind === 'organization' ? organization.groups : organization.claims.filter(id => {
         const claim = store.get(id);
         if (claim.kind !== 'claim') return false;
