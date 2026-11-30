@@ -74,8 +74,9 @@ Codes identify items independently of ordering.
 
 ```mermaid
 flowchart TD
-    BOOK["✦ BOOK — Initial book capability"] --> MINIGUI["✦ MINIGUI — Minimal graphical investigation"]
-    BOOK -. Reading path identifies a content need .-> INVEST["✦ INVEST — Human-facing investigation repertoire"]
+    PAGE["✦ PAGE — Page composition"] --> BOOK["✦ BOOK — Initial book capability"]
+    BOOK --> MINIGUI["✦ MINIGUI — Minimal graphical investigation"]
+    BOOK -. If a new or adapted investigation is needed .-> INVEST["✦ INVEST — Human-facing investigation repertoire"]
     MINIGUI -. Interaction needs revealed through use .-> GUI["✦ GUI — Broader graphical investigation 🧱"]
     CHANGE["✦ ⚠️ CHANGE — Investigation across target changes"]
     PERSIST["✦ ⚠️ PERSIST — Retain investigations across sessions"]
@@ -92,13 +93,14 @@ in either order.
 
 | Position | Item | Why here / what could change it |
 | --- | --- | --- |
-| Next: resume planning | [BOOK — Initial book capability](#book) | Use the Cockatiel breaker answer, map and organizing rationale to decide what a reader should find by following a link. |
+| Next | [PAGE — Page composition](#page) | Exercise the composer and its links through the application API using substantive fixture answers. |
+| Resume after PAGE | [BOOK — Initial book capability](#book) | Follow the composed pages from the Cockatiel breaker case to assess what the reader learns and what needs work. |
+| During BOOK if a needed explanation calls for a new or adapted investigation | [INVEST — Human-facing investigation repertoire](#invest) | Select a repertoire that supplies the needed explanations and return real answers for BOOK to assess. |
 | After BOOK | [MINIGUI — Minimal graphical investigation](#minigui) | Make the book readable and navigable, so actual use can reveal gaps in its content and interaction. |
-| When a reading path needs new investigative content | [INVEST — Human-facing investigation repertoire](#invest) | Bring a specific investigation forward if a reader needs its explanation to evaluate the GUI journey. If existing investigations suffice, use experience with MINIGUI to guide expansion. |
 | Conditional, when investigation must span input changes | [CHANGE — Investigation across target changes](#change) | The intended experience or actual use supplies the trigger. Can precede or follow PERSIST. |
 | Conditional, when cross-session return is needed | [PERSIST — Retain investigations across sessions](#persist) | The intended experience or actual use supplies the trigger. Can precede or follow CHANGE. |
 | Following experience with MINIGUI | [GUI — Broader graphical investigation](#gui) | Extend the graphical experience where sustained use identifies valuable capabilities. May become several plans. |
-| At BOOK plan promotion | [NOTES — Notes cleanup pass](#notes) | The adopted scope will help distinguish superseded planning notes from examples and open questions still useful for implementation. |
+| At BOOK completion | [NOTES — Notes cleanup pass](#notes) | Use the initial book experience to identify superseded notes, examples worth keeping and open questions. |
 
 <a id="item-catalog"></a>
 ## Item catalog
@@ -111,30 +113,21 @@ Alphabetical by code.
 - **Kind:** ✦
 - **Outcome:** investigations develop connected book pages with qualified explanations,
   surrounding context and routes to further treatments, available through the application API.
-- **Scope:** use the implemented book map to place investigation answers in context. Implement
-  the page-composition Lens and the book objects, associations and investigation
-  contracts needed to supply connected pages. Page composition chooses which
-  destinations to link from a given treatment.
-- **Reading path:** the refined Cockatiel trial placed a real breaker-state answer
-  under a prospective page on the circuit policy and its algorithm. What would a
-  reader learn there beyond the local state transitions? Use the recorded grounds
-  to judge the link, then check whether an existing investigation can supply that
-  explanation. The destination bindings in the trial were unevaluated stubs.
-- **Planning:** use the book-model handoff to develop the implementation plan,
-  decisions and coordinated governing-document revisions. Direct requests still use
-  information requirements selected through Presentation negotiation, and Expansion
-  still supports acquisition. Assess what book requests need from each and whether
-  any further retirement is separable from BOOK.
-- **Coordination:** determine how opening a page obtains its treatment and surrounding
-  context, and how changed inputs to composition lead to revised material or new
-  composition. Given the context cost of the live trial, distinguish what opening
-  a page can reuse from what warrants another organizing request. Automatic updating
-  is the preferred experience; reconsideration alone does not schedule it.
-  MINIGUI supplies the visible interaction and notification.
-- **Validation:** compose connected pages from investigation answers and the book map,
-  including cases with qualified alternatives and revisions. The authored example guides
-  validation without hard-coding its pages or relationships. Check that returned
-  content carries the meaning needed for rendering; human-use evaluation follows in MINIGUI.
+- **Reading path:** start with the reader who came to Cockatiel through issue #111.
+  Which link from the breaker page would help them next? What does its destination
+  explain beyond the local state transitions? Use other examples when they clarify a finding.
+- **Investigations:** describe the minimum explanations the path needs and try the
+  existing investigations. Where their answers suffice, continue along the path.
+  Where a gap remains, give INVEST the need and assess the answers it returns.
+- **Follow-up:** the pages may be ready to try in MINIGUI, or the exercise may lead
+  to a BOOK implementation plan for changes to organizer or composer guidance or behavior.
+  Assess remaining Presentation negotiation and Expansion responsibilities where they
+  affect the path.
+- **Assessment and refresh:** assess whether opening a page supplies useful context
+  at reasonable cost. Decide when changes to answers or map relationships warrant
+  refreshing the page. Automatic updating is the preferred experience. The current
+  reconsideration mechanism identifies changed inputs. MINIGUI supplies the visible
+  interaction and notification.
 - **Sources:** [refined Cockatiel trial: map, breaker answer and rationale](../records/validation/book-organization/m5-review-1/refined/results.html),
   [trial assessment: usefulness, missed connections and cost](../records/validation/book-organization/m5-round-1-corrections.md),
   [backlog: book reconsideration](../docs/backlog.md#reconsider-book-organization),
@@ -181,8 +174,9 @@ Alphabetical by code.
 - **Kind:** ✦
 - **Outcome:** readers can follow a book destination and obtain the architectural
   explanation its investigation promises.
-- **Scope:** select the initial investigations and define each one's supported
-  subjects, parameters and expected answer. Reuse, adapt or implement them and
+- **Scope:** use BOOK's minimum needs to select a focused addition or a broader,
+  coherent repertoire. Design the supporting mechanism and define each investigation's
+  supported subjects, parameters and expected answer. Reuse, adapt or implement them and
   evaluate the explanations they actually produce. Candidates include
   `entity-overview`, investigations organized around architectural concepts, and
   explanation of retained content. Selection can draw on use or a systematic
@@ -193,10 +187,8 @@ Alphabetical by code.
   agents, with concept meanings, relationships, reference material and diagram
   suggestions to help them identify useful investigative perspectives, apply concepts
   appropriately and choose suitable representations.
-- **Sequencing:** BOOK planning can identify a missing explanation as soon as it
-  examines a reading path. If a destination on that path has only a stub, supply
-  a real answer before using the path to evaluate the GUI experience. Further
-  investigations can be selected individually as needs arise.
+- **Handoff:** return representative answers as soon as BOOK can use them to
+  assess its reading path. A broader repertoire can continue to develop from there.
 - **Sources:** [book-model handoff: further architectural investigations](../notes/book-model/future-work.md#further-architectural-investigations),
   [book-model handoff: stable and familiar investigations](../notes/book-model/implementation-notes.md#stable-and-familiar-investigations),
   [book-model handoff: architectural vocabulary](../notes/book-model/future-work.md#architectural-vocabulary),
@@ -249,11 +241,35 @@ Alphabetical by code.
   appropriate home, consolidate or delete redundant material, and update indexes
   and links. Preserve independently useful examples, research evidence and visual references.
 - **Boundary:** keep working material needed by active design work. Revisit the
-  book-model future-work inventory after BOOK promotion or implementation, when its
+  book-model future-work inventory at BOOK completion, when its
   remaining items can be assessed for backlog, candidates or continued notes.
 - **Sequencing:** independent housekeeping. Complete a bounded pass, remove the item,
   and bring it back at later checkpoints when accumulated changes warrant another review.
 - **Source:** [notes inventory](../notes/README.md).
+
+<a id="page"></a>
+### PAGE — Page composition
+
+- **Kind:** ✦
+- **Outcome:** the page-composition investigation and Lens turn qualified answers
+  and the book map into connected pages available through the application API.
+- **Scope:** compose the title, orientation, main treatment, additional detail,
+  broader-context links and see-also links. Use a single substantive answer directly.
+  When several answers stand, bring them into one intelligible treatment while
+  preserving their sources, qualifications and disagreements.
+- **Page opening:** implement how an API request opens a page, obtains the answers
+  for its treatment and consults the map for surrounding context. Request
+  `page-situation` help when the available tags or destinations are inadequate.
+  The composer chooses the links and can finish even when it finds no useful
+  broader destination.
+- **Validation and handoff:** exercise the real composer with supplied investigations
+  and substantive fixture answers, including complementary and conflicting accounts.
+  Exercise both a sufficient map and a request for organizing help. Follow a selected
+  link and compose its destination through the same API. Retain the pages, exact
+  inputs, selected links and grounds for BOOK to inspect. The Cockatiel captures
+  are available as an integration example.
+- **Sources:** [book-model handoff: model](../notes/book-model/model.md),
+  [Cockatiel organizing trial](../records/validation/book-organization/m5-review-1/refined/results.html).
 
 <a id="persist"></a>
 ### PERSIST — Retain investigations across sessions
