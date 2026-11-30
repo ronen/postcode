@@ -1,6 +1,6 @@
 # Upcoming work
 
-Last considered: 2026-11-29
+Last considered: 2026-11-30
 
 A living document for keeping track of upcoming work and deciding what order to
 do it in. Major checkpoints are useful occasions to reconsider it in strategy
@@ -74,8 +74,7 @@ Codes identify items independently of ordering.
 
 ```mermaid
 flowchart TD
-    ORGANIZE["✦ ORGANIZE — Initial book organization"] --> BOOK["✦ BOOK — Initial book capability"]
-    BOOK --> MINIGUI["✦ MINIGUI — Minimal graphical investigation"]
+    BOOK["✦ BOOK — Initial book capability"] --> MINIGUI["✦ MINIGUI — Minimal graphical investigation"]
     BOOK -. Reading path identifies a content need .-> INVEST["✦ INVEST — Human-facing investigation repertoire"]
     MINIGUI -. Interaction needs revealed through use .-> GUI["✦ GUI — Broader graphical investigation 🧱"]
     CHANGE["✦ ⚠️ CHANGE — Investigation across target changes"]
@@ -93,14 +92,13 @@ in either order.
 
 | Position | Item | Why here / what could change it |
 | --- | --- | --- |
-| Next (plan approved) | [ORGANIZE — Initial book organization](#organize) | Build and exercise a book map that BOOK planning can inspect before settling page composition. |
-| Resume planning after ORGANIZE | [BOOK — Initial book capability](#book) | Use the Cockatiel map and trial results to decide how a page selects useful context and links. |
+| Next: resume planning | [BOOK — Initial book capability](#book) | Use the Cockatiel breaker answer, map and organizing rationale to decide what a reader should find by following a link. |
 | After BOOK | [MINIGUI — Minimal graphical investigation](#minigui) | Make the book readable and navigable, so actual use can reveal gaps in its content and interaction. |
 | When a reading path needs new investigative content | [INVEST — Human-facing investigation repertoire](#invest) | Bring a specific investigation forward if a reader needs its explanation to evaluate the GUI journey. If existing investigations suffice, use experience with MINIGUI to guide expansion. |
 | Conditional, when investigation must span input changes | [CHANGE — Investigation across target changes](#change) | The intended experience or actual use supplies the trigger. Can precede or follow PERSIST. |
 | Conditional, when cross-session return is needed | [PERSIST — Retain investigations across sessions](#persist) | The intended experience or actual use supplies the trigger. Can precede or follow CHANGE. |
 | Following experience with MINIGUI | [GUI — Broader graphical investigation](#gui) | Extend the graphical experience where sustained use identifies valuable capabilities. May become several plans. |
-| Independent, when convenient | [NOTES — Notes cleanup pass](#notes) | Review accumulated notes for superseded material, future candidates and useful references. Bring this item back periodically as design and implementation progress. |
+| At BOOK plan promotion | [NOTES — Notes cleanup pass](#notes) | The adopted scope will help distinguish superseded planning notes from examples and open questions still useful for implementation. |
 
 <a id="item-catalog"></a>
 ## Item catalog
@@ -113,13 +111,15 @@ Alphabetical by code.
 - **Kind:** ✦
 - **Outcome:** investigations develop connected book pages with qualified explanations,
   surrounding context and routes to further treatments, available through the application API.
-- **Scope:** use the book map from ORGANIZE to place investigation answers in context. Implement
+- **Scope:** use the implemented book map to place investigation answers in context. Implement
   the page-composition Lens and the book objects, associations and investigation
   contracts needed to supply connected pages. Page composition chooses which
   destinations to link from a given treatment.
-- **Reading path:** what explanation should a reader reach by following a link
-  from the Cockatiel breaker page, and can an existing investigation supply it?
-  The trial declarations and stubs can be reused or adjusted to explore composition.
+- **Reading path:** the refined Cockatiel trial placed a real breaker-state answer
+  under a prospective page on the circuit policy and its algorithm. What would a
+  reader learn there beyond the local state transitions? Use the recorded grounds
+  to judge the link, then check whether an existing investigation can supply that
+  explanation. The destination bindings in the trial were unevaluated stubs.
 - **Planning:** use the book-model handoff to develop the implementation plan,
   decisions and coordinated governing-document revisions. Direct requests still use
   information requirements selected through Presentation negotiation, and Expansion
@@ -127,13 +127,18 @@ Alphabetical by code.
   any further retirement is separable from BOOK.
 - **Coordination:** determine how opening a page obtains its treatment and surrounding
   context, and how changed inputs to composition lead to revised material or new
-  composition. Automatic updating is the preferred experience; reconsideration alone
-  does not schedule it. MINIGUI supplies the visible interaction and notification.
+  composition. Given the context cost of the live trial, distinguish what opening
+  a page can reuse from what warrants another organizing request. Automatic updating
+  is the preferred experience; reconsideration alone does not schedule it.
+  MINIGUI supplies the visible interaction and notification.
 - **Validation:** compose connected pages from investigation answers and the book map,
   including cases with qualified alternatives and revisions. The authored example guides
   validation without hard-coding its pages or relationships. Check that returned
   content carries the meaning needed for rendering; human-use evaluation follows in MINIGUI.
-- **Sources:** [book-model handoff: model](../notes/book-model/model.md),
+- **Sources:** [refined Cockatiel trial: map, breaker answer and rationale](../records/validation/book-organization/m5-review-1/refined/results.html),
+  [trial assessment: usefulness, missed connections and cost](../records/validation/book-organization/m5-round-1-corrections.md),
+  [backlog: book reconsideration](../docs/backlog.md#reconsider-book-organization),
+  [book-model handoff: model](../notes/book-model/model.md),
   [CLI retirement decision: surviving application responsibilities](../docs/decisions/cli-shell-retirement.md#retire-client),
   [book-model handoff: implementation considerations](../notes/book-model/implementation-notes.md),
   [book-model handoff: Cockatiel example](../notes/book-model/cockatiel-example.md).
@@ -249,26 +254,6 @@ Alphabetical by code.
 - **Sequencing:** independent housekeeping. Complete a bounded pass, remove the item,
   and bring it back at later checkpoints when accumulated changes warrant another review.
 - **Source:** [notes inventory](../notes/README.md).
-
-<a id="organize"></a>
-### ORGANIZE — Initial book organization
-
-- **Kind:** ✦
-- **Outcome:** a developing book map that can be inspected, queried and extended
-  before page composition is available.
-- **Scope:** survey the configured TypeScript project using an injected repertoire
-  of human-facing investigations. Record shared tags with descriptions,
-  investigation destinations and qualified broader-than relationships where
-  warranted. A destination can be registered
-  before its investigation runs.
-- **Growth on request:** given an investigation answer and an explanation of the
-  missing context, find an existing destination, extend the map or report that
-  no suitable context was found.
-- **Handoff:** the Cockatiel survey and later context request give BOOK planning
-  a before-and-after map, a real breaker investigation answer, and candidate
-  destinations with realistic declarations and explicitly identified stub implementations.
-- **Sources:** [approved plan: book organization and handoff](../docs/plans/book-organization.md#handoff),
-  [backlog: organization of contributions and architectural entities](../docs/backlog.md#explore-organization-of-contributions-and-architectural-entities).
 
 <a id="persist"></a>
 ### PERSIST — Retain investigations across sessions
