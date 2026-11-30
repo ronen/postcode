@@ -110,6 +110,8 @@ This deletion is an explicit exception to the [rule against modifying a checkout
 
 The approved task text is immutable evidence. It must not be rewritten retrospectively for clarity or to match the implementation.
 
+Human authorization to implement all or part of an approved plan also authorizes its activation. After `TASK OPENED`, mark that plan `active`, update its **Updated** date and its entry in the [plan index](../docs/plans/README.md), and commit those changes on the task branch. A plan cited only as background retains its status.
+
 ## 3. Follow-up Prompts
 
 Before acting on a material follow-up prompt, the executing agent must:
@@ -142,6 +144,8 @@ The agent may conclude a task as `completed` when the approved goal and appropri
 Satisfy the applicable review gates before closing the task.
 
 Before closing the task, ensure its durable results and necessary supporting evidence are committed in appropriate repository files rather than left only in untracked or ignored files.
+
+If the task implements a plan, assess whether the plan's intended work or learning has concluded. When it has, human direction to close the completed implementation also authorizes marking the plan `completed`. If the task completes only a slice, is blocked, or is abandoned, apply the [plan lifecycle](../docs/plans/README.md#lifecycle) to the remaining work. Keep the plan `active` while it guides other authorized work, and ask the human if its disposition is unclear. For any plan status change, update the plan's **Updated** date and index entry, and commit those changes on the task branch before `TASK CLOSED`.
 
 To conclude the task, the executing agent must:
 
