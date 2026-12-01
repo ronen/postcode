@@ -1,6 +1,6 @@
 # Upcoming work
 
-Last considered: 2026-11-30
+Last considered: 2026-12-01
 
 A living document for keeping track of upcoming work and deciding what order to
 do it in. Major checkpoints are useful occasions to reconsider it in strategy
@@ -74,10 +74,10 @@ Codes identify items independently of ordering.
 
 ```mermaid
 flowchart TD
-    PAGE["✦ PAGE — Page composition"] --> BOOK["✦ BOOK — Initial book capability"]
+    RECONSIDER["✦ RECONSIDER — Reassess a flagged judgment"] -->|Implementation| PAGE["✦ PAGE — Page composition"]
+    PAGE --> BOOK["✦ BOOK — Initial book capability"]
     BOOK --> MINIGUI["✦ MINIGUI — Minimal graphical investigation"]
     BOOK -. If a new or adapted investigation is needed .-> INVEST["✦ INVEST — Human-facing investigation repertoire"]
-    BOOK -. If a reading path needs reassessment .-> RECONSIDER["✦ RECONSIDER — Reassess a flagged judgment"]
     MINIGUI -. Interaction needs revealed through use .-> GUI["✦ GUI — Broader graphical investigation 🧱"]
     CHANGE["✦ ⚠️ CHANGE — Investigation across target changes"]
     PERSIST["✦ ⚠️ PERSIST — Retain investigations across sessions"]
@@ -94,10 +94,10 @@ in either order.
 
 | Position | Item | Why here / what could change it |
 | --- | --- | --- |
-| Next | [PAGE — Page composition](#page) | Exercise the composer and its links through the application API using substantive fixture answers. |
+| Next for implementation | [RECONSIDER — Reassess a flagged judgment](#reconsider) | Implement and verify bounded reassessment on existing judgments so PAGE can use its results when requested detail calls the main treatment into question. |
+| Plan in parallel, implement after RECONSIDER | [PAGE — Page composition](#page) | Use fixtures to exercise composition choices, then check a detail request end to end with the implemented reassessor. |
 | Resume after PAGE | [BOOK — Initial book capability](#book) | Follow the composed pages from the Cockatiel breaker case to assess what the reader learns and what needs work. |
 | During BOOK if a needed explanation calls for a new or adapted investigation | [INVEST — Human-facing investigation repertoire](#invest) | Select a repertoire that supplies the needed explanations and return real answers for BOOK to assess. |
-| Conditional; review at PAGE completion | [RECONSIDER — Reassess a flagged judgment](#reconsider) | Bring forward when BOOK needs to follow a reading path across a revision and determine whether a flagged judgment still holds. |
 | After BOOK | [MINIGUI — Minimal graphical investigation](#minigui) | Make the book readable and navigable, so actual use can reveal gaps in its content and interaction. |
 | Conditional, when investigation must span input changes | [CHANGE — Investigation across target changes](#change) | The intended experience or actual use supplies the trigger. Can precede or follow PERSIST. |
 | Conditional, when cross-session return is needed | [PERSIST — Retain investigations across sessions](#persist) | The intended experience or actual use supplies the trigger. Can precede or follow CHANGE. |
@@ -264,14 +264,20 @@ Alphabetical by code.
   `page-situation` help when the available tags or destinations are inadequate.
   The composer chooses the links and can finish even when it finds no useful
   broader destination.
+- **On-demand detail:** when investigating an offered detail raises a relevant
+  concern about the main treatment, request reassessment of that composition.
+  Use the outcome and the detail together to decide what the expanded page can
+  say coherently, preserving the original offer and any unresolved disagreement.
 - **Validation and handoff:** exercise the real composer with supplied investigations
   and substantive fixture answers, including complementary and conflicting accounts.
   Exercise both a sufficient map and a request for organizing help. Follow a selected
   link and compose its destination through the same API. Reverse a broader-context
   relationship the composer relied on and verify that the existing
   `needs-reconsideration` mechanism identifies the cause for the affected composition.
-  Retain the pages, exact
-  inputs, selected links and grounds for BOOK to inspect. The Cockatiel captures
+  Use controlled reassessment outcomes to exercise changes to the treatment,
+  detail offers and contextual links. Verify a detail request with the real
+  reassessor through the API. Retain the pages, exact inputs, selected links
+  and grounds for BOOK to inspect. The Cockatiel captures
   are available as an integration example.
 - **Sources:** [book-model handoff: model](../notes/book-model/model.md),
   [Cockatiel organizing trial](../records/validation/book-organization/m5-review-1/refined/results.html).
@@ -308,7 +314,8 @@ Alphabetical by code.
   exact earlier judgments and independent concerns.
 - **Deferred:** extending the request to other judgments that depend on the
   reassessed work, and automatically scheduling reassessment.
-- **Sources:** [backlog: reassessment and cause clearing](../docs/backlog.md#reconsider-investigrams-after-context-corrections),
+- **Sources:** [planning handoff: bounded reassessment](../notes/reconsideration.md),
+  [backlog: reassessment and cause clearing](../docs/backlog.md#reconsider-investigrams-after-context-corrections),
   [backlog: reassessment of book organization](../docs/backlog.md#reconsider-book-organization).
 
 <a id="principles-for-choosing-the-order"></a>
