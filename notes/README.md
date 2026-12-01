@@ -11,7 +11,7 @@ A document whose lifecycle prevents later editorial repair must not link to note
 ## Current notes
 
 - [Reconsideration planning handoff](reconsideration.md) covers cause-specific reassessment, backward dependencies and bounded termination.
-- [Contested results and authorized resolution](contested-results-and-authorized-resolution.md): maintained inquiry answers versus plural qualified accounts, with a candidate contest mechanism, tradeoffs and likely implementation impact.
+- [Maintained inquiry answers](maintained-inquiry-answers.md): integration at the source inquiry versus downstream page composition, with a candidate contest mechanism, tradeoffs and likely implementation impact.
 - [Investigation output formats](investigation-output-formats.md): Markdown for human-facing prose, explicit format contracts and experiments with agent-facing representations; ideas for later work.
 - [Cockatiel survey-procedure exploration](cockatiel-survey-procedure-exploration.md): manual source inspection to compare with survey choices and missed connections during book-organization implementation; revisit when the plan concludes.
 - [Cockatiel context-request exploration](cockatiel-context-request-exploration.md): worked cases for reusing survey context and investigating a missing distinction; retain through book-organization implementation and revisit when the plan concludes.

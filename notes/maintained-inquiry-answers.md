@@ -1,14 +1,16 @@
-# Contested results and authorized resolution
+# Maintained inquiry answers
 
 Exploratory discussion, 2026-12-01. This note records a candidate change, not an adopted decision or implementation authorization. It accompanies the [reconsideration planning handoff](reconsideration.md). The current association and answer contracts remain governing.
 
-## Motivation and current model
+## Motivation
 
-PostCode retains immutable contributions and organizes their content through qualified additions, supersessions and withdrawals. A qualified investigation may change another inquiry's answer by explicitly displacing its result designation. Independent designations may remain simultaneously standing; recency does not select a winner. Result membership and actual producer exposure carry reconsideration concerns through subsequent work.
+The idea arose while considering cycles in which two investigations alternately change the result of a third. Each change can prompt further reassessment and another replacement, leaving no settled final result; where processing stops may determine which answer stands. Whether this occurs in practice is not yet established.
 
-These choices preserve partial and conflicting accounts without requiring PostCode to maintain a single reconciled architectural model. They also raise a potential reconsideration coordination problem: reassessing a dependent can produce changes to its own prerequisites, affecting siblings that have already been assessed or are about to be assessed. This is possible even with sequential execution and an originally acyclic dependency graph; whether problematic looping occurs in practice is not yet established.
+The proposal is to give each inquiry responsibility for maintaining its answer: other investigations contribute challenges and proposed replacements, which are considered together at a resolution boundary. This does not eliminate reassessment loops. Its broader architectural question is whether integration belongs at the source inquiry, rather than retaining independent answers and unifying them downstream in page composition. That is a different principle to evaluate, not an established improvement or a change justified solely by reconsideration scheduling.
 
-The scheduling difficulty prompted this discussion, but is not sufficient justification for the change. The human's criterion is whether the proposal represents a more solid architectural approach in principle, worth considering even without automatic reconsideration. It may instead represent a different principle with legitimate tradeoffs, not a clearly better one. The purpose is not to declare the earlier mechanism mistaken, nor to simplify by silently dropping its obligations.
+## Current model and governing context
+
+PostCode retains immutable contributions and organizes their content through qualified additions, supersessions and withdrawals. A qualified investigation may change another inquiry's answer by explicitly displacing its result designation. Independent designations may remain simultaneously standing; recency alone does not select a winner. Result membership and actual producer exposure carry reconsideration concerns through subsequent work. These choices preserve partial and conflicting accounts without requiring one reconciled architectural model.
 
 Relevant governing context:
 
