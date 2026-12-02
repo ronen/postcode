@@ -11,7 +11,7 @@ A document whose lifecycle prevents later editorial repair must not link to note
 ## Current notes
 
 - [Reconsideration planning handoff](reconsideration.md) covers cause-specific reassessment, backward dependencies and bounded termination.
-- [Contesting investigation results](contesting-investigation-results.md): a proposed contest capability and experiments with supersession-only, mixed and contest-only policies, including whether contest resolution may retain multiple answers or must produce one.
+- [Reconsideration advisories](reconsideration-advisories.md): qualified advisories with optional immediate reconsideration of the caller's affected dependencies, direct versus indirect concerns, and experiments with change authority and answer cardinality.
 - [Investigation output formats](investigation-output-formats.md): Markdown for human-facing prose, explicit format contracts and experiments with agent-facing representations; ideas for later work.
 - [Cockatiel survey-procedure exploration](cockatiel-survey-procedure-exploration.md): manual source inspection to compare with survey choices and missed connections during book-organization implementation; revisit when the plan concludes.
 - [Cockatiel context-request exploration](cockatiel-context-request-exploration.md): worked cases for reusing survey context and investigating a missing distinction; retain through book-organization implementation and revisit when the plan concludes.
