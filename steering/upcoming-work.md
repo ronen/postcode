@@ -1,6 +1,6 @@
 # Upcoming work
 
-Last considered: 2026-12-01
+Last considered: 2026-12-07
 
 A living document for keeping track of upcoming work and deciding what order to
 do it in. Major checkpoints are useful occasions to reconsider it in strategy
@@ -74,7 +74,8 @@ Codes identify items independently of ordering.
 
 ```mermaid
 flowchart TD
-    RECONSIDER["✦ RECONSIDER — Reassess a flagged judgment"] -->|Implementation| PAGE["✦ PAGE — Page composition"]
+    ORG_ROLES["🧹 ORG-ROLES — Refine organizing responsibilities"] -->|Implementation| RECONSIDER["✦ RECONSIDER — Reassess a flagged judgment"]
+    RECONSIDER -->|Implementation| PAGE["✦ PAGE — Page composition"]
     PAGE --> BOOK["✦ BOOK — Initial book capability"]
     BOOK --> MINIGUI["✦ MINIGUI — Minimal graphical investigation"]
     BOOK -. If a new or adapted investigation is needed .-> INVEST["✦ INVEST — Human-facing investigation repertoire"]
@@ -94,7 +95,8 @@ in either order.
 
 | Position | Item | Why here / what could change it |
 | --- | --- | --- |
-| Next for implementation | [RECONSIDER — Reassess a flagged judgment](#reconsider) | Implement and verify bounded reassessment on existing judgments so PAGE can use its results when requested detail calls the main treatment into question. |
+| Next for implementation | [ORG-ROLES — Refine organizing responsibilities](#org-roles) | Give each organizing judgment an identifiable inquiry that can maintain it independently. |
+| Continue planning, implement after ORG-ROLES | [RECONSIDER — Reassess a flagged judgment](#reconsider) | Apply bounded reassessment to the responsible inquiries and verify the results PAGE will need when requested detail calls the main treatment into question. |
 | Plan in parallel, implement after RECONSIDER | [PAGE — Page composition](#page) | Use fixtures to exercise composition choices, then check a detail request end to end with the implemented reassessor. |
 | Resume after PAGE | [BOOK — Initial book capability](#book) | Follow the composed pages from the Cockatiel breaker case to assess what the reader learns and what needs work. |
 | During BOOK if a needed explanation calls for a new or adapted investigation | [INVEST — Human-facing investigation repertoire](#invest) | Select a repertoire that supplies the needed explanations and return real answers for BOOK to assess. |
@@ -248,6 +250,20 @@ Alphabetical by code.
 - **Sequencing:** independent housekeeping. Complete a bounded pass, remove the item,
   and bring it back at later checkpoints when accumulated changes warrant another review.
 - **Source:** [notes inventory](../notes/README.md).
+
+<a id="org-roles"></a>
+### ORG-ROLES — Refine organizing responsibilities
+
+- **Kind:** 🧹
+- **Outcome:** surveys and page-situation investigations still produce useful,
+  qualified book maps. Each organizing judgment has a focused inquiry responsible
+  for maintaining it, even when a single survey supplied several initial judgments.
+  Preserve who actually produced each judgment and what that execution received.
+- **Validation:** check the organizing results through the existing application
+  API. Invoke each responsible inquiry directly in trials. For example, revise a
+  node’s placement and verify that unrelated judgments from the same survey stand.
+  RECONSIDER will use these inquiries when it implements reassessment.
+- **Source:** [implemented book organization](../docs/architecture/book-organization.md).
 
 <a id="page"></a>
 ### PAGE — Page composition
