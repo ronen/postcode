@@ -36,17 +36,15 @@ Use [`drafts/`](../drafts/) for complete proposed new canonical documents and st
 
 Use a descriptively named root underscore directory, such as `_initial-product-slice/`, when working material is ephemeral, local to the checkout, and disposable. Each form follows the applicable [durable-note](process-conventions.md#durable-non-governing-notes), [provisional-draft](process-conventions.md#provisional-draft-material), or [disposable-scratch](process-conventions.md#disposable-scratch-material) conventions.
 
-Reviews of draft planning material are working material, not historical review records, unless the human explicitly requests otherwise. Once findings have been addressed or carried into the promoted documents, backlog, or other appropriate location, discard the associated scratch review material during promotion or worktree cleanup. Preserve any independently useful unresolved content, rather than retaining the review merely as evidence that review occurred.
-
 ## Suggested planning sequence
 
 This sequence is a convenience, not a required ceremony. Feel free to vary it or use an entirely different approach to suit the planning work.
 
 1. Start planning on a new branch in its own [worktree](worktrees.md#setup). Capture useful initial notes and alternatives under `notes/`, or use `_<planning-name>/` for disposable work.
 2. When the discussion has taken shape and the human directs preparation of a proposal, write it in a single file under `notes/`. Use the note to develop and revise the substance of the planning package before dividing it among the draft documents.
-3. Seek appropriate review of the proposal while it is still in notes. When useful, compare it with the discussion notes to check that it captures the ideas intended to carry forward. Use the findings to refine the approach with the human.
+3. Seek an appropriate [proposal review](#planning-proposal-review) and use the findings to refine the approach with the human.
 4. When the proposal is ready, draft the plan, related decisions, and canonical revisions in a tracked [planning package](#planning-package).
-5. Compare the draft package with the reviewed proposal for omissions or unintended changes. Also [review the package on its own merits](#planning-package-review), reading the plan, decisions, and revisions together. These checks may be combined in one review or performed separately.
+5. Seek an appropriate [review of the draft package](#planning-package-review) before presenting it for approval.
 6. Once the human approves the package, promote it as described below.
 
 ### Planning package
@@ -87,19 +85,29 @@ For a revision to a canonical file, normally include only the independently revi
 
 Use a stable unit appropriate to the destination, such as a core-concept definition, architectural constraint, or backlog entry. These are proposed revisions, not line-level patches.
 
-<a id="planning-package-review"></a>
-## Reviewing a planning package
+<a id="planning-reviews"></a>
+## Planning reviews
 
-When asked to review a draft package, assess whether it is ready for human approval and promotion. Read the package alongside the governing documents it relies on or would change. Inspect the implementation where a material assumption depends on current behavior.
+When asked to review planning material, read it alongside the governing documents it relies on or would change. Inspect the implementation where a material assumption depends on current behavior.
+
+Identify the material reviewed and any limits of the review. For each substantive finding, identify the relevant passage or omission, explain its practical consequence, and suggest a resolution when clear. Distinguish verified problems from uncertainties. Conclude whether the material is ready for the next stage, identifying what needs resolution first and which improvements are optional.
+
+Write the findings to a descriptively named Markdown file under `_reviews/` at the root of the worktree containing the material reviewed. Use a distinct filename for each review and return its path with a brief assessment. Make no other changes to the repository unless the human explicitly directs you to do so.
+
+<a id="planning-proposal-review"></a>
+### Reviewing a proposal in notes
+
+Assess whether the proposed approach addresses the problem, whether its assumptions and tradeoffs are sound, and which questions need human judgment before drafting. When useful, compare the proposal with discussion notes for ideas that were lost or changed and tentative suggestions presented as decisions. Judge whether the approach is ready to develop into a draft planning package.
+
+<a id="planning-package-review"></a>
+### Reviewing a planning package
+
+Assess whether the draft package is ready for human approval and promotion. When the package follows a reviewed proposal, compare them for omissions or unintended changes. Also assess the package on its own merits, reading the plan, decisions, and canonical revisions together. The comparison and the assessment may be combined in one review or requested separately.
 
 - Assess whether the proposed work addresses the stated problem, whether its scope and complexity are proportionate, and whether its success criteria and verification would establish the intended outcome. Test feasibility against the proposed sequence, dependencies, and material risks.
 - Check that consequential choices are explicit, supported by reasoning, and recorded in the appropriate documents. Identify decisions the human needs to make before approval and choices that can reasonably wait for implementation.
 - Read the decisions and governing documents as they would stand after promotion, including unchanged passages affected by the proposal. Look for inconsistencies, material gaps, obsolete instructions, and incomplete supersession. Check that the package accounts for any known gap between the adopted requirements and the implementation.
 - Check that the promoted documents would stand on their own once draft context, working notes, and temporary steering labels are gone.
-
-Identify the package reviewed and any material limits of the review. For each finding, cite the affected passage, explain the practical consequence, and suggest a resolution when clear. Distinguish verified problems from uncertainties. Conclude whether the package is ready for approval, making clear which findings need resolution before approval and which are optional improvements.
-
-Write the findings to a descriptively named Markdown file under `_reviews/` at the root of the worktree containing the draft package. Use a distinct filename for each review and return its path with a brief assessment. Make no other changes to the repository unless the human explicitly directs you to do so.
 
 ## Promotion and disposal
 
