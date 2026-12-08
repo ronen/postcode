@@ -10,7 +10,7 @@ A document whose lifecycle prevents later editorial repair must not link to note
 
 ## Current notes
 
-- [Focused book organization investigations](org-roles-proposal.md): ORG-ROLES proposal for independently assessable tag definitions, node placements and relationships, preceding RECONSIDER's maintenance and revision rules.
+- [Focused book organization investigations](org-roles-proposal.md): ORG-ROLES proposal for Tag definitions, Node characterization and Relationship definitions, preceding RECONSIDER's maintenance and revision rules.
 - [Reconsideration planning handoff](reconsideration.md) covers cause-specific reassessment, backward dependencies and bounded termination.
 - [Reconsideration advisories](reconsideration-advisories.md): qualified advisories with optional immediate reconsideration of the caller's affected dependencies, direct versus indirect concerns, and experiments with change authority and answer cardinality.
 - [Investigation output formats](investigation-output-formats.md): Markdown for human-facing prose, explicit format contracts and experiments with agent-facing representations; ideas for later work.

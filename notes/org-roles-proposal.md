@@ -79,12 +79,13 @@ or withdrawing a tag therefore preserves the inquiry's identity. The explicit
 establishment mechanism below supplies that identity without a formal tag-group
 object or a dummy distinguishing parameter.
 
-A relationship-definitions inquiry likewise represents one coherent organizing
-judgment whose outputs may include several relationships. Those relationships need
-not share an endpoint. For example, introducing an intermediate overview may
-require adding connections above and below it and withdrawing displaced assertions
-as one restructuring judgment. A judgment producing one relationship is also valid.
-Its outputs can evolve without changing the inquiry's identity.
+A relationship-definitions inquiry likewise represents one coherent organizing judgment
+about concrete map connections. Its outputs may include several relationships; it does
+not introduce new relationship kinds. Those relationships need not share an endpoint.
+For example, introducing an intermediate overview may require adding connections above
+and below it and withdrawing displaced assertions as one restructuring judgment. A
+judgment producing one relationship is also valid. Its outputs can evolve without
+changing the inquiry's identity.
 
 For both tags and relationships, the assessment unit is a collection of things best
 defined together by a single judgment. Grouping follows the coherence of that
@@ -107,8 +108,9 @@ inquiry per node/tag pair.
 
 Node characterization excludes the underlying investigation's answer, incident
 relationships and page-specific authored content. The Tag definitions investigation
-excludes assignments that use its tags. Relationship definitions excludes endpoint placements.
-These are question boundaries, not general maintenance-authority declarations.
+excludes assignments that use its tags. The Relationship definitions investigation
+excludes endpoint characterization. These are question boundaries, not general
+maintenance-authority declarations.
 
 The new inquiries do not automatically receive AccountNodes. Their existence does
 not require a second map of the investigations that assess the first map.
@@ -199,11 +201,11 @@ the outputs form a useful arrangement.
 | Node characterization | The node's organizing description and selected tag assignments |
 | Relationship definitions | The descriptions and assertions expressing its proposed arrangement |
 
-Use the existing result designation's exact membership rather than a separate
-structure containing copies of tag definitions, descriptions or relationship
-values. Both newly produced and existing associations can be selected. Selection
-does not transfer ownership or establish maintenance responsibility; an association
-maintained by another inquiry remains distinct from its inclusion in this answer.
+Use the existing result designation's exact membership rather than a separate structure
+containing copies of tag definitions, descriptions or relationship values. Both newly
+produced and existing associations can be selected. Selection does not transfer
+ownership or establish maintenance responsibility. RECONSIDER's future binding of an
+association to a responsible inquiry remains distinct from its inclusion in this answer.
 
 Only associations expressing the assessed arrangement belong in that membership.
 Material inspected as evidence or rejected alternatives is not automatically an
@@ -265,6 +267,11 @@ appropriate focused inquiry. This applies to tag definitions, node descriptions
 and assignments, and relationship descriptions and assertions. It does not require
 a new inquiry for each association or assign exclusive maintenance responsibility.
 
+Mechanical establishment of a node or relationship identity does not itself assert a map
+judgment. The initial coverage rule applies to the listed organizing associations, not
+identity establishment or the QueryResult title and remit roles. It does not recursively
+require a further focused answer for every assessment or piece of inquiry metadata.
+
 Agent guidance governs whether the inquiry's remit and grouping are substantively
 appropriate. Structural coverage and result fulfillment do not establish that the
 assessment is a good one.
@@ -310,11 +317,10 @@ replacement work inspects retained state.
 
 ## 6. Independent execution and access
 
-Each focused investigation can run through the internal investigation mechanism,
-using its identified question and available qualified evidence. This capability
-is implemented and tested now. Automatic invocation by reconsideration is later
-work; no new public application operation is required merely to expose these
-internal investigations.
+Each focused investigation can run through the internal investigation mechanism, using
+its identified question and available qualified evidence. ORG-ROLES must implement and
+test this capability. Automatic invocation by reconsideration is later work; no new
+public application operation is required merely to expose these internal investigations.
 
 Startup supplies the inquiry's identity and defining information, including
 qualified title and remit for an explicitly established inquiry, plus
@@ -333,8 +339,9 @@ blanket organizer creation authority:
   explicitly extends tag-creation capability beyond book-survey and page-situation;
   it does not grant authority to retag nodes or create unrelated vocabulary.
 - Relationship definitions can establish relationship objects and revise or
-  explicitly withdraw assertions within its organizing remit. It cannot change
-  any existing object's fixed endpoints or create unrelated destinations.
+  explicitly withdraw assertions within its organizing remit. It connects existing
+  nodes; it cannot change any existing object's fixed endpoints or create destination
+  nodes.
 
 Focused investigations do not establish other organizing inquiries when they
 discover separate concerns. They can report those concerns for broader organizing
@@ -363,7 +370,8 @@ is proposed.
 
 ## 8. Existing authority and application behavior
 
-ORG-ROLES preserves the current authority rules:
+ORG-ROLES preserves the following existing authority rules alongside the focused
+capabilities described in §6:
 
 - Only book-survey productions change book-survey coverage designations.
 - Page-situation suggests existing retained tags for its requesting page; it cannot
@@ -390,21 +398,20 @@ This is distinct from the revision-authority change proposed for RECONSIDER.
 
 ## 9. Example and validation
 
-A survey explicitly establishes a tag-definitions inquiry titled “State ownership,”
-with a remit to distinguish useful state-sharing perspectives in the book. It
-creates a Shared state tag, PageNodes A and B, and relationship R asserting
-that A provides broader context for B under that perspective. R is an output of
-a separately established relationship-definitions inquiry, S, with its own title
-and remit. The survey supplies answers
-for the tag definition, both node characterizations and the relationship definitions in
-the course of its own execution.
+A survey explicitly establishes a tag-definitions inquiry titled “State ownership,” with
+a remit to distinguish useful state-sharing perspectives in the book. It creates a
+Shared state tag, PageNodes A and B, and relationship R asserting that A provides
+broader context for B under that perspective. R is an output of a separately established
+relationship-definitions inquiry, S, with its own title and remit. The survey supplies
+answers to the tag-definitions inquiry, both node-characterization inquiries and the
+relationship-definitions inquiry in the course of its own execution.
 
 A trial then directly invokes Node characterization(B) with evidence warranting a
 different tag selection. The investigation acquires the relevant existing uses,
 publishes a qualified assessment, and explicitly revises B's assignments. A's
-placement, the tag definition and R remain standing unless explicitly revised by
-an authorized operation. They may acquire needs-reconsideration concerns through
-actual dependencies; unchanged standing does not promise unchanged status.
+characterization, the tag definition and R remain standing unless explicitly revised by
+an authorized operation. They may acquire needs-reconsideration concerns through actual
+dependencies; unchanged standing does not promise unchanged status.
 
 A separate trial invokes inquiry S and exercises both a revised assertion and an
 explicitly withdrawn assertion with a successful empty conclusion. A broader case
@@ -451,12 +458,12 @@ benchmark or assume that a successful full survey proves focused execution works
 
 RECONSIDER can subsequently define maintenance scopes corresponding to the focused
 questions, bind initial associations to their responsible inquiries, and require
-advisories for external additions, revisions and withdrawals. It will also decide
-review targets, successful omission handling and automatic invocation. Those rules
-must cover additions to an established placement, not merely modifications of
-existing assignments. That integration must also account for the title and remit
-associations themselves; attaching them to an inquiry does not assign maintenance
-responsibility under ORG-ROLES.
+advisories for external additions, revisions and withdrawals. It will also decide review
+targets, successful omission handling and automatic invocation. Those rules must cover
+additions to an established node characterization, not merely modifications of existing
+assignments. That integration must also account for the title and remit associations
+themselves; attaching them to an inquiry does not assign maintenance responsibility
+under ORG-ROLES.
 
 Architectural-account discovery associations are another RECONSIDER integration
 question. An organizer may have created Entity uses exposing an Architectural
