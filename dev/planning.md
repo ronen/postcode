@@ -90,6 +90,10 @@ Use a stable unit appropriate to the destination, such as a core-concept definit
 
 When asked to review planning material, read it alongside the governing documents it relies on or would change. Inspect the implementation where a material assumption depends on current behavior.
 
+- Does the approach address the stated problem with proportionate scope and complexity? Are its assumptions and tradeoffs sound?
+- Which choices need human judgment before the next stage, and which can reasonably wait?
+- Would a name mislead readers about what it denotes or how it behaves, or conflict with established project terminology? If so, explain the likely misunderstanding.
+
 Identify the material reviewed and any limits of the review. For each substantive finding, identify the relevant passage or omission, explain its practical consequence, and suggest a resolution when clear. Distinguish verified problems from uncertainties. Conclude whether the material is ready for the next stage, identifying what needs resolution first and which improvements are optional.
 
 Write the findings to a descriptively named Markdown file under `_reviews/` at the root of the worktree containing the material reviewed. Use a distinct filename for each review and return its path with a brief assessment. Make no other changes to the repository unless the human explicitly directs you to do so.
@@ -97,15 +101,15 @@ Write the findings to a descriptively named Markdown file under `_reviews/` at t
 <a id="planning-proposal-review"></a>
 ### Reviewing a proposal in notes
 
-Assess whether the proposed approach addresses the problem, whether its assumptions and tradeoffs are sound, and which questions need human judgment before drafting. When useful, compare the proposal with discussion notes for ideas that were lost or changed and tentative suggestions presented as decisions. Judge whether the approach is ready to develop into a draft planning package.
+Judge whether the approach is ready to develop into a draft planning package. When useful, compare the proposal with discussion notes for ideas that were lost or changed and tentative suggestions presented as decisions.
 
 <a id="planning-package-review"></a>
 ### Reviewing a planning package
 
 Assess whether the draft package is ready for human approval and promotion. When the package follows a reviewed proposal, compare them for omissions or unintended changes. Also assess the package on its own merits, reading the plan, decisions, and canonical revisions together. The comparison and the assessment may be combined in one review or requested separately.
 
-- Assess whether the proposed work addresses the stated problem, whether its scope and complexity are proportionate, and whether its success criteria and verification would establish the intended outcome. Test feasibility against the proposed sequence, dependencies, and material risks.
-- Check that consequential choices are explicit, supported by reasoning, and recorded in the appropriate documents. Identify decisions the human needs to make before approval and choices that can reasonably wait for implementation.
+- Assess whether the success criteria and proposed verification would establish the intended outcome. Test feasibility against the proposed sequence, dependencies, and material risks.
+- Check that consequential choices are explicit, supported by reasoning, and recorded in the appropriate documents.
 - Read the decisions and governing documents as they would stand after promotion, including unchanged passages affected by the proposal. Look for inconsistencies, material gaps, obsolete instructions, and incomplete supersession. Check that the package accounts for any known gap between the adopted requirements and the implementation.
 - Check that the promoted documents would stand on their own once draft context, working notes, and temporary steering labels are gone.
 
