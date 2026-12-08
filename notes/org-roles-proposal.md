@@ -317,10 +317,16 @@ replacement work inspects retained state.
 
 ## 6. Independent execution and access
 
-Each focused investigation can run through the internal investigation mechanism, using
-its identified question and available qualified evidence. ORG-ROLES must implement and
-test this capability. Automatic invocation by reconsideration is later work; no new
-public application operation is required merely to expose these internal investigations.
+Each focused investigation is implemented and validated in ORG-ROLES, including
+independent execution through the internal investigation mechanism using its
+identified question and available qualified evidence. Validation directly exercises
+that execution; the investigations are not placeholders awaiting RECONSIDER.
+
+As with ORGANIZE's book account investigations, no application workflow introduced
+here invokes them independently. Normal organizing work supplies their assessments
+during the broader execution. Operational invocation is left to RECONSIDER; no new
+public application operation is added for executing them. ORG-ROLES delivers the
+internal execution capability to support validation and that later integration.
 
 Startup supplies the inquiry's identity and defining information, including
 qualified title and remit for an explicitly established inquiry, plus
@@ -418,12 +424,18 @@ explicitly withdrawn assertion with a successful empty conclusion. A broader cas
 assesses a coherent arrangement of several relationships without a shared endpoint,
 adding and withdrawing assertions while retaining the same inquiry identity.
 
-Validation should establish:
+ORG-ROLES must continue to pass the applicable ORGANIZE validations as well as the
+new validations below. The implementation plan should identify the existing
+automated checks and live trials to retain or rerun, and explain any that no longer
+apply. Where the new contracts deliberately change behavior, adapt the affected
+fixtures and expectations while preserving checks of unchanged guarantees. New
+focused-investigation validation does not substitute for regression validation of
+the broader organizing capability.
 
-- Useful survey and page-situation results remain available through the existing
-  application API.
-- Organizers can supply multiple focused answers without separate agent executions,
-  with truthful authorship, exposure and result qualification.
+Additional validation should establish:
+
+- Organizers can supply answers to the three new investigations without separate
+  agent executions, preserving actual authorship, exposure and qualification.
 - Acceptance rejects initial organizing judgments without the required focused
   answer coverage, without treating that coverage as maintenance-authority binding.
 - Each new investigation executes independently with real guidance and adequate
@@ -443,11 +455,14 @@ Validation should establish:
 - Qualified title and remit revisions preserve history and inquiry identity.
   Acquired remit changes produce the applicable needs-reconsideration concerns;
   title and remit associations never count as answer designations or fulfillment.
-- Direct revisions affect the selected uses rather than unrelated judgments from
-  the same survey; omission alone has no withdrawal effect.
-- Empty conclusions, missing answers, failure and interruption remain distinct.
-- Existing domain, repertoire and requesting-page tag restrictions still hold.
-- The client map continues to derive from the same qualified associations.
+- Independent execution of a focused inquiry revises the selected uses without
+  withdrawing unrelated judgments from the same survey or treating omission as
+  withdrawal.
+- The new assessment contracts distinguish successful empty conclusions from
+  missing answers, failed execution and interrupted work.
+- The new establishment and output capabilities enforce their narrow authority;
+  supplying focused answers cannot bypass existing domain, repertoire or
+  requesting-page tag restrictions.
 
 Controlled tests should verify mechanical contracts and authority. Bounded live
 trials should exercise the substantive focused judgments and continued map quality.
