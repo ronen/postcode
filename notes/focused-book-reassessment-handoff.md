@@ -1,6 +1,6 @@
 # RECONSIDER handoff from focused book organization
 
-This note carries forward the complete integration discussion from §10 of the ORG-ROLES proposal. The [focused-book plan](../docs/plans/focused-book-organization.md) and its decisions are adopted; implementation remains pending. This note supports RECONSIDER design and validation and does not adopt its eventual maintenance, advisory or execution policies.
+This note hands off the focused-book contracts, remaining integration decisions and concrete validation cases to RECONSIDER. The [focused-book plan](../docs/plans/focused-book-organization.md) and its decisions are adopted; implementation remains pending. This note supports RECONSIDER design and validation and does not adopt its eventual maintenance, advisory or execution policies.
 
 The authoritative starting points are:
 
@@ -26,6 +26,8 @@ not merely modifications of existing assignments. Since the title and brief are
 part of the Organizing Focus answer, responsibility for that designated answer
 could cover them without a separate metadata responsibility rule.
 
+### Overlapping assessment coverage
+
 Assessment coverage does not uniquely identify a future maintainer. A survey can
 create a relationship assertion selected into both an Organizing Focus answer and
 a Node Characterization answer; both may satisfy the coverage contract. RECONSIDER
@@ -36,6 +38,8 @@ require exclusive coverage or implement that binding. Under a stable-responsibil
 policy, later selecting an existing association into a different focus's answer
 does not transfer responsibility. Regrouping must respect that binding; a transfer
 capability, if needed, requires a separate design.
+
+### Known change versus resolved support
 
 The known-change rule in the [declared-dependency contract](../docs/decisions/declared-association-dependencies.md) does not establish that current support has been
 settled. For an ordinary current-map tag assignment, its tag-definition dependency
@@ -57,6 +61,8 @@ earlier assignment needing reassessment and a new assignment deliberately referr
 to d₀. Later publication alone must not settle either the supporting-information
 issue or a pending advisory. This is an integration handoff, not implementation of
 reassessment completion in ORG-ROLES.
+
+### Dependency and discovery integration
 
 RECONSIDER must explicitly integrate the declared-dependency and membership routes
 from the [declared-dependency contract](../docs/decisions/declared-association-dependencies.md), including concerns whose sources were never acquired. Its completion
@@ -86,6 +92,8 @@ revision tools may suffice, and the responsibility mechanism may itself supply
 the relevant associations. ORG-ROLES does not prescribe a new lookup mechanism or
 extend the account investigation's assessment obligations in advance.
 
+## Possible advisory destinations
+
 If advisories are introduced, Node Characterization could propose changes to the
 vocabulary when existing tags do not adequately express the node's situation.
 Selecting tags for the node remains distinct from defining those tags: proposals
@@ -108,6 +116,10 @@ inquiries. Recording such a need would not itself authorize background work or
 promise immediate action. Whether and when an advisory causes reassessment,
 including during acquisition by another inquiry, is deferred to RECONSIDER.
 
+For example, a node assessment might find that the existing state-sharing tags do not distinguish the concern its page needs to explain. It could propose refining the relevant focus's tags. If that focus instead finds a genuinely separate concern is needed, it can report the need to the broader organizer through a survey or situation answer, if RECONSIDER provides that advisory route. It cannot solve the limitation by establishing another focus itself.
+
+## Publication and integrated reassessment
+
 ORG-ROLES completion will establish that the focused inquiries are implemented,
 organizers can supply their answers, and their independent assessment capabilities
 are verified. Approval of the plan does not itself establish those capabilities. Binding maintenance responsibility and operating the reassessment
@@ -122,6 +134,8 @@ Two risks remain separate from the inquiry decomposition:
   cycles. Focused inquiries alone do not establish convergence or affordable total
   work.
 
+### Reciprocal reassessment trial
+
 An integrated RECONSIDER trial should exercise tag changes that make node
 characterizations need reassessment, followed by those characterizations finding
 evidence that warrants revisiting the focus. Start with iteration between completed,
@@ -131,6 +145,15 @@ independently discovered evidence from conclusions inherited from the revised ta
 If this cannot obtain necessary feedback or causes excessive repeated work, revisit
 intermediate publication on that evidence; ORG-ROLES does not add a tags-only
 publication exception.
+
+A concrete fixture can follow this sequence; the labels below identify retained objects, not particular source-code facts:
+
+1. A survey supplies an Organizing Focus answer defining a Shared state tag and a Node Characterization answer assigning that tag to a PageNode. The assignment depends on the exact tag definition. Both answers retain the survey's actual production exposure; supplying them does not require two extra agent executions.
+2. A later direct execution of the focus acquires new evidence and publishes a revised definition with its answer in one final atomic contribution. The earlier assignment and the characterization answer selecting it acquire the applicable dependency concerns, even if the definition was originally supplied alongside the assignment without a separate acquisition.
+3. Node Characterization reassesses the page against qualified evidence. If it finds the revised definition inadequate, it may propose a change to the focus through an advisory, if that mechanism is adopted. Merely repeating a conclusion inherited from the old tag definition does not make it independent evidence for changing the new definition. Node Characterization still cannot define the tag itself.
+4. The focus assesses the proposal; any resulting answer and organizing changes are published atomically. The operational mechanism must determine which concerns or advisories remain unresolved and which inquiries need further work. Test that a new publication, known-change disclosure or unchanged acquired inputs do not alone count as settlement.
+
+Compare this with the historical-reference case above: a revised assignment can deliberately cite an old definition without that citation proving that current support was reassessed. Observe accepted outputs, exact concerns, advisory disposition, collection-triggered refresh and total work throughout the sequence. The aim is to test useful progress and expose loops, not to assume that narrowing inquiry scope guarantees convergence.
 
 Evaluation of these risks with an operational reassessment mechanism is deferred
 to RECONSIDER. ORG-ROLES trials can record relevant observations but should not claim
@@ -167,7 +190,7 @@ the responsibility and dependency interfaces above:
   shared-exposure and refresh behavior with the operational reassessment mechanism;
   focused ORG-ROLES trials do not establish integrated cost or convergence. Update
   RECONSIDER's names, descriptions and governing revision references to Organizing
-  Focus and Node Characterization as ORG-ROLES is adopted.
+  Focus and Node Characterization to match the adopted focused-book contracts.
 
 ## Acceptance and reuse changes adopted during package review
 
