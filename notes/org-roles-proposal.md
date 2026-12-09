@@ -22,7 +22,8 @@ The scope boundary is:
   introduces Node characterization, including supplied initial answers, independent
   execution and the organizing guidance needed to use them. It also makes
   mechanical result-contract fulfillment a general acceptance requirement for
-  answer designations and adds contract-declared association dependencies with
+  answer designations while preserving valid partial content when designation
+  acceptance fails, and adds contract-declared association dependencies with
   general membership propagation, as specified in §4.
 - Maintenance responsibility, cross-investigation revision policy and mechanisms
   that invoke reassessment are deferred to RECONSIDER. Section 10 describes
@@ -194,6 +195,27 @@ inquiry and receives its stable QueryResult identity. Later executions select th
 inquiry explicitly. They reuse its identity rather than allocating a new inquiry for each
 execution or reconstructing a lookup key from its current prose.
 
+When a producer supplies an answer and identifies a new inquiry for it, establishment
+of that inquiry and acceptance of the contract-conforming answer are atomic. The
+submission may use a local inquiry reference or an equivalent transactional
+mechanism; a rejected or unaccepted submission leaves neither part established.
+If the identified inquiry already exists, validate and reuse it rather than create
+another one. This rule is general, not specific to Organizing Focus, and does not
+reverse into a requirement that every inquiry registration supply an answer.
+Registration without an answer remains available under the applicable registration
+contract. Atomicity here concerns inquiry identity and answer designation, not
+RECONSIDER's deferred maintenance-responsibility binding.
+
+An operation's establishment contract can require a supplied initial answer. The
+host enforces this requirement for every creation path, independently of the
+producing investigation; it is not a special-case check of the operation's name.
+Organizing Focus declares this requirement because its first answer supplies the
+title and brief defining its continuing concern. It cannot be established without
+atomic acceptance of that answer. Ordinary input-identified inquiries, including
+Node characterization, may still be registered unevaluated under their contracts.
+This requirement applies at establishment, not to the continued standing of an
+answer: later withdrawal preserves the inquiry's identity and qualified history.
+
 The inquiry retains its registered operation, applicable contract and the execution
 context needed by that contract. Its operation and contract stay fixed for the
 lifetime of that inquiry. A changed operation or result contract requires a different
@@ -249,8 +271,8 @@ alongside its rationale:
 | Title | A readable name for the focus. It need not be unique. |
 | Organizing brief | The continuing organizing concern to address, including the perspective or distinctions to consider. |
 
-Book-survey or page-situation supplies these fields in the first answer when it
-establishes the inquiry. They are part of the qualified designated answer, not
+Book-survey or page-situation supplies these fields when providing the inquiry's
+first answer. They are part of the qualified designated answer, not
 separate QueryResult associations or identity-bearing parameters. No new
 QueryResult association roles or general inquiry-metadata mechanism is required.
 These fields belong to the Organizing Focus answer contract; they are not required
@@ -258,11 +280,13 @@ on all investigation results.
 
 On independent execution, the agent consults its previous qualified answers as
 historical context. Their briefs guide what concern to reassess; previous conclusions
-are not independent evidence supporting themselves. This uses the existing
-historical-result distinction rather than inventing an evidence acquisition for
-execution guidance. Each execution preserves the actual historical basis it used.
-Without a supplied first answer, the inquiry lacks its particular organizing brief;
-independent execution reports that missing context rather than inventing a concern.
+are not independent evidence supporting themselves. Supplying those answers,
+including at startup, records actual exposure under the existing delivery rules.
+Using them as historical guidance introduces no exposure exemption or special
+delivery mechanism. Each execution preserves the actual historical basis it used.
+Establishment guarantees a supplied first answer. If execution cannot obtain the
+required historical brief, it reports that missing context rather than inventing
+a concern; this is not an alternative answer-free establishment path.
 
 The agent may revise its title and brief as part of its answer when new evidence
 warrants refinement. Instructions require continuity of the organizing concern and
@@ -295,7 +319,9 @@ not create a second authoritative tag list or relationship state that clients ha
 to reconcile with those associations.
 
 Each designated answer consists of a qualified account or assessment and exact
-association members selecting the organizing uses that express its conclusion.
+association members identifying the retained organizing arrangement being assessed.
+The assessment separately states any recommended but unapplied changes; membership
+does not present those recommendations as already operative map content.
 For Organizing Focus, the answer retains the rationale account and adds its title
 and organizing brief; there is no additional assessment narrative repeating it.
 Node characterization supplies a short assessment explaining its judgment, grounds and relevant
@@ -328,8 +354,10 @@ assessment.
 
 An answer expresses the whole arrangement being assessed, not only the latest
 increment. A revised Node characterization selects the existing and new assignments
-that express its resulting tag selection; an Organizing Focus answer likewise
-selects the definitions and relationships expressing its current conclusion.
+that express the retained tag selection being assessed; an Organizing Focus answer
+likewise selects the retained definitions and relationships it assesses. Any
+recommended changes that the producer cannot or does not apply remain explicit in
+the assessment rather than appearing as accepted associations in its membership.
 This does not require inclusion of every standing association: standing alternatives
 or uses the agent rejects need not become members of its answer. Omitting a use
 from membership does not withdraw it from the operative map.
@@ -356,16 +384,59 @@ forms, not necessarily complete resolution of the investigative objective. Contr
 design must explicitly consider useful partial, inconclusive and unable-to-answer
 outcomes. Where permitted, those forms disclose what is established and what remains
 unresolved rather than requiring unsupported detail to fill successful-answer fields.
-Where they are not permitted answer forms, report the execution limitation and
-retain any valid findings separately through the operation's allowed mechanisms;
-those findings must remain discoverable without presenting them as a conforming
-answer. Contract conformance and execution outcome remain distinct.
+Where they are not permitted answer forms, report the unmet requirements and retain
+valid partial findings without presenting them as a conforming answer. This retention
+is a host responsibility, not contingent on the agent restructuring and resubmitting
+the findings within a repair budget. Contract conformance and execution outcome
+remain distinct.
 
 This is a general acceptance requirement, not a book-specific coverage exception.
 It deliberately strengthens the current rules, which allow structurally valid
-but nonfulfilling designations. A violating designation rejects its atomic
-submission. A replacement must fulfill the contract before it can displace an
-earlier answer.
+but nonfulfilling designations. A nonfulfilling designation is not accepted. A
+replacement must fulfill the contract before it can displace an earlier answer.
+Preserve the original policy's reason for retaining useful partial progress by
+separating content retention from acceptance of designations and organizing changes.
+
+The partial-retention outcome identifies the content retained, the declarations
+not accepted and the mechanically detected unmet requirements, separately from any
+producer-reported inability. Retained content preserves its actual producer,
+exposure, domain and qualifications and remains discoverable through its owning
+investigram. Do not silently remove a designation and report ordinary success.
+This behavior applies to mechanical as well as agentic producers, including when
+repair is exhausted. It does not permit malformed content or invalid references.
+
+For a structurally valid submission with a nonfulfilling designation, the rejection
+unit is the submission's entire set of declarations, not just the failing answer
+and its dependent changes. No declarations from that submission take effect;
+valid content alone may be retained. Thus, if one of ten supplied assessments fails
+its contract, the other nine are not selectively applied. This preserves the
+producer's grouping without requiring the host to partition interconnected
+judgments or the agent to reconcile partly applied changes. Broad organizers can
+submit independent complete assessments separately when independent acceptance is
+useful. Earlier accepted submissions remain unaffected.
+
+Attempt bounded repair before partial retention. A corrected submission that meets
+the acceptance requirements receives ordinary atomic acceptance, without first
+publishing content from the unsuccessful attempts. If repair ends with a
+structurally valid but nonfulfilling submission, retain its valid content and report
+that none of its declarations was accepted. The planning package must explicitly
+resolve the fallback when repair ends without such a submission, including which
+earlier valid submitted content remains eligible for retention and its knowledge
+boundary. Present that fallback for human approval rather than silently choosing
+an attempt or combining repair attempts. Partial retention is a terminal outcome
+of this submission's repair process, not intermediate publication during repair.
+
+Atomic establishment of a new inquiry with its supplied first answer remains
+intact: if that answer cannot be accepted, neither the inquiry nor its designation
+is established. An existing inquiry and its previous answers remain unchanged by
+the rejected designation. Organizing changes requiring a covering assessment remain
+unaccepted when that assessment cannot be accepted. Valid content may survive
+without those operative changes; content retention does not itself establish an
+association or an answer. The general mechanism's design must specify reference
+closure when proposed identities or declarations are not accepted, without dangling
+references, fabricated identities or silently rewritten findings. Retry handling
+must preserve declaration atomicity and the required inquiry/answer groups, and
+distinguish retry after partial retention from repair before any retention.
 
 Qualified content may still be retained without designating it as an answer where
 the producing operation permits that. Likewise, registering an unevaluated inquiry
@@ -398,6 +469,13 @@ inquiry can successfully conclude that none of its tags remains warranted,
 retaining its assessment answer and explicitly withdrawing the applicable
 definitions. Initial tag creation still requires a meaningful name and description.
 
+If a tag has no standing definition but remains referenced by included assignments
+or relationship perspectives, the book-map Lens retains its identity and remaining
+qualified associations. It exposes the absence of a current definition and the
+applicable reconsideration concerns; it neither omits the referenced tag nor
+silently presents a withdrawn definition as current. Presentation may use a fallback
+label for the missing definition; its wording belongs to presentation work.
+
 ### Contract-declared dependencies and designated membership
 
 Extend the existing content-contract dependency facilities to support declared
@@ -405,25 +483,37 @@ dependencies on exact qualified associations, with explicit reconsideration
 semantics. A content contract identifies which references have this meaning and
 validates the permitted target kinds and roles. The retained content records the
 exact association uses it depends on; qualified uses of that content carry the
-applicable concerns from those dependencies. The generic status mechanism follows
+displacement and declared-dependency concerns specified below. The generic status mechanism follows
 these declarations without knowing book-model concepts.
 
 Later supersession or withdrawal of a depended-on association raises a concern on
-the dependent use. Applicable concerns carried by that association also propagate
-through the declared dependency. This route is distinct from actual delivery and
+the dependent use. Displacement and declared-dependency concerns carried by that
+association, including through nested membership, also propagate through the
+declared dependency. This route is distinct from actual delivery and
 production exposure: it does not assert acquisition, reliance or a separate
 producing execution. Ordinary references, citations and existing content-item
 references do not automatically become association dependencies. The extension
 supports exact qualified-use dependencies, not arbitrary dependency predicates.
 
-General designated-membership propagation carries applicable concerns on an
-included association into the containing answer designation, in addition to the
+General designated-membership propagation carries displacement and declared-dependency
+concerns on an included association into the containing answer designation, in addition to the
 existing response to displacement of a member. This applies to every investigation,
 including nested designated membership, not only the book account investigations.
 Keep source cause identity and the declared-dependency and membership paths
 inspectable. Derivation must terminate and avoid duplicating the same cause while
 preserving relevant paths. A concern does not displace the dependent use or change
 an answer's exact membership.
+
+Neither new route copies producing-context concerns merely because an association
+is included or declared as a dependency. This exclusion also covers the
+producing-context concerns of its referenced content's producers. Those concerns
+remain inspectable on the association; actual acquisition continues to record and
+propagate exposure under the existing rules. Fixed result membership is not
+exposure. For example, a changed tag definition can flag its dependent assignment
+and the characterization selecting it, without membership alone importing every
+concern from the survey that originally produced the assignment. Shared production
+exposure and actual acquisition can still create broad concerns; these narrower
+routes neither erase those concerns nor guarantee narrow total reassessment.
 
 The book contracts use these general mechanisms. A node tag assignment must declare
 the exact qualified definition associations for its tag; each relationship
@@ -443,7 +533,7 @@ timing remains separate and cannot suppress the consequences of an explicit
 retained dependency. A revised use can reference the replacement association;
 that does not rewrite or clear the earlier use's history.
 
-Withdrawal or supersession of a referenced definition makes the dependent uses
+Later withdrawal or supersession of a referenced definition makes the dependent uses
 need reconsideration. This includes a supersession that only renames a tag: the
 dependency is on the qualified definition use, and there is no exemption based on
 an assertion that the change is semantically insignificant. A concern does not
@@ -459,10 +549,17 @@ stand, displacing one affects the uses dependent on that definition without sile
 displacing the alternatives. Acquired inventory-scope concerns still apply separately.
 
 Declared dependencies may refer to already displaced associations when the references
-otherwise meet the content contract. The dependent use carries applicable displacement
-and inherited concerns immediately; it does not appear current merely because it was
-newly published. This permits deliberate use of an earlier interpretation without
-silently substituting its replacement. The same rule applies outside the book model.
+otherwise meet the content contract. Disclose the referenced association's displaced
+standing, the exact change and its qualifications; do not silently substitute its
+replacement. Follow the existing known-change rule: an already accepted displacement
+at the dependent use's acceptance is disclosed context, not a newly generated
+reconsideration cause. Apply the same timing boundary to propagation through
+declared dependencies and designated membership so an existing cause cannot
+re-enter by another route. Applicable later changes still raise concerns. This
+permits deliberate use of an earlier interpretation without presenting it as a
+current definition or immediately requiring reassessment of the new use. Earlier
+uses and their recorded concerns are not cleared. The same rule applies outside
+the book model.
 
 Existing exact acquisition, scope and inherited concerns remain applicable alongside
 the declared dependency and membership routes. ORG-ROLES implements and verifies both general
@@ -498,8 +595,10 @@ does not require a new inquiry for each association or assign exclusive maintena
 responsibility.
 
 Coverage cannot be deferred to a later submission, even within the same execution.
-An uncovered addition or supersession from either organizer causes atomic rejection
-of the submission; it is not retained pending a later answer. A submission may contain several judgments
+An uncovered addition or supersession from either organizer prevents acceptance
+of the submission's organizing changes and covering answers; those changes are not
+retained pending a later answer. Valid partial content may be retained under §4.
+A submission may contain several judgments
 and their respective answers. The cost is that each judgment and its assessment
 must be ready together, although the broader organizing execution can still submit
 successive complete contributions. Interruption after acceptance therefore cannot
@@ -529,9 +628,9 @@ responsibility binding or revision-policy change is deferred to RECONSIDER.
 For a judgment defining tags or expressing a broader organizing arrangement, the
 organizer inspects existing Organizing Focus answers and their briefs. It selects
 an existing inquiry when the judgment continues that concern. Otherwise, it
-explicitly establishes an inquiry and supplies its initial answer, including title,
-brief and rationale, together with its map contributions in the same atomic
-submission. A new tag
+supplies the new inquiry and its initial answer, including title, brief and
+rationale, together with its map contributions in one atomic submission. The
+inquiry and answer are established together under §3's general rule. A new tag
 or relationship within an existing brief does not by itself require a new inquiry.
 For a node's characterization and local relationships, it registers or reuses the
 node-characterization inquiry. The agent judges the substantive grouping; the
@@ -572,13 +671,16 @@ during the broader execution. Operational invocation is left to RECONSIDER; no n
 public application operation is added for executing them. ORG-ROLES delivers the
 internal execution capability to support validation and that later integration.
 
-Direct executions of Organizing Focus and Node characterization publish their
-answer and associated organizing changes in one atomic final contribution. They
+Preserve the existing book-account execution guarantee for Organizing Focus and
+extend it to Node characterization: direct executions publish their answer and
+associated organizing changes in one atomic final contribution. They
 may acquire evidence over multiple exchanges before submitting, but cannot publish
 intermediate tags, relationships or other assessment outputs and then continue.
-The host enforces this publication boundary. A rejected submission can be corrected
-and retried without retaining partial outputs; interruption before acceptance leaves
-no published assessment changes. An accepted final contribution remains retained
+The host enforces this publication boundary. Repair cannot publish partial
+organizing changes; interruption before acceptance leaves no published assessment
+changes. Section 4's partial-retention outcome may preserve valid content without
+accepting the answer or map changes. This is not permission to publish intermediate
+assessment changes and continue. An accepted final contribution remains retained
 under the ordinary acknowledgement and interruption rules.
 
 Book-survey and page-situation retain their existing ability to submit several
@@ -632,6 +734,14 @@ attributes on existing objects remains available to other producers; this work
 introduces the listed operation-specific restrictions, not a new global policy
 requiring all book judgments to be made by these two operations. Future PAGE
 integration is described separately in §8.
+
+For example, a supported human-facing explanatory investigation whose subjects
+place it in the book domain falls in the other-producers row unless it has separate
+organizing capabilities. Its changes to existing book attributes are outside §5's
+coverage requirement and need not have a focused assessment. This is an explicit
+limit on coverage, not a claim that every organizing judgment in the system already
+has a focused inquiry. Any later advisory-only restriction on those producers is
+deferred to RECONSIDER; ORG-ROLES does not enforce that anticipated policy.
 
 All existing restrictions continue to apply, including immutable relationship
 endpoints, domain separation, the survey-result gate, and page-situation's inability
@@ -804,7 +914,7 @@ Additional validation should establish:
   submission, including additions to existing organization. Check eligible operations,
   the target node for descriptions/assignments, and the subject endpoint for
   relationships covered by Node characterization. Exercise a promised later
-  answer, atomic rejection without retained partial contributions, and interruption
+  answer, atomic rejection without retained partial organizing changes, and interruption
   after acceptance of several judgments and their answers. Do not treat coverage
   as maintenance-authority binding or apply this organizer-specific check to direct
   focused executions and withdrawals.
@@ -822,17 +932,32 @@ Additional validation should establish:
   fulfilling the target inquiry's result contract. Exercise initial answers,
   additional alternatives and replacements, both supplied and directly produced,
   including operations outside book organization. A rejected replacement leaves
-  its predecessor standing and retains no partial submission. Check contract-
+  its predecessor standing. Check host retention and discovery of valid partial
+  content, including after exhausted repair and for mechanical producers, with
+  explicit reporting of unaccepted declarations and unmet requirements. Exercise
+  content references to proposed identities and declarations that cannot be accepted:
+  retained content must remain reference-valid without publishing those identities
+  or changes merely to retain it. Verify atomic inquiry/first-answer establishment
+  and organizing-change/covering-answer acceptance, and distinguish producer-reported
+  inability from mechanically detected shortfalls. Check contract-
   permitted partial, inconclusive or unable-to-answer forms, and distinguish their
   contract conformance from execution outcomes. Also check allowed content-only
   contributions and their discovery, registration without answers, and withdrawal
   without replacement as distinct cases.
+- A mixed submission with several otherwise valid assessments and one nonfulfilling
+  answer applies none of its declarations or inquiry establishments bundled with
+  those answers. Earlier accepted submissions remain intact. Successful repair
+  accepts the corrected submission atomically without prior partial retention;
+  terminal partial retention preserves eligible valid content from the final
+  structurally valid submission, reports all unaccepted declarations and introduces
+  no duplicate content from intermediate repair attempts. Cover the separately
+  approved fallback for repair ending without a structurally valid submission.
 - Both investigations execute independently with real guidance and adequate
   startup/acquisition context. Core investigations are not completed as stubs.
 - An organizing-focus inquiry can assess several related tags, add one and withdraw
   another without changing inquiry identity or automatically retagging nodes.
 - General contract-declared association dependencies propagate displacement and
-  applicable dependency concerns without inventing exposure. Exercise a non-book
+  declared-dependency concerns without inventing exposure. Exercise a non-book
   content contract as well as the book contracts, exact target validation,
   submission-local references and ordinary references that declare no dependency.
 - Exercise publication of a definition and a dependent use followed by
@@ -843,12 +968,22 @@ Additional validation should establish:
 - Adding an alternative definition leaves exact dependencies on the unchanged
   definition unaffected by that addition, while any acquired-scope concerns remain
   independently visible. Accept otherwise valid dependencies on displaced
-  associations and expose their applicable concerns immediately, including on
-  containing answer designations. Do not silently substitute current definitions.
-- General designated membership propagates concerns on included associations into
+  associations and disclose their standing and exact changes without generating a
+  new cause solely from a displacement preceding acceptance. Verify that known
+  causes do not re-enter through nested dependencies or designated membership,
+  while applicable later changes still propagate and earlier uses retain their
+  concerns. Do not silently substitute current definitions.
+- General designated membership propagates displacement and declared-dependency
+  concerns on included associations into
   containing answers, including nested designations, independently of the producer's
   operation. Verify exact causes and paths, deduplication and terminating traversal;
   do not require displacement of the member to propagate its concern.
+- A later concern from the original survey's broad production exposure remains
+  inspectable on its association but is not copied through membership or a declared
+  dependency alone. Exercise the same exclusion for referenced content's producing
+  concerns, while verifying that actual acquisition and shared production exposure
+  retain their existing consequences. Distinguish this case from a tag-definition
+  displacement that does propagate through the new routes.
 - Withdrawing or superseding a tag definition marks dependent node assignments,
   relationship assertions and answers selecting those uses as needing
   reconsideration while preserving their standing and history. Exercise definitions and uses created together, alternative
@@ -863,6 +998,16 @@ Additional validation should establish:
   A broad rationale can be a qualified source for several focused accounts; a
   fresh organizer can recover their reasoning. Evidence references and explanatory
   mentions do not become operative answer members or maintenance assignments.
+- Supplying an answer together with a new identifying inquiry accepts both
+  atomically, with no new inquiry or answer retained after rejection or interruption
+  before acceptance. Retry does not create a duplicate inquiry. Exercise reuse of
+  an already established inquiry and distinguish standalone registration without
+  an answer where its registration contract permits it. Verify that the generic
+  establishment-contract requirement rejects Organizing Focus establishment without
+  a conforming first answer regardless of creator, while Node characterization
+  remains registrable without an answer. Withdrawal of an established focus's answer
+  preserves its inquiry identity and historical answer; it does not retroactively
+  violate establishment requirements.
 - Explicit establishment distinguishes independent inquiries even with the same
   operation and title; selecting and executing an existing inquiry preserves its
   QueryResult. Its operation and result contract cannot be changed in place;
@@ -870,7 +1015,7 @@ Additional validation should establish:
   inquiry reuse remains unchanged.
 - Organizing Focus answers include their title and brief; independent execution
   uses previous answers as historical guidance, not independent support for their
-  conclusions. Missing initial answers produce an explicit limitation. Revising
+  conclusions. Unavailable required historical context produces an explicit limitation. Revising
   the title or brief preserves qualified history and inquiry identity.
 - With conflicting briefs in standing answers, execution identifies the
   interpretation it addresses and preserves its historical basis; an unresolved
@@ -891,10 +1036,13 @@ Additional validation should establish:
 - Independent execution of a focused inquiry revises the selected uses without
   withdrawing unrelated judgments from the same survey or treating omission as
   withdrawal.
-- Direct execution accepts the answer and its organizing changes together and
-  rejects intermediate publication with continuation. Exercise correction after
-  rejection and interruption before and after acceptance, with no partial output
-  from a rejected submission. Broad organizers retain their ability to publish
+- Regression-check the existing atomic direct-execution guarantee for Organizing
+  Focus and its application to Node characterization: acceptance includes the answer
+  and its organizing changes together and rejects intermediate publication with
+  continuation. Exercise correction after
+  rejection and interruption before and after acceptance, with no partial organizing
+  changes from a rejected assessment. Distinguish retained partial content under §4
+  from accepted assessment changes. Broad organizers retain their ability to publish
   successive complete assessments.
 - The new assessment contracts distinguish successful empty conclusions from
   missing answers, failed execution and interrupted work.
@@ -908,6 +1056,11 @@ Additional validation should establish:
   Supplying focused answers cannot bypass existing domain, repertoire or
   requesting-page tag restrictions. AccountNode registration permits Organizing
   Focus and rejects Node characterization as its underlying inquiry.
+
+- Verify that withdrawing all definitions of a still-referenced tag leaves it
+  discoverable in the book-map Lens, with no current definition and with the
+  dependent uses' reconsideration concerns available, without silently substituting
+  a historical definition.
 
 Controlled tests should verify mechanical contracts and authority. Bounded live
 trials should exercise the substantive focused judgments and continued map quality.
@@ -934,6 +1087,12 @@ their only destination. After promotion, carry the relevant questions into the
 [evaluation watchlist](evaluation-watchlist.md), following its guidance on what to
 observe, useful occasions and any evidence-capture gaps. No entries are added as
 part of this proposal revision.
+
+When creating those watchlist entries, note useful evidence: per-execution
+acquisition counts by scope for discovery cost, and redeclaration and answer-
+redesignation counts after a tag-definition change for cascading work. Record any
+gaps in capturing that evidence in the watchlist; these are not additional ORG-ROLES
+validation or instrumentation requirements.
 
 - **Organization churn:** do repeated investigations rename tags, reword descriptions
   or rearrange relationships without a useful change in understanding or navigation?
@@ -1018,7 +1177,8 @@ Two risks remain separate from the inquiry decomposition:
 An integrated RECONSIDER trial should exercise tag changes that make node
 characterizations need reassessment, followed by those characterizations finding
 evidence that warrants revisiting the focus. Start with iteration between completed,
-atomically published assessments, using advisories for proposed changes. Distinguish
+atomically published assessments, using advisories for proposed changes if
+RECONSIDER adopts advisory-only revision. Distinguish
 independently discovered evidence from conclusions inherited from the revised tags.
 If this cannot obtain necessary feedback or causes excessive repeated work, revisit
 intermediate publication on that evidence; ORG-ROLES does not add a tags-only
@@ -1033,28 +1193,63 @@ to validate machinery that does not yet exist.
 After proposal review, prepare an implementation plan and an accepted-decision
 proposal covering explicit inquiry establishment, the rename and extension of
 Organizing Rationale to Organizing Focus, Node characterization, supplied answers,
-per-operation capabilities and atomic independent execution. Define the content and
+per-operation capabilities and preservation of atomic independent execution for
+both operations. Define the content and
 result contracts for both operations, including required fields, exact association
 membership, permitted partial, inconclusive, unable-to-answer or empty outcomes,
 historical brief handling and mechanical conformance distinct from completion. The title and brief are fields of the Organizing Focus
 answer; no QueryResult metadata roles are introduced.
 
-The package must record the general answer-designation acceptance change and
-assess existing designation producers and result contracts, including mechanical
-and non-book investigations. Adapt tests that currently accept nonfulfilling
-answers, while retaining valid partial content and honest failure reporting where
-the producing contract permits them. It must also record the general declared
-association-dependency route and propagation of applicable member concerns into
-answer designations, with book tag definitions as a required application. Prepare
-revisions against the following governing documents and sections:
+Stage general answer acceptance and partial-content retention as a separate
+mechanism milestone before the book-specific changes, with its own regression
+evidence. Record the policy reversal explicitly, including why preserving partial
+content no longer requires accepting nonfulfilling designations. Assess existing
+designation producers and result contracts, including mechanical and non-book
+investigations. Specify the partial-retention outcome, valid reference closure,
+discovery, atomic groups and repair behavior before implementation; preserving
+findings must not depend on an agent resubmitting them. Adapt tests that currently
+accept nonfulfilling answers while preserving the distinction between host-detected
+shortfalls and producer-reported inability. It must also record the general declared
+association-dependency route and propagation of displacement and declared-dependency concerns into
+answer designations, with book tag definitions as a required application.
+
+Preserve submission-wide declaration acceptance: a nonfulfilling designation
+prevents all declarations in that submission from taking effect, while valid
+content can be retained after bounded repair ends. Do not implement selective
+acceptance of successful assessment groups. The package must present for human
+approval the fallback when repair ends without a structurally valid submission,
+including eligible prior submitted content and its knowledge boundary; that choice
+is not delegated as an implementation detail.
+
+Likewise, stage general inquiry establishment and the declared-dependency and
+membership-propagation mechanisms separately from their book-specific integration.
+Each general mechanism needs its own verification and regression evidence before
+the book contracts depend on it. Plan drafting determines the exact milestone
+grouping and dependency order; closely coupled dependency declarations and concern
+propagation may share a milestone. Book integration trials supplement rather than
+replace that general-mechanism evidence.
+
+Prepare revisions against the following governing documents and sections:
 
 - [Common analysis contributions](../docs/decisions/common-analysis-contributions.md),
   **Identified things and inquiry results**: add explicit establishment and later
   selection of a continuing inquiry alongside ordinary input-based identity,
-  preserving actual invocation history and producer attribution. Keep its operation
-  and contract fixed; a change to either requires a different inquiry. Record the
+  preserving actual invocation history and producer attribution. Establishing a
+  new inquiry for a supplied answer is atomic with acceptance of that answer;
+  standalone registration without an answer remains permitted where the operation's
+  establishment contract allows it. Add the general contract declaration requiring
+  an initial answer at establishment, enforced across creation paths. Organizing
+  Focus requires it; Node characterization permits unevaluated registration.
+  Keep its operation and contract fixed; a change to either requires a different inquiry. Record the
   general requirement that every accepted answer designation mechanically fulfill
   its identified inquiry's result contract, independently of who produces it.
+  In **Access and outcomes** and its rationale, replace acceptance of all valid
+  declarations despite unmet result requirements with explicit partial-content
+  retention and rejection of nonfulfilling designations. Preserve useful findings
+  and honest outcome reporting; revise whole-submission acceptance wording to
+  distinguish terminal partial-content retention from submission-wide atomic
+  declaration and identity acceptance. Preserve rejection of malformed submissions;
+  do not describe partial retention as selective acceptance of declarations.
 - [Qualified application answers](../docs/decisions/qualified-answers-over-contributions.md),
   **Answer identity and request reuse**: distinguish explicit establishment,
   selection of an existing inquiry and fresh execution from ordinary request
@@ -1065,14 +1260,21 @@ revisions against the following governing documents and sections:
   **Result designation and historical selection** and **Exposure and reconsideration**:
   reconcile invocation-based wording with explicitly established inquiries. Add
   contract-declared dependencies on exact qualified associations and propagation
-  of applicable concerns through designated membership, distinct from exposure and
+  of displacement and declared-dependency concerns through designated membership,
+  excluding producing-context concerns from these new routes, distinct from exposure and
   not restricted to book investigations. Published values follow these rules across
   later submissions from the same investigation as well as other producers;
   producing-context timing exemptions do not suppress these routes. Preserve exact
   cause paths, alternatives, historical
   access and content-only retention. Require mechanical result-contract fulfillment
   for every accepted answer designation; this does not require every retained
-  contribution to designate an answer or make every execution successful.
+  contribution to designate an answer or make every execution successful. Preserve
+  the known-change timing rule for declared dependencies and membership: disclose
+  already displaced standing without creating a new later-change cause, including
+  through transitive paths; preserve concerns on earlier uses. In **Qualified
+  declarations and exact uses**, reconcile atomic-acceptance wording with terminal
+  content-only retention: the submission's declarations still take effect together
+  or not at all.
 - [Structured architectural explanation](../docs/decisions/structured-architectural-explanation.md),
   **Content and catalogue responsibilities**: extend the contract dependency model
   to exact association uses with declared reconsideration semantics. Preserve the
@@ -1082,9 +1284,11 @@ revisions against the following governing documents and sections:
   **Shared organizing guidance and startup context**, **Retained side effects and
   placement**, **Book account investigations** and **Organizing execution and
   accepted submissions**: replace Organizing Rationale's
-  fixed book-object subject-set contract with Organizing Focus and its answer brief;
+  fixed book-object subject-set contract with Organizing Focus and its answer brief,
+  including its contract-required atomic establishment with a first answer;
   add Node characterization; specify per-operation capabilities, same-submission
-  coverage (including map labels) and atomic direct execution. Architectural Survey retains its existing
+  coverage (including map labels), and preserve atomic direct execution for
+  Organizing Focus and the new Node characterization operation. Architectural Survey retains its existing
   subject-set contract. Replace passages allowing nonfulfilling designations and
   reconcile the survey-gate wording with contract enforcement at designation
   acceptance; preserve limited qualifying answers and attempt-status distinctions.
@@ -1092,7 +1296,10 @@ revisions against the following governing documents and sections:
   coverage or situation answer, while designated membership can also make them
   part of a supplied account answer. Do not erase that distinction or imply separate
   authorship. Revise the blanket account-identity and free-prose wording accordingly.
-  In **Rationale and alternatives**, supersede the explanation that giving another
+  In **Rationale and alternatives**, qualify the preference for fixed subject sets
+  and the rejection of arbitrary account keys or prose questions: explicit stable
+  inquiry identity and an answer-borne brief serve the continuing concern without
+  making mutable prose its identity. Supersede the explanation that giving another
   investigation tag-selection authority would divide page composition's exclusive
   control, while preserving page-situation's requesting-page assignment restriction.
   Explicitly permit page-situation to supply that page's characterization without
@@ -1117,18 +1324,30 @@ revisions against the following governing documents and sections:
   rationale-discovery example to Organizing Focus; title and brief are obtained
   through answer acquisition. Preserve domain-aware discovery, actual producer
   classification and acquisition boundaries.
-- [Core concepts](../docs/core-concepts.md), **Query result**, **Book map and book
+- [Core concepts](../docs/core-concepts.md), **Subject**, **Query result**, **Book map and book
   objects**, **Book organizing and account investigations**, and **Exposure and
-  reconsideration**: reflect explicit inquiry identity, AccountNode eligibility,
+  reconsideration**: qualify the blanket unordered-subject-set rule for book account
+  investigations and revise BookMapNode's defining information so that its inquiry
+  need not be identified by subjects and parameters. Reflect explicit inquiry identity, AccountNode eligibility,
   the revised account contracts and side-effect/answer distinction, and the new
   general declared association-dependency and membership-propagation routes. The
-  organizing brief is answer content providing
+  **Exposure and reconsideration** revision must preserve that fixed result
+  membership is not exposure: specify the narrow cause categories propagated by
+  the new routes while retaining inspection and actual-acquisition consequences
+  for producing-context concerns, including those of referenced content.
+  The organizing brief is answer content providing
   historical execution guidance, not a new QueryResult attribute or a new category
   of investigation. Both operations remain book account investigations. The
   **Query result**, **Investigram** and **Analysis content and content items**
   definitions must distinguish contract-fulfilling designations from retained
   content that does not answer an inquiry, and describe content-contract declarations
   of exact association dependencies; validation still does not establish truth.
+  In **Investigram** and **Content association**, qualify atomic pool acceptance
+  to permit terminal retention of valid content without accepting any of the
+  submission's declarations or their bundled identities. Preserve atomic acceptance
+  of declarations; do not redefine it as independent acceptance of smaller groups.
+  Revise **Evaluation** to distinguish retained partial findings without an accepted
+  answer from the previous accepted-but-unfulfilled designated-answer outcome.
 - [Architectural constraints](../docs/architectural-constraints.md), **Retained
   analysis contributions** and **Book objects and qualified organization**: add the
   general declared dependency and member-concern propagation rules, revise
@@ -1136,19 +1355,31 @@ revisions against the following governing documents and sections:
   restrictions, and require operation-specific authority and publication checks.
   Make mechanical result-contract fulfillment a requirement of every accepted
   designation, while preserving content-only retention. State organizer coverage
-  and atomic direct execution as scoped requirements; not every contribution must
-  designate an answer.
+  as a scoped requirement and preserve the existing atomic book-account execution
+  boundary, including for Node characterization; not every contribution must
+  designate an answer. Revise **Evaluation and failure** for partial-content
+  retention and answer rejection, preserving validity checks and honest reporting
+  of unmet requirements rather than discarding valid progress.
+  In **Retained analysis contributions**, qualify whole-pool atomicity with the
+  terminal partial-content outcome. In **Book objects and qualified organization**,
+  reconcile organizing-submission atomicity and interruption retention: partial
+  content retention does not apply any unaccepted organizing side effects or
+  establish an inquiry without its required first answer.
 - [Application specification](../docs/app-specification.md), **Book organization**,
   **Book organizing requests**, **Immutable results and analysis history**, and **Book integration
   and page-map access**: describe explicitly established inquiries and the revised
   internal account capabilities, including initial answers supplied by organizers
-  and the unchanged absence of a public direct-execution workflow. Reflect Node
+  and the unchanged absence of a public direct-execution workflow. In **Book
+  organization**, update the description of AccountNode content and the vocabulary
+  creation restriction to include Organizing Focus's tag-creation capability. Reflect Node
   characterization as the page's tag-selection inquiry rather than implying
   exclusive control by page composition. Reflect the general contract requirement
   for answer designations, distinguishing retained content and attempt outcomes,
   and update survey-gate references to nonfulfilling designations. Preserve the
   prerequisite itself, request authorization, qualified reporting and client map
-  behavior.
+  behavior. Revise **Resource-bounded work and outcomes** to describe discoverable
+  partial findings without an accepted answer, including exhausted repair and the
+  distinction between a reported inability and a mechanically detected shortfall.
 
 Preserve the [survey-answer and repertoire authority decision](../docs/decisions/book-organizing-authority.md).
 The draft package must identify the exact clauses superseded and the conformance
