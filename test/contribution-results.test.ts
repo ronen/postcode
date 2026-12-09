@@ -4,10 +4,10 @@ import { assessFulfillment, attemptAnswers, designatedItems, produce } from '../
 import { InvalidContribution } from '../src/lib/contributions/model.js';
 import type { ProductionHandle } from '../src/lib/contributions/production.js';
 import type { ResultContract } from '../src/lib/contributions/outcomes.js';
-import type { AssociationAddress, EntityId, QueryResultId } from '../src/lib/contributions/model.js';
+import type { EntityId, QueryResultId } from '../src/lib/contributions/model.js';
 import { ContentCatalog, identificationContract, proseContract } from '../src/lib/contributions/catalog.js';
 import { ContributionLedger } from '../src/lib/contributions/ledger.js';
-import { agentic, caveat, createLedger, discoverModule, explainAdmission, rejects, snapshot, submit, summaryInvocation } from './contribution-helpers.js';
+import { agentic, caveat, createLedger as fixtureLedger, discoverModule, explainAdmission, rejects, snapshot, submit, summaryInvocation } from './contribution-helpers.js';
 
 const answer = (result: QueryResultId, investigram: string, item: string) => ({ key: 'answer', operation: 'add' as const, target: { kind: 'result' as const, result },
   members: [{ kind: 'item' as const, item: { investigram: { local: investigram }, item } }] });
@@ -17,6 +17,7 @@ const tableContract: ResultContract = { id: 'test/table-answer@1', requirements:
   { kind: 'designated-answer', description: 'A designated answer.' },
   { kind: 'content', description: 'A structured table.', type: 'test-table' },
 ] };
+const createLedger = (contract = tableContract) => fixtureLedger(contract);
 const table = (result: QueryResultId, key: string, rows: readonly string[]) => [{ key, qualification: caveat,
   items: [{ key: 'table', type: 'test-table', body: { rows } }], declarations: [answer(result, key, 'table')] }];
 
@@ -152,7 +153,7 @@ test('a fresh investigation preserves earlier attempts; supersession excludes th
   assert.equal(ledger.productions().filter(item => item.invocation !== null).length, 5);
 });
 
-test('production outcomes separate no contribution, invalid submission and accepted but unfulfilled work', async () => {
+test('production outcomes separate invalid submissions, content-only retention and fulfilling designations', async () => {
   const ledger = createLedger(), module = discoverModule(ledger).entity('module');
   const { invocation, result } = summaryInvocation(ledger, module, tableContract.id);
   const request = { producer: agentic(), invocation: invocation.id, contract: tableContract };
@@ -173,7 +174,7 @@ test('production outcomes separate no contribution, invalid submission and accep
   assert.equal(repaired.kind === 'accepted' && repaired.fulfillment?.status, 'no-answer-supplied');
   assert.equal(assessFulfillment(ledger, tableContract, result.id).status, 'no-designated-answer');
   assert.equal(ledger.investigrams().length, 2);
-  // Prose designated as the answer does not silently fulfill the required specialized form; its declarations still take effect.
+  // Prose designated as the answer does not silently fulfill the required specialized form; the entire declaration set is withheld.
   const prose = await produce(ledger, request, production => {
     production.baseline(module);
     return { report: { inability: 'I could not construct the requested table, but here is what I established.' },
@@ -181,46 +182,34 @@ test('production outcomes separate no contribution, invalid submission and accep
         declarations: [answer(result.id, 'partial', 'p'), { key: 'topic', operation: 'add', target: { kind: 'entity', entity: module, role: 'topic', topic: 'states' },
           members: [{ kind: 'item', item: { investigram: { local: 'partial' }, item: 'p' } }] }] }] };
   });
-  assert.equal(prose.kind, 'accepted');
-  if (prose.kind !== 'accepted') return;
-  const partial = prose.acceptance.productions[0]!.investigrams.partial!;
-  const designation: AssociationAddress = { investigram: partial, declaration: 'answer' };
-  // The shortfall determined by PostCode's check and the producer's reported inability are separate observations.
-  assert.deepEqual(prose.fulfillment?.alternatives, [{ designation, standing: { state: 'standing', displacedBy: [] }, unmet: [{ requirement: 'A structured table.', reason: 'The selected answer contains no test-table content.' }] }]);
-  assert.equal(prose.fulfillment?.status, 'unfulfilled');
-  assert.match(prose.reportedInability ?? '', /could not construct/);
-  assert.deepEqual(current(ledger, result.id), [designation]);
-  assert.equal(ledger.associations({ kind: 'entity', entity: module, role: 'topic', topic: 'states' }, 'current').length, 1);
-  // Two equally standing alternatives, only one meeting the contract: both preserved, the request not reported as fulfilled.
+  assert.equal(prose.kind, 'contract-shortfall');
+  const retained = prose.production.partial!;
+  assert.equal(retained.retained.length, 1);
+  assert.deepEqual(retained.unapplied.map(d => d.declaration), ['answer', 'topic']);
+  assert.match(retained.problems[0]!.reason, /no test-table/);
+  assert.match(retained.reportedInability!, /could not construct/);
+  assert.deepEqual(current(ledger, result.id), []);
+  assert.equal(ledger.associations({ kind: 'entity', entity: module, role: 'topic', topic: 'states' }, 'current').length, 0);
   const structured = await produce(ledger, request, () => ({ investigrams: table(result.id, 'structured', ['Closed', 'Open']) }));
-  // This attempt's own answer meets the contract. The request as a whole now has two standing alternatives and is not fulfilled.
   assert.deepEqual(structured.kind === 'accepted' && [structured.fulfillment?.status, structured.fulfillment?.alternatives.length], ['fulfilled', 1]);
-  const whole = assessFulfillment(ledger, tableContract, result.id);
-  assert.equal(whole.status, 'unfulfilled');
-  const alternatives = whole.alternatives;
-  assert.deepEqual(alternatives.map(item => item.unmet.length), [1, 0]);
-  // A request explicitly selecting one alternative is assessed for that selection.
-  assert.equal(assessFulfillment(ledger, tableContract, result.id, [alternatives[1]!.designation]).status, 'fulfilled');
-  assert.throws(() => assessFulfillment(ledger, tableContract, result.id, [{ investigram: partial, declaration: 'topic' }]), /does not belong/);
+  assert.equal(assessFulfillment(ledger, tableContract, result.id).status, 'fulfilled');
   assert.equal(snapshot(ledger).length > before, true);
 });
 
 test('an established empty result is fulfilled content, distinct from a missing answer or an incomplete one', async () => {
-  const ledger = createLedger(), module = discoverModule(ledger).entity('module');
   const contract: ResultContract = { id: 'test/complete-table@1', requirements: [
     { kind: 'content', description: 'A table with established coverage.', type: 'test-table',
       unmet: body => (body as { rows: string[] }).rows.includes('unknown') ? 'The table reports unknown entries.' : null }] };
+  const ledger = createLedger(contract), module = discoverModule(ledger).entity('module');
   const { invocation, result } = summaryInvocation(ledger, module, contract.id);
   const request = { producer: agentic(), invocation: invocation.id, contract };
   assert.equal(assessFulfillment(ledger, contract, result.id).status, 'no-designated-answer');
   const incomplete = await produce(ledger, request, () => ({ investigrams: table(result.id, 'incomplete', ['unknown']) }));
-  assert.deepEqual(incomplete.kind === 'accepted' && [incomplete.fulfillment?.status, incomplete.fulfillment?.alternatives[0]?.unmet[0]?.reason],
-    ['unfulfilled', 'The table reports unknown entries.']);
-  const empty = await produce(ledger, { ...request, invocation: summaryInvocation(ledger, module, contract.id, true).invocation.id }, () => ({
-    investigrams: [{ ...table(result.id, 'empty', [])[0]!, declarations: [{ ...answer(result.id, 'empty', 'table'), operation: 'supersede',
-      displaces: [{ investigram: incomplete.kind === 'accepted' ? incomplete.acceptance.productions[0]!.investigrams.incomplete! : 'x', declaration: 'answer' }],
-      grounds: { text: 'Coverage was completed: there are no entries.' } }] }] }));
-  assert.deepEqual(empty.kind === 'accepted' && [empty.fulfillment?.status, empty.fulfillment?.alternatives.length, empty.fulfillment?.history.length], ['fulfilled', 1, 1]);
+  assert.equal(incomplete.kind, 'contract-shortfall');
+  assert.equal(incomplete.production.partial!.problems[0]!.reason, 'The table reports unknown entries.');
+  const empty = await produce(ledger, { ...request, invocation: summaryInvocation(ledger, module, contract.id, true).invocation.id },
+    () => ({ investigrams: table(result.id, 'empty', []) }));
+  assert.deepEqual(empty.kind === 'accepted' && [empty.fulfillment?.status, empty.fulfillment?.history.length], ['fulfilled', 0]);
   // An unexpected defect in a producer is not converted into an ordinary outcome.
   await assert.rejects(produce(ledger, request, () => { throw new TypeError('defect'); }), TypeError);
 });
@@ -251,21 +240,21 @@ test('an attempt is fulfilled only by answers it supplied or explicitly returned
   assert.deepEqual(mismatched.kind === 'invalid-submission' && mismatched.problems, ['A reported answer must designate the Query result of this production\'s invocation.']);
 });
 
-test('a failing fulfillment check propagates after acceptance and never reopens structural repair', async () => {
-  const ledger = createLedger(), module = discoverModule(ledger).entity('module');
+test('a failing fulfillment check propagates before acceptance and never enters structural repair', async () => {
   const contract: ResultContract = { id: 'test/defective-check@1', requirements: [{ kind: 'content', description: 'A table.', type: 'test-table',
     unmet: () => { throw new InvalidContribution('fulfillment checker defect'); } }] };
+  const ledger = createLedger(contract), module = discoverModule(ledger).entity('module');
   const { invocation, result } = summaryInvocation(ledger, module, contract.id);
   for (const repairs of [0, 1]) {
     const handles: ProductionHandle[] = [], before = ledger.productions().length;
     await assert.rejects(produce(ledger, { producer: agentic(), invocation: invocation.id, contract, repairs }, production => {
       handles.push(production);
       return { investigrams: table(result.id, `t${repairs}`, ['Closed']) };
-    }), (error: unknown) => error instanceof InvalidContribution && error.message === 'fulfillment checker defect');
-    // One callback, the accepted contribution retained with its declaration in effect, and the production concluded as accepted.
-    assert.deepEqual([handles.length, handles[0]!.closed, ledger.productions().length - before, ledger.production(handles[0]!.id).outcome.kind], [1, true, 1, 'accepted']);
+    }), (error: unknown) => error instanceof Error && error.cause instanceof InvalidContribution && error.cause.message === 'fulfillment checker defect');
+    // A checker defect publishes nothing and never requests a repair.
+    assert.deepEqual([handles.length, handles[0]!.closed, ledger.productions().length - before], [1, true, 0]);
   }
-  assert.equal(current(ledger, result.id).length, 2);
+  assert.equal(current(ledger, result.id).length, 0);
 });
 
 test('a producer defect propagates and its production accepts nothing afterwards', async () => {

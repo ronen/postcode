@@ -223,7 +223,7 @@ test('any one fulfilled standing survey alternative qualifies; unfulfilled alter
       declarations: [{ key: 'a', operation: 'add', target: { kind: 'result', result: inquiry.result }, members: [local(key)] }] }] } }]);
     return { investigram: accepted.productions[0]!.investigrams[key]!, declaration: 'a' };
   };
-  add('unfulfilled', 'prose', { text: 'No coverage contract.' });
+  assert.throws(() => add('unfulfilled', 'prose', { text: 'No coverage contract.' }), /no book-survey-coverage/);
   assert.equal(hasQualifyingSurvey(ledger), false);
   const fulfilled = add('qualified', 'book-survey-coverage', coverage);
   assert.equal(hasQualifyingSurvey(ledger), true);
@@ -707,4 +707,54 @@ for (const mode of ['whole', 'selected', 'mixed', 'bounded']) test(`page-situati
       if (withheld) { assert.deepEqual(work.outcome!.contributions, []); assert.match(work.reason!, /character bound/); }
     }
   } finally { await session.close(); }
+});
+
+test('terminal survey shortfalls withhold proposed book identities and preserve earlier qualifying coverage', async () => {
+  const catalog = captureApplicationCatalog(configured()), store = new MemoryProgramRecordStore();
+  const ledger = sessionLedger(store, sessionId, catalog.operations);
+  const surveyRequest = request('book-survey', {}, surveyContract.id);
+  let complete = false, replace: AssociationAddress | undefined;
+  const { agent, inputs } = participant(input => {
+    if (complete) {
+      const previous = input.responses.find(response => response.tool === 'prior-partial-content');
+      assert.ok(previous?.tool === 'prior-partial-content');
+      assert.deepEqual(previous.items.map(address => address.item), ['name']);
+      return answer(input, 'book-survey-coverage', coverage);
+    }
+    const destination = (perspective: string) => ({ key: perspective, request: { operation: 'guide', subjects: [project], parameters: { perspective } } });
+    return { kind: 'submit', contribution: { inquiries: [destination('interactions'), destination('responsibilities')], investigrams: [
+      { key: 'map', qualification: caveat, bookObjects: [
+        { key: 'from', kind: 'page-node', result: { local: 'interactions' } }, { key: 'to', kind: 'page-node', result: { local: 'responsibilities' } },
+        { key: 'edge', kind: 'book-relationship', endpoints: [{ local: 'from' }, { local: 'to' }] },
+        { key: 'tag', kind: 'book-tag' }],
+        items: [{ key: 'name', type: 'book-description', body: { name: 'A tag', description: 'Proposed grouping' } },
+          { key: 'link', type: 'book-tag-assignment', body: { tag: { local: 'tag' } } },
+          { key: 'dependent', type: 'prose', body: { text: 'About the assignment' }, support: [{ investigram: { local: 'map' }, item: 'link' }] }],
+        declarations: [{ key: 'name', operation: 'add', target: { kind: 'book-object', object: { local: 'tag' }, role: 'description' }, members: [local('map', 'name')] },
+          { key: 'answer', ...(replace ? { operation: 'supersede', displaces: [replace], grounds: { text: 'Revised survey.' } } : { operation: 'add' }),
+            target: { kind: 'result', result: input.request.result }, members: [local('map', 'dependent')] }] }] } };
+  });
+  const evaluate = () => contributionEvaluation(store, ledger, { lookup: () => undefined, query: () => ({ status: 'available', records: [], selected: [], limitations: ['Fixture.'] }) },
+    new InvestigationUsage(), { agent, operations: catalog.operations }, async () => {}, new AbortController().signal);
+  const run = (fresh: boolean) => evaluate().evaluate(surveyRequest, catalog.operations['book-survey']!, surveyContract, { fresh, subject: sessionId });
+  for (const prior of [false, true]) {
+    if (prior) {
+      complete = true;
+      const accepted = await run(true);
+      replace = accepted.attemptResult!.answers[0]!.designation;
+      complete = false;
+    }
+    const short = await run(prior), partial = short.attemptResult!.partial!;
+    assert.equal(short.attemptResult?.outcome.kind, 'contract-shortfall');
+    assert.deepEqual(partial.retained.map(item => item.item), ['name']);
+    assert.deepEqual(partial.excluded.map(item => item.address.item), ['link', 'dependent']);
+    assert.deepEqual(ledger.bookObjects(), []);
+    assert.deepEqual(ledger.questions('guide'), []);
+    assert.equal(hasQualifyingSurvey(ledger), prior);
+    if (replace) assert.equal(ledger.standing(replace).state, 'standing');
+    const calls = inputs.length, reused = await run(false);
+    assert.equal(reused.reused, true);
+    assert.deepEqual(reused.attemptResult, short.attemptResult);
+    assert.equal(inputs.length, calls);
+  }
 });

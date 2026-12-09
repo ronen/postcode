@@ -1,3 +1,5 @@
+import { untilAborted } from '../execution-wait.js';
+import { SubmissionRepairs } from './partial-retention.js';
 import type { RequestWork, WorkScope, EvidenceWorkHandle } from '../work-attribution.js';
 import type { DiscoveryScope } from './discovery.js';
 import { bookDialogGuidance, registerBookInquiry } from './book-tools.js';
@@ -15,7 +17,7 @@ import { InvestigationUsage } from '../investigation/usage.js';
 import type { ProgramRecord, ProgramRecordStore, RecordId } from '../records.js';
 import type { Acceptance, ContributionLedger } from './ledger.js';
 import { InvalidAcquisition, InvalidContribution, UnknownReference } from './model.js';
-import type { AssociationAddress, BookObjectId, DeclarationAddress, EntityId, InvestigramId, InvocationId, ItemAddress, MetadataAddress, Production, QueryResultId,
+import type { AssociationAddress, BookObjectId, DeclarationAddress, EntityId, InvestigramId, InvocationId, ItemAddress, MetadataAddress, Production, ProductionFailure, QueryResultId,
   SelectionScope, SubjectRef } from './model.js';
 import { nativeEntity } from './native.js';
 import { entityRecord } from './subjects.js';
@@ -54,6 +56,7 @@ const contributionTools = ['discovery', 'register-inquiry', 'book-object', 'base
 const evidenceTools = ['orientation', 'modules', 'organization', 'group', 'inspect', 'exports', 'dependencies', 'dependents', 'membership', 'source'];
 
 export type DialogResponse =
+  | { readonly tool: 'prior-partial-content'; readonly items: readonly ItemAddress[]; readonly total: number }
   | { readonly tool: 'accepted-submission'; readonly acceptance: Acceptance }
   | { readonly tool: 'evidence'; readonly response: EvidenceResponse;
     /** Host identity mapping from native records to common Entities. Not content. */
@@ -64,7 +67,7 @@ export type DialogResponse =
     readonly retainedOmitted: readonly AssociationAddress[] }
   | { readonly tool: 'contribution'; readonly kind: ContributionTool['kind']; readonly value: unknown }
   | { readonly tool: 'unavailable'; readonly limitations: readonly string[] }
-  /** A structurally invalid submission, returned for bounded repair. Nothing was accepted. */
+  /** A rejected submission returned for bounded repair. */
   | { readonly tool: 'invalid-submission'; readonly problem: string };
 
 /** An exact notice of one accepted change. It delivers no replacement content. */
@@ -123,7 +126,7 @@ export interface DialogOptions {
 }
 export type DialogOutcome =
   | { readonly kind: 'accepted'; readonly acceptance: Acceptance; readonly repairs: number; readonly fulfillment: Fulfillment | null; readonly reportedInability: string | null }
-  | { readonly kind: 'invalid-submission'; readonly problems: readonly string[] }
+  | Extract<ProductionFailure, { kind: 'invalid-submission' | 'contract-shortfall' }>
   | { readonly kind: 'limit-stop' | 'investigation-failure'; readonly reason: string }
   | AgentFailure;
 export interface DialogExecution {
@@ -140,7 +143,7 @@ export interface DialogExecution {
 export const responseCharacters = 60_000;
 const noticesPerExchange = 24;
 
-/** Instructions shared by every contribution dialog. They state reasoning obligations; the host validates structure only. */
+/** Instructions shared by every contribution dialog. They state reasoning obligations; the host checks structure, authority, coverage and designation fulfillment. */
 export function dialogInstructions(operation: DialogOperation, operations?: ContributionOperationCatalog): string {
   const destinations = operations?.[operation.id]?.destinations;
   const followUps = destinations ? Object.fromEntries(Object.entries(operations!).filter(([id]) => destinations.includes(id))) : operations;
@@ -171,7 +174,7 @@ export function dialogInstructions(operation: DialogOperation, operations?: Cont
     'option: { key, meaning: string, request: { operation, subjects: [{ subject }], context?: [subject], resultContract?: string }, references?: [member], qualification?: { limitations: [string] } }. A subject has the shape specified by its supported operation above. The operation and subjects go inside request.',
     'illustration: { key, diagramType: "state-transition", inputs: [content address] }. report (inconsistency): { key, endpoints: [member, member], grounds }.',
     'A content address is { investigram, item }; an address is { investigram, declaration }. Within this submission use { investigram: { local: key }, ... }; for retained content use the exact handles supplied. An entity is a supplied handle or { local: key } for one introduced in entities.',
-    'When supplying a new answer, designate it with an add or supersede declaration whose target is { kind: "result", result } for the Query result of this request. Submit explicitly when the whole contribution is ready. A structurally invalid submission is returned once for repair with the first problem found; check the shapes above before submitting.',
+    'When supplying a new answer, designate it with an add or supersede declaration whose target is { kind: "result", result } for the Query result of this request. Submit explicitly when the whole contribution is ready. A rejected submission is returned for bounded repair. Correct the whole submission. On a fresh retry, prior-partial-content lists item references from the most recent partial retention. Acquire the qualified items before relying on them and reference retained work when appropriate. A terminal coverage or result-contract shortfall can preserve qualified findings while leaving every proposed declaration unapplied.',
   ].filter(Boolean).join('\n');
 }
 
@@ -189,6 +192,7 @@ export async function conductDialog(options: DialogOptions): Promise<DialogExecu
     || (operation.contract?.id ?? null) !== invocation.request.resultContract)) throw new Error('Dialog must match the registered inquiry operation and result contract');
   const bounds = { ...(options.bounds ?? investigationBounds) }, repairs = options.repairs ?? 1;
   if ([bounds.milliseconds, bounds.calls, bounds.toolCalls, bounds.characters].some(value => !Number.isSafeInteger(value) || value <= 0)) throw new Error('Invalid dialog bounds');
+  const history = new SubmissionRepairs(repairs), problems = history.problems;
   const usage = options.usage ?? new InvestigationUsage();
   const identity = freezeOwned(structuredClone(options.agent.identity));
   const attempt = recordId(ledger.session, 'production', [operation.method, randomUUID()]);
@@ -330,13 +334,23 @@ export async function conductDialog(options: DialogOptions): Promise<DialogExecu
     termination = outcome.kind === 'invalid-submission' ? 'investigation-failure' : outcome.kind;
     return freezeOwned({ outcome, production, ...report() });
   };
-  const abandon = (outcome: Exclude<DialogOutcome, { kind: 'accepted' }>, reason: string = outcome.kind): DialogExecution => {
+  const abandon = async (outcome: Exclude<DialogOutcome, { kind: 'accepted' }>, reason: string = outcome.kind): Promise<DialogExecution> => {
     // Provider transport details remain invocation reporting; retain only the domain failure.
     const failure = outcome.kind === 'communication-failure' || outcome.kind === 'configuration-unavailable'
       ? { kind: outcome.kind, code: outcome.code, diagnostic: outcome.diagnostic } : outcome;
-    return conclude(outcome, ledger.abandon(handle, reason, failure));
+    if (history.eligible) {
+      try {
+        options.signal?.throwIfAborted();
+        if (options.signal) await untilAborted(options.check, options.signal); else await options.check();
+        options.signal?.throwIfAborted();
+      } catch (error) {
+        termination = error instanceof SessionInvalidated ? 'invalidated' : options.signal?.aborted || error instanceof CommandInterrupted ? 'interrupted' : 'defect';
+        handle.close(termination);
+        throw error;
+      }
+    }
+    return conclude(outcome, history.finish(ledger, handle, failure, reason));
   };
-  const problems: string[] = [];
   let undelivered = handle.checkpoint();
   try {
     await wait(options.check);
@@ -384,7 +398,14 @@ export async function conductDialog(options: DialogOptions): Promise<DialogExecu
     const context = [...(options.context ?? []), ...(invocation.request.option ? [{ ...invocation.request.option, metadata: 'option' as const }] : [])];
     for (const address of new Map(context.map(address => [JSON.stringify([address.investigram, address.metadata, address.key]), address])).values()) responses.push(contribution({ kind: 'metadata', address }));
     // A repeated question is supplied with the answers currently designated for it.
-    if (invocation.fresh) responses.push(contribution({ kind: 'designations', result: invocation.result, content: true }));
+    if (invocation.fresh) {
+      responses.push(contribution({ kind: 'designations', result: invocation.result, content: true }));
+      const previous = ledger.productions().findLast(p => p.partial && p.invocation && ledger.invocation(p.invocation).result === invocation.result);
+      if (previous?.partial) {
+        const items = previous.partial.retained.filter(address => invocation.domain === 'book' || ledger.item(address).domain === 'architecture');
+        responses.push({ tool: 'prior-partial-content', items: items.slice(0, 32), total: items.length });
+      }
+    }
     if (['book-survey', 'page-situation'].includes(operation.id)) {
       // Compact startup shares delivery/exposure and work accounting with ordinary tools.
       // Withheld content never becomes producer knowledge, and its acquisition remains reported.
@@ -441,12 +462,12 @@ export async function conductDialog(options: DialogOptions): Promise<DialogExecu
       });
       if (reply !== undefined) volume(reply);
       if (!reply || typeof reply !== 'object' || !['tools', 'submit', 'ended', 'refused', 'truncated', 'communication-failure', 'configuration-unavailable'].includes(reply.kind)) {
-        return abandon({ kind: 'investigation-failure', reason: 'Malformed agent response.' });
+        return await abandon({ kind: 'investigation-failure', reason: 'Malformed agent response.' });
       }
-      if (reply.kind === 'communication-failure' || reply.kind === 'configuration-unavailable') return abandon(reply);
+      if (reply.kind === 'communication-failure' || reply.kind === 'configuration-unavailable') return await abandon(reply);
       if (reply.kind === 'ended' || reply.kind === 'refused' || reply.kind === 'truncated') {
-        return problems.length ? abandon({ kind: 'invalid-submission', problems })
-          : abandon({ kind: 'investigation-failure', reason: `The agent ended without an accepted submission (${reply.kind}).` }, reply.kind);
+        return problems.length ? await abandon({ kind: 'invalid-submission', problems: [...problems, `Repair ended without a submission (${reply.kind}).`] })
+          : await abandon({ kind: 'investigation-failure', reason: `The agent ended without an accepted submission (${reply.kind}).` }, reply.kind);
       }
       if (reply.kind === 'submit') {
         // Submission before any stop enters ordinary validation; validation is not another agent turn.
@@ -454,11 +475,12 @@ export async function conductDialog(options: DialogOptions): Promise<DialogExecu
         let acceptance: Acceptance;
         try { acceptance = ledger.accept([{ production: handle, contribution: reply.contribution }], { intermediate: reply.intermediate === true }); } catch (error) {
           if (!(error instanceof InvalidContribution)) throw error;
-          problems.push(error.message);
-          if (problems.length > repairs) return abandon({ kind: 'invalid-submission', problems });
+          const failure = history.reject(error);
+          if (history.exhausted) return await abandon(failure);
           responses = [{ tool: 'invalid-submission', problem: error.message }];
           continue;
         }
+        history.accepted();
         if (reply.intermediate) {
           responses = [{ tool: 'accepted-submission', acceptance }];
           continue;
@@ -467,7 +489,7 @@ export async function conductDialog(options: DialogOptions): Promise<DialogExecu
         const fulfillment = operation.contract ? assessFulfillment(ledger, operation.contract, invocation.result, attemptAnswers(ledger, production, invocation.result)) : null;
         return conclude({ kind: 'accepted', acceptance, repairs: problems.length, fulfillment, reportedInability: production.report?.inability ?? null }, production);
       }
-      if (reply.kind !== 'tools' || !Array.isArray(reply.requests)) return abandon({ kind: 'investigation-failure', reason: 'Malformed tool exchange.' });
+      if (reply.kind !== 'tools' || !Array.isArray(reply.requests)) return await abandon({ kind: 'investigation-failure', reason: 'Malformed tool exchange.' });
       responses = [];
       for (const candidate of reply.requests) {
         if (++toolCalls > bounds.toolCalls) throw new LimitStop('Tool request guard reached.');
@@ -480,7 +502,7 @@ export async function conductDialog(options: DialogOptions): Promise<DialogExecu
   } catch (error) {
     // Acquisitions never dispatched to the agent were not delivered.
     if (!handle.closed) handle.discard(undelivered);
-    if (error instanceof LimitStop) return abandon({ kind: 'limit-stop', reason: error.message });
+    if (error instanceof LimitStop) return await abandon({ kind: 'limit-stop', reason: error.message });
     // Interruption, invalidation and defects end the execution; its production accepts nothing afterwards.
     termination = error instanceof CommandInterrupted ? 'interrupted' : error instanceof SessionInvalidated ? 'invalidated' : 'defect';
     handle.close(termination);

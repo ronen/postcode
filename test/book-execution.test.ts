@@ -40,7 +40,7 @@ function participant(steps: readonly Step[]) {
   return { agent, inputs };
 }
 function setup() {
-  const ledger = new ContributionLedger({ session, investigations: operationContracts(operations), catalog: new ContentCatalog([proseContract, identificationContract, ...bookContentContracts, ...bookAccountContent]) });
+  const ledger = new ContributionLedger({ session, resultContract: id => id === 'test/answer' ? { id, requirements: [{ kind: 'designated-answer', description: 'An explicit answer.' }] } : bookAccountResults.find(contract => contract.id === id), investigations: operationContracts(operations), catalog: new ContentCatalog([proseContract, identificationContract, ...bookContentContracts, ...bookAccountContent]) });
   const store = new MemoryProgramRecordStore(), evidence = { lookup: () => undefined, query: () => { throw new Error('No source acquisition expected in this fixture'); } };
   const run = (operation: string, subjects: readonly SubjectRef[], steps: readonly Step[], extra: Partial<Parameters<typeof conductDialog>[0]> = {}) => {
     const request = question(operation, subjects);
@@ -115,14 +115,14 @@ test('independent account evaluation uses real dialog, contract assessment and n
   }
 });
 
-test('partial accounts remain retained but unfulfilled under the same contract regardless of producing inquiry', () => {
+test('incomplete account designations are rejected under the same contract regardless of producing inquiry', () => {
   const { ledger } = setup();
   const target = ledger.invoke(question('architectural-survey'));
   const organizer = ledger.invoke(question('organizer'));
   for (const invocation of [target.invocation, organizer.invocation]) {
     const value = account('partial', 'architectural-survey', target.result.id, invocation === organizer.invocation);
-    const result = submit(ledger, agentic(), [{ ...value, items: [{ ...value.items![0]!, body: { summary: 'A useful partial observation.' } }] }], { invocation: invocation.id });
-    assert.equal(assessFulfillment(ledger, bookAccountResults[0]!, target.result.id, [result.use('partial', 'answer')]).status, 'unfulfilled');
+    assert.throws(() => submit(ledger, agentic(), [{ ...value, items: [{ ...value.items![0]!, body: { summary: 'A useful partial observation.' } }] }], { invocation: invocation.id }), /Missing account aspects/);
+    assert.equal(assessFulfillment(ledger, bookAccountResults[0]!, target.result.id).status, 'no-designated-answer');
   }
 });
 

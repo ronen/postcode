@@ -66,8 +66,8 @@ the particular book's judgments.
 
 Each account has a specialized content type and result contract. A summary and
 explicit aspect lists address responsibilities/interactions/structural context or
-decisions/grounds/alternatives, with uncertainties in both. Missing aspects remain
-retainable but unfulfilled. Qualification, evidence and support use the common
+decisions/grounds/alternatives, with uncertainties in both. Missing aspects prevent designation. After bounded repair, an eligible
+partial account remains available through its owning investigram. Qualification, evidence and support use the common
 contracts. The same checks assess organizer-produced designations and independent
 execution; fulfillment establishes structure, not relevance or truth. A changed
 rationale subject set creates another inquiry: replacement uses an addition and
@@ -147,7 +147,7 @@ attribution, cancellation, validity checks, answer capture and reuse.
 stopping reason. `page-situation` content records complete/limited status, existing
 tag suggestions with grounds, registered destinations, relationship references,
 producer-reported changes, coverage, uncertainties and stopping reason. Empty arrays
-can express a successful bounded search. Attempt failure and absent/unfulfilled
+can express a successful bounded search. Attempt failure and unmet designation requirements and absent
 answers remain separate from these content claims. Application reporting supplies
 exact host-observed declarations with their operations and targets (including resolved
 targets for withdrawals), registrations with their subjects, and each recommended destination's

@@ -173,7 +173,8 @@ export class ContributionStatus {
   #producing(id: InvestigramId): readonly Cause[] {
     const owner = this.#ledger.investigram(id), production = this.#ledger.production(owner.production);
     const submission = production.submissions?.find(submission => submission.investigrams.includes(id));
-    return this.#causes(production.id, submission?.deliveries);
+    const partial = production.partial?.retained.some(item => item.investigram === id) ? production.partial : undefined;
+    return this.#causes(production.id, partial?.deliveries ?? submission?.deliveries);
   }
 
   #causes(id: ProductionId, knownThrough?: number): readonly Cause[] {

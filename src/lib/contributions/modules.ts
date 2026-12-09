@@ -1,3 +1,4 @@
+import type { LedgerOptions } from './ledger.js';
 import { operationContracts, resultContract } from './operations.js';
 import type { ContributionOperationCatalog } from './operations.js';
 import { bookContentContracts } from './book-content.js';
@@ -41,12 +42,12 @@ const ledgers = new WeakMap<ProgramRecordStore, Map<SessionId, ContributionLedge
  * The contribution ledger of a Session, paired with its program record store. Both are
  * released together when the Session's retained state is released; neither outlives the other.
  */
-export function sessionLedger(store: ProgramRecordStore, session: SessionId, operations?: ContributionOperationCatalog): ContributionLedger {
+export function sessionLedger(store: ProgramRecordStore, session: SessionId, operations?: ContributionOperationCatalog, resolveContract: NonNullable<LedgerOptions['resultContract']> = resultContract): ContributionLedger {
   let bySession = ledgers.get(store);
   if (!bySession) { bySession = new Map(); ledgers.set(store, bySession); }
   let ledger = bySession.get(session);
   if (!ledger) {
-    ledger = new ContributionLedger({ session, resultContract, investigations: operations ? operationContracts(operations) : {}, capture: value => store.capture(value), catalog: new ContentCatalog([proseContract, identificationContract, moduleIdentificationContract, moduleExportsContract, nativeFindingContract(store, session), stateModelContract, ...bookContentContracts, ...bookAccountContent, ...organizingContent]),
+    ledger = new ContributionLedger({ session, resultContract: resolveContract, investigations: operations ? operationContracts(operations) : {}, capture: value => store.capture(value), catalog: new ContentCatalog([proseContract, identificationContract, moduleIdentificationContract, moduleExportsContract, nativeFindingContract(store, session), stateModelContract, ...bookContentContracts, ...bookAccountContent, ...organizingContent]),
       authorizesNativeIdentity: (authority, native) => authorizesNativeIdentity(store, session, authority, native),
       resolvesRecord: id => store.lookup(id)?.session === session,
       qualifiesContext: (id, producer) => { const context = store.lookup(id); return context?.kind === 'claim-context' && context.session === session && context.method === producer.method; } });

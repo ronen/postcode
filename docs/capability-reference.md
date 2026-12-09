@@ -111,8 +111,9 @@ substantive explanation.
 Host reporting includes accepted declaration operations/targets and registration
 subjects, separately from the producer's change prose. Recommended destinations
 include exact inquiry identities and captured current answer availability; an
-answer's presence does not certify usefulness. Failures, absent or unfulfilled
-answers, limited coverage and successful empty recommendations remain distinct.
+answer's presence does not certify usefulness. A terminal coverage or fulfillment shortfall reports retained content and
+unapplied declarations. A permitted limited answer or successful empty
+recommendation can still meet its result contract.
 Ordinary requests can reuse retained outcomes; `fresh: true` requests another
 investigation of the same inquiry. Exact `present` access preserves the selected
 answer and its status without re-running an organizer.

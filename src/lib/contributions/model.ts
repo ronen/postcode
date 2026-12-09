@@ -269,10 +269,31 @@ export interface ProducerReport {
   readonly statement: string | null;
 }
 
+export interface SubmissionProblem {
+  readonly kind: 'coverage' | 'fulfillment';
+  readonly result: QueryResultId;
+  readonly designation?: DeclarationAddress;
+  readonly reason: string;
+}
+
+export interface PartialRetention {
+  /** One-based within this execution, with the ledger position and actual inputs at submission. */
+  readonly submission: number;
+  readonly submittedAt: number;
+  readonly deliveries: number;
+  readonly evidence: readonly RecordId[];
+  readonly retained: readonly ItemAddress[];
+  readonly excluded: readonly { readonly address: ItemAddress; readonly reason: string }[];
+  readonly unapplied: readonly DeclarationAddress[];
+  readonly problems: readonly SubmissionProblem[];
+  readonly reportedInability: string | null;
+}
+
 /** A retained terminal failure, independent of an evaluator's disposable reporting cache. */
 export type ProductionFailure =
+  | { readonly kind: 'contract-shortfall'; readonly problems: readonly SubmissionProblem[] }
   | { readonly kind: 'limit-stop' | 'investigation-failure'; readonly reason: string }
-  | { readonly kind: 'invalid-submission'; readonly problems: readonly string[] }
+  | { readonly kind: 'invalid-submission'; readonly problems: readonly string[]; readonly category?: 'authority' }
   | { readonly kind: 'communication-failure' | 'configuration-unavailable'; readonly code: string; readonly diagnostic: string };
 
 /** Execution stopped outside the investigation-outcome contract; never reusable as completed work. */
@@ -296,6 +317,7 @@ export interface Production {
   readonly evidence: readonly RecordId[];
   readonly report: ProducerReport | null;
   readonly investigrams: readonly InvestigramId[];
+  readonly partial?: PartialRetention;
   /** Accepted organizer submissions and their knowledge boundaries (delivery counts), independent of terminal outcome. */
   readonly submissions?: readonly { readonly position: number; readonly deliveries: number; readonly investigrams: readonly InvestigramId[]; readonly report: ProducerReport | null }[];
 }
@@ -382,6 +404,7 @@ export interface SubmittedContribution {
 }
 
 export class InvalidContribution extends Error {}
+export class UnauthorizedContribution extends InvalidContribution {}
 /** A reference to an identity or address this ledger does not retain, or of the wrong kind. */
 export class UnknownReference extends Error {}
 /** A malformed acquisition request. Nothing is delivered or recorded for it. */

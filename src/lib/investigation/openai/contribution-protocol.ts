@@ -113,7 +113,7 @@ export const contributionFunctions: FunctionTool[] = [
         object: exact, continuation: exact, limit: { type: 'integer' }, request: { type: 'object' },
         inventory: { type: 'string', enum: ['current-only', 'all-history'] }, scope: { type: 'object' }, address: { type: 'object' } } } } } } },
   { type: 'function', name: 'submit_contribution', strict: false,
-    description: 'Submit the complete contribution for atomic validation, in the shapes the instructions give. Copy supplied handles exactly; refer to content of this same submission with { investigram: { local: <key> }, item | declaration }. A structurally invalid submission is returned once for repair with the first problem found. Schema conformance establishes neither valid references nor truth.',
+    description: 'Submit the complete contribution for atomic validation, in the shapes the instructions give. Copy supplied handles exactly; refer to content of this same submission with { investigram: { local: <key> }, item | declaration }. A rejected submission can be returned for bounded repair. Correct every proposed declaration and satisfy each designated result contract. Schema conformance establishes neither valid references nor truth.',
     parameters: { type: 'object', additionalProperties: false, required: ['investigrams'], properties: {
       continue: { type: 'boolean', description: 'Only an organizing investigation may set true to retain this atomic submission and continue the same conversation. Omit or set false for the final submission.' },
       investigrams: { type: 'array', description: contributionSubmissionGuidance, items: investigram },

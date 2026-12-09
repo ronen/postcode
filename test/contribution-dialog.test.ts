@@ -1,3 +1,4 @@
+import { resultContract } from '../src/lib/contributions/operations.js';
 import { openAIDialogAgent } from '../src/lib/investigation/openai/contribution-protocol.js';
 import type { ReportedUsage } from '../src/lib/investigation/contracts.js';
 import { ScriptedContributionAgent, proseContribution } from './contribution-agent.js';
@@ -32,8 +33,9 @@ class ScriptedDialogAgent implements DialogAgent {
       close: () => { this.closes++; } };
   }
 }
-async function setup() {
-  const { store, evaluation, analysis, claims } = await discover(path.resolve('fixtures', 'exports', 'tsconfig.json'));
+async function setup(contracts: readonly ResultContract[] = []) {
+  const { store, evaluation, analysis, claims } = await discover(path.resolve('fixtures', 'exports', 'tsconfig.json'), [], (store, session) =>
+    sessionLedger(store, session, undefined, id => contracts.find(contract => contract.id === id) ?? resultContract(id)));
   const session = evaluation.session, ledger = sessionLedger(store, session), evidence = evidenceAccess(store, analysis, session);
   const record = (handle: string) => claims.find(claim => claim.information.handle === handle)!.subject;
   const entity = (handle: string) => moduleEntity(store, record(handle))!;
@@ -128,7 +130,7 @@ test('a dialog consumes retained mechanical module information, receives request
 
 test('a change accepted during a dialog is delivered as an exact notice before submission', async () => {
   const { ledger, entity, invoke, run, account } = await setup();
-  const barrel = entity('barrel'), earlier = invoke(barrel, 'earlier');
+  const barrel = entity('barrel'), earlier = invoke(barrel);
   const first = await run([() => ({ kind: 'submit', contribution: { investigrams: [account('e', barrel, earlier.result.id)] } })], earlier.invocation);
   const use: AssociationAddress = { investigram: first.execution.outcome.kind === 'accepted' ? first.execution.outcome.acceptance.productions[0]!.investigrams.e! : assert.fail(), declaration: 'use' };
   const supersede = (key: string) => {
@@ -138,7 +140,7 @@ test('a change accepted during a dialog is delivered as an exact notice before s
         members: [{ kind: 'item', item: { investigram: { local: key }, item: 'p' } }] }] }] } }]);
     return { investigram: accepted.productions[0]!.investigrams[key]!, declaration: 'use' };
   };
-  const later = invoke(barrel, 'later');
+  const later = invoke(entity('origin'));
   let change: AssociationAddress | undefined;
   const { execution, agent } = await run([
     () => ({ kind: 'tools', requests: [{ kind: 'association', association: use, content: true }] }),
@@ -163,9 +165,9 @@ test('a change accepted during a dialog is delivered as an exact notice before s
 });
 
 test('dialog outcomes separate repair, exhausted repair, limits, ended dialogs and communication failure', async () => {
-  const { ledger, entity, invoke, run, account } = await setup();
-  const barrel = entity('barrel');
   const contract: ResultContract = { id: 'test/prose-answer@1', requirements: [{ kind: 'designated-answer', description: 'An answer.' }, { kind: 'content', description: 'Prose.', type: 'prose' }] };
+  const { ledger, entity, invoke, run, account } = await setup([contract]);
+  const barrel = entity('barrel');
   const withContract = { operation: { ...operation, contract } };
   const request = () => invoke(barrel, contract.id, true);
   const unqualified = (result: string) => ({ investigrams: [{ ...account('x', barrel, result), qualification: undefined }] });
@@ -245,7 +247,7 @@ test('an evidence page is still delivered when the retained finding it obtained 
 
 test('the instructions state the exact submission shapes that live agents got wrong, and those shapes are rejected', async () => {
   const { ledger, entity, invoke, account } = await setup();
-  const text = dialogInstructions(operation), barrel = entity('barrel'), { result } = invoke(barrel, 'shapes');
+  const text = dialogInstructions(operation), barrel = entity('barrel'), { result } = invoke(barrel);
   // Observed in the first live trials: grounds with a statement field, an option with its request at top level,
   // and unsupported semantics as one string. Each shape is stated exactly.
   assert.match(text, /grounds: \{ text: string, evidence\?: \[program record handle\], support\?: \[content address\] \}/);
@@ -310,7 +312,7 @@ test('timeout preserves dispatched context but discards acquisitions awaiting di
 });
 
 test('selected content and whole-owner acquisition retain the originating question without retargeting history', async () => {
-  const { ledger, entity, run, account } = await setup();
+  const { ledger, entity, run, account } = await setup([{ id: 'original-contract', requirements: [] }]);
   const barrel = entity('barrel');
   const original = ledger.invoke({ operation: 'ORIGINAL_QUESTION_MARKER', subjects: [{ role: 'bearer', subject: { kind: 'entity', entity: barrel } }],
     parameters: { scenario: 'ORIGINAL_SCOPE_MARKER' }, context: [], resultContract: 'original-contract' });
@@ -502,7 +504,7 @@ test('report-only returns need no placeholder investigram; the observed empty re
 
   const contract: ResultContract = { id: 'test/report-only@1', requirements: [{ kind: 'content', type: 'prose', description: 'An account.' }] };
   for (const mode of ['direct', 'repair-to-report', 'repair-to-note']) {
-    const { ledger, entity, invoke, run, account } = await setup(), barrel = entity('barrel');
+    const { ledger, entity, invoke, run, account } = await setup([contract]), barrel = entity('barrel');
     const request = invoke(barrel, contract.id);
     const first = await run([() => ({ kind: 'submit', contribution: { investigrams: [account('first', barrel, request.result.id)] } })],
       request.invocation, { operation: { ...operation, contract } });

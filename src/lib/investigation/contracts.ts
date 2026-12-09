@@ -48,7 +48,7 @@ export interface AttemptReport {
   readonly request: InvestigationRequest;
   readonly agent: AgentIdentity;
   readonly instructions: string;
-  readonly termination: 'accepted' | 'limit-stop' | 'investigation-failure' | AgentFailure['kind'] | 'interrupted' | 'invalidated' | 'defect' | 'running';
+  readonly termination: 'accepted' | 'contract-shortfall' | 'limit-stop' | 'investigation-failure' | AgentFailure['kind'] | 'interrupted' | 'invalidated' | 'defect' | 'running';
   readonly elapsedMilliseconds: number;
   readonly usage: readonly CallUsage[];
   /** Contribution deliveries actually dispatched. */

@@ -21,6 +21,7 @@ export interface ContributionAttemptResult {
   readonly answers: readonly AnswerStanding[];
   readonly fulfillment: import('./outcomes.js').Fulfillment | null;
   readonly report: ProducerReport | null;
+  readonly partial?: NonNullable<Production['partial']>;
 }
 export interface ContributionEvaluated {
   readonly attemptResult: ContributionAttemptResult | null;
@@ -63,16 +64,17 @@ export function contributionEvaluation(store: ProgramRecordStore, ledger: Contri
     if (!options.fresh) {
       const candidates = ledger.productions().filter(production => production.producer.method === method && production.invocation !== null && ledger.invocation(production.invocation).result === result.id
         && (production.outcome.kind === 'accepted' || (production.outcome.kind === 'no-contribution' || production.outcome.kind === 'incomplete') && !transient.includes(production.outcome.failure.kind)));
-      // A completed accepted investigation remains reusable even if an earlier attempt failed.
-      // This selects execution reporting only; every standing claim is still selected independently.
-      const attempt = candidates.find(production => production.outcome.kind === 'accepted') ?? candidates[0];
+      // A contract shortfall supersedes earlier attempt reporting. A later accepted
+      // attempt can answer a fresh retry. Standing designations are selected independently.
+      const shortfall = candidates.findLastIndex(p => p.outcome.kind === 'incomplete' && p.outcome.failure.kind === 'contract-shortfall');
+      const attempt = candidates.slice(shortfall + 1).find(p => p.outcome.kind === 'accepted') ?? candidates[shortfall] ?? candidates[0];
       if (attempt && (attempt.outcome.kind === 'accepted' || attempt.outcome.kind === 'no-contribution' || attempt.outcome.kind === 'incomplete')) {
         options.work?.scope('Reuse a retained producing outcome.', attempt.id).record('interpretation', 'reused', {
           records: [attempt.id, ...attempt.investigrams] });
         return { invocation, result: result.id, reused: true, execution: null, attempt, unavailable: null,
         attemptResult: completed.get(attempt.id) ?? { outcome: attempt.outcome.kind === 'accepted' ? { kind: 'accepted' } : attempt.outcome.failure,
           answers: attempt.outcome.kind === 'accepted' ? attemptAnswers(ledger, attempt, result.id).map(address => answerStanding(ledger, address)) : [],
-          fulfillment: contract && attempt.outcome.kind === 'accepted' ? assessFulfillment(ledger, contract, result.id, attemptAnswers(ledger, attempt, result.id)) : null, report: attempt.report } };
+          fulfillment: contract && attempt.outcome.kind === 'accepted' ? assessFulfillment(ledger, contract, result.id, attemptAnswers(ledger, attempt, result.id)) : null, report: attempt.report, ...(attempt.partial ? { partial: attempt.partial } : {}) } };
       }
     }
     const agent = operation.implementation === 'stub' ? stubInvestigation : dependencies.selectDialogAgent ? await untilAborted(() => dependencies.selectDialogAgent!(request), signal) : dependencies.dialogAgent ?? dependencies.agent;
@@ -100,7 +102,7 @@ export function contributionEvaluation(store: ProgramRecordStore, ledger: Contri
       records: [execution.production.id, ...execution.production.investigrams], limitations: [`Producing outcome: ${outcome.kind}.`] });
     const attemptResult: ContributionAttemptResult = { outcome: outcome.kind === 'accepted' ? { kind: 'accepted' } : outcome,
       answers: outcome.kind === 'accepted' ? attemptAnswers(ledger, execution.production, result.id).map(address => answerStanding(ledger, address)) : [],
-      fulfillment: outcome.kind === 'accepted' ? outcome.fulfillment : null, report: execution.production.report };
+      fulfillment: outcome.kind === 'accepted' ? outcome.fulfillment : null, report: execution.production.report, ...(execution.production.partial ? { partial: execution.production.partial } : {}) };
     completed.set(execution.production.id, attemptResult);
     return { invocation, result: result.id, reused: false, execution, attempt: null, attemptResult,
       unavailable: outcome.kind === 'communication-failure' || outcome.kind === 'configuration-unavailable' ? outcome : null };

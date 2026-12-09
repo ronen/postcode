@@ -26,7 +26,8 @@ function assertNoSessionInDiagramLabels(diagrams: readonly StateDiagram[], sessi
   }
 }
 async function setup(contract: ResultContract | null = null) {
-  const { store, evaluation, claims } = await discover(path.resolve('fixtures', 'exports', 'tsconfig.json'));
+  const { store, evaluation, claims } = await discover(path.resolve('fixtures', 'exports', 'tsconfig.json'), [], (store, session) =>
+    sessionLedger(store, session, undefined, id => contract?.id === id ? contract : undefined));
   const ledger = sessionLedger(store, evaluation.session), subject = claims.find(claim => claim.information.handle === 'barrel')!.subject;
   const entity = moduleEntity(store, subject)!;
   const { result, invocation } = ledger.invoke({ operation: 'test-answer', subjects: [{ role: null, subject: { kind: 'entity', entity } }], parameters: {}, context: [], resultContract: contract?.id ?? null });
@@ -190,20 +191,25 @@ test('arrangement discloses every unrendered selected item and preserves incompa
 for (const contract of [null, stateDiagramContract, { id: 'test/designated-answer', requirements: [{ kind: 'designated-answer' as const, description: 'A designated answer.' }] }]) {
   test(`mixed diagram availability reports only retained fulfillment (${contract?.id ?? 'no contract'})`, async () => {
     const { store, ledger, result, select } = await setup(contract);
-    submit(ledger, agentic(), [{ key: 'alternatives', qualification: q('INTERPRETATION'), items: [
+    const submitAlternatives = () => submit(ledger, agentic(), [{ key: 'alternatives', qualification: q('INTERPRETATION'), items: [
       { key: 'model', type: 'state-model', body: { bearer: { role: 'one connection' }, states: [{ key: 'idle', label: 'Idle' }],
         initial: { kind: 'unknown' }, transitions: [], coverage: { states: 'some', transitions: 'unknown' } } },
       { key: 'prose', type: 'prose', body: { text: 'An alternative explanation without a state model.' } }],
       declarations: ['model', 'prose'].map(item => ({ key: item, operation: 'add' as const, target: { kind: 'result' as const, result: result.id },
         members: [{ kind: 'item' as const, item: { investigram: { local: 'alternatives' }, item } }] })) }]);
+    if (contract === stateDiagramContract) {
+      assert.throws(submitAlternatives, /no state-model/);
+      assert.deepEqual(select().alternatives, []);
+      return;
+    }
+    submitAlternatives();
     const projection = select(), content = resolveContributionAnswer(store, projection), before = JSON.stringify(content);
     const view = arrangeContributionAnswer(content, 'Alternatives');
-    assert.equal(projection.fulfillment, contract === null ? null : contract === stateDiagramContract ? 'unfulfilled' : 'fulfilled');
+    assert.equal(projection.fulfillment, contract === null ? null : 'fulfilled');
     assert.deepEqual(view.alternatives.map(alternative => alternative.diagrams.length).sort(), [0, 1]);
     const notice = view.notices.find(text => text.startsWith('A diagram can be drawn'))!;
     assert.ok(notice.startsWith('A diagram can be drawn for 1 of 2 alternatives.'));
-    if (contract === stateDiagramContract) assert.match(notice, /requested result is unmet for 1 of 2 alternatives/);
-    else assert.doesNotMatch(notice, /unmet|not fulfilled/);
+    assert.doesNotMatch(notice, /unmet|not fulfilled/);
     assert.equal(JSON.stringify(content), before);
   });
 }
