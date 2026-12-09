@@ -10,6 +10,8 @@ Please implement the approved plan at docs/plans/focused-book-organization.md fo
 
 ## Follow-ups
 
+> M1 review is sufficient. Proceed to M2.
+
 ## Outcome
 
 ## Verification
