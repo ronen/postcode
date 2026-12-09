@@ -375,7 +375,7 @@ export interface SubmittedReport {
 }
 export interface SubmittedContribution {
   readonly inquiries?: readonly { readonly key: string; readonly request: {
-    readonly operation: string; readonly subjects: readonly SubjectRef[]; readonly parameters?: Readonly<Record<string, unknown>>; readonly resultContract?: string | null;
+    readonly operation: string; readonly subjects: readonly (SubjectRef | { readonly kind: 'book-object'; readonly object: { readonly local: string } })[]; readonly parameters?: Readonly<Record<string, unknown>>; readonly resultContract?: string | null;
   } }[];
   readonly investigrams: readonly SubmittedInvestigram[];
   readonly report?: SubmittedReport | null;

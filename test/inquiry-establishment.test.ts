@@ -136,3 +136,53 @@ test('ordinary node characterization can be registered without an answer and reu
   assert.deepEqual(ledger.executionsOf(registered.result.id), []);
   assert.equal(ledger.bookObjects().length, 1);
 });
+
+test('a continuing organizer can use the same local key for successive independent focuses', () => {
+  const ledger = ledgerForTest(), production = ledger.begin({ producer: agentic(), invocation: ledger.invoke(request(survey)).invocation.id });
+  const send = (owner: string, type: 'test-table' | 'prose') => {
+    const assessment = account(owner, type, true);
+    const contribution = { inquiries: [inquiry(focus, 'focus')], investigrams: [{ ...assessment,
+      declarations: assessment.declarations.map(d => ({ ...d, target: { kind: 'result', result: { local: 'focus' } } })) }] };
+    return ledger.accept([{ production, contribution }], { intermediate: true, submissionKey: owner });
+  };
+  const first = send('first', 'test-table'), position = ledger.position;
+  assert.throws(() => send('second', 'prose'), /no test-table/);
+  assert.equal(ledger.position, position);
+  const second = send('second', 'test-table');
+  assert.equal(send('first', 'test-table'), first);
+  assert.equal(send('second', 'test-table'), second);
+  const results = [first, second].map(receipt => receipt.productions[0]!.inquiries!.focus!);
+  assert.notEqual(results[0], results[1]);
+  assert.deepEqual(ledger.questions(focus.id).map(q => q.result), results);
+  assert.deepEqual(results.map(id => ledger.designations(id).length), [1, 1]);
+});
+
+test('an organizer can place and characterize newly established pages and accounts in the same pool', () => {
+  const ledger = ledgerForTest(), production = ledger.begin({ producer: agentic(), invocation: ledger.invoke(request(survey)).invocation.id });
+  const assess = (key: string, local: string) => ({ key, request: { operation: characterization.id, subjects: [{ kind: 'book-object' as const, object: { local } }] } });
+  const inquiries = [assess('page-assessment', 'page'), assess('account-assessment', 'account'), inquiry(ordinary, 'destination'), inquiry(focus, 'focus')];
+  const map = { ...account('focus', 'test-table', true), bookObjects: [
+    { kind: 'page-node' as const, key: 'page', result: { local: 'destination' } },
+    { kind: 'account-node' as const, key: 'account', result: { local: 'focus' } },
+  ] };
+  const send = (contribution: SubmittedContribution) => ledger.accept([{ production, contribution }]);
+  const before = ledger.position;
+  for (const [contribution, reason] of [
+    [{ inquiries: [assess('missing', 'elsewhere'), ...inquiries], investigrams: [map] }, /Unknown local book-object/],
+    [{ inquiries, investigrams: [{ ...map, bookObjects: [{ kind: 'account-node', key: 'account', result: { local: 'account-assessment' } }, map.bookObjects[0]!] }] }, /Circular/],
+    [{ inquiries, investigrams: [{ ...map, declarations: [] }] }, /supplied first answer/],
+  ] as const) {
+    assert.throws(() => send(contribution), reason);
+    assert.equal(ledger.position, before);
+    assert.deepEqual(ledger.questions(characterization.id), []);
+    assert.deepEqual(ledger.bookObjects(), []);
+  }
+  const accepted = send({ inquiries, investigrams: [map, account('page-assessment', 'prose', true), account('account-assessment', 'prose', true)] }).productions[0]!;
+  for (const key of ['page', 'account']) {
+    const result = accepted.inquiries![key + '-assessment']!;
+    const subject = { kind: 'book-object' as const, object: accepted.bookObjects[key]! };
+    assert.deepEqual(ledger.invocation(ledger.result(result).origin).request.subjects, [{ role: null, subject }]);
+    assert.equal(ledger.invoke({ ...request(characterization), subjects: [{ role: null, subject }] }).result.id, result);
+    assert.equal(ledger.designations(result).length, 1);
+  }
+});

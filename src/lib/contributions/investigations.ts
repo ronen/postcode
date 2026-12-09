@@ -4,7 +4,7 @@ import { canonical } from '../identity.js';
 import { freezeOwned } from '../immutable.js';
 import type { ContributionLedger } from './ledger.js';
 import { InvalidContribution } from './model.js';
-import type { InvestigationAudience, InvestigationDomain, InvocationRequest, SubjectRef } from './model.js';
+import type { BookObjectId, InvestigationAudience, InvestigationDomain, InvocationRequest, SubjectRef } from './model.js';
 
 /** Host-captured inquiry declarations. Authority belongs to the registered contract, never to a submitted domain label. */
 export interface InvestigationContract {
@@ -52,7 +52,9 @@ export function captureInvestigations(catalog: InvestigationCatalog): Investigat
   return captured;
 }
 
-export function subjectDomain(ledger: ContributionLedger, subject: SubjectRef): InvestigationDomain {
+export type InquiryBasis = Pick<ContributionLedger, 'bookObject' | 'entity' | 'item' | 'association' | 'investigram' | 'memberAssociations'>;
+
+export function subjectDomain(ledger: InquiryBasis, subject: SubjectRef): InvestigationDomain {
   switch (subject.kind) {
     case 'book-object': ledger.bookObject(subject.object); return 'book';
     case 'content': return ledger.item(subject.item).domain;
@@ -66,12 +68,12 @@ export function subjectDomain(ledger: ContributionLedger, subject: SubjectRef): 
 }
 
 /** Context cannot promote an architectural subject inquiry into the book domain. */
-export function inquiryDomain(ledger: ContributionLedger, request: InvocationRequest, domain: InvestigationContract['domain']): InvestigationDomain {
+export function inquiryDomain(ledger: InquiryBasis, request: InvocationRequest, domain: InvestigationContract['domain']): InvestigationDomain {
   return domain === 'subjects' ? request.subjects.some(entry => subjectDomain(ledger, entry.subject) === 'book') ? 'book' : 'architecture' : domain;
 }
 
 /** Validate and normalize before inquiry identity allocation; failed registration leaves no identities behind. */
-export function normalizeInquiry(ledger: ContributionLedger, request: InvocationRequest, contract: InvestigationContract): InvocationRequest {
+export function normalizeInquiry(ledger: InquiryBasis, request: InvocationRequest, contract: InvestigationContract): InvocationRequest {
   const fail = (message: string): never => { throw new InvalidContribution(message); };
   if (request.operation !== contract.id || (contract.cardinality === 'none') !== (request.subjects.length === 0) || contract.cardinality === 'one' && request.subjects.length !== 1) fail('Investigation subject cardinality does not match its contract');
   for (const { subject, role } of request.subjects) {
@@ -101,7 +103,7 @@ export function normalizeInquiry(ledger: ContributionLedger, request: Invocation
 }
 
 /** Decode the registration wire format before applying the captured operation signature. */
-export function parseInquiry(ledger: ContributionLedger, input: unknown): InvocationRequest {
+export function parseInquiry(ledger: ContributionLedger, input: unknown, resolveBook?: (value: unknown) => BookObjectId): InvocationRequest {
   const value = record(input, ['operation', 'subjects', 'parameters', 'resultContract'], 'inquiry registration');
   const operation = text(value.operation, 'registered operation'), contract = ledger.investigation(operation);
   if (!contract) throw new InvalidContribution('Unknown investigation declaration');
@@ -112,6 +114,9 @@ export function parseInquiry(ledger: ContributionLedger, input: unknown): Invoca
     const field = subject.kind === 'entity' ? 'entity' : subject.kind === 'book-object' ? 'object' : subject.kind === 'scope' ? 'scope'
       : subject.kind === 'investigram' ? 'investigram' : subject.kind === 'content' ? 'item' : 'association';
     record(subject, ['kind', field, ...(subject.kind === 'content' ? ['component'] : [])], 'inquiry subject');
+    if (field === 'object' && resolveBook) {
+      return { role: null, subject: { kind: 'book-object' as const, object: resolveBook(subject.object) } };
+    }
     if (field === 'item' || field === 'association') {
       const key = field === 'item' ? 'item' : 'declaration', address = record(subject[field], ['investigram', key], 'subject address');
       text(address.investigram, 'subject owner'); text(address[key], 'subject key');

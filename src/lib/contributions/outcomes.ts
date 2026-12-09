@@ -51,7 +51,7 @@ export function answerStanding(ledger: ContributionLedger, designation: Associat
 }
 
 /** Items selected by a designation, directly and through declaration membership. */
-export function designatedItems(ledger: ContributionLedger, designation: AssociationAddress): readonly ItemAddress[] {
+export function designatedItems(ledger: Pick<ContributionLedger, 'association' | 'memberAssociations'>, designation: AssociationAddress): readonly ItemAddress[] {
   const items = new Map<string, ItemAddress>();
   for (const address of [designation, ...ledger.memberAssociations(designation)]) {
     for (const member of ledger.association(address).declaration.members) if (member.kind === 'item') items.set(itemKey(member.item), member.item);

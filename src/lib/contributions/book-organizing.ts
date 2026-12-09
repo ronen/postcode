@@ -14,7 +14,7 @@ export interface PageAnswerSelection {
   readonly designation: AssociationAddress;
   readonly selection?: { readonly item: ItemAddress; readonly component: string | null };
 }
-export function capturePageAnswers(ledger: ContributionLedger, page: BookNodeId, input: unknown): readonly PageAnswerSelection[] {
+export function capturePageAnswers(ledger: Pick<ContributionLedger, 'bookObject' | 'association' | 'item' | 'memberAssociations'>, page: BookNodeId, input: unknown): readonly PageAnswerSelection[] {
   const node = ledger.bookObject(page);
   if (node.kind !== 'page-node') throw new InvalidContribution('Page situation requires an existing PageNode');
   const answers = list(input, 'page answers').map(value => {
