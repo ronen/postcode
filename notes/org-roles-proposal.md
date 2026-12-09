@@ -405,7 +405,25 @@ investigram. Do not silently remove a designation and report ordinary success.
 This behavior applies to mechanical as well as agentic producers, including when
 repair is exhausted. It does not permit malformed content or invalid references.
 
-For a structurally valid submission with a nonfulfilling designation, the rejection
+Acceptance failures have the following retention consequences after unsuccessful
+repair:
+
+| Failed acceptance check | Retention outcome |
+| --- | --- |
+| Structural or reference validity | Reject the whole submission with no partial retention from it. The separately reserved repair-fallback decision governs eligibility of earlier valid submissions. |
+| Capability or authority restrictions | Reject the whole submission with no partial retention from it. |
+| Required assessment coverage | If the submission is otherwise structurally valid and authorized, retain valid content only; accept no declarations or bundled inquiry establishments. |
+| Result-contract fulfillment | If the submission is otherwise structurally valid and authorized, retain valid content only; accept no declarations or bundled inquiry establishments. |
+
+The distinction is invalid or unauthorized contributions versus incomplete
+assessments. Coverage failures include missing or inadequate covering assessments
+under §5. Checks compose: a structural, reference, capability or authority violation
+prevents partial retention from that submission even when it also has a coverage
+or fulfillment shortfall. Retention must not bypass an authority restriction by
+discarding only the offending declaration.
+
+For an otherwise valid and authorized submission with a coverage or fulfillment
+shortfall, the rejection
 unit is the submission's entire set of declarations, not just the failing answer
 and its dependent changes. No declarations from that submission take effect;
 valid content alone may be retained. Thus, if one of ten supplied assessments fails
@@ -417,8 +435,8 @@ useful. Earlier accepted submissions remain unaffected.
 
 Attempt bounded repair before partial retention. A corrected submission that meets
 the acceptance requirements receives ordinary atomic acceptance, without first
-publishing content from the unsuccessful attempts. If repair ends with a
-structurally valid but nonfulfilling submission, retain its valid content and report
+publishing content from the unsuccessful attempts. If repair ends with an otherwise
+valid and authorized submission with a coverage or fulfillment shortfall, retain its valid content and report
 that none of its declarations was accepted. The planning package must explicitly
 resolve the fallback when repair ends without such a submission, including which
 earlier valid submitted content remains eligible for retention and its knowledge
@@ -596,8 +614,10 @@ responsibility.
 
 Coverage cannot be deferred to a later submission, even within the same execution.
 An uncovered addition or supersession from either organizer prevents acceptance
-of the submission's organizing changes and covering answers; those changes are not
-retained pending a later answer. Valid partial content may be retained under §4.
+of every declaration in that submission, including otherwise valid declarations
+unrelated to the uncovered change, and inquiry establishments bundled with its
+answers. No changes are retained pending a later answer. Valid partial content may
+be retained only under §4's failure classification and terminal-retention rules.
 A submission may contain several judgments
 and their respective answers. The cost is that each judgment and its assessment
 must be ready together, although the broader organizing execution can still submit
@@ -949,9 +969,17 @@ Additional validation should establish:
   those answers. Earlier accepted submissions remain intact. Successful repair
   accepts the corrected submission atomically without prior partial retention;
   terminal partial retention preserves eligible valid content from the final
-  structurally valid submission, reports all unaccepted declarations and introduces
+  otherwise valid and authorized submission with a coverage or fulfillment shortfall,
+  reports all unaccepted declarations and introduces
   no duplicate content from intermediate repair attempts. Cover the separately
   approved fallback for repair ending without a structurally valid submission.
+- Exercise §4's failure classification: structural/reference defects and capability
+  or authority violations permit no partial retention from the failed submission;
+  coverage and fulfillment shortfalls permit terminal content-only retention when
+  the submission is otherwise valid and authorized. Combine an authority violation
+  with a coverage or fulfillment shortfall and verify that no content is retained
+  from that submission. A coverage failure blocks every declaration, including
+  unrelated otherwise valid declarations, and bundled inquiry establishments.
 - Both investigations execute independently with real guidance and adequate
   startup/acquisition context. Core investigations are not completed as stubs.
 - An organizing-focus inquiry can assess several related tags, add one and withdraw
@@ -1213,13 +1241,20 @@ shortfalls and producer-reported inability. It must also record the general decl
 association-dependency route and propagation of displacement and declared-dependency concerns into
 answer designations, with book tag definitions as a required application.
 
-Preserve submission-wide declaration acceptance: a nonfulfilling designation
+Preserve submission-wide declaration acceptance: a coverage or fulfillment shortfall
 prevents all declarations in that submission from taking effect, while valid
 content can be retained after bounded repair ends. Do not implement selective
 acceptance of successful assessment groups. The package must present for human
 approval the fallback when repair ends without a structurally valid submission,
 including eligible prior submitted content and its knowledge boundary; that choice
 is not delegated as an implementation detail.
+
+Carry §4's acceptance-check classification into the governing revisions and outcome
+design: structural/reference and capability/authority failures reject the whole
+submission without partial retention from it; otherwise valid and authorized
+coverage or fulfillment shortfalls permit terminal content-only retention. Combined
+failures cannot use a shortfall to bypass the stricter rejection rule. Align the
+coverage and capability contracts with this classification.
 
 Likewise, stage general inquiry establishment and the declared-dependency and
 membership-propagation mechanisms separately from their book-specific integration.
