@@ -15,6 +15,8 @@ of the investigation CLI and preservation of direct application/validation acces
 The [retirement decision](decisions/cli-shell-retirement.md#adoption) identifies the
 conformance transition and the separately backlogged research-support gap.
 
+The [focused book organization plan](plans/focused-book-organization.md) coordinates explicit inquiry establishment, contract-conforming answers with terminal partial-content retention, declared association dependencies and focused organizing assessments. It records conformance gaps and verification before the new guarantees can be advertised.
+
 <a id="application-specification"></a>
 ### Application specification
 

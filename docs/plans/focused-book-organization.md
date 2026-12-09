@@ -1,8 +1,9 @@
 # Focused book organization
 
-Status: in preparation
+Status: approved
 Created: 2026-12-09
 Updated: 2026-12-09
+Superseded by:
 
 ## Outcome and use narrative
 

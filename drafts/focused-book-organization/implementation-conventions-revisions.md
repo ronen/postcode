@@ -1,5 +1,0 @@
-# Proposed revisions to docs/implementation-conventions.md
-
-Under **Testing and verification**, replace the complete bullet beginning “Test the common contribution mechanism with the controlled producers” with:
-
-- Test the common contribution mechanism with the controlled producers in `test/contribution-helpers.ts`. They supply uncommon declarations, invalid data and timing; they exercise acceptance, standing and exposure, not the truth of an interpretation. For structural/reference or capability/authority rejection, assert that the failed submission retains nothing. For terminal coverage or fulfillment shortfall, assert content-only retention with valid reference closure and no applied declarations or bundled inquiry establishments. Check the approved repair fallback separately, preserving earlier accepted state and recorded knowledge boundaries. Successful acceptance remains submission-wide atomic for declarations; do not infer independent acceptance groups. [[Answer acceptance and partial retention](decisions/inquiry-establishment-and-answer-acceptance.md#answer-acceptance-and-partial-retention)]

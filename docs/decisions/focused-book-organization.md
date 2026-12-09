@@ -1,6 +1,7 @@
 # Focused book organization investigations
 
-Status: in preparation
+Status: accepted
+Decided: 2026-12-09
 Arising from: [Focused book organization](../plans/focused-book-organization.md)
 Scope: Organizing Focus, Node Characterization, organizer coverage, book contribution capabilities and page-composition integration
 Supersedes:

@@ -1,6 +1,7 @@
 # Inquiry establishment and contract-conforming answers
 
-Status: in preparation
+Status: accepted
+Decided: 2026-12-09
 Arising from: [Focused book organization](../plans/focused-book-organization.md)
 Scope: all investigation families; explicit inquiry identity, supplied answers, acceptance and terminal partial-content retention
 Supersedes:

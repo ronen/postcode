@@ -1,9 +1,13 @@
 # Structured architectural explanation and illustrations
 
-Status: accepted
+Status: partially superseded
 Decided: 2026-11-15
 Arising from: [Structured architectural accounts](../plans/structured-architectural-accounts.md)
 Scope: content meaning, qualified guidance, one representative architectural concept and diagram capability
+Superseded in part:
+
+- [Content and catalogue responsibilities](#content-and-catalogue-responsibilities), only the content-reference limitation of declared dependencies, by [Contract-declared dependencies](declared-association-dependencies.md#contract-declared-dependencies).
+
 Supersedes:
 
 - [Generalize interpretation contracts without changing their other obligations](structured-investigram-content.md#generalize-interpretation-contracts), jointly with [association organization and exposure](association-organization-and-exposure.md), [common contributions](common-analysis-contributions.md) and [qualified answers](qualified-answers-over-contributions.md); the [inherited-contract disposition](association-organization-and-exposure.md#inherited-contract-disposition) identifies the replacement responsibilities.

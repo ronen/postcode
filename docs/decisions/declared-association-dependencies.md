@@ -1,6 +1,7 @@
 # Declared association dependencies and answer membership
 
-Status: in preparation
+Status: accepted
+Decided: 2026-12-09
 Arising from: [Focused book organization](../plans/focused-book-organization.md)
 Scope: general content-contract dependencies on exact association uses, cause propagation and the book tag-definition application
 Supersedes:
