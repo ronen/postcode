@@ -56,6 +56,22 @@ test('mixed creation validates before publication, and transport replay returns 
   assert.equal(ledger.registerPage(request(topic), undefined, ids.two!).result, ids.two);
 });
 
+test('keyed submissions accept undefined optional fields and replay the exact accepted body', () => {
+  const ledger = ledgerForTest(), production = ledger.begin({ producer: mechanical() });
+  const proposal = inquiry(ordinary, 'assessment');
+  const request = { ...proposal.request, parameters: undefined };
+  const inquiries = [{ ...proposal, request }];
+  const contribution = { inquiries, investigrams: [], report: undefined };
+  const send = (body: unknown) => ledger.accept([{ production, contribution: body }], { submissionKey: 'message' });
+
+  assert.throws(() => send({ ...contribution, unexpected: undefined }), /Unexpected contribution field/);
+  const accepted = send(contribution);
+  assert.equal(send({ report: undefined, investigrams: [], inquiries: structuredClone(inquiries) }), accepted);
+  assert.throws(() => send({ ...contribution, unexpected: undefined }), /different work/);
+  assert.throws(() => send({ ...contribution, report: 'undefined' }), /different work/);
+  assert.equal(ledger.questions(ordinary.id).length, 1);
+});
+
 test('focused inquiry discovery follows the answered contract and survives revision and withdrawal', () => {
   const ledger = ledgerForTest(), investigator = ledger.invoke(request(survey)).invocation;
   const scope = { kind: 'questions' as const, investigation: focus.id };

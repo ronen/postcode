@@ -466,7 +466,7 @@ export class ContributionLedger {
     if (submissions.length !== 1) fail('A replayable submission belongs to one producing execution');
     const key = text(options.submissionKey, 'submission key');
     const { production, contribution } = submissions[0]!;
-    const fingerprint = digest([options.intermediate === true, contribution]);
+    const fingerprint = digest([options.intermediate === true, contribution], { allowUndefined: true });
     const receipts = this.#receipts.get(production);
     const prior = receipts?.get(key);
     if (prior) {
