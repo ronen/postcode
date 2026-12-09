@@ -1,4 +1,4 @@
-import { operationContracts } from './operations.js';
+import { operationContracts, resultContract } from './operations.js';
 import type { ContributionOperationCatalog } from './operations.js';
 import { bookContentContracts } from './book-content.js';
 import { organizingContent } from './book-organizing.js';
@@ -46,7 +46,7 @@ export function sessionLedger(store: ProgramRecordStore, session: SessionId, ope
   if (!bySession) { bySession = new Map(); ledgers.set(store, bySession); }
   let ledger = bySession.get(session);
   if (!ledger) {
-    ledger = new ContributionLedger({ session, investigations: operations ? operationContracts(operations) : {}, capture: value => store.capture(value), catalog: new ContentCatalog([proseContract, identificationContract, moduleIdentificationContract, moduleExportsContract, nativeFindingContract(store, session), stateModelContract, ...bookContentContracts, ...bookAccountContent, ...organizingContent]),
+    ledger = new ContributionLedger({ session, resultContract, investigations: operations ? operationContracts(operations) : {}, capture: value => store.capture(value), catalog: new ContentCatalog([proseContract, identificationContract, moduleIdentificationContract, moduleExportsContract, nativeFindingContract(store, session), stateModelContract, ...bookContentContracts, ...bookAccountContent, ...organizingContent]),
       authorizesNativeIdentity: (authority, native) => authorizesNativeIdentity(store, session, authority, native),
       resolvesRecord: id => store.lookup(id)?.session === session,
       qualifiesContext: (id, producer) => { const context = store.lookup(id); return context?.kind === 'claim-context' && context.session === session && context.method === producer.method; } });

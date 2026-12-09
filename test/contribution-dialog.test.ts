@@ -341,13 +341,14 @@ test('retained failures preserve their domain kind and details when evaluation i
     { kind: 'investigation-failure', script: [() => ({ kind: 'ended' as const })], extra: {} },
   ];
   for (const scenario of cases) {
-    const { invocation } = invoke(entity('barrel'), scenario.kind);
-    const { execution } = await run(scenario.script, invocation, { ...scenario.extra, operation: { ...operation, method: contributionOperationMethod({ ...operation, audience: 'human-facing' as const, domain: 'architecture' as const, subject: 'module' }) } });
+    const contract = { id: scenario.kind, requirements: [] };
+    const { invocation } = invoke(entity('barrel'), contract.id);
+    const { execution } = await run(scenario.script, invocation, { ...scenario.extra, operation: { ...operation, contract, method: contributionOperationMethod({ ...operation, audience: 'human-facing' as const, domain: 'architecture' as const, subject: 'module' }) } });
     assert.equal(execution.outcome.kind, scenario.kind);
     const rebuilt = contributionEvaluation(store, ledger,
       { lookup: id => store.lookup(id), query: async () => { throw new Error('Reuse must acquire nothing'); } },
       new InvestigationUsage(), {}, async () => {}, new AbortController().signal);
-    const reused = await rebuilt.evaluate(invocation.request, { ...operation, audience: 'human-facing' as const, domain: 'architecture' as const, subject: 'module' }, null, { subject: record('barrel') });
+    const reused = await rebuilt.evaluate(invocation.request, { ...operation, audience: 'human-facing' as const, domain: 'architecture' as const, subject: 'module' }, contract, { subject: record('barrel') });
     assert.equal(reused.reused, true);
     assert.equal(reused.attempt?.id, execution.production.id);
     assert.deepEqual(reused.attemptResult?.outcome, execution.outcome);

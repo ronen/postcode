@@ -1,31 +1,11 @@
-import { list, record, text } from './catalog.js';
+import { parseInquiry } from './investigations.js';
 import type { ContributionLedger } from './ledger.js';
 import type { ProductionHandle } from './production.js';
-import type { SubjectRef } from './model.js';
-import { InvalidContribution } from './model.js';
 import { accountAuthoringGuidance } from './book-accounts.js';
 
 /** External registration uses captured declarations and exact references, never inferred signatures. */
 export function registerBookInquiry(ledger: ContributionLedger, producer: ProductionHandle, input: unknown) {
-  const value = record(input, ['operation', 'subjects', 'parameters', 'resultContract'], 'inquiry registration');
-  const operation = text(value.operation, 'registered operation'), contract = ledger.investigation(operation);
-  if (!contract) throw new InvalidContribution('Unknown investigation declaration');
-  const parameters = record(value.parameters ?? {}, Object.keys(contract.parameters), 'inquiry parameters');
-  const subjects = list(value.subjects, 'inquiry subjects').map(value => {
-    const subject = record(value, ['kind', 'entity', 'object', 'scope', 'investigram', 'item', 'component', 'association'], 'inquiry subject');
-    if (!['entity', 'book-object', 'scope', 'investigram', 'content', 'designation'].includes(String(subject.kind))) throw new InvalidContribution('Invalid inquiry subject kind');
-    const field = subject.kind === 'entity' ? 'entity' : subject.kind === 'book-object' ? 'object' : subject.kind === 'scope' ? 'scope'
-      : subject.kind === 'investigram' ? 'investigram' : subject.kind === 'content' ? 'item' : 'association';
-    record(subject, ['kind', field, ...(subject.kind === 'content' ? ['component'] : [])], 'inquiry subject');
-    if (field === 'item' || field === 'association') {
-      const key = field === 'item' ? 'item' : 'declaration', address = record(subject[field], ['investigram', key], 'subject address');
-      text(address.investigram, 'subject owner'); text(address[key], 'subject key');
-    } else text(subject[field], 'subject reference');
-    if (subject.component !== undefined && subject.component !== null) text(subject.component, 'component');
-    return { role: null, subject: { ...subject, ...(subject.kind === 'content' ? { component: subject.component ?? null } : {}) } as unknown as SubjectRef };
-  });
-  return ledger.registerInquiry(producer, { operation, subjects, parameters, context: [],
-    resultContract: value.resultContract === undefined ? contract.resultContracts[0]! : value.resultContract === null ? null : text(value.resultContract, 'result contract') });
+  return ledger.registerInquiry(producer, parseInquiry(ledger, input));
 }
 
 export function bookDialogGuidance(ledger: ContributionLedger, producer: ProductionHandle, operations?: import('./operations.js').ContributionOperationCatalog): string {

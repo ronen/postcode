@@ -59,6 +59,16 @@ export function designatedItems(ledger: ContributionLedger, designation: Associa
   return [...items.values()];
 }
 
+export function unmetRequirements(contract: ResultContract, items: readonly { type: string; body: unknown }[]) {
+  return contract.requirements.flatMap(requirement => {
+    if (requirement.kind !== 'content') return [];
+    const candidates = items.filter(item => item.type === requirement.type);
+    if (!candidates.length) return [{ requirement: requirement.description, reason: `The selected answer contains no ${requirement.type} content.` }];
+    const reasons = candidates.map(item => requirement.unmet?.(item.body) ?? null);
+    return reasons.some(reason => reason === null) ? [] : [{ requirement: requirement.description, reason: reasons[0]! }];
+  });
+}
+
 /**
  * Assess a contract against current designated answers, or against an explicit selection
  * of particular alternatives. Read-only: assessment records no producer exposure.
@@ -71,13 +81,7 @@ export function assessFulfillment(ledger: ContributionLedger, contract: ResultCo
   if (selected.some(address => !known.has(addressKey(address)))) throw new Error('Selected designation does not belong to this Query result');
   const alternatives = selected.map(designation => {
     const items = designatedItems(ledger, designation).map(address => ledger.item(address));
-    const unmet = contract.requirements.flatMap(requirement => {
-      if (requirement.kind !== 'content') return [];
-      const candidates = items.filter(item => item.type === requirement.type);
-      if (!candidates.length) return [{ requirement: requirement.description, reason: `The selected answer contains no ${requirement.type} content.` }];
-      const reasons = candidates.map(item => requirement.unmet?.(item.body) ?? null);
-      return reasons.some(reason => reason === null) ? [] : [{ requirement: requirement.description, reason: reasons[0]! }];
-    });
+    const unmet = unmetRequirements(contract, items);
     return { ...answerStanding(ledger, designation), unmet };
   });
   const history = all.flatMap(entry => {

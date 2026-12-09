@@ -185,6 +185,8 @@ class LimitStop extends Error {}
  */
 export async function conductDialog(options: DialogOptions): Promise<DialogExecution> {
   const { ledger, store, operation } = options, invocation = ledger.invocation(options.invocation);
+  if (ledger.investigation(invocation.request.operation) && (operation.id !== invocation.request.operation
+    || (operation.contract?.id ?? null) !== invocation.request.resultContract)) throw new Error('Dialog must match the registered inquiry operation and result contract');
   const bounds = { ...(options.bounds ?? investigationBounds) }, repairs = options.repairs ?? 1;
   if ([bounds.milliseconds, bounds.calls, bounds.toolCalls, bounds.characters].some(value => !Number.isSafeInteger(value) || value <= 0)) throw new Error('Invalid dialog bounds');
   const usage = options.usage ?? new InvestigationUsage();

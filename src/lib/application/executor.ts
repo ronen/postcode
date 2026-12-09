@@ -217,7 +217,7 @@ export function requestExecutor(store: ProgramRecordStore, analysis: ModuleAnaly
         subject = { kind: 'entity', entity };
       } else {
         const exact = resolution.candidates[0]?.selected;
-        if (!exact || exact.kind === 'entity') throw new Error('Expected an exact selected-content subject');
+        if (!exact || exact.kind === 'entity' || exact.kind === 'result') throw new Error('Expected an exact selected-content subject');
         subject = exact;
       }
       return contribution(operation, { operation: operation.id, subjects: [{ role: null, subject }], parameters: {}, context: [],

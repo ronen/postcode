@@ -18,13 +18,13 @@ export const methods = {
   expansions: 'postcode/typescript-expansions@3',
   handles: 'postcode/module-handles@5',
   organization: 'postcode/organization@3',
-  contributions: 'postcode/contributions@10',
+  contributions: 'postcode/contributions@11',
   contributionStatus: 'postcode/contribution-status@4',
   moduleIdentificationPolicy: 'postcode/module-identification-policy@1',
   nativeFindingPolicy: 'postcode/native-finding-policy@1',
   moduleExportsPolicy: 'postcode/module-exports-policy@1',
   contributionProjection: 'postcode/contribution-projection@9',
-  contributionInspection: 'postcode/contribution-inspection@4',
+  contributionInspection: 'postcode/contribution-inspection@5',
   contributionDialog: 'postcode/contribution-dialog@27',
 } as const;
 

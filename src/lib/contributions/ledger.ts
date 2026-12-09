@@ -1,9 +1,11 @@
+import { unmetRequirements } from './outcomes.js';
+import type { ResultContract } from './outcomes.js';
 import { DiscoveryIndex } from './discovery.js';
 import type { RegistrationAddress, RegistrationEvent } from './discovery.js';
-import { captureInvestigations, inquiryDomain, normalizeInquiry, subjectDomain } from './investigations.js';
+import { captureInvestigations, inquiryDomain, normalizeInquiry, parseInquiry, subjectDomain } from './investigations.js';
 import type { InvestigationCatalog, InvestigationContract } from './investigations.js';
 import { randomUUID } from 'node:crypto';
-import { canonical, identityReference, methods, recordId } from '../identity.js';
+import { canonical, digest, identityReference, methods, recordId } from '../identity.js';
 import { freezeOwned, ImmutableCapture } from '../immutable.js';
 import type { RecordId, SessionId } from '../records.js';
 import { ContentCatalog, list, record, text } from './catalog.js';
@@ -32,6 +34,7 @@ export interface Acceptance {
     readonly investigrams: Readonly<Record<string, InvestigramId>>;
     readonly entities: Readonly<Record<string, EntityId>>;
     readonly bookObjects: Readonly<Record<string, BookObjectId>>;
+    readonly inquiries?: Readonly<Record<string, QueryResultId>>;
   }[];
 }
 export interface NameMatch {
@@ -44,6 +47,7 @@ export interface NameMatch {
 export interface LedgerOptions {
   readonly session: SessionId;
   readonly investigations?: InvestigationCatalog;
+  readonly resultContract?: (id: string) => ResultContract | null | undefined;
   /** Share the host store's immutable capture boundary. Standalone ledgers own their own. */
   readonly capture?: <T>(value: T) => T;
   readonly catalog?: ContentCatalog;
@@ -96,6 +100,7 @@ export class ContributionLedger {
   readonly #nodes = new Map<QueryResultId, BookNodeId>();
   readonly #byBookObject = new Map<BookObjectId, AssociationEntry[]>();
   readonly status: ContributionStatus;
+  readonly #resultContract: LedgerOptions['resultContract'];
   readonly #resolvesRecord: (id: RecordId) => boolean;
   readonly #qualifiesContext: (id: RecordId, producer: Producer) => boolean;
   readonly #authorizesNativeIdentity: (authority: unknown, native: NativeIdentity) => boolean;
@@ -112,6 +117,7 @@ export class ContributionLedger {
   readonly #providerKeys = new Map<string, InvestigramId>();
   readonly #productions = new Map<ProductionId, Production>();
   readonly #continuing = new Map<ProductionId, { handle: ProductionHandle; submissions: NonNullable<Production['submissions']> }>();
+  readonly #receipts = new WeakMap<ProductionHandle, Map<string, { fingerprint: string; acceptance: Acceptance }>>();
   readonly #performed = new Set<InvocationId>();
   readonly #items = new Map<string, ContentItem>();
   readonly #declarations = new Map<string, DeclarationEntry>();
@@ -127,6 +133,7 @@ export class ContributionLedger {
     const ownership = options.capture ? undefined : new ImmutableCapture();
     this.#capture = options.capture ?? (value => ownership!.capture(value));
     this.session = options.session;
+    this.#resultContract = options.resultContract;
     this.investigations = captureInvestigations(options.investigations ?? {});
     this.catalog = options.catalog ?? new ContentCatalog();
     this.#resolvesRecord = options.resolvesRecord ?? (() => false);
@@ -150,11 +157,11 @@ export class ContributionLedger {
   bookObjects(): readonly BookObject[] { return [...this.#bookObjects.values()]; }
   investigation(id: string): InvestigationContract | undefined { return Object.hasOwn(this.investigations, id) ? this.investigations[id] : undefined; }
   /** Mechanical registration creates no qualified organizing assertion. */
-  registerPage(request: InvocationRequest, producer?: ProductionHandle): BookObject & { readonly kind: 'page-node' | 'account-node' } {
+  registerPage(request: InvocationRequest, producer?: ProductionHandle, selected?: QueryResultId): BookObject & { readonly kind: 'page-node' | 'account-node' } {
     if (producer) this.#owns(producer);
     const contract = this.investigation(request.operation);
     if (!contract || contract.audience !== 'human-facing') throw new InvalidContribution('A PageNode requires a supported human-facing inquiry');
-    const { result } = this.invoke(request, producer ? { producer } : {}), earlier = this.#nodes.get(result.id);
+    const { result } = this.invoke(request, { ...(producer ? { producer } : {}), ...(selected === undefined ? {} : { result: selected }) }), earlier = this.#nodes.get(result.id);
     if (earlier) return this.bookObject(earlier) as BookObject & { readonly kind: 'page-node' | 'account-node' };
     const node = this.capture({ kind: 'page-node' as const, id: recordId(this.session, 'book-node', [identityReference(this.session, result.id)]) as BookNodeId, result: result.id, position: this.#position + 1 });
     this.#position++; this.#nodes.set(result.id, node.id); this.#bookObjects.set(node.id, node);
@@ -266,7 +273,12 @@ export class ContributionLedger {
   /** Inconsistency reports discoverable from an exact content or use endpoint. */
   inconsistencies(endpoint: Member): readonly MetadataAddress[] { return [...(this.#inconsistencies.get(memberKey(endpoint)) ?? [])]; }
   inconsistenciesWithin(investigram: InvestigramId): readonly MetadataAddress[] { return [...(this.#inconsistenciesWithin.get(investigram) ?? [])]; }
-  /** Concluded producing attempts on an exact subject, including failures. Registration alone is not performed work. */
+  /** Only invocations with concluded productions constitute performed work. */
+  executionsOf(result: QueryResultId): readonly Invocation[] {
+    this.result(result);
+    return [...this.#performed].map(id => this.invocation(id)).filter(invocation => invocation.result === result);
+  }
+
   investigationsOf(subject: SubjectRef): readonly Invocation[] {
     return (this.#subjects.get(canonical(subject)) ?? []).filter(id => this.#performed.has(id)).map(id => this.invocation(id));
   }
@@ -288,11 +300,41 @@ export class ContributionLedger {
       case 'investigram': this.investigram(value.investigram); break;
       case 'content': {
         const item = this.item(value.item);
-        if (value.component !== null && !item.components.includes(value.component)) throw new Error('Unknown content component');
+        if (value.component !== null && !item.components.includes(value.component)) throw new InvalidContribution('Unknown content component');
         break;
       }
-      case 'designation': if (this.association(value.association).declaration.target.kind !== 'result') throw new Error('Expected a result designation'); break;
+      case 'designation': if (this.association(value.association).declaration.target.kind !== 'result') throw new InvalidContribution('Expected a result designation'); break;
       case 'scope': break;
+    }
+  }
+
+  #validatedRequest(request: InvocationRequest) {
+    const contract = this.investigation(request.operation);
+    const owned = this.capture(contract ? normalizeInquiry(this, request, contract) : request);
+    const domain = inquiryDomain(this, owned, contract?.domain ?? 'architecture');
+    if (domain === 'architecture' && [...owned.subjects.map(entry => entry.subject), ...owned.context].some(subject => subjectDomain(this, subject) === 'book')) throw new InvalidContribution('Architecture investigations cannot select book-domain input');
+    owned.subjects.forEach(item => this.#subject(item.subject)); owned.context.forEach(item => this.#subject(item));
+    if (owned.option) this.metadata({ ...owned.option, metadata: 'option' });
+    return { owned, domain, contract };
+  }
+
+  #makeInvocation(request: InvocationRequest, domain: InvestigationDomain, index: number, fresh: boolean, existing?: QueryResult) {
+    const id = recordId(this.session, 'invocation', [index]) as InvocationId;
+    const result: QueryResult = existing ?? freezeOwned({ kind: 'query-result', id: recordId(this.session, 'query-result', [identityReference(this.session, id)]) as QueryResultId, session: this.session, origin: id });
+    const invocation: Invocation = freezeOwned({ kind: 'invocation', id, session: this.session, request,
+      audience: this.investigation(request.operation)?.audience ?? 'human-facing', domain, result: result.id, fresh, position: this.#position });
+    return { invocation, result, reused: false };
+  }
+
+  #publish(invocation: Invocation, result: QueryResult, registrationKey: string | null, producer: ProductionId | null) {
+    this.#invocations.set(invocation.id, invocation);
+    if (registrationKey !== null) {
+      this.#results.set(result.id, result);
+      this.#requests.set(registrationKey, invocation.id);
+      this.#registered({ kind: 'question', result: result.id, investigation: invocation.request.operation }, invocation.domain, producer);
+    }
+    for (const subject of new Set(invocation.request.subjects.map(item => canonical(item.subject)))) {
+      const invocations = this.#subjects.get(subject) ?? []; invocations.push(invocation.id); this.#subjects.set(subject, invocations);
     }
   }
 
@@ -301,44 +343,66 @@ export class ContributionLedger {
    * equivalent request reuses both. An explicit fresh request records a new invocation
    * that keeps the repeated question's Query result as its organizing target.
    */
-  invoke(request: InvocationRequest, options: { readonly fresh?: boolean; readonly producer?: ProductionHandle } = {}): { readonly invocation: Invocation; readonly result: QueryResult; readonly reused: boolean } {
+  invoke(request: InvocationRequest, options: { readonly fresh?: boolean; readonly result?: QueryResultId; readonly producer?: ProductionHandle } = {}) {
     if (options.producer) this.#owns(options.producer);
-    const contract = this.investigation(request.operation);
-    const owned = this.capture(contract ? normalizeInquiry(this, request, contract) : request);
-    const domain = inquiryDomain(this, owned, contract?.domain ?? 'architecture');
-    if (domain === 'architecture' && [...owned.subjects.map(entry => entry.subject), ...owned.context].some(subject => subjectDomain(this, subject) === 'book')) throw new InvalidContribution('Architecture investigations cannot select book-domain input');
-    owned.subjects.forEach(item => this.#subject(item.subject)); owned.context.forEach(item => this.#subject(item));
-    if (owned.option) this.metadata({ ...owned.option, metadata: 'option' });
-    const key = canonical(owned), earlier = this.#requests.get(key);
-    if (earlier && !options.fresh) {
-      const invocation = this.invocation(earlier);
-      return { invocation, result: this.result(invocation.result), reused: true };
+    const { owned, domain, contract } = this.#validatedRequest(request);
+    const key = canonical(owned);
+    const earlier = options.result === undefined ? this.#requests.get(key) : this.result(options.result).origin;
+    if (earlier) {
+      const invocation = this.invocation(earlier), result = this.result(invocation.result);
+      if (canonical(invocation.request) !== key) fail('Selected inquiry has a different fixed request');
+      if (!options.fresh) return { invocation, result, reused: true };
+      const next = this.#makeInvocation(owned, domain, this.#invocations.size, true, result);
+      this.#publish(next.invocation, result, null, null);
+      return next;
     }
-    const id = recordId(this.session, 'invocation', [this.#invocations.size]) as InvocationId;
-    const result: QueryResult = earlier ? this.result(this.invocation(earlier).result)
-      : freezeOwned({ kind: 'query-result', id: recordId(this.session, 'query-result', [identityReference(this.session, id)]) as QueryResultId, session: this.session, origin: id });
-    const invocation: Invocation = freezeOwned({ kind: 'invocation', id, session: this.session, request: owned, audience: contract?.audience ?? 'human-facing', domain, result: result.id,
-      fresh: options.fresh ?? false, position: this.#position });
-    this.#invocations.set(id, invocation); this.#results.set(result.id, result);
-    if (!earlier) { this.#requests.set(key, id); this.#position++; this.#registered({ kind: 'question', result: result.id, investigation: owned.operation }, domain, options.producer?.id ?? null); }
-    for (const subject of new Set(owned.subjects.map(item => canonical(item.subject)))) {
-      const invocations = this.#subjects.get(subject) ?? []; invocations.push(id); this.#subjects.set(subject, invocations);
-    }
-    return { invocation, result, reused: false };
+    if (contract?.firstAnswer === 'required') fail('Establishment requires a supplied first answer');
+    if (contract?.identity === 'explicit') fail('Select an existing inquiry or explicitly establish a new inquiry');
+    const next = this.#makeInvocation(owned, domain, this.#invocations.size, options.fresh ?? false);
+    this.#position++;
+    this.#publish(next.invocation, next.result, key, options.producer?.id ?? null);
+    return next;
   }
 
-  /** Register an inquiry without execution, attributing new identities to the organizer. */
-  registerInquiry(producer: ProductionHandle, request: InvocationRequest) {
-    this.#owns(producer);
-    const origin = producer.invocation ? this.investigation(this.invocation(producer.invocation).request.operation) : undefined;
+  #authorizeOrganizer(request: InvocationRequest, origin: InvestigationContract | undefined) {
     const target = this.investigation(request.operation);
     if (origin?.authority !== 'book-organizer' || !target || target.audience !== 'human-facing' && !origin.outputs?.includes(target.id)) fail('Registration requires organizer authority and a supported destination or permitted account');
     if (target?.audience === 'human-facing' && origin?.destinations && !origin.destinations.includes(target.id)) {
       const earlier = this.#requests.get(canonical(normalizeInquiry(this, request, target)));
       if (!earlier || !this.#nodes.has(this.invocation(earlier).result)) fail('New destination is outside the supplied repertoire');
     }
+    return target!;
+  }
+
+  #proposedInquiry(handle: ProductionHandle, local: string, input: unknown) {
+    let validated;
+    try {
+      validated = this.#validatedRequest(parseInquiry(this, input));
+    } catch (error) {
+      if (error instanceof UnknownReference) throw new InvalidContribution(error.message);
+      throw error;
+    }
+    const { owned, domain, contract } = validated;
+    const origin = handle.invocation ? this.invocation(handle.invocation) : null;
+    const source = origin && this.investigation(origin.request.operation);
+    if (source?.authority === 'book-organizer') {
+      this.#authorizeOrganizer(owned, source);
+    } else if (domain === 'book' || source?.authority || handle.producer.mechanism === 'agentic' && origin?.request.operation !== owned.operation) {
+      fail('Production lacks authority to establish this inquiry');
+    }
+    // An explicit creation key belongs to one production. Replay addresses the
+    // same creation, while another key deliberately establishes a distinct concern.
+    const key = contract?.identity === 'explicit' ? canonical(['establish', handle.id, local]) : canonical(owned);
+    return { owned, domain, key };
+  }
+
+  /** Register an inquiry without execution, attributing new identities to the organizer. */
+  registerInquiry(producer: ProductionHandle, request: InvocationRequest) {
+    this.#owns(producer);
+    const origin = producer.invocation ? this.investigation(this.invocation(producer.invocation).request.operation) : undefined;
+    const target = this.#authorizeOrganizer(request, origin);
     const registered = this.invoke(request, { producer });
-    const node = target!.audience === 'human-facing' ? this.registerPage(request, producer) : null;
+    const node = target.audience === 'human-facing' ? this.registerPage(request, producer) : null;
     if (!this.#continuing.has(producer.id)) this.#continuing.set(producer.id, { handle: producer, submissions: [] });
     return { ...registered, node };
   }
@@ -398,13 +462,42 @@ export class ContributionLedger {
    * acceptance checks ownership, addressability, references and contract shape; it does
    * not assess request fulfillment, reachability through associations or correctness.
    */
-  accept(submissions: readonly { readonly production: ProductionHandle; readonly contribution: unknown }[], options: { readonly intermediate?: boolean } = {}): Acceptance {
+  accept(submissions: readonly { readonly production: ProductionHandle; readonly contribution: unknown }[], options: { readonly intermediate?: boolean; readonly submissionKey?: string } = {}): Acceptance {
+    if (options.submissionKey === undefined) return this.#accept(submissions, options);
+    if (submissions.length !== 1) fail('A replayable submission belongs to one producing execution');
+    const key = text(options.submissionKey, 'submission key');
+    const { production, contribution } = submissions[0]!;
+    const fingerprint = digest([options.intermediate === true, contribution]);
+    const receipts = this.#receipts.get(production);
+    const prior = receipts?.get(key);
+    if (prior) {
+      if (prior.fingerprint !== fingerprint) fail('Accepted submission key cannot identify different work');
+      return prior.acceptance;
+    }
+    const acceptance = this.#accept(submissions, options);
+    const entries = receipts ?? new Map();
+    entries.set(key, { fingerprint, acceptance });
+    if (!receipts) this.#receipts.set(production, entries);
+    return acceptance;
+  }
+
+  #accept(submissions: readonly { readonly production: ProductionHandle; readonly contribution: unknown }[], options: { readonly intermediate?: boolean } = {}): Acceptance {
     if (!submissions.length) throw new Error('Nothing submitted');
     const session = this.session, position = this.#position + 1;
     interface Staged {
       readonly handle: ProductionHandle; readonly key: string; readonly id: InvestigramId; readonly ordinal: number;
       readonly raw: Record<string, unknown>; readonly items: Map<string, Record<string, unknown>>; readonly declarations: Map<string, Record<string, unknown>>;
     }
+    const stagedQuestions = new Map<string, { invocation: Invocation; result: QueryResult; producer: ProductionId }>();
+    const inquiryKeys = new Map<ProductionHandle, string[]>();
+    const localResults = new Map<string, QueryResultId>();
+    const pendingById = new Map<QueryResultId, Invocation>();
+    const question = (result: QueryResultId) => pendingById.get(result) ?? this.invocation(this.result(result).origin);
+    const resultRef = (value: unknown): QueryResultId => {
+      if (typeof value === 'string') return this.#results.has(value as QueryResultId) ? value as QueryResultId : fail('Unknown Query result reference.');
+      const key = text(record(value, ['local'], 'local inquiry reference').local, 'local inquiry key');
+      return localResults.get(key) ?? fail('Unknown local inquiry reference.');
+    };
     const handles = new Set<ProductionHandle>(), pool = new Map<string, Staged>(), reports = new Map<ProductionHandle, unknown>();
     for (const { production: handle, contribution } of submissions) {
       this.#owns(handle);
@@ -413,9 +506,24 @@ export class ContributionLedger {
       // Distinct handles can carry the same caller-supplied identity; one would overwrite the other's history.
       if (handles.has(handle) || [...handles].some(other => other.id === handle.id)) throw new Error('Production submitted twice');
       handles.add(handle);
-      const value = record(contribution, ['investigrams', 'report'], 'contribution');
+      const value = record(contribution, ['investigrams', 'report', 'inquiries'], 'contribution');
+      const proposals = keyed(value.inquiries, 'inquiry');
+      if (proposals.size) inquiryKeys.set(handle, [...proposals.keys()]);
+      for (const [local, proposal] of proposals) {
+        record(proposal, ['key', 'request'], 'inquiry');
+        if (localResults.has(local)) fail('Duplicate inquiry key in submission');
+        const { owned, domain, key } = this.#proposedInquiry(handle, local, proposal.request);
+        const earlier = this.#requests.get(key);
+        const existing = earlier ? this.invocation(earlier) : stagedQuestions.get(key)?.invocation;
+        if (existing && canonical(existing.request) !== canonical(owned)) fail('Creation key already identifies a different fixed inquiry');
+        if (existing) { localResults.set(local, existing.result); continue; }
+        const pending = this.#makeInvocation(owned, domain, this.#invocations.size + stagedQuestions.size, false);
+        stagedQuestions.set(key, { ...pending, producer: handle.id });
+        localResults.set(local, pending.result.id);
+        pendingById.set(pending.result.id, pending.invocation);
+      }
       const investigrams = list(value.investigrams, 'investigram');
-      if (!investigrams.length && (value.report === undefined || value.report === null)) fail('A contribution without investigrams requires a producer report.');
+      if (!investigrams.length && !proposals.size && (value.report === undefined || value.report === null)) fail('A contribution without investigrams requires a producer report.');
       reports.set(handle, value.report ?? null);
       for (const entry of investigrams) {
         const raw = record(entry, ['key', 'providerKey', 'qualification', 'entities', 'bookObjects', 'referents', 'items', 'declarations', 'options', 'illustrations', 'inconsistencies'], 'investigram');
@@ -475,7 +583,7 @@ export class ContributionLedger {
       const invocation = handle.invocation ? this.invocation(handle.invocation) : null;
       const names = invocation && this.investigation(invocation.request.operation)?.destinations;
       if (object.kind === 'page-node' && !this.#bookObjects.has(object.id) && names
-        && !names.includes(this.invocation(this.result(object.result).origin).request.operation)) fail('New destination is outside the supplied repertoire');
+        && !names.includes(question(object.result).request.operation)) fail('New destination is outside the supplied repertoire');
     };
     const bookEntries = [...pool.values()].flatMap(staged => optional(staged.raw.bookObjects, 'book object').map(entry => ({ staged, raw: record(entry, ['key', 'kind', 'result', 'endpoints'], 'book object') })));
     const keys = new Set<string>();
@@ -489,8 +597,8 @@ export class ContributionLedger {
       let object: BookObject;
       if (raw.kind === 'book-tag') object = { kind: 'book-tag', id: recordId(session, 'book-tag', [identityReference(session, staged.id), key]) as BookTagId, position };
       else if (raw.kind === 'page-node' || raw.kind === 'account-node') {
-        const result = text(raw.result, 'node inquiry') as QueryResultId;
-        const inquiry = this.invocation(this.result(result).origin), contract = this.investigation(inquiry.request.operation);
+        const result = resultRef(raw.result);
+        const inquiry = question(result), contract = this.investigation(inquiry.request.operation);
         if (!contract || (raw.kind === 'page-node' ? inquiry.audience !== 'human-facing' : contract.authority !== 'book-account' || inquiry.audience !== 'agent-facing')) fail('Node kind is incompatible with its supported inquiry');
         const id = this.#nodes.get(result) ?? recordId(session, 'book-node', [identityReference(session, result)]) as BookNodeId;
         object = this.#bookObjects.get(id) ?? createdBooks.get(id) ?? { kind: raw.kind, id, result, position };
@@ -622,8 +730,7 @@ export class ContributionLedger {
         }
         if (item.kind === 'result') {
           if (item.role !== undefined || item.entity !== undefined) fail('A result designation targets a Query result, never an Entity role.');
-          const result = text(item.result, 'Query result reference') as QueryResultId;
-          return this.#results.has(result) ? { kind: 'result', result } : fail('Unknown Query result reference.');
+          return { kind: 'result', result: resultRef(item.result) };
         }
         if (item.kind !== 'entity') return fail('Invalid association target kind.');
         const entity = entityRef(item.entity);
@@ -782,6 +889,7 @@ export class ContributionLedger {
       }
       return subject.kind === 'book-object' ? 'book' : 'architecture';
     };
+    const answered = new Set<QueryResultId>();
     for (const owner of retained) {
       for (const item of owner.items) if (item.domain === 'architecture' && !architecturalSupport([...item.support, ...item.dependencies])) fail('Architecture content cannot depend on book-domain content');
       const production = [...pool.values()].find(entry => entry.id === owner.id)!.handle;
@@ -796,7 +904,7 @@ export class ContributionLedger {
       for (const declaration of owner.declarations) {
         const targets = declaration.operation === 'withdraw' ? declaration.displaces.map(address => this.association(address).declaration.target) : [declaration.target];
         if (inquiry?.request.operation !== 'book-survey' && targets.some(target => target.kind === 'result'
-          && this.invocation(this.result(target.result).origin).request.operation === 'book-survey')) fail('Only book-survey productions may change survey-result designations');
+          && question(target.result).request.operation === 'book-survey')) fail('Only book-survey productions may change survey-result designations');
         if (inquiry?.request.operation === 'page-situation') {
           const origin = inquiry.request.subjects[0]!.subject;
           if (origin.kind === 'book-object' && targets.some(target => target.kind === 'book-object' && target.object === origin.object && target.role === 'tag-assignment')) fail('Page situation cannot assign or revise tags on the requesting page');
@@ -808,7 +916,7 @@ export class ContributionLedger {
         // every result in the same domain. Withdrawals have their targets on the old uses.
         if (declaration.acceptanceContract !== null) {
           for (const target of targets) if (target.kind === 'result'
-            && this.invocation(this.result(target.result).origin).request.operation !== declaration.acceptanceContract) fail('Output contract does not match the designated inquiry');
+            && question(target.result).request.operation !== declaration.acceptanceContract) fail('Output contract does not match the designated inquiry');
         }
         if (declaration.operation === 'withdraw') {
           continue;
@@ -816,8 +924,17 @@ export class ContributionLedger {
         if (!compatible(declaration.domain, declaration.members)) fail('Architecture declarations cannot select book-domain content');
         const target = declaration.target;
         if (target.kind === 'result') {
-          const targetInquiry = this.invocation(this.result(target.result).origin), domain = targetInquiry.domain;
+          const targetInquiry = question(target.result), domain = targetInquiry.domain;
           if (declaration.domain !== domain || !compatible(domain, declaration.members)) fail('Answer designation is incompatible with the inquiry domain');
+          if (pendingById.has(target.result)) {
+            const id = targetInquiry.request.resultContract;
+            if (id !== null) {
+              const contract = this.#resultContract?.(id) ?? fail('Unknown result contract for supplied first answer');
+              const unmet = unmetRequirements(contract, selectedItems(declaration.members));
+              if (unmet.length) fail(unmet.map(item => item.reason).join(' '));
+            }
+            answered.add(target.result);
+          }
           if (targetInquiry.request.operation === 'page-situation') {
             const origin = targetInquiry.request.subjects[0]!.subject;
             for (const item of selectedItems(declaration.members)) if (item.type === 'page-situation'
@@ -855,8 +972,15 @@ export class ContributionLedger {
       }
     }
 
+    for (const inquiry of pendingById.values()) {
+      if (this.investigation(inquiry.request.operation)?.firstAnswer === 'required' && !answered.has(inquiry.result)) {
+        fail('Establishment requires a supplied first answer');
+      }
+    }
+
     // Commit. Nothing above has changed retained state, and nothing below can fail.
     this.#position = position;
+    for (const [key, entry] of stagedQuestions) this.#publish(entry.invocation, entry.result, key, entry.producer);
     for (const [id, object] of createdBooks) { this.#bookObjects.set(id, this.capture(object)); this.#registered({ kind: 'book-object', object: id }, 'book', createdBookProducers.get(id)!); if (object.kind === 'page-node' || object.kind === 'account-node') this.#nodes.set(object.result, object.id); }
     for (const [id, entity] of created) {
       this.#entities.set(id, freezeOwned(entity));
@@ -908,7 +1032,7 @@ export class ContributionLedger {
       }
       if (!options.intermediate) this.#conclude(handle, { kind: 'accepted' }, report, investigrams);
       this.status.invalidate();
-      return { production: handle.id, bookObjects: Object.fromEntries(mine.flatMap(staged => optional(staged.raw.bookObjects, 'book object').map(entry => { const key = (entry as { key: string }).key; return [key, localBooks.get(key)!]; }))), investigrams: Object.fromEntries(mine.map(staged => [staged.key, staged.id])),
+      return { production: handle.id, ...(inquiryKeys.has(handle) ? { inquiries: Object.fromEntries(inquiryKeys.get(handle)!.map(key => [key, localResults.get(key)!])) } : {}), bookObjects: Object.fromEntries(mine.flatMap(staged => optional(staged.raw.bookObjects, 'book object').map(entry => { const key = (entry as { key: string }).key; return [key, localBooks.get(key)!]; }))), investigrams: Object.fromEntries(mine.map(staged => [staged.key, staged.id])),
         entities: Object.fromEntries(mine.flatMap(staged => optional(staged.raw.entities, 'entity').map(entry => {
           const key = (entry as { key: string }).key;
           return [key, localEntities.get(key)!] as const;

@@ -19,7 +19,7 @@ import { agentic, caveat, evidenceRecord, session, submit } from './contribution
 
 const operations: ContributionOperationCatalog = { ...bookAccountOperations,
   organizer: { id: 'organizer', subject: 'project', audience: 'agent-facing', domain: 'book', authority: 'book-organizer',
-    outputs: Object.keys(bookAccountOperations), resultContracts: [null], method: 'test/organizer@1', objective: 'Exercise actual organizing contributions.' },
+    outputs: Object.keys(bookAccountOperations), resultContracts: [null, 'test/answer'], method: 'test/organizer@1', objective: 'Exercise actual organizing contributions.' },
   destination: { id: 'destination', subject: 'project', audience: 'human-facing', domain: 'architecture', method: 'test/destination@1', objective: 'Explain a prospective question.',
     parameters: { perspective: { meaning: 'The explanatory perspective', choices: ['responsibilities', 'interactions'] } }, resultContracts: [null] },
 };
@@ -43,7 +43,8 @@ function setup() {
   const ledger = new ContributionLedger({ session, investigations: operationContracts(operations), catalog: new ContentCatalog([proseContract, identificationContract, ...bookContentContracts, ...bookAccountContent]) });
   const store = new MemoryProgramRecordStore(), evidence = { lookup: () => undefined, query: () => { throw new Error('No source acquisition expected in this fixture'); } };
   const run = (operation: string, subjects: readonly SubjectRef[], steps: readonly Step[], extra: Partial<Parameters<typeof conductDialog>[0]> = {}) => {
-    const invocation = ledger.invoke(question(operation, subjects), { fresh: true }).invocation;
+    const request = question(operation, subjects);
+    const invocation = ledger.invoke({ ...request, resultContract: extra.operation?.contract?.id ?? request.resultContract }, { fresh: true }).invocation;
     const { agent, inputs } = participant(steps);
     return conductDialog({ ledger, store, evidence, operation: { ...operations[operation]!, contract: bookAccountResults.find(contract => contract.id === invocation.request.resultContract) ?? null },
       operations, invocation: invocation.id, agent, check: async () => {}, ...extra }).then(execution => ({ execution, inputs }));
@@ -214,7 +215,7 @@ test('rationale replacement across changed subject sets uses a new answer and gr
 
 test('interim answer reports survive final report-only completion without claiming independent production', async () => {
   const { ledger, run } = setup();
-  const inquiry = ledger.invoke(question('organizer'));
+  const inquiry = ledger.invoke({ ...question('organizer'), resultContract: 'test/answer' });
   const prior = submit(ledger, agentic(), [{ key: 'prior', qualification: caveat, items: [{ key: 'p', type: 'prose', body: { text: 'Existing qualified answer.' } }],
     declarations: [{ key: 'answer', operation: 'add', target: { kind: 'result', result: inquiry.result.id }, members: [local('prior', 'p')] }] }], { invocation: inquiry.invocation.id });
   const { execution } = await run('organizer', [project], [

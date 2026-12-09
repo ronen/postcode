@@ -15,6 +15,11 @@ inconsistency and reconsideration causes; exact retained answers preserve their
 captured support and status. Interpretations remain qualified accounts, not established
 program truth. Reconsideration identifies changes to received information, not error.
 
+The internal `inspect` Lens accepts a retained Query result as an exact reference or a
+typed `{ kind: 'result', result }` selection. The capture includes the defining
+question, its designation history and the invocations with concluded productions.
+A supplied answer retains the authorship of its actual producer.
+
 <a id="book-foundation"></a>
 ## Book foundation
 
@@ -25,7 +30,7 @@ closure; further calls require a live valid Session.
 
 | Operation | Result and boundary |
 | --- | --- |
-| `registerPage(request)` | Stable PageNode for a declared human-facing inquiry; validates subjects, parameters and result contract before registration. No inquiry execution or organizing assertion. |
+| `registerPage(request, selectedResult?)` | Registers or reuses a PageNode for a declared human-facing inquiry. A selected Query result must match the fixed request. An operation requiring a first answer must already have been established with that answer. |
 | `establishRelationship([a, b])` | New fixed-endpoint relationship identity between distinct existing nodes. Multiple targets for the same pair are allowed; an empty target asserts no relationship. |
 | `inspect(object, history?)` | Identity, underlying node inquiry and qualified current uses with fixed support; `true` includes displaced uses. |
 | `inventory(scope, history?)` | Exact book association addresses in the requested object/role scope, without acquiring their content. |

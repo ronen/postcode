@@ -55,10 +55,11 @@ export function contributionEvaluation(store: ProgramRecordStore, ledger: Contri
   dependencies: ContributionDependencies, check: () => Promise<void>, signal: AbortSignal) {
   const completed = new Map<Production['id'], ContributionAttemptResult>();
   return { async evaluate(request: InvocationRequest, operation: ContributionOperation, contract: ResultContract | null,
-    options: { readonly fresh?: boolean; readonly context?: readonly MetadataAddress[]; readonly subject: RecordId; readonly work?: RequestWork }): Promise<ContributionEvaluated> {
+    options: { readonly fresh?: boolean; readonly result?: QueryResultId; readonly context?: readonly MetadataAddress[]; readonly subject: RecordId; readonly work?: RequestWork }): Promise<ContributionEvaluated> {
     await check();
     const method = contributionOperationMethod(operation, dependencies.operations);
-    const { invocation, result } = ledger.invoke(request, { fresh: options.fresh === true });
+    if (operation.id !== request.operation || (contract?.id ?? null) !== request.resultContract) throw new Error('Execution must match the requested operation and result contract');
+    const { invocation, result } = ledger.invoke(request, { fresh: options.fresh === true, ...(options.result === undefined ? {} : { result: options.result }) });
     if (!options.fresh) {
       const candidates = ledger.productions().filter(production => production.producer.method === method && production.invocation !== null && ledger.invocation(production.invocation).result === result.id
         && (production.outcome.kind === 'accepted' || (production.outcome.kind === 'no-contribution' || production.outcome.kind === 'incomplete') && !transient.includes(production.outcome.failure.kind)));

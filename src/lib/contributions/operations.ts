@@ -16,7 +16,9 @@ import { bookAccountOperations, bookAccountResults } from './book-accounts.js';
 export interface ContributionOperation extends Omit<DialogOperation, 'contract'> {
   readonly audience: InvestigationAudience;
   readonly domain: InvestigationDomain | 'subjects';
-  readonly subject: 'module' | 'selected-content' | 'project' | 'architecture-set' | 'book-set' | 'page';
+  readonly subject: 'module' | 'selected-content' | 'project' | 'architecture-set' | 'book-set' | 'page' | 'none';
+  readonly identity?: InvestigationContract['identity'];
+  readonly firstAnswer?: InvestigationContract['firstAnswer'];
   readonly parameters?: InvestigationContract['parameters'];
   readonly resultContracts?: InvestigationContract['resultContracts'];
   readonly authority?: InvestigationContract['authority'];
@@ -27,9 +29,10 @@ export interface ContributionOperation extends Omit<DialogOperation, 'contract'>
 export function operationContracts(operations: ContributionOperationCatalog): InvestigationCatalog {
   return Object.fromEntries(Object.values(operations).map(operation => [operation.id, {
     id: operation.id, audience: operation.audience, domain: operation.domain,
-    subjects: operation.subject === 'module' ? ['module'] : operation.subject === 'project' ? ['scope']
+    ...(operation.identity ? { identity: operation.identity } : {}), ...(operation.firstAnswer ? { firstAnswer: operation.firstAnswer } : {}),
+    subjects: operation.subject === 'none' ? [] : operation.subject === 'module' ? ['module'] : operation.subject === 'project' ? ['scope']
       : operation.subject === 'architecture-set' ? ['entity', 'scope'] : ['book-set', 'page'].includes(operation.subject) ? ['book-object'] : ['content', 'designation', 'investigram'],
-    cardinality: operation.subject.endsWith('-set') ? 'unordered-nonempty' : 'one',
+    cardinality: operation.subject === 'none' ? 'none' : operation.subject.endsWith('-set') ? 'unordered-nonempty' : 'one',
     parameters: operation.parameters ?? {}, resultContracts: operation.resultContracts ?? [null, stateDiagramContract.id],
     ...(operation.authority ? { authority: operation.authority } : {}), ...(operation.outputs ? { outputs: operation.outputs } : {}), ...(operation.destinations ? { destinations: operation.destinations } : {}),
   } satisfies InvestigationContract]));

@@ -320,7 +320,7 @@ export type SubmittedTarget =
   | { readonly kind: 'book-object'; readonly object: BookObjectId | { readonly local: string }; readonly role: BookRole }
   | { readonly kind: 'entity'; readonly entity: EntityRef; readonly role: 'identification' }
   | { readonly kind: 'entity'; readonly entity: EntityRef; readonly role: 'topic'; readonly topic: string }
-  | { readonly kind: 'result'; readonly result: QueryResultId };
+  | { readonly kind: 'result'; readonly result: QueryResultId | { readonly local: string } };
 export type SubmittedDeclaration = { readonly acceptanceContract?: string } & (
   | { readonly key: string; readonly operation: 'add'; readonly target: SubmittedTarget; readonly members: readonly SubmittedMember[];
     readonly grounds?: SubmittedGrounds | null; readonly qualification?: SubmittedQualification | null }
@@ -348,7 +348,7 @@ export interface SubmittedInvestigram {
   readonly entities?: readonly SubmittedEntity[];
   readonly bookObjects?: readonly (
     | { readonly key: string; readonly kind: 'book-tag' }
-    | { readonly key: string; readonly kind: 'page-node' | 'account-node'; readonly result: QueryResultId }
+    | { readonly key: string; readonly kind: 'page-node' | 'account-node'; readonly result: QueryResultId | { readonly local: string } }
     | { readonly key: string; readonly kind: 'book-relationship'; readonly endpoints: readonly [BookObjectId | { readonly local: string }, BookObjectId | { readonly local: string }] }
   )[];
   readonly referents?: readonly EntityRef[];
@@ -374,6 +374,9 @@ export interface SubmittedReport {
   readonly statement?: string | null;
 }
 export interface SubmittedContribution {
+  readonly inquiries?: readonly { readonly key: string; readonly request: {
+    readonly operation: string; readonly subjects: readonly SubjectRef[]; readonly parameters?: Readonly<Record<string, unknown>>; readonly resultContract?: string | null;
+  } }[];
   readonly investigrams: readonly SubmittedInvestigram[];
   readonly report?: SubmittedReport | null;
 }

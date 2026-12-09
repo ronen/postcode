@@ -37,7 +37,7 @@ export function captureApplicationCatalog(source: ApplicationCatalog): CapturedA
   for (const [id, operation] of Object.entries(captured.operations)) {
     if (operation.resultContracts?.some(id => resultContract(id) === undefined)) throw new Error('Unknown operation result contract');
     if (id !== operation.id || !id || !operation.objective.trim() || !operation.method.trim()
-      || !['module', 'selected-content', 'project', 'architecture-set', 'book-set', 'page'].includes(operation.subject)) throw new Error('Invalid operation definition');
+      || !['module', 'selected-content', 'project', 'architecture-set', 'book-set', 'page', 'none'].includes(operation.subject)) throw new Error('Invalid operation definition');
   }
   for (const [id, lens] of Object.entries(captured.lenses)) {
     if (id !== lens.id || !id || !lens.question.trim() || !lens.title.trim()) throw new Error('Invalid Lens definition');

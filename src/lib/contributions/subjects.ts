@@ -2,14 +2,14 @@ import { nativeRecordCandidate, nativeRecordEntity } from './native-identity.js'
 import type { ProgramRecordStore, RecordId } from '../records.js';
 import type { ContributionLedger } from './ledger.js';
 import { UnknownReference } from './model.js';
-import type { EntityId, InvestigramId, SubjectRef } from './model.js';
+import type { EntityId, InvestigramId, QueryResultId, SubjectRef } from './model.js';
 
 export function contributionReference(ledger: ContributionLedger, reference: string): InvestigramId | undefined {
   const id = reference as InvestigramId;
   try { return ledger.investigram(id).id; } catch (error) { if (error instanceof UnknownReference) return undefined; throw error; }
 }
 
-export type ExactSubject = Exclude<SubjectRef, { kind: 'scope' }>;
+export type ExactSubject = Exclude<SubjectRef, { kind: 'scope' }> | { readonly kind: 'result'; readonly result: QueryResultId };
 /** Runtime shape validation before any ledger lookup or invocation. */
 export function exactSubjectShape(value: unknown): value is ExactSubject {
   if (!value || typeof value !== 'object' || Array.isArray(value)) return false;
@@ -21,6 +21,7 @@ export function exactSubjectShape(value: unknown): value is ExactSubject {
     return Object.keys(item).length === 2 && typeof item.investigram === 'string' && typeof item[key] === 'string' && item[key] !== '';
   };
   switch (subject.kind) {
+    case 'result': return keys('kind', 'result') && typeof subject.result === 'string';
     case 'book-object': return keys('kind', 'object') && typeof subject.object === 'string';
     case 'entity': return keys('kind', 'entity') && typeof subject.entity === 'string';
     case 'investigram': return keys('kind', 'investigram') && typeof subject.investigram === 'string';
@@ -34,6 +35,7 @@ export function exactSubjectShape(value: unknown): value is ExactSubject {
 export function availableSubject(ledger: ContributionLedger, subject: ExactSubject): boolean {
   try {
     switch (subject.kind) {
+      case 'result': return ledger.hasResult(subject.result);
       case 'book-object': ledger.bookObject(subject.object); return true;
       case 'entity': ledger.entity(subject.entity); return true;
       case 'investigram': ledger.investigram(subject.investigram); return true;
@@ -44,6 +46,7 @@ export function availableSubject(ledger: ContributionLedger, subject: ExactSubje
 }
 export function subjectOwner(subject: ExactSubject): RecordId {
   switch (subject.kind) {
+    case 'result': return subject.result;
     case 'book-object': return subject.object;
     case 'entity': return subject.entity;
     case 'investigram': return subject.investigram;
