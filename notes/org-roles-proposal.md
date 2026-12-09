@@ -1157,6 +1157,57 @@ not merely modifications of existing assignments. Since the title and brief are
 part of the Organizing Focus answer, responsibility for that designated answer
 could cover them without a separate metadata responsibility rule.
 
+Assessment coverage does not uniquely identify a future maintainer. A survey can
+create a relationship assertion selected into both an Organizing Focus answer and
+a Node characterization answer; both may satisfy the coverage contract. RECONSIDER
+must distinguish the initial assessment on whose behalf the association was
+established from other answers that select it, with a contract-validated binding
+rather than choosing the first or latest covering designation. ORG-ROLES does not
+require exclusive coverage or implement that binding. Under a stable-responsibility
+policy, later selecting an existing association into a different focus's answer
+does not transfer responsibility. Regrouping must respect that binding; a transfer
+capability, if needed, requires a separate design.
+
+The known-change rule in §4 does not establish that current support has been
+settled. For an ordinary current-map tag assignment, its tag-definition dependency
+is support for a current organizing judgment. If definition d₀ is superseded by
+d₁, a new assignment referring to d₀ and disclosing the change does not by itself
+constitute successful reassessment. The intended RECONSIDER integration must ensure
+the current definition and relevant change have been assessed. This does not
+require accepting the newest definition uncritically; disagreement can be addressed
+through the proposed advisory mechanism if adopted.
+
+Material explicitly examined as historical information is different: an inquiry
+about organization under d₀ may preserve that interpretation. The historical role
+must follow its contract or identified question, not merely an exact reference in
+a newly authored output. ORG-ROLES still does not generate a new reconsideration
+cause from a displacement already known at acceptance; absence of that cause is
+not evidence of completed reassessment. RECONSIDER must reconcile and validate this
+boundary with its current-support rules. Include a controlled d₀/d₁ case with an
+earlier assignment needing reassessment and a new assignment deliberately referring
+to d₀. Later publication alone must not settle either the supporting-information
+issue or a pending advisory. This is an integration handoff, not implementation of
+reassessment completion in ORG-ROLES.
+
+RECONSIDER must explicitly integrate the declared-dependency and membership routes
+from §4, including concerns whose sources were never acquired. Its completion
+checks must account for those causes, and unchanged delivered inputs alone cannot
+justify mechanical confirmation when a declared dependency needs assessment.
+Source-renewal equivalence must preserve relevant dependency behavior. Specify
+which declared-dependency paths enter downstream-support checks: filtering a known
+cause from current status must not erase the retained path used to recognize
+circular support. Status propagation and evidential independence remain distinct.
+
+That integration must preserve the narrow cause categories in §4, rather than
+treating every dependency as production exposure or inferring narrower actual
+exposure from them. Direct immutable content and qualified associations with
+contract-declared dependencies remain distinct; ordinary citations do not acquire
+declared-dependency semantics. Reconcile historical-guidance and exact-identity
+selection roles with these routes. Keep ORG-ROLES' general non-book dependency
+validation; add cross-mechanism settlement, downstream-support and confirmation
+cases in RECONSIDER. These are handoff obligations, not additional reassessment
+implementation within ORG-ROLES.
+
 Architectural-account discovery associations are another RECONSIDER integration
 question. An organizer may have created Entity uses exposing an Architectural
 Survey account independently of its answer designation. When determining who
@@ -1215,6 +1266,39 @@ publication exception.
 Evaluation of these risks with an operational reassessment mechanism is deferred
 to RECONSIDER. ORG-ROLES trials can record relevant observations but should not claim
 to validate machinery that does not yet exist.
+
+### Remaining RECONSIDER handoff checklist
+
+Carry these compatible changes into RECONSIDER's design and validation, alongside
+the responsibility and dependency interfaces above:
+
+- **Inquiry identity and historical briefs:** select the retained inquiry rather
+  than reconstructing it from its current brief. Preserve its fixed operation and
+  contract, actual delivery history and qualified alternatives. Apply any adopted
+  historical-information dependency treatment without erasing receipt history.
+  Exercise alternative briefs and withdrawn standing answers without inventing a
+  new inquiry or choosing the newest brief by default.
+- **Outcomes and partial retention:** update the completion baseline and fixtures
+  for §4's acceptance rules. Content-only retention is not successful reassessment
+  and must not trigger omission-based withdrawal or advisory rejection by omission.
+  A contract-conforming limited or unable-to-answer form does not by itself decide
+  the execution outcome. Earlier accepted submissions survive later failure.
+- **Publication and advisories:** distinguish recording an advisory during an open
+  evaluation from publishing standing outputs. Preserve final atomic publication
+  for focused investigations and successive complete submissions for broad
+  organizers; apply the adopted refresh rules after accepted publication. Advisory
+  support alone does not require a tags-only intermediate-publication exception.
+- **Membership and maintained outputs:** if omission-based withdrawal is adopted,
+  apply it to unaddressed maintained review targets, not merely associations absent
+  from the new answer. An inquiry may explicitly confirm a maintained association
+  outside its answer membership; an independently maintained association is not
+  its withdrawal target.
+- **Discovery uses and integration evidence:** specify the maintenance scope and
+  access for Architectural Survey discovery associations discussed above. Validate
+  shared-exposure and refresh behavior with the operational reassessment mechanism;
+  focused ORG-ROLES trials do not establish integrated cost or convergence. Update
+  RECONSIDER's names, descriptions and governing revision references to Organizing
+  Focus and Node characterization as ORG-ROLES is adopted.
 
 ## 11. Anticipated planning package
 
