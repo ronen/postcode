@@ -6,11 +6,10 @@ ORGANIZE implemented book-survey and page-situation investigations that develop 
 book map, together with independently executable Architectural Survey and Organizing
 Rationale investigations whose initial answers organizers can supply. ORG-ROLES
 renames Organizing Rationale to Organizing Focus and extends it to assess the tags
-and relationships expressing its
-organizing judgment, and adds Node characterization to assess a node's description,
+and relationships expressing its organizing judgment, and adds Node characterization to assess a node's description,
 tag selection and relationships. A single organizing execution can still develop a
-useful map and supply several initial answers; each judgment also has an identified inquiry that
-can assess it separately, without repeating the broader survey.
+useful map and supply several initial answers; each judgment also has an identified
+inquiry that can assess it separately, without repeating the broader survey.
 
 This proposal develops the [ORG-ROLES work item](../steering/upcoming-work.md#org-roles).
 Implementation precedes RECONSIDER: the focused inquiries and their independent
@@ -20,8 +19,8 @@ mechanism invokes them.
 The agreed boundary is:
 
 - ORG-ROLES extends and renames Organizing Rationale as Organizing Focus, and
-  introduces Node characterization,
-  including supplied initial answers, independent execution and the organizing
+  introduces Node characterization, including supplied initial answers, independent
+  execution and the organizing
   guidance needed to use them.
 - RECONSIDER introduces contract-defined maintenance responsibility, advisory-only
   cross-investigation revision, automatic reassessment and successful
@@ -94,8 +93,12 @@ qualified name and description association, not a new kind of tag object.
 The assessment unit is a coherent decision worth revisiting together. For example,
 complementary tags may be best defined together; a broader map arrangement may need
 several relationships without a shared endpoint. Grouping follows that coherence,
-not the fact that one execution happened to produce the outputs. An organizing focus should
-not absorb an entire book's map merely to reduce the number of inquiries.
+not the fact that one execution happened to produce the outputs. One inquiry per
+tag or relationship would split complementary meanings or a coherent rearrangement
+across separately assessed questions. Grouping preserves those joint judgments
+without making the current output collection part of inquiry identity. An
+organizing focus should not absorb an entire book's map merely to reduce the
+number of inquiries.
 
 An organizing focus's tags and relationships are outputs, not the subject set identifying
 the inquiry. Independent execution can add a tag or relationship, rename or refine
@@ -103,8 +106,8 @@ one, or explicitly withdraw an assertion while preserving the inquiry's identity
 This changes ORGANIZE's fixed, unordered book-object subject-set identity for
 Organizing Rationale. The explicitly established inquiry supplies stable identity;
 the brief in its answer describes the continuing concern. Referenced book objects
-provide context;
-the current collection of outputs is not an immutable question parameter.
+provide context; the current collection of outputs is not an immutable question
+parameter.
 
 An Organizing Focus inquiry may acquire another's account as a qualified source.
 For example, a broad account can explain why the book distinguishes state ownership, while separate
@@ -278,6 +281,9 @@ containing copies of tag definitions, descriptions or relationship values. Both 
 produced and existing associations can be selected. Selection does not transfer
 ownership or establish maintenance responsibility. RECONSIDER's future binding of an
 association to a responsible inquiry remains distinct from its inclusion in this answer.
+Existing content reuse remains available when each designation independently fulfills
+its inquiry's contract; sharing content does not merge inquiry identities or their
+exact association memberships.
 
 Only associations expressing the assessed arrangement belong in that membership.
 Material inspected as evidence or rejected alternatives is not automatically an
@@ -375,7 +381,8 @@ assessments.
 
 Agent guidance governs whether the inquiry's brief and grouping are substantively
 appropriate. Structural coverage and result fulfillment do not establish that the
-assessment is a good one.
+assessment is a good one. Supplied answers do not bypass the requesting-page
+restriction described in §8.
 
 The additional coverage check applies only to book-survey and page-situation
 productions. Direct executions of the two investigations follow their
@@ -538,7 +545,9 @@ an initial answer titled “State sharing” with a brief to distinguish useful
 state-sharing perspectives.
 That account uses the broad rationale as a qualified source and defines Shared state
 and Isolated state tags. It may also establish a relationship expressing the shared
-arrangement of overview PageNodes A and B.
+arrangement of overview PageNodes A and B. A and B identify supported human-facing
+inquiries selected from the supplied repertoire; their mechanical registration is
+separate from their qualified map descriptions and assignments.
 
 The survey creates PageNode C for an existing human-facing inquiry about a stateful
 component. It supplies Node characterization(C), selecting Shared state and
@@ -718,52 +727,94 @@ not yet exist.
 
 ## 11. Anticipated planning package
 
-After proposal review, prepare an implementation plan and an
-accepted-decision proposal covering the rename and extension of Organizing
-Rationale to Organizing Focus, the new Node characterization contract, first-answer
-supply, explicit inquiry establishment and independent execution. The Organizing
-Focus answer contract includes its title and brief; no QueryResult metadata roles
-are introduced.
-The package must also record the declared use-to-definition dependency as a new
-reconsideration cause route, triggered by withdrawal and supersession.
-Coordinate necessary revisions to:
+After proposal review, prepare an implementation plan and an accepted-decision
+proposal covering explicit inquiry establishment, the rename and extension of
+Organizing Rationale to Organizing Focus, Node characterization, supplied answers,
+per-operation capabilities and atomic independent execution. Define the content and
+result contracts for both operations, including required fields, exact association
+membership, qualified partial or empty conclusions, historical brief handling and
+mechanical fulfillment. The title and brief are fields of the Organizing Focus
+answer; no QueryResult metadata roles are introduced.
 
-- [Common analysis contributions](../docs/decisions/common-analysis-contributions.md)
-  and [association organization and exposure](../docs/decisions/association-organization-and-exposure.md):
-  explicitly established inquiry identities, preserving actual provenance and
-  qualified revision semantics. Reuse historical-result handling for briefs in
-  previous answers rather than treating those briefs as independent evidence.
-  Extend association-organization-and-exposure with the declared use-to-definition cause route rather than treating it as acquisition.
+The package must also record the declared use-to-definition dependency as a new
+reconsideration cause route triggered by withdrawal and supersession. Prepare
+revisions against the following governing documents and sections:
+
+- [Common analysis contributions](../docs/decisions/common-analysis-contributions.md),
+  **Identified things and inquiry results**: add explicit establishment and later
+  selection of a continuing inquiry alongside ordinary input-based identity,
+  preserving actual invocation history and producer attribution.
+- [Qualified application answers](../docs/decisions/qualified-answers-over-contributions.md),
+  **Answer identity and request reuse**: distinguish explicit establishment,
+  selection of an existing inquiry and fresh execution from ordinary request
+  equivalence. Preserve exact designated-answer selection and standing alternatives;
+  identical brief prose does not merge explicitly established inquiries. This
+  revision concerns inquiry identity, not new QueryResult association roles.
+- [Association organization and exposure](../docs/decisions/association-organization-and-exposure.md),
+  **Result designation and historical selection** and **Exposure and reconsideration**:
+  reconcile invocation-based wording with explicitly established inquiries, and add
+  declared dependencies on exact tag-definition uses without treating them as
+  acquired exposure. Preserve ordinary exact membership, alternatives, historical
+  access and the distinction between structural acceptance and result fulfillment.
 - [Book organizing investigations](../docs/decisions/book-organizing-investigations.md),
-  especially the rename from Organizing Rationale to Organizing Focus, its change
-  from fixed book-object subject-set identity to an explicitly established inquiry
-  with a revisable brief in its answer, its retained explanatory purpose and expanded map outputs, and Node characterization's
-  description, tag and relationship assessments. Revise supported output contracts,
-  account execution and organizing side effects accordingly. Keep both operations
-  within book account investigations, with separately declared and enforced
-  capabilities rather than a third investigation category.
+  **Shared organizing guidance and startup context**, **Retained side effects and
+  placement**, **Book account investigations** and **Organizing execution and
+  accepted submissions**: replace Organizing Rationale's
+  fixed book-object subject-set contract with Organizing Focus and its answer brief;
+  add Node characterization; specify per-operation capabilities, same-submission
+  coverage and atomic direct execution. Architectural Survey retains its existing
+  subject-set contract. Map judgments remain side effects relative to a survey's
+  coverage or situation answer, while designated membership can also make them
+  part of a supplied account answer. Do not erase that distinction or imply separate
+  authorship. Revise the blanket account-identity and free-prose wording accordingly.
 - [Book-map and qualified access](../docs/decisions/book-map-and-qualified-access.md),
-  where additional internal execution capabilities or narrowly scoped contribution
-  authority need recognition, including tag creation by an organizing-focus inquiry
-  and the required dependencies of tag uses on qualified definitions. Make
-  AccountNode eligibility explicit: Organizing Focus remains eligible and
-  Node characterization is excluded.
-- [Investigation audience and domain](../docs/decisions/investigation-audience-and-domain.md),
-  for any necessary extension to permitted organizer-supplied contracts while
-  preserving domain boundaries.
-- The application specification, core concepts and architectural constraints where
-  their current descriptions or enumerated capabilities need to change.
-  In particular, revise the QueryResult concept to distinguish a continuing
-  explicitly established organizing inquiry from ordinary input-identified
-  questions, preserving traceability to each execution's actual brief and inputs.
-  Update Book organizing and account investigations and the tag-creation constraint
-  to describe the per-operation capabilities of these book account investigations.
-  Revise Exposure and reconsideration and the retained-contribution cause
-  constraints to include declared dependencies on exact tag-definition uses,
-  including definitions and dependent uses accepted in the same submission.
+  **AccountNode**, **Tags, relationships and editorial authority**, **Book objects
+  as association targets and subjects**, **Reconsideration across relationships and
+  tags**, and **Integration surface**: make AccountNode eligibility explicit
+  (Architectural Survey and Organizing Focus, excluding Node characterization),
+  extend the permitted contribution capabilities, qualify the old blanket
+  unordered-subject-set rule, and describe tag-definition dependencies and internal
+  execution of the account investigations. Preserve the client Lens and immutable
+  node and relationship identities.
+- [Investigation audience, domain and discovery](../docs/decisions/investigation-audience-and-domain.md),
+  **Discovery by registered investigation**: include explicitly established
+  inquiries, their stable identities and applicable defining information without
+  assuming every inquiry is identified by subjects and parameters. Update the
+  rationale-discovery example to Organizing Focus; title and brief are obtained
+  through answer acquisition. Preserve domain-aware discovery, actual producer
+  classification and acquisition boundaries.
+- [Core concepts](../docs/core-concepts.md), **Query result**, **Book map and book
+  objects**, **Book organizing and account investigations**, and **Exposure and
+  reconsideration**: reflect explicit inquiry identity, AccountNode eligibility,
+  the revised account contracts and side-effect/answer distinction, and the new
+  declared dependency cause route. The organizing brief is answer content providing
+  historical execution guidance, not a new QueryResult attribute or a new category
+  of investigation. Both operations remain book account investigations.
+- [Architectural constraints](../docs/architectural-constraints.md), **Retained
+  analysis contributions** and **Book objects and qualified organization**: add the
+  declared dependency cause route, revise tag-creation and account-node eligibility
+  restrictions, and require operation-specific authority and publication checks.
+  State the organizer coverage requirement and the atomic direct-execution boundary
+  as scoped requirements; do not turn them into a universal requirement that every
+  contribution designate an answer.
+- [Application specification](../docs/app-specification.md), **Book organizing
+  requests**, **Immutable results and analysis history**, and **Book integration
+  and page-map access**: describe explicitly established inquiries and the revised
+  internal account capabilities, including initial answers supplied by organizers
+  and the unchanged absence of a public direct-execution workflow. Preserve the
+  book-survey prerequisite, request authorization, qualified result reporting and
+  client map behavior.
 
 Preserve the [survey-answer and repertoire authority decision](../docs/decisions/book-organizing-authority.md).
-Do not pre-adopt the later page-composition authority change. Update descriptive
-architecture, capability documentation and the investigation catalogue as the
-corresponding design or implementation is settled. Steering implications are
-reported separately.
+The draft package must identify the exact clauses superseded and the conformance
+gap between adoption and implementation; approval of the contracts does not assert that
+existing code already implements them. Update the necessary decision indexes and
+supersession links at promotion, without rewriting completed implementation plans
+or historical review records.
+
+Coordinate the future page-composition initial-answer capability with PAGE planning;
+ORG-ROLES does not implement page composition or RECONSIDER's revision authority.
+Update descriptive architecture and capability documentation with implementation,
+and the investigation catalogue as the corresponding design is adopted. Record
+the Organizing Rationale rename in those updates without renaming historical uses
+in preserved records. Steering implications remain separate from the package.
