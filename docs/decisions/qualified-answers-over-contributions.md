@@ -16,6 +16,8 @@ Supersedes:
 
 Superseded in part:
 
+- [Answer identity and request reuse](#answer-identity-and-request-reuse), only universal input-based inquiry identity; Projection identity, exact selection, fresh attempts and ordinary request reuse remain binding, by [Inquiry identity and establishment](inquiry-establishment-and-answer-acceptance.md#inquiry-identity-and-establishment).
+
 - [Qualified construction and retained support](#qualified-construction-and-retained-support), only the requirement to retain investigation-attempt failure/unavailability kind, code and diagnostic in answer selections, is replaced by [Separate attempt reporting and answer meaning](investigation-attempts-and-answer-outcomes.md#separate-attempt-reporting-and-answer-meaning). Other construction, support and qualification obligations remain accepted.
 - [Exact prior information as a subject](#exact-prior-information-as-a-subject), only continued CLI answer-alias acceptance; preserve exact subject meaning and kind checks, is replaced by [CLI shell retirement](cli-shell-retirement.md#precise-references).
 - [Exact presentation and references](#exact-presentation-and-references), CLI present/continuation syntax, retired-family paging/format/disclosure controls, compact aliases/allocation schedules and retired CLI View identity/finalization formulas; retain exact qualified access and surviving artifact identity, is replaced by [CLI shell retirement](cli-shell-retirement.md#precise-references).

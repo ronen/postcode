@@ -61,20 +61,24 @@ This directory's `README.md` is also the entry point for decisions. Once decisio
 
 ## Accepted decisions
 
-- [Book map objects and qualified access](book-map-and-qualified-access.md)
-- [Book organizing and account investigations](book-organizing-investigations.md)
+- [Inquiry establishment and contract-conforming answers](inquiry-establishment-and-answer-acceptance.md)
+- [Declared association dependencies and answer membership](declared-association-dependencies.md)
+- [Focused book organization investigations](focused-book-organization.md)
+
+- [Book map objects and qualified access](book-map-and-qualified-access.md) — partially superseded for focused account eligibility, authority and explicit tag-definition dependencies.
+- [Book organizing and account investigations](book-organizing-investigations.md) — partially superseded for focused assessments, coverage, identity and answer acceptance; broad survey/situation and Architectural Survey contracts otherwise remain.
 - [Survey-answer authority and reuse of existing map pages](book-organizing-authority.md)
-- [Investigation audience, domain and discovery](investigation-audience-and-domain.md)
+- [Investigation audience, domain and discovery](investigation-audience-and-domain.md) — partially superseded for explicit inquiry discovery and the focused account example.
 
 - [Share terminal finalization for Session invalidation and abort](terminal-session-invalidation.md)
 - [Retire the investigation CLI while preserving the application](cli-shell-retirement.md) — partially superseded only as to the abort-only scope of terminal finalization.
 - [Execution ownership and cancellation](execution-ownership-and-cancellation.md) — partially superseded; resource ownership and unaffected acquisition/validation obligations remain.
 - [Precise subject designations and unsuccessful lookup bindings](precise-subject-designations-and-lookup-bindings.md) — partially superseded; precise-ID validation remains while compact alias allocation/acceptance retires.
-- [Common qualified analysis contributions](common-analysis-contributions.md) — partially superseded only as to intermediate-submission permission for book organizing investigations.
-- [Association organization and actual exposure](association-organization-and-exposure.md) — partially superseded only as to the exclusive association-target list, extended to book objects.
+- [Common qualified analysis contributions](common-analysis-contributions.md) — partially superseded for organizing intermediate submissions, explicit inquiry identity and contract-conforming answers with terminal partial-content retention.
+- [Association organization and actual exposure](association-organization-and-exposure.md) — partially superseded for book targets, answer acceptance and explicit dependency/membership propagation; unaffected exposure and timing rules remain.
 - [Qualified application answers over retained contributions](qualified-answers-over-contributions.md) — partially superseded; see the record’s heading mapping.
 - [Separate investigation-attempt diagnostics from retained answers](investigation-attempts-and-answer-outcomes.md)
-- [Structured architectural explanation and illustrations](structured-architectural-explanation.md)
+- [Structured architectural explanation and illustrations](structured-architectural-explanation.md) — partially superseded for the extension to exact-association dependencies.
 - [Validate follow-up capability availability at invocation](follow-up-capability-validation.md)
 
 - [Internal application API independent of interfaces](internal-application-api.md) — partially superseded; see the record’s heading mappings.

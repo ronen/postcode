@@ -6,6 +6,10 @@ Arising from: [Structured architectural accounts](../plans/structured-architectu
 Scope: qualified uses of retained content, Query-result designations, acquisition and cause-bearing reconsideration
 Superseded in part:
 
+- [Qualified declarations and exact uses](#qualified-declarations-and-exact-uses), only whole-pool retention; declaration acceptance remains submission-wide atomic, by [Answer acceptance and partial retention](inquiry-establishment-and-answer-acceptance.md#answer-acceptance-and-partial-retention).
+- [Result designation and historical selection](#result-designation-and-historical-selection), only designation fulfillment and partial-retention acceptance, by [Answer acceptance and partial retention](inquiry-establishment-and-answer-acceptance.md#answer-acceptance-and-partial-retention).
+- [Exposure and reconsideration](#exposure-and-reconsideration), only the exhaustive cause-route list and displacement-only membership propagation; actual exposure and known-change rules remain binding, by [Cause categories and timing](declared-association-dependencies.md#cause-categories-and-timing).
+
 - [Qualified declarations and exact uses](#qualified-declarations-and-exact-uses), only its restriction of association targets to Entity and Query result, by [Book-object targets and subjects](book-map-and-qualified-access.md#book-objects-as-targets-and-subjects). All declaration, qualification, displacement and ownership rules remain in force.
 
 Supersedes:

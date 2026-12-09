@@ -4,6 +4,10 @@ Plans in this directory describe future work that the human has explicitly appro
 
 Use descriptive, unnumbered filenames, such as `initial-product-slice.md` or `agent-context-exchange.md`. Do not encode priority or sequence in filenames. Express dependencies and ordering in the plan itself or in a current roadmap when one becomes necessary.
 
+## Approved work
+
+- [Focused book organization](focused-book-organization.md) — general inquiry/answer/dependency mechanisms and independently executable organizing assessments; implementation requires separate authorization.
+
 ## Completed work
 
 - [Book organization](book-organization.md) — implemented and evaluated the four investigations that develop and extend a qualified book map. The [implementation task](../../records/tasks/2026-11-29-book-organization.md) closed on 2026-11-30.
