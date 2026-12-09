@@ -2,37 +2,40 @@
 
 Status: in preparation
 Arising from: [Focused book organization](../plans/focused-book-organization.md)
-Scope: Organizing Focus, Node characterization, organizer coverage, book contribution capabilities and page-composition integration
+Scope: Organizing Focus, Node Characterization, organizer coverage, book contribution capabilities and page-composition integration
 Supersedes:
 
+- [AccountNode](book-map-and-qualified-access.md#accountnode), only blanket book-account eligibility, by [Investigation contracts](#investigation-contracts).
+- [Tags, relationships and editorial authority](book-map-and-qualified-access.md#tags-relationships-and-editorial-authority), only the account repertoire, tag-creation capabilities and exclusive page-composition tag control, by [Independent execution and access](#independent-execution-and-access).
+- [Book objects as association targets and subjects](book-map-and-qualified-access.md#book-objects-as-targets-and-subjects), only the Organizing Rationale subject contract and blanket unordered-subject-set rule, by [Investigation contracts](#investigation-contracts).
+- [Integration surface](book-map-and-qualified-access.md#integration-surface), only the two-account repertoire and its creation permissions, by [Independent execution and access](#independent-execution-and-access).
 - [Shared organizing guidance and startup context](book-organizing-investigations.md#shared-guidance-and-startup-context), only the Organizing Rationale name, universal subject-set startup and focused-assessment guidance, by [Investigation contracts](#investigation-contracts) and [Independent execution and access](#independent-execution-and-access).
 - [Retained side effects and placement](book-organizing-investigations.md#retained-side-effects), only Organizing Rationale, tag creation, node characterization and required assessment coverage, by [Investigation contracts](#investigation-contracts) and [Answers supplied during organizing work](#answers-supplied-during-organizing-work). Architectural Survey and destination-repertoire restrictions remain binding.
 - [Book account investigations](book-organizing-investigations.md#book-account-investigations), only the two-operation repertoire, Organizing Rationale's fixed subject set and blanket AccountNode eligibility, by [Investigation contracts](#investigation-contracts). Architectural Survey retains its contract.
-- [Organizing execution and accepted submissions](book-organizing-investigations.md#organizing-execution), only the new covering-assessment obligations, by [Answers supplied during organizing work](#answers-supplied-during-organizing-work); final-only publication for book account investigations is preserved.
+- [Organizing execution and accepted submissions](book-organizing-investigations.md#organizing-execution), only covering-assessment obligations; direct book-account final-only publication remains binding, by [Answers supplied during organizing work](#answers-supplied-during-organizing-work).
 - [Rationale and alternatives](book-organizing-investigations.md#rationale-and-alternatives), only the exclusive page-composition tag-control rationale and the blanket stable-subject-set rationale, by [Authority and application integration](#authority-and-application-integration) and [Investigation contracts](#investigation-contracts).
-- [AccountNode](book-map-and-qualified-access.md#accountnode), [Tags, relationships and editorial authority](book-map-and-qualified-access.md#tags-relationships-and-editorial-authority), [Book objects as association targets and subjects](book-map-and-qualified-access.md#book-objects-as-targets-and-subjects), and [Integration surface](book-map-and-qualified-access.md#integration-surface), only the old account repertoire, blanket subject-set identity/eligibility, exclusive page-composition tag control and restricted tag-creation repertoire, by [Investigation contracts](#investigation-contracts) and [Independent execution and access](#independent-execution-and-access).
-- [Discovery by registered investigation](investigation-audience-and-domain.md#investigation-discovery), only the Organizing Rationale discovery example, by [Title and organizing brief in the answer](#title-and-organizing-brief-in-the-answer). Generic discovery remains supported under the inquiry-establishment decision.
+- [Discovery by registered investigation](investigation-audience-and-domain.md#investigation-discovery), only the Organizing Rationale example; discovery follows Organizing Focus after its replacement, by [Title and organizing brief in the answer](#title-and-organizing-brief-in-the-answer).
 
 ## Context
 
 The existing survey and page-situation investigations develop a map in one agent session while retaining independently executable architectural and rationale accounts. Map judgments need corresponding focused assessment units so that revisiting a relationship or tag choice need not repeat a broad survey. Related tags and arrangements can be one coherent judgment; a node's description, tag selection and local relationships can be another.
 
-This decision changes the organizing questions and capabilities, not maintenance ownership. Ordinary qualified cross-investigation revision remains available within those capabilities. Operational reassessment, advisory-only revision and responsibility binding are separate work.
+This decision changes the organizing questions and capabilities, not maintenance ownership. Ordinary qualified cross-investigation revision remains available within those capabilities. Operational reassessment and responsibility binding are separate work. An advisory is a possible future mechanism for proposing changes to another inquiry's outputs; advisory-only revision would require such proposals instead of direct cross-inquiry changes. Neither mechanism is introduced here.
 
 ## Decisions
 
 ### Investigation contracts
 
 The two investigations are Organizing Focus (`organizing-focus`) and
-Node characterization (`node-characterization`). Both are agent-facing, book-domain
+Node Characterization (`node-characterization`). Both are agent-facing, book-domain
 book account investigations. Organizing Focus extends and replaces the existing
-Organizing Rationale investigation; Node characterization is new. “Focused
+Organizing Rationale investigation; Node Characterization is new. “Focused
 investigations” is informal shorthand, not a third investigation category.
 
 | Investigation | Subject and question | Organizing outputs it assesses |
 | --- | --- | --- |
 | Organizing Focus | An explicitly established inquiry with a retained organizing brief: what organization usefully expresses this concern, and why? | The rationale account, together with any tag definitions and relationships expressing that judgment |
-| Node characterization | One BookMapNode: how should this inquiry be described, tagged and related to other nodes in the book? | The node's organizing description, tag assignments and relationships established as part of characterizing it |
+| Node Characterization | One BookMapNode: how should this inquiry be described, tagged and related to other nodes in the book? | The node's organizing description, tag assignments and relationships established as part of characterizing it |
 
 #### Organizing focus and its map judgments
 
@@ -49,7 +52,7 @@ An organizing focus can express broad organizing concepts without defining any t
 relationships. A more specific focus can define several related tags and the
 relationships that express one coherent organizing judgment. For judgments supplied during book-survey or page-situation, Organizing Focus
 covers tag definitions; relationship judgments can be covered either here or by
-Node characterization, as described below. A tag definition is the existing
+Node Characterization, as described below. A tag definition is the existing
 qualified name and description association, not a new kind of tag object.
 
 The assessment unit is a coherent decision worth revisiting together. For example,
@@ -85,19 +88,19 @@ independent evidence. A related concern for operational reassessment is preventi
 derived from earlier outputs from being treated as independent support for those
 outputs; its downstream-information mechanism is outside this work.
 
-#### Node characterization and its relationships
+#### Node Characterization and its relationships
 
 Node-characterization identity uses the operation and one stable BookMapNode,
 following normal inquiry identity rules. Its current description, tag selection
 and relationship conclusions are outputs, not identity parameters.
 
-Node characterization jointly assesses the node's organizing description, its
+Node Characterization jointly assesses the node's organizing description, its
 complete tag selection and any relationships it establishes as part of situating
 that node. These can form one judgment: a page's description and tags explain its
 place in the book, while relationships identify useful connections to other pages.
 Every tag assignment and relationship assertion remains independently qualified.
 
-For a PageNode, Node characterization is the inquiry that assesses the page's tag
+For a PageNode, Node Characterization is the inquiry that assesses the page's tag
 selection. Its direct execution can revise that selection, including assignments
 initially supplied by another producer. Page composition can supply its initial
 answer rather than owning a separate tag-selection question. This replaces the
@@ -116,7 +119,7 @@ qualified assertions, including direction, perspectives and grounds. Joint
 assessment does not merge relationship identities or make withdrawal implicit.
 Multiple independent objects can still connect the same endpoints.
 
-Node characterization excludes the underlying investigation's answer and
+Node Characterization excludes the underlying investigation's answer and
 page-specific authored content or displayed navigation links. It uses existing
 tags and nodes; it does not define tags or create destinations. Organizing Focus
 can explain node characterizations but does not gain authority to assign their
@@ -125,14 +128,14 @@ maintenance-authority declarations.
 
 Organizing Focus retains its existing eligibility for an AccountNode when its
 account is useful to place in the map; such a node is not created automatically.
-Node characterization is ineligible to underlie an AccountNode: it assesses an
+Node Characterization is ineligible to underlie an AccountNode: it assesses an
 existing map node, without requiring another node to organize that assessment.
 Book account classification alone therefore does not establish AccountNode
 eligibility.
 
 Placing an Organizing Focus account in an AccountNode involves two distinct
 assessments. The Organizing Focus answer records its concern, rationale and map
-judgments; Node characterization of the AccountNode assesses how that account is
+judgments; Node Characterization of the AccountNode assesses how that account is
 described, labelled, tagged and related within the book map. The same node coverage
 rules apply as for PageNodes. The organizer can supply both answers during one
 execution, without separately executing either inquiry. This does not create an
@@ -140,7 +143,7 @@ AccountNode for the characterization itself. Placing an Architectural Survey
 account likewise requires characterization of its AccountNode, distinct from the
 underlying architectural answer.
 
-Organizing Focus uses [explicit inquiry establishment](inquiry-establishment-and-answer-acceptance.md#inquiry-identity-and-establishment). Its establishment contract requires atomic acceptance of a first answer. The operation and result contract are fixed; outputs and the answer-borne brief can change without replacing the inquiry. Node characterization uses ordinary operation-plus-node identity. Neither identity form assigns maintenance responsibility.
+Organizing Focus uses [explicit inquiry establishment](inquiry-establishment-and-answer-acceptance.md#inquiry-identity-and-establishment). Its establishment contract requires atomic acceptance of a first answer. The operation and result contract are fixed; outputs and the answer-borne brief can change without replacing the inquiry. Node Characterization uses ordinary operation-plus-node identity. Neither identity form assigns maintenance responsibility.
 
 ### Title and organizing brief in the answer
 
@@ -205,13 +208,13 @@ The assessment separately states any recommended but unapplied changes; membersh
 does not present those recommendations as already operative map content.
 For Organizing Focus, the answer retains the rationale account and adds its title
 and organizing brief; there is no additional assessment narrative repeating it.
-Node characterization supplies a short assessment explaining its judgment, grounds and relevant
+Node Characterization supplies a short assessment explaining its judgment, grounds and relevant
 uncertainties or alternatives. Neither needs to repeat each association's grounds.
 
 | Investigation | Associations selected into its answer |
 | --- | --- |
 | Organizing Focus | Qualified tag definitions, relationship descriptions/assertions and labels on the tags or relationships expressing its organizing judgment |
-| Node characterization | The node's organizing description and labels, selected tag assignments, and descriptions/assertions and labels of relationships assessed for that node |
+| Node Characterization | The node's organizing description and labels, selected tag assignments, and descriptions/assertions and labels of relationships assessed for that node |
 
 Map labels remain optional, independently qualified associations, distinct from
 tag names and descriptions. They are assessed with the tag, node or relationship
@@ -234,7 +237,7 @@ answer member; its relevance belongs in support, grounds or the explanatory
 assessment.
 
 An answer expresses the whole arrangement being assessed, not only the latest
-increment. A revised Node characterization selects the existing and new assignments
+increment. A revised Node Characterization selects the existing and new assignments
 that express the retained tag selection being assessed; an Organizing Focus answer
 likewise selects the retained definitions and relationships it assesses. Any
 recommended changes that the producer cannot or does not apply remain explicit in
@@ -250,7 +253,7 @@ and an inventory of all standing uses or semantic completeness of the assessment
 
 The same result contract applies to supplied and directly produced answers. Every designation meets the [general answer-acceptance contract](inquiry-establishment-and-answer-acceptance.md#answer-acceptance-and-partial-retention); fulfillment does not certify semantic adequacy. Select precise association roles and references, not copied map values. Content reuse is allowed only when each designation fulfills its own contract.
 
-An Organizing Focus may return rationale alone or conclude none of its earlier tags or relationships remains warranted. Node characterization may conclude no assignments or relationships are warranted. Each still supplies its qualified account or assessment; a successful empty conclusion is not missing content or a failed attempt. Remove operative uses by explicit withdrawal; omission from answer membership does not withdraw them.
+An Organizing Focus may return rationale alone or conclude none of its earlier tags or relationships remains warranted. Node Characterization may conclude no assignments or relationships are warranted. Each still supplies its qualified account or assessment; a successful empty conclusion is not missing content or a failed attempt. Remove operative uses by explicit withdrawal; omission from answer membership does not withdraw them.
 
 The content contracts require exact tag-definition dependencies under [Declared association dependencies](declared-association-dependencies.md#tag-definitions-and-qualified-uses). Tag withdrawal, historical definitions and the Lens's missing-definition behavior follow that decision. A changed selected use can give an earlier answer a concern without changing its exact membership.
 
@@ -272,10 +275,10 @@ coverage of each listed association in the same submission and an inquiry with
 the appropriate contract:
 
 - Organizing Focus for tag names, descriptions and labels.
-- Node characterization for node descriptions, labels and tag assignments, with
+- Node Characterization for node descriptions, labels and tag assignments, with
   the inquiry's subject matching the association's target node.
 - Either investigation for relationship descriptions, assertions and labels. A relationship
-  covered by Node characterization must have its subject node as an endpoint.
+  covered by Node Characterization must have its subject node as an endpoint.
 
 The organizer chooses between the eligible inquiries according to the judgment
 being made, rather than treating every relationship as a separate inquiry. This
@@ -285,9 +288,8 @@ responsibility.
 Coverage cannot be deferred to a later submission, even within the same execution.
 An uncovered addition or supersession from either organizer prevents acceptance
 of every declaration in that submission, including otherwise valid declarations
-unrelated to the uncovered change, and inquiry establishments bundled with its
-answers. No changes are retained pending a later answer. Valid partial content may
-be retained only under [answer acceptance](inquiry-establishment-and-answer-acceptance.md#answer-acceptance-and-partial-retention)'s failure classification and terminal-retention rules.
+unrelated to the uncovered change, and every identity proposed in the failed submission. No changes are retained pending a later answer. Valid partial content may
+be retained only under the failure classification and terminal-retention rules in [Answer acceptance and partial retention](inquiry-establishment-and-answer-acceptance.md#answer-acceptance-and-partial-retention).
 A submission may contain several judgments
 and their respective answers. The cost is that each judgment and its assessment
 must be ready together, although the broader organizing execution can still submit
@@ -312,7 +314,7 @@ ordinary contributions and answer designations. Withdrawals use the ordinary
 mechanism and produce no replacement assertion requiring coverage under this rule.
 Empty conclusions and withdrawals need no separate reassessment contract. The
 coverage check does not introduce maintenance ownership or advisory-only revision.
-Qualified revision remains available within [contribution permissions](#independent-execution-and-access)'s capability boundaries; any later
+Qualified revision remains available within the capability boundaries in [Independent execution and access](#independent-execution-and-access); any later
 responsibility binding or revision-policy change is deferred to operational reassessment.
 
 For a judgment defining tags or expressing a broader organizing arrangement, the
@@ -362,7 +364,7 @@ public application operation is added for executing them. This work delivers the
 internal execution capability to support validation and that later integration.
 
 Preserve the existing book-account execution guarantee for Organizing Focus and
-extend it to Node characterization: direct executions publish their answer and
+extend it to Node Characterization: direct executions publish their answer and
 associated organizing changes in one atomic final contribution. They
 may acquire evidence over multiple exchanges before submitting, but cannot publish
 intermediate tags, relationships or other assessment outputs and then continue.
@@ -399,7 +401,7 @@ mechanical. The two tables separate object creation from changing qualified uses
 | book-survey | Yes | Yes | Supplied repertoire only | Eligible book accounts only |
 | page-situation | Yes | Yes | Supplied repertoire only | Eligible book accounts only |
 | Organizing Focus | Yes | Yes | No | No |
-| Node characterization | No | Subject node must be an endpoint | No | No |
+| Node Characterization | No | Subject node must be an endpoint | No | No |
 | Architectural Survey | No | No | No | No |
 | Other book-domain producers without organizing capabilities | No | No | No | No |
 
@@ -413,22 +415,20 @@ by object kind because the permitted operations differ.
 | book-survey | Yes | Yes | Yes | Yes | Yes |
 | page-situation | Yes | Yes | Except its requesting PageNode | Yes | Yes |
 | Organizing Focus | Yes | No | No | Yes | Tags and relationships only |
-| Node characterization | No | Subject node only | Subject node only | Subject node must be an endpoint | Subject node and relationships with it as an endpoint |
+| Node Characterization | No | Subject node only | Subject node only | Subject node must be an endpoint | Subject node and relationships with it as an endpoint |
 | Architectural Survey | No | No | No | No | No |
 | Other book-domain producers without organizing capabilities | Yes, on existing tags | Yes | Yes | Yes, on existing relationships | Yes, on existing objects |
 
 The broad organizers' creation permissions are unchanged, except for the revised
-account eligibility rules. Organizing Focus and Node characterization do not gain
+account eligibility rules. Organizing Focus and Node Characterization do not gain
 permission to establish other inquiries. The generic book-domain acceptance of
 attributes on existing objects remains available to other producers; this work
 introduces the listed operation-specific restrictions, not a new global policy
-requiring all book judgments to be made by these two operations. Future page-composition work
-integration is described separately in [application integration](#authority-and-application-integration).
+requiring all book judgments to be made by these two operations. Future integration with page composition is described in [Authority and application integration](#authority-and-application-integration).
 
 For example, a supported human-facing explanatory investigation whose subjects
 place it in the book domain falls in the other-producers row unless it has separate
-organizing capabilities. Its changes to existing book attributes are outside [organizer coverage](#answers-supplied-during-organizing-work)'s
-coverage requirement and need not have a focused assessment. This is an explicit
+organizing capabilities. Its changes to existing book attributes are outside the coverage requirement in [Answers supplied during organizing work](#answers-supplied-during-organizing-work) and need not have a focused assessment. This is an explicit
 limit on coverage, not a claim that every organizing judgment in the system already
 has a focused inquiry. Any later advisory-only restriction on those producers is
 deferred to operational reassessment; this work does not enforce that anticipated policy.
@@ -436,15 +436,14 @@ deferred to operational reassessment; this work does not enforce that anticipate
 All existing restrictions continue to apply, including immutable relationship
 endpoints, domain separation, the survey-result gate, and page-situation's inability
 to assign tags to its requesting page. Supplying another inquiry's answer does not
-lend the producer that inquiry's capabilities. [organizer coverage](#answers-supplied-during-organizing-work)'s additional coverage check is
-specific to book-survey and page-situation. Book account classification alone grants
+lend the producer that inquiry's capabilities. The additional coverage check in [Answers supplied during organizing work](#answers-supplied-during-organizing-work) is specific to book-survey and page-situation. Book account classification alone grants
 neither tag creation nor any other new capability.
 
 #### Guidance on substantive scope
 
 Organizing Focus is instructed to create and revise tags and relationships that
 serve its continuing concern, as described by its brief, including their labels.
-Node characterization is instructed to assess its node's description, tag selection
+Node Characterization is instructed to assess its node's description, tag selection
 and the relationships that belong to that characterization, including labels on
 that node and those relationships. Neither should change unrelated organization
 merely because an association is mechanically eligible.
@@ -486,24 +485,23 @@ capabilities described in [contribution permissions](#independent-execution-and-
   side effects.
 - Organizers may reuse existing outside-repertoire PageNodes. Their new
   human-facing inquiries and destinations remain repertoire-constrained.
-- Qualified cross-investigation revision remains available within [contribution permissions](#independent-execution-and-access)'s capability
-  boundaries. Establishing a focused inquiry does not require other producers to
+- Qualified cross-investigation revision remains available within the capability boundaries in [Independent execution and access](#independent-execution-and-access). Establishing a focused inquiry does not require other producers to
   use advisories; the operation restrictions are distinct from future maintenance
   responsibility.
 
 The prior rule that page composition controls its PageNode's tag selection is
-replaced by the Node characterization inquiry. Page composition can author an
-initial characterization, while independent Node characterization can assess and
+replaced by the Node Characterization inquiry. Page composition can author an
+initial characterization, while independent Node Characterization can assess and
 revise the same selection. The restriction itself remains: page-situation returns suggestions
 for its requesting page rather than assigning its tags. Page composition still
 cannot create BookMapTags.
 
-Page-situation may supply a Node characterization answer for its requesting
+Page-situation may supply a Node Characterization answer for its requesting
 PageNode, including an assessment of its existing tag selection and relationships
 it establishes involving that node. The assignment restriction applies to actual
 tag changes, not to assessing the selection or designating a characterization
 answer. The producer still cannot add, supersede or withdraw tag assignments on
-that page; supplying the answer does not confer the direct Node characterization
+that page; supplying the answer does not confer the direct Node Characterization
 operation's permissions.
 
 If page-situation judges that the requesting page's tags should change, it returns
@@ -518,7 +516,7 @@ The book-map Lens, client access model and stable object identities remain intac
 AccountNodes and their incident relationships remain omitted from the client map.
 No new map node kind or mutable map representation is introduced.
 
-Future page composition can supply the initial Node characterization answer for
+Future page composition can supply the initial Node Characterization answer for
 its PageNode, including relationships it judges appropriate, during its own
 execution. It need not request a separate agent execution to make those judgments.
 It can also discover and use existing relationships without supplying another
@@ -530,7 +528,7 @@ If operational reassessment adopts inquiry-level maintenance responsibility and 
 revision, page composition would propose additions and revisions to an established
 characterization through advisories, including new relationships or tag assignments.
 That policy would need to address additions as well as modifications of existing
-associations. These authority decisions are deferred to operational reassessment and page-composition work;
+associations. These authority decisions are deferred to operational reassessment and page-composition work.
 This work retains qualified revision within the capability boundaries specified here.
 
 This does not grant page composition tag-creation authority or the broader ability
@@ -545,7 +543,7 @@ The existing implementation has Organizing Rationale with unordered book-object 
 
 The [implementation plan](../plans/focused-book-organization.md#milestones) implements and evaluates both focused investigations, integrates supplied answers into survey/situation and retains applicable existing book-organization regressions. Runtime validation enforces shape, references, coverage and capabilities; live trials assess judgment, grouping, useful organization and continuity of concern. Source guidance is shared where relevant without giving architecture-domain inquiries book-domain evidence.
 
-Grouping by coherent judgment avoids both survey-sized reassessment and one inquiry per tag or edge. Rationale and operative assessments remain independently addressable; their answer membership is not an ownership declaration. Keeping the brief in the answer avoids general optional metadata fields on every QueryResult. Node characterization replaces exclusive page-composition tag selection while retaining the specific page-situation requester restriction. Direct final-only publication preserves the existing execution boundary rather than creating a new intermediate protocol.
+Grouping by coherent judgment avoids both survey-sized reassessment and one inquiry per tag or edge. Rationale and operative assessments remain independently addressable; their answer membership is not an ownership declaration. Keeping the brief in the answer avoids general optional metadata fields on every QueryResult. Node Characterization replaces exclusive page-composition tag selection while retaining the specific page-situation requester restriction. Direct final-only publication preserves the existing execution boundary rather than creating a new intermediate protocol.
 
 Maintain the survey-answer and existing-map-page authority decision unchanged. Book-map Lens filtering, client access, immutable endpoints, audience/domain separation, request authorization and inquiry repertoire constraints remain binding. The completed book-organization plan and historical review records are not rewritten. No persistence migration, page-composition implementation or automatic reassessment is included.
 

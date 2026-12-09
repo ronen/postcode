@@ -11,6 +11,6 @@ Scope: declarations, retained-content classification, evidence access and regist
 Superseded in part:
 
 - [Discovery by registered investigation](#investigation-discovery), only the assumption of subject/parameter-based identity for every inquiry, by [Inquiry identity and establishment](inquiry-establishment-and-answer-acceptance.md#inquiry-identity-and-establishment).
-- [Discovery by registered investigation](#investigation-discovery), only the Organizing Rationale example; discovery follows Organizing Focus after its replacement, by [Organizing briefs and discovery](focused-book-organization.md#title-and-organizing-brief-in-the-answer).
+- [Discovery by registered investigation](#investigation-discovery), only the Organizing Rationale example; discovery follows Organizing Focus after its replacement, by [Title and organizing brief in the answer](focused-book-organization.md#title-and-organizing-brief-in-the-answer).
 
 ---

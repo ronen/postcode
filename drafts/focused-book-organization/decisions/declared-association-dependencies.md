@@ -5,9 +5,9 @@ Arising from: [Focused book organization](../plans/focused-book-organization.md)
 Scope: general content-contract dependencies on exact association uses, cause propagation and the book tag-definition application
 Supersedes:
 
-- [Content and catalogue responsibilities](structured-architectural-explanation.md#content-and-catalogue-responsibilities), only the dependency model's limitation to content references, by [Contract-declared dependencies](#contract-declared-dependencies).
-- [Exposure and reconsideration](association-organization-and-exposure.md#exposure-and-reconsideration), only the exhaustive list of cause routes and displacement-only designated-membership propagation, by [Cause categories and timing](#cause-categories-and-timing). Actual acquisition, scope, known-change and notice rules remain binding.
-- [Reconsideration across relationships and tags](book-map-and-qualified-access.md#reconsideration-across-relationships-and-tags), only the absence of an explicit tag-definition dependency route independent of acquisition, by [Tag definitions and qualified uses](#tag-definitions-and-qualified-uses).
+- [Exposure and reconsideration](association-organization-and-exposure.md#exposure-and-reconsideration), only the exhaustive cause-route list and displacement-only membership propagation; actual exposure and known-change rules remain binding, by [Cause categories and timing](#cause-categories-and-timing).
+- [Reconsideration across relationships and tags](book-map-and-qualified-access.md#reconsideration-across-relationships-and-tags), only the absence of acquisition-independent tag-definition dependencies, by [Tag definitions and qualified uses](#tag-definitions-and-qualified-uses).
+- [Content and catalogue responsibilities](structured-architectural-explanation.md#content-and-catalogue-responsibilities), only the content-reference limitation of declared dependencies, by [Contract-declared dependencies](#contract-declared-dependencies).
 
 ## Context
 
@@ -37,7 +37,7 @@ Published uses follow the same dependency and membership rules whether a later c
 
 Apply the existing known-change boundary. A dependency may select an already displaced association if its contract permits the reference. Disclose its displaced standing, exact change and qualifications; do not substitute a replacement. A displacement already accepted when the new dependent use is accepted is known context, not a new later-change cause. The same temporal boundary applies through transitive dependency and membership paths so an already known cause cannot re-enter by another route. Existing concerns on earlier uses remain; independent later changes can still propagate.
 
-An absence of a new warning does not prove that an investigation adequately responded to disclosed changes. The future operational reassessment mechanism must distinguish knowledge of a cause from substantive settlement. Cause derivation here does not implement completion, advisories, output responsibility, automatic refresh or clearing of older concerns.
+An absence of a new warning does not prove that an investigation adequately responded to disclosed changes. The future operational reassessment mechanism must distinguish knowledge of a cause from substantive settlement. Cause derivation here does not implement completion, a future advisory mechanism for proposing changes to another inquiry's outputs, output responsibility, automatic refresh or clearing of older concerns.
 
 ### Tag definitions and qualified uses
 
