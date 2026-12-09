@@ -16,21 +16,28 @@ Implementation precedes RECONSIDER: the focused inquiries and their independent
 execution are implemented and verified before an operational reconsideration
 mechanism invokes them.
 
-The agreed boundary is:
+The scope boundary is:
 
 - ORG-ROLES extends and renames Organizing Rationale as Organizing Focus, and
   introduces Node characterization, including supplied initial answers, independent
-  execution and the organizing
-  guidance needed to use them.
-- RECONSIDER introduces contract-defined maintenance responsibility, advisory-only
-  cross-investigation revision, automatic reassessment and successful
-  omission-based withdrawal.
+  execution and the organizing guidance needed to use them. It also makes
+  mechanical result-contract fulfillment a general acceptance requirement for
+  answer designations and adds contract-declared association dependencies with
+  general membership propagation, as specified in §4.
+- Maintenance responsibility, cross-investigation revision policy and mechanisms
+  that invoke reassessment are deferred to RECONSIDER. Section 10 describes
+  anticipated integration, without committing to its eventual design.
 
-ORG-ROLES does not assign exclusive maintenance ownership or restrict current
-cross-investigation revision authority. “Responsibility” in the work item's
-intended outcome describes the role these inquiries will serve once RECONSIDER
-applies its rules. This work does not add a responsibility field that is recorded
-but unenforced.
+ORG-ROLES does narrow operation capabilities: Organizing Focus loses the current
+Organizing Rationale operation's mechanical permission to revise descriptions,
+labels and tag assignments on existing nodes, while gaining tag and relationship
+creation.
+Node characterization has explicit subject-bound capabilities. This differs from
+exclusive maintenance ownership: within their permitted roles and targets,
+operations can still revise other investigations' contributions through the
+ordinary qualified mechanism. ORG-ROLES does not introduce advisory-only revision
+or an unenforced responsibility field. Other producers retain the permissions
+explicitly shown in §6.
 
 This proposal records the working design agreed during discussion. It is not
 adopted governing material or implementation authorization.
@@ -46,9 +53,10 @@ not for these map judgments.
 
 An organizing execution can produce many unrelated judgments. Treating that entire
 execution's output as one reassessment unit would make a concern about a single
-relationship require revisiting much of the map. Under RECONSIDER's proposed
-successful-omission rule, that breadth would also make an incomplete review of
-unrelated judgments consequential.
+relationship require revisiting much of the map. If future reassessment withdraws
+outputs omitted from a successful assessment, that breadth would also make an
+incomplete review of unrelated judgments consequential. The smaller units are
+useful independently of whether RECONSIDER adopts such a rule.
 
 Extending Organizing Focus keeps a coherent organizing decision and the reasons
 for it in one inquiry. A broad rationale need not assess every object it discusses;
@@ -85,9 +93,9 @@ They are qualified judgments, not governing instructions.
 
 An organizing focus can express broad organizing concepts without defining any tags or
 relationships. A more specific focus can define several related tags and the
-relationships that express one coherent organizing judgment. All tag-definition
-judgments use Organizing Focus; relationship judgments can belong either here
-or to Node characterization, as described below. A tag definition is the existing
+relationships that express one coherent organizing judgment. For judgments supplied during book-survey or page-situation, Organizing Focus
+covers tag definitions; relationship judgments can be covered either here or by
+Node characterization, as described below. A tag definition is the existing
 qualified name and description association, not a new kind of tag object.
 
 The assessment unit is a coherent decision worth revisiting together. For example,
@@ -119,9 +127,9 @@ No fixed hierarchy of rationale accounts is required.
 
 Initial accounts supplied by one survey retain that survey's actual authorship and
 production exposure. Relating broad and focused rationales does not manufacture
-independent evidence. RECONSIDER's downstream-information checks must also prevent
-an account derived from earlier outputs from being treated as independent support
-for those outputs.
+independent evidence. A related concern for RECONSIDER is preventing an account
+derived from earlier outputs from being treated as independent support for those
+outputs; its downstream-information mechanism is outside this work.
 
 ### Node characterization and its relationships
 
@@ -134,6 +142,13 @@ complete tag selection and any relationships it establishes as part of situating
 that node. These can form one judgment: a page's description and tags explain its
 place in the book, while relationships identify useful connections to other pages.
 Every tag assignment and relationship assertion remains independently qualified.
+
+For a PageNode, Node characterization is the inquiry that assesses the page's tag
+selection. Its direct execution can revise that selection, including assignments
+initially supplied by another producer. Page composition can supply its initial
+answer rather than owning a separate tag-selection question. This changes the
+previous page-composition-control rule, as described in §8; it does not yet bind
+exclusive maintenance responsibility or require advisories.
 
 Its relationship outputs involve its subject node. They are not all relationships
 incident to that node: other inquiries may have established relationships that it
@@ -161,6 +176,16 @@ existing map node, without requiring another node to organize that assessment.
 Book account classification alone therefore does not establish AccountNode
 eligibility.
 
+Placing an Organizing Focus account in an AccountNode involves two distinct
+assessments. The Organizing Focus answer records its concern, rationale and map
+judgments; Node characterization of the AccountNode assesses how that account is
+described, labelled, tagged and related within the book map. The same node coverage
+rules apply as for PageNodes. The organizer can supply both answers during one
+execution, without separately executing either inquiry. This does not create an
+AccountNode for the characterization itself. Placing an Architectural Survey
+account likewise requires characterization of its AccountNode, distinct from the
+underlying architectural answer.
+
 ### Explicitly established inquiries
 
 Support explicit establishment of an inquiry alongside ordinary identification by
@@ -170,10 +195,15 @@ inquiry explicitly. They reuse its identity rather than allocating a new inquiry
 execution or reconstructing a lookup key from its current prose.
 
 The inquiry retains its registered operation, applicable contract and the execution
-context needed by that contract. Its operation still defines a named kind of
-investigation with bounded capabilities and result requirements. The system
-allocates identity. The creator need not supply a UUID
-parameter or invent a unique, immutable title merely to distinguish instances.
+context needed by that contract. Its operation and contract stay fixed for the
+lifetime of that inquiry. A changed operation or result contract requires a different
+inquiry; revising the answer's brief does not change either. Explicit establishment
+therefore preserves the contract boundary of ordinary input-based identity, while
+allowing the articulation of the continuing concern to evolve.
+
+The operation defines a named kind of investigation with bounded capabilities and
+result requirements. The system allocates identity. The creator need not supply a
+UUID parameter or invent a unique, immutable title merely to distinguish instances.
 
 This deliberately extends the current QueryResult concept. For an explicitly
 established inquiry, its identity denotes a continuing organizing concern, rather
@@ -273,14 +303,20 @@ uncertainties or alternatives. Neither needs to repeat each association's ground
 
 | Investigation | Associations selected into its answer |
 | --- | --- |
-| Organizing Focus | Any qualified tag definitions and relationship descriptions/assertions expressing its organizing judgment |
-| Node characterization | The node's organizing description, selected tag assignments and the descriptions/assertions of relationships assessed for that node |
+| Organizing Focus | Qualified tag definitions, relationship descriptions/assertions and labels on the tags or relationships expressing its organizing judgment |
+| Node characterization | The node's organizing description and labels, selected tag assignments, and descriptions/assertions and labels of relationships assessed for that node |
+
+Map labels remain optional, independently qualified associations, distinct from
+tag names and descriptions. They are assessed with the tag, node or relationship
+they describe and can be revised or withdrawn independently. This covers labels
+retained in the shared map, not page-specific wording of displayed navigation links.
 
 Use the existing result designation's exact membership rather than a separate structure
 containing copies of tag definitions, descriptions or relationship values. Both newly
 produced and existing associations can be selected. Selection does not transfer
-ownership or establish maintenance responsibility. RECONSIDER's future binding of an
-association to a responsible inquiry remains distinct from its inclusion in this answer.
+ownership or establish maintenance responsibility. Any later binding of an
+association to a responsible inquiry is distinct from its inclusion in this answer;
+that binding is deferred to RECONSIDER.
 Existing content reuse remains available when each designation independently fulfills
 its inquiry's contract; sharing content does not merge inquiry identities or their
 exact association memberships.
@@ -290,9 +326,53 @@ Material inspected as evidence or rejected alternatives is not automatically an
 answer member; its relevance belongs in support, grounds or the explanatory
 assessment.
 
+An answer expresses the whole arrangement being assessed, not only the latest
+increment. A revised Node characterization selects the existing and new assignments
+that express its resulting tag selection; an Organizing Focus answer likewise
+selects the definitions and relationships expressing its current conclusion.
+This does not require inclusion of every standing association: standing alternatives
+or uses the agent rejects need not become members of its answer. Omitting a use
+from membership does not withdraw it from the operative map.
+
+Completeness of that judgment is an agent responsibility, with instruction wording
+left to implementation. Mechanical checks enforce contract conformance, reference
+validity and the explicit coverage rules, not equality between answer membership
+and an inventory of all standing uses or semantic completeness of the assessment.
+
 The same result requirements apply whether an organizer supplies an answer or the
 focused inquiry runs directly. Mechanical fulfillment establishes shape and valid
 references; live trials assess whether the answer actually addresses the question.
+
+Every accepted answer designation must mechanically fulfill the identified
+inquiry's result contract. This applies to initial answers, additional alternatives
+and replacements, whether supplied by another investigation or produced by direct
+execution. A structurally valid designation with eligible references is insufficient
+if required answer content is missing. A qualified, limited or uncertain answer
+can qualify when its contract permits it; mechanical fulfillment does not certify
+semantic adequacy or truth.
+
+Mechanical fulfillment here means conformance to the contract's permitted answer
+forms, not necessarily complete resolution of the investigative objective. Contract
+design must explicitly consider useful partial, inconclusive and unable-to-answer
+outcomes. Where permitted, those forms disclose what is established and what remains
+unresolved rather than requiring unsupported detail to fill successful-answer fields.
+Where they are not permitted answer forms, report the execution limitation and
+retain any valid findings separately through the operation's allowed mechanisms;
+those findings must remain discoverable without presenting them as a conforming
+answer. Contract conformance and execution outcome remain distinct.
+
+This is a general acceptance requirement, not a book-specific coverage exception.
+It deliberately strengthens the current rules, which allow structurally valid
+but nonfulfilling designations. A violating designation rejects its atomic
+submission. A replacement must fulfill the contract before it can displace an
+earlier answer.
+
+Qualified content may still be retained without designating it as an answer where
+the producing operation permits that. Likewise, registering an unevaluated inquiry
+creates no answer. Withdrawal alone creates no replacement answer and remains
+subject to the ordinary withdrawal and outcome rules; absence of an answer is not
+silently reported as a successful empty answer. These distinctions preserve the
+separation between retained content, an accepted answer and execution outcome.
 
 The answer records an exact assessment, not a live map view. If another producer
 changes a selected association, the earlier answer retains its exact membership
@@ -318,12 +398,50 @@ inquiry can successfully conclude that none of its tags remains warranted,
 retaining its assessment answer and explicitly withdrawing the applicable
 definitions. Initial tag creation still requires a meaningful name and description.
 
-Node tag assignments and relationship perspectives must record declared
-dependencies on the exact qualified tag-definition associations they use. A bare
-tag ID is insufficient. This adds a use-to-definition cause route to the
-reconsideration mechanism, distinct from actual production exposure. It applies
-when a definition and its uses are created together, including within one accepted
-submission, without fabricating an acquisition or a separate production.
+### Contract-declared dependencies and designated membership
+
+Extend the existing content-contract dependency facilities to support declared
+dependencies on exact qualified associations, with explicit reconsideration
+semantics. A content contract identifies which references have this meaning and
+validates the permitted target kinds and roles. The retained content records the
+exact association uses it depends on; qualified uses of that content carry the
+applicable concerns from those dependencies. The generic status mechanism follows
+these declarations without knowing book-model concepts.
+
+Later supersession or withdrawal of a depended-on association raises a concern on
+the dependent use. Applicable concerns carried by that association also propagate
+through the declared dependency. This route is distinct from actual delivery and
+production exposure: it does not assert acquisition, reliance or a separate
+producing execution. Ordinary references, citations and existing content-item
+references do not automatically become association dependencies. The extension
+supports exact qualified-use dependencies, not arbitrary dependency predicates.
+
+General designated-membership propagation carries applicable concerns on an
+included association into the containing answer designation, in addition to the
+existing response to displacement of a member. This applies to every investigation,
+including nested designated membership, not only the book account investigations.
+Keep source cause identity and the declared-dependency and membership paths
+inspectable. Derivation must terminate and avoid duplicating the same cause while
+preserving relevant paths. A concern does not displace the dependent use or change
+an answer's exact membership.
+
+The book contracts use these general mechanisms. A node tag assignment must declare
+the exact qualified definition associations for its tag; each relationship
+perspective must likewise identify the definitions it uses. A bare tag identity is
+insufficient, and the contract verifies that a selected definition belongs to the
+referenced tag. This works when a definition and its uses are created together,
+including in one accepted submission, without fabricated acquisition history.
+A later definition change can therefore affect an assignment or relationship
+assertion and, through membership, the answers selecting that use.
+
+Once published, a value follows ordinary qualified supersession and dependency
+rules regardless of whether the replacing contribution comes from the same
+investigation or another one. A later submission from the same execution therefore
+can raise dependency and membership concerns on its earlier published uses.
+There is no same-producer exemption for these routes. Actual production-exposure
+timing remains separate and cannot suppress the consequences of an explicit
+retained dependency. A revised use can reference the replacement association;
+that does not rewrite or clear the earlier use's history.
 
 Withdrawal or supersession of a referenced definition makes the dependent uses
 need reconsideration. This includes a supersession that only renames a tag: the
@@ -334,11 +452,22 @@ assessments; later reassessment may confirm that the existing uses remain
 appropriate. Separating name changes from meaning changes to reduce reassessment
 work is deferred unless validation demonstrates a need.
 
-If alternative definitions stand, displacing one affects the uses dependent on
-that definition without silently displacing the alternatives. Existing exact
-acquisition, scope and inherited concerns remain applicable alongside the declared
-dependency route. ORG-ROLES implements and verifies this cause route and its status
-behavior; automatic execution remains RECONSIDER work.
+Adding an alternative definition does not by itself raise a declared-dependency
+concern on uses of an unchanged definition: the dependency identifies an exact
+qualified association, not every definition of the tag. If alternative definitions
+stand, displacing one affects the uses dependent on that definition without silently
+displacing the alternatives. Acquired inventory-scope concerns still apply separately.
+
+Declared dependencies may refer to already displaced associations when the references
+otherwise meet the content contract. The dependent use carries applicable displacement
+and inherited concerns immediately; it does not appear current merely because it was
+newly published. This permits deliberate use of an earlier interpretation without
+silently substituting its replacement. The same rule applies outside the book model.
+
+Existing exact acquisition, scope and inherited concerns remain applicable alongside
+the declared dependency and membership routes. ORG-ROLES implements and verifies both general
+mechanisms and their book-contract application; operational reassessment remains
+deferred to RECONSIDER.
 
 ## 5. Answers supplied during organizing work
 
@@ -352,12 +481,15 @@ Every addition or supersession of the specified map associations by a book-surve
 or page-situation production must be selected into a valid focused answer in the
 same atomic submission. This applies both to new organization and to changes to
 existing organization; acceptance need not decide whether a judgment is initial.
-The covering designation must target an inquiry with the appropriate contract:
+Every covering designation must mechanically fulfill its inquiry's result contract
+under the general rule in §4. The organizer-specific check additionally requires
+coverage of each listed association in the same submission and an inquiry with
+the appropriate contract:
 
-- Organizing Focus for tag names and descriptions.
-- Node characterization for node descriptions and tag assignments, with the
-  inquiry's subject matching the association's target node.
-- Either investigation for relationship descriptions and assertions. A relationship
+- Organizing Focus for tag names, descriptions and labels.
+- Node characterization for node descriptions, labels and tag assignments, with
+  the inquiry's subject matching the association's target node.
+- Either investigation for relationship descriptions, assertions and labels. A relationship
   covered by Node characterization must have its subject node as an endpoint.
 
 The organizer chooses between the eligible inquiries according to the judgment
@@ -390,9 +522,9 @@ own result contracts, producing assessments and selected associations through
 ordinary contributions and answer designations. Withdrawals use the ordinary
 mechanism and produce no replacement assertion requiring coverage under this rule.
 Empty conclusions and withdrawals need no separate reassessment contract. The
-coverage check does not introduce another revision-authority policy: existing
-permissions remain until RECONSIDER introduces advisory-only cross-investigation
-revision and responsibility binding.
+coverage check does not introduce maintenance ownership or advisory-only revision.
+Qualified revision remains available within §6's capability boundaries; any later
+responsibility binding or revision-policy change is deferred to RECONSIDER.
 
 For a judgment defining tags or expressing a broader organizing arrangement, the
 organizer inspects existing Organizing Focus answers and their briefs. It selects
@@ -461,20 +593,67 @@ neighboring map structure may be needed; evidence need not be confined to the
 outputs being assessed. A fresh session must not depend
 on the original survey's private conversation history.
 
-Contribution capabilities are declared for each operation and enforced mechanically
-at acceptance, not only described in agent guidance. Book account classification
-alone grants neither tag creation nor the other capabilities below. The operations
-receive narrowly scoped authority, without blanket organizer creation authority:
+### Mechanical contribution permissions
 
-- Organizing Focus can create and revise tags and establish relationships
-  within its organizing brief. This extends its existing account capability and
-  allows tag creation beyond book-survey and page-situation. It cannot retag
-  nodes, change their organizing descriptions or create destinations.
-- Node characterization uses existing tags and nodes. It can establish relationships
-  involving its subject node as part of characterizing that node, alongside its
-  organizing description and tag assignments. It cannot create tags or destinations.
-- Both can revise or explicitly withdraw relevant relationship descriptions and
-  assertions. Neither can change an existing relationship object's fixed endpoints.
+The following permissions apply to agent contribution acceptance, including both
+creation and declarations on existing book objects. They do not describe public
+identity-registration APIs or future page-composition capabilities. “Yes” permits
+the operation subject to the existing domain, content, qualification and reference
+checks; “No” is mechanically rejected. Restrictions stated in cells are also
+mechanical. The two tables separate object creation from changing qualified uses.
+
+| Producing operation | Create BookMapTags | Create BookMapRelationships | Create PageNodes | Create AccountNodes |
+| --- | --- | --- | --- | --- |
+| book-survey | Yes | Yes | Supplied repertoire only | Eligible book accounts only |
+| page-situation | Yes | Yes | Supplied repertoire only | Eligible book accounts only |
+| Organizing Focus | Yes | Yes | No | No |
+| Node characterization | No | Subject node must be an endpoint | No | No |
+| Architectural Survey | No | No | No | No |
+| Other book-domain producers without organizing capabilities | No | No | No | No |
+
+Each association permission below applies equally to addition, supersession and
+withdrawal. For withdrawal, check the targets of the displaced uses; for
+supersession, check both new and displaced targets. The description role is split
+by object kind because the permitted operations differ.
+
+| Producing operation | Tag names/descriptions | Node descriptions | Node tag assignments | Relationship descriptions/assertions | Labels |
+| --- | --- | --- | --- | --- | --- |
+| book-survey | Yes | Yes | Yes | Yes | Yes |
+| page-situation | Yes | Yes | Except its requesting PageNode | Yes | Yes |
+| Organizing Focus | Yes | No | No | Yes | Tags and relationships only |
+| Node characterization | No | Subject node only | Subject node only | Subject node must be an endpoint | Subject node and relationships with it as an endpoint |
+| Architectural Survey | No | No | No | No | No |
+| Other book-domain producers without organizing capabilities | Yes, on existing tags | Yes | Yes | Yes, on existing relationships | Yes, on existing objects |
+
+The broad organizers' creation permissions are unchanged, except for the proposed
+account eligibility rules. Organizing Focus and Node characterization do not gain
+permission to establish other inquiries. The generic book-domain acceptance of
+attributes on existing objects remains available to other producers; this work
+introduces the listed operation-specific restrictions, not a new global policy
+requiring all book judgments to be made by these two operations. Future PAGE
+integration is described separately in §8.
+
+All existing restrictions continue to apply, including immutable relationship
+endpoints, domain separation, the survey-result gate, and page-situation's inability
+to assign tags to its requesting page. Supplying another inquiry's answer does not
+lend the producer that inquiry's capabilities. §5's additional coverage check is
+specific to book-survey and page-situation. Book account classification alone grants
+neither tag creation nor any other new capability.
+
+### Guidance on substantive scope
+
+Organizing Focus is instructed to create and revise tags and relationships that
+serve its continuing concern, as described by its brief, including their labels.
+Node characterization is instructed to assess its node's description, tag selection
+and the relationships that belong to that characterization, including labels on
+that node and those relationships. Neither should change unrelated organization
+merely because an association is mechanically eligible.
+
+Whether a contribution is relevant, whether grouping is coherent and whether a
+refinement preserves the concern are agent judgments evaluated through live trials.
+The host checks permitted roles, object kinds, subject and endpoint constraints;
+it does not claim to verify semantic adherence to the brief. These capabilities do
+not assign exclusive maintenance responsibility to a particular inquiry.
 
 Focused investigations do not establish other organizing inquiries when they
 discover separate concerns. They can report those concerns for broader organizing
@@ -496,7 +675,7 @@ Architectural Survey remains agent-facing and architecture-domain. It does not
 receive book-domain rationale as architectural evidence, even when its original
 account was produced by a book-domain organizer.
 
-## 8. Existing authority and application behavior
+## 8. Authority and application integration
 
 ORG-ROLES preserves the following existing authority rules alongside the focused
 capabilities described in §6:
@@ -507,10 +686,35 @@ capabilities described in §6:
   side effects.
 - Organizers may reuse existing outside-repertoire PageNodes. Their new
   human-facing inquiries and destinations remain repertoire-constrained.
-- Page composition retains its intended authority over its PageNode's tag selection
-  and its qualified relationship revisions. It still cannot create BookMapTags.
-- Existing qualified revision remains available to authorized producers. A focused
-  inquiry's existence does not make other producers use advisories.
+- Qualified cross-investigation revision remains available within §6's capability
+  boundaries. Establishing a focused inquiry does not require other producers to
+  use advisories; the operation restrictions are distinct from future maintenance
+  responsibility.
+
+The prior rule that page composition controls its PageNode's tag selection is
+replaced by the Node characterization inquiry. Page composition can author an
+initial characterization, while independent Node characterization can assess and
+revise the same selection. The earlier rationale for page-situation's restriction
+must therefore no longer claim that tag assessment belongs exclusively to page
+composition. The restriction itself remains: page-situation returns suggestions
+for its requesting page rather than assigning its tags. Page composition still
+cannot create BookMapTags.
+
+Page-situation may supply a Node characterization answer for its requesting
+PageNode, including an assessment of its existing tag selection and relationships
+it establishes involving that node. The assignment restriction applies to actual
+tag changes, not to assessing the selection or designating a characterization
+answer. The producer still cannot add, supersede or withdraw tag assignments on
+that page; supplying the answer does not confer the direct Node characterization
+operation's permissions.
+
+If page-situation judges that the requesting page's tags should change, it returns
+the recommendation through its situation answer and explains the unapplied change
+and resulting limitation in the characterization. Any tag-assignment members it
+selects are existing qualified uses, not newly applied recommendations. Selecting
+or omitting an existing assignment in an answer does not itself add or withdraw
+that assignment. The answer must distinguish the assessed retained arrangement
+from changes recommended but not applied.
 
 The book-map Lens, client access model and stable object identities remain intact.
 AccountNodes and their incident relationships remain omitted from the client map.
@@ -524,11 +728,12 @@ assessment of them. Choosing which navigation links to display remains a separat
 page-composition judgment; displaying a link does not by itself establish a shared
 map relationship.
 
-When a characterization is already established, RECONSIDER's future authority rules
-will require page composition to propose additions and revisions through advisories,
-including a proposed new relationship or tag assignment. It cannot bypass that
-inquiry merely because a particular association is new. Until those rules are
-adopted, current qualified revision permissions remain available.
+If RECONSIDER adopts inquiry-level maintenance responsibility and advisory-only
+revision, page composition would propose additions and revisions to an established
+characterization through advisories, including new relationships or tag assignments.
+That policy would need to address additions as well as modifications of existing
+associations. These authority decisions are deferred to RECONSIDER and PAGE;
+ORG-ROLES retains qualified revision within the capability boundaries specified here.
 
 This does not grant page composition tag-creation authority or the broader ability
 to establish Organizing Focus inquiries. PAGE will specify its characterization assessment
@@ -603,13 +808,50 @@ Additional validation should establish:
   after acceptance of several judgments and their answers. Do not treat coverage
   as maintenance-authority binding or apply this organizer-specific check to direct
   focused executions and withdrawals.
+- One organizing execution supplies an Organizing Focus answer, places it in an
+  AccountNode and supplies that node's characterization, including its description,
+  optional labels, tag selection and any relationships assessed for the node.
+  Verify the two distinct inquiry identities and answer contracts, coverage of the
+  node's organizing uses, actual shared producer attribution and the absence of
+  separate account executions or a recursive AccountNode for the characterization.
+- Labels added or superseded by book-survey or page-situation receive same-submission
+  assessment coverage according to their target kind. Check optional labels, their
+  independent revision and withdrawal, forbidden node labels by Organizing Focus,
+  and labels outside Node characterization's subject/endpoint scope.
+- Answer designations are rejected when structurally valid but not mechanically
+  fulfilling the target inquiry's result contract. Exercise initial answers,
+  additional alternatives and replacements, both supplied and directly produced,
+  including operations outside book organization. A rejected replacement leaves
+  its predecessor standing and retains no partial submission. Check contract-
+  permitted partial, inconclusive or unable-to-answer forms, and distinguish their
+  contract conformance from execution outcomes. Also check allowed content-only
+  contributions and their discovery, registration without answers, and withdrawal
+  without replacement as distinct cases.
 - Both investigations execute independently with real guidance and adequate
   startup/acquisition context. Core investigations are not completed as stubs.
 - An organizing-focus inquiry can assess several related tags, add one and withdraw
   another without changing inquiry identity or automatically retagging nodes.
-- Withdrawing or superseding a tag definition marks dependent node assignments
-  and relationship perspectives as needing reconsideration while preserving their
-  standing and history. Exercise definitions and uses created together, alternative
+- General contract-declared association dependencies propagate displacement and
+  applicable dependency concerns without inventing exposure. Exercise a non-book
+  content contract as well as the book contracts, exact target validation,
+  submission-local references and ordinary references that declare no dependency.
+- Exercise publication of a definition and a dependent use followed by
+  supersession of the definition in a later submission. Dependency and membership
+  consequences are the same whether one investigation makes both submissions or
+  different investigations produce them. Check revised uses that reference the
+  replacement while preserving the earlier uses and their concerns.
+- Adding an alternative definition leaves exact dependencies on the unchanged
+  definition unaffected by that addition, while any acquired-scope concerns remain
+  independently visible. Accept otherwise valid dependencies on displaced
+  associations and expose their applicable concerns immediately, including on
+  containing answer designations. Do not silently substitute current definitions.
+- General designated membership propagates concerns on included associations into
+  containing answers, including nested designations, independently of the producer's
+  operation. Verify exact causes and paths, deduplication and terminating traversal;
+  do not require displacement of the member to propagate its concern.
+- Withdrawing or superseding a tag definition marks dependent node assignments,
+  relationship assertions and answers selecting those uses as needing
+  reconsideration while preserving their standing and history. Exercise definitions and uses created together, alternative
   definitions, a pure rename, a change in meaning, and a successful vocabulary
   assessment withdrawing all its definitions. The same-submission case must work
   through the declared dependency without fabricated acquisition history.
@@ -623,7 +865,9 @@ Additional validation should establish:
   mentions do not become operative answer members or maintenance assignments.
 - Explicit establishment distinguishes independent inquiries even with the same
   operation and title; selecting and executing an existing inquiry preserves its
-  QueryResult. Ordinary input-based inquiry reuse remains unchanged.
+  QueryResult. Its operation and result contract cannot be changed in place;
+  revising its brief leaves those fixed requirements intact. Ordinary input-based
+  inquiry reuse remains unchanged.
 - Organizing Focus answers include their title and brief; independent execution
   uses previous answers as historical guidance, not independent support for their
   conclusions. Missing initial answers produce an explicit limitation. Revising
@@ -635,6 +879,15 @@ Additional validation should establish:
 - Live trials exercise evidence-warranted refinement of the brief while preserving
   the concern. A need for a distinct concern is reported; direct Organizing Focus
   execution cannot establish new inquiries.
+- Page-situation can supply a characterization of its requesting PageNode and
+  establish relationships covered by that answer, while acceptance rejects any
+  addition, supersession or withdrawal of that page's tag assignments. Exercise
+  recommendations for different tags without applying them, preserving existing
+  assignment standing and clearly disclosing the characterization's limitation.
+- Independent execution of Node characterization can assess and revise a
+  PageNode's tag selection even when another producer supplied the initial
+  assignments, preserving actual authorship and qualified history. Exercise this
+  through supplied-answer fixtures; implementing page composition is not required.
 - Independent execution of a focused inquiry revises the selected uses without
   withdrawing unrelated judgments from the same survey or treating omission as
   withdrawal.
@@ -645,6 +898,11 @@ Additional validation should establish:
   successive complete assessments.
 - The new assessment contracts distinguish successful empty conclusions from
   missing answers, failed execution and interrupted work.
+- Exercise §6's mechanical capability matrix for creations, additions,
+  supersessions and withdrawals, including forbidden node changes by Organizing
+  Focus, out-of-subject changes by Node characterization, and unchanged permissions
+  of other book-domain producers. Evaluate substantive adherence to the brief
+  separately in live trials; do not claim it is a mechanical predicate.
 - The new establishment and output capabilities enforce their per-operation
   authority mechanically; book account classification alone does not grant them.
   Supplying focused answers cannot bypass existing domain, repertoire or
@@ -653,19 +911,64 @@ Additional validation should establish:
 
 Controlled tests should verify mechanical contracts and authority. Bounded live
 trials should exercise the substantive focused judgments and continued map quality.
+Include successive tag-selection assessments to evaluate whether agents follow
+instructions when choosing supersession or a deliberate standing alternative and
+expressing the resulting whole-selection judgment. Include an existing Organizing
+Focus that gains a tag or relationship, and standing alternatives that the agent
+judges should not be part of its conclusion. Evaluate whether the answer represents
+the assessed arrangement rather than only the new contribution. Instruction wording
+belongs to implementation. This applies existing qualified-revision behavior, not a new
+mechanical succession rule; trials provide evidence on exercised cases, not a
+guarantee of agent compliance.
 The plan should define a modest concrete trial set rather than require a broad
 benchmark or assume that a successful full survey proves focused execution works.
 
+### Evaluation follow-ups
+
+These evaluation follow-ups are questions to revisit when interpreting trials and
+evidence from actual use. They are prompts for learning, not additional acceptance
+thresholds or a requirement to build new monitoring machinery. Recording them does
+not itself provide a capture-and-review mechanism. Carry the questions and useful
+observations forward beyond ORG-ROLES rather than treating the trial report as
+their only destination. After promotion, carry the relevant questions into the
+[evaluation watchlist](evaluation-watchlist.md), following its guidance on what to
+observe, useful occasions and any evidence-capture gaps. No entries are added as
+part of this proposal revision.
+
+- **Organization churn:** do repeated investigations rename tags, reword descriptions
+  or rearrange relationships without a useful change in understanding or navigation?
+  Distinguish unsupported cosmetic churn from warranted refinement. A shared tag
+  changing many dependent judgments is expected behavior, not by itself evidence
+  of churn. Consider more specific agent guidance only if observed behavior warrants it.
+- **Assessment size:** does revisiting one relationship usefully reassess the node's
+  description and tag selection, or repeatedly reopen unrelated settled judgments?
+  Likewise, are grouped Organizing Focus outputs coherent units in practice?
+- **Continuity of concern:** across successive executions, does brief refinement
+  preserve the original concern, or gradually drift into a different one? Compare
+  the sequence as well as each individual revision when evidence is available.
+- **Discovery and resource use:** how much answer acquisition is needed to find a
+  suitable existing focus, what additional exposure does it introduce, and how does
+  work grow with project size, scope or dependency depth? Interpret costs alongside
+  the capability and value delivered, following the resource principle above.
+
+Operational reassessment may reveal patterns that isolated ORG-ROLES trials cannot.
+Those observations can inform RECONSIDER and later guidance or design changes;
+they do not justify speculative restrictions on useful organizing work now.
+
 ## 10. RECONSIDER integration and remaining risks
 
-RECONSIDER can subsequently define maintenance scopes corresponding to the focused
-questions, bind initial associations to their responsible inquiries, and require
-advisories for external additions, revisions and withdrawals. It will also decide review
-targets, successful omission handling and automatic invocation. Those rules must cover
-additions to an established node characterization, not merely modifications of existing
-assignments. The title and brief are part of the Organizing Focus designated answer,
-so ordinary designated-answer responsibility covers them; no separate metadata
-responsibility rule is needed.
+Maintenance responsibility, cross-investigation revision policy, review targets,
+successful omission handling and operational invocation are deferred to RECONSIDER.
+The following describes anticipated integration rather than requirements on its
+eventual design. ORG-ROLES must be complete and useful through supplied answers and
+independently validated execution without relying on those mechanisms.
+
+One anticipated approach is contract-defined maintenance scopes corresponding to
+these inquiries, with advisories for external additions, revisions and withdrawals.
+Such a policy would need to cover additions to an established characterization,
+not merely modifications of existing assignments. Since the title and brief are
+part of the Organizing Focus answer, responsibility for that designated answer
+could cover them without a separate metadata responsibility rule.
 
 Architectural-account discovery associations are another RECONSIDER integration
 question. An organizer may have created Entity uses exposing an Architectural
@@ -676,7 +979,7 @@ revision tools may suffice, and the responsibility mechanism may itself supply
 the relevant associations. ORG-ROLES does not prescribe a new lookup mechanism or
 extend the account investigation's assessment obligations in advance.
 
-Once advisories are implemented, node characterization can propose changes to the
+If advisories are introduced, node characterization could propose changes to the
 vocabulary when existing tags do not adequately express the node's situation.
 Selecting tags for the node remains distinct from defining those tags: proposals
 to add, redefine or withdraw vocabulary can be directed to the relevant
@@ -684,24 +987,24 @@ organizing-focus inquiry. This does not grant node characterization direct tag-c
 authority or introduce advisories within ORG-ROLES.
 
 If an Organizing Focus inquiry identifies a concern requiring new organizing
-inquiries, it can record that need in its answer. With RECONSIDER, it could submit
+inquiries, it can record that need in its answer. An anticipated advisory mechanism
+could also let it submit
 an advisory about a relevant upstream Organizing Focus answer when the concern
 challenges that focus's brief. The recipient can revise its own focus but likewise
 cannot establish new inquiries.
 
 Book-survey's coverage answer, which includes limitations and unresolved leads,
-provides an advisory target for a broader organizing gap. A page-situation answer
-can be the target when the gap concerns its particular page and request. On
-assessment, those organizing investigations can establish any warranted new
-inquiries. An advisory records a reassessment cause; it does not launch background
-work or guarantee immediate action. RECONSIDER determines when an affected answer
-is reassessed as an active target or required supporting source. These are
-integration routes, not an advisory implementation in ORG-ROLES.
+could provide an advisory target for a broader organizing gap. A page-situation
+answer could be the target when the gap concerns its particular page and request.
+On assessment, those organizing investigations can establish any warranted new
+inquiries. Recording such a need would not itself authorize background work or
+promise immediate action. Whether and when an advisory causes reassessment,
+including during acquisition by another inquiry, is deferred to RECONSIDER.
 
 The standalone completion claim is narrower: the focused inquiries are implemented,
 organizers can supply their answers, and their independent assessment capabilities
-are verified. This does not yet solve the survey-wide maintenance problem under
-RECONSIDER's proposed rules.
+are verified. Binding maintenance responsibility and operating the reassessment
+process remain separate work.
 
 Two risks remain separate from the inquiry decomposition:
 
@@ -721,9 +1024,9 @@ If this cannot obtain necessary feedback or causes excessive repeated work, revi
 intermediate publication on that evidence; ORG-ROLES does not add a tags-only
 publication exception.
 
-RECONSIDER must evaluate these with the integrated mechanism. ORG-ROLES trials can
-record relevant observations but should not claim to validate machinery that does
-not yet exist.
+Evaluation of these risks with an operational reassessment mechanism is deferred
+to RECONSIDER. ORG-ROLES trials can record relevant observations but should not claim
+to validate machinery that does not yet exist.
 
 ## 11. Anticipated planning package
 
@@ -732,18 +1035,26 @@ proposal covering explicit inquiry establishment, the rename and extension of
 Organizing Rationale to Organizing Focus, Node characterization, supplied answers,
 per-operation capabilities and atomic independent execution. Define the content and
 result contracts for both operations, including required fields, exact association
-membership, qualified partial or empty conclusions, historical brief handling and
-mechanical fulfillment. The title and brief are fields of the Organizing Focus
+membership, permitted partial, inconclusive, unable-to-answer or empty outcomes,
+historical brief handling and mechanical conformance distinct from completion. The title and brief are fields of the Organizing Focus
 answer; no QueryResult metadata roles are introduced.
 
-The package must also record the declared use-to-definition dependency as a new
-reconsideration cause route triggered by withdrawal and supersession. Prepare
+The package must record the general answer-designation acceptance change and
+assess existing designation producers and result contracts, including mechanical
+and non-book investigations. Adapt tests that currently accept nonfulfilling
+answers, while retaining valid partial content and honest failure reporting where
+the producing contract permits them. It must also record the general declared
+association-dependency route and propagation of applicable member concerns into
+answer designations, with book tag definitions as a required application. Prepare
 revisions against the following governing documents and sections:
 
 - [Common analysis contributions](../docs/decisions/common-analysis-contributions.md),
   **Identified things and inquiry results**: add explicit establishment and later
   selection of a continuing inquiry alongside ordinary input-based identity,
-  preserving actual invocation history and producer attribution.
+  preserving actual invocation history and producer attribution. Keep its operation
+  and contract fixed; a change to either requires a different inquiry. Record the
+  general requirement that every accepted answer designation mechanically fulfill
+  its identified inquiry's result contract, independently of who produces it.
 - [Qualified application answers](../docs/decisions/qualified-answers-over-contributions.md),
   **Answer identity and request reuse**: distinguish explicit establishment,
   selection of an existing inquiry and fresh execution from ordinary request
@@ -752,30 +1063,53 @@ revisions against the following governing documents and sections:
   revision concerns inquiry identity, not new QueryResult association roles.
 - [Association organization and exposure](../docs/decisions/association-organization-and-exposure.md),
   **Result designation and historical selection** and **Exposure and reconsideration**:
-  reconcile invocation-based wording with explicitly established inquiries, and add
-  declared dependencies on exact tag-definition uses without treating them as
-  acquired exposure. Preserve ordinary exact membership, alternatives, historical
-  access and the distinction between structural acceptance and result fulfillment.
+  reconcile invocation-based wording with explicitly established inquiries. Add
+  contract-declared dependencies on exact qualified associations and propagation
+  of applicable concerns through designated membership, distinct from exposure and
+  not restricted to book investigations. Published values follow these rules across
+  later submissions from the same investigation as well as other producers;
+  producing-context timing exemptions do not suppress these routes. Preserve exact
+  cause paths, alternatives, historical
+  access and content-only retention. Require mechanical result-contract fulfillment
+  for every accepted answer designation; this does not require every retained
+  contribution to designate an answer or make every execution successful.
+- [Structured architectural explanation](../docs/decisions/structured-architectural-explanation.md),
+  **Content and catalogue responsibilities**: extend the contract dependency model
+  to exact association uses with declared reconsideration semantics. Preserve the
+  existing meaning of content-item dependencies and ordinary support references;
+  do not infer new association dependencies from those references alone.
 - [Book organizing investigations](../docs/decisions/book-organizing-investigations.md),
   **Shared organizing guidance and startup context**, **Retained side effects and
   placement**, **Book account investigations** and **Organizing execution and
   accepted submissions**: replace Organizing Rationale's
   fixed book-object subject-set contract with Organizing Focus and its answer brief;
   add Node characterization; specify per-operation capabilities, same-submission
-  coverage and atomic direct execution. Architectural Survey retains its existing
-  subject-set contract. Map judgments remain side effects relative to a survey's
+  coverage (including map labels) and atomic direct execution. Architectural Survey retains its existing
+  subject-set contract. Replace passages allowing nonfulfilling designations and
+  reconcile the survey-gate wording with contract enforcement at designation
+  acceptance; preserve limited qualifying answers and attempt-status distinctions.
+  Map judgments remain side effects relative to a survey's
   coverage or situation answer, while designated membership can also make them
   part of a supplied account answer. Do not erase that distinction or imply separate
   authorship. Revise the blanket account-identity and free-prose wording accordingly.
+  In **Rationale and alternatives**, supersede the explanation that giving another
+  investigation tag-selection authority would divide page composition's exclusive
+  control, while preserving page-situation's requesting-page assignment restriction.
+  Explicitly permit page-situation to supply that page's characterization without
+  acquiring permission to change its assignments; distinguish recommended changes
+  from the retained arrangement in both answer contracts.
 - [Book-map and qualified access](../docs/decisions/book-map-and-qualified-access.md),
   **AccountNode**, **Tags, relationships and editorial authority**, **Book objects
   as association targets and subjects**, **Reconsideration across relationships and
   tags**, and **Integration surface**: make AccountNode eligibility explicit
   (Architectural Survey and Organizing Focus, excluding Node characterization),
   extend the permitted contribution capabilities, qualify the old blanket
-  unordered-subject-set rule, and describe tag-definition dependencies and internal
+  unordered-subject-set rule, and describe label assessment coverage,
+  tag-definition dependencies and internal
   execution of the account investigations. Preserve the client Lens and immutable
-  node and relationship identities.
+  node and relationship identities. Explicitly replace the page-composition-control
+  rule with Node characterization as the PageNode's tag-selection inquiry, with
+  page composition able to supply its initial answer.
 - [Investigation audience, domain and discovery](../docs/decisions/investigation-audience-and-domain.md),
   **Discovery by registered investigation**: include explicitly established
   inquiries, their stable identities and applicable defining information without
@@ -787,23 +1121,34 @@ revisions against the following governing documents and sections:
   objects**, **Book organizing and account investigations**, and **Exposure and
   reconsideration**: reflect explicit inquiry identity, AccountNode eligibility,
   the revised account contracts and side-effect/answer distinction, and the new
-  declared dependency cause route. The organizing brief is answer content providing
+  general declared association-dependency and membership-propagation routes. The
+  organizing brief is answer content providing
   historical execution guidance, not a new QueryResult attribute or a new category
-  of investigation. Both operations remain book account investigations.
+  of investigation. Both operations remain book account investigations. The
+  **Query result**, **Investigram** and **Analysis content and content items**
+  definitions must distinguish contract-fulfilling designations from retained
+  content that does not answer an inquiry, and describe content-contract declarations
+  of exact association dependencies; validation still does not establish truth.
 - [Architectural constraints](../docs/architectural-constraints.md), **Retained
   analysis contributions** and **Book objects and qualified organization**: add the
-  declared dependency cause route, revise tag-creation and account-node eligibility
+  general declared dependency and member-concern propagation rules, revise
+  tag-creation and account-node eligibility
   restrictions, and require operation-specific authority and publication checks.
-  State the organizer coverage requirement and the atomic direct-execution boundary
-  as scoped requirements; do not turn them into a universal requirement that every
-  contribution designate an answer.
-- [Application specification](../docs/app-specification.md), **Book organizing
-  requests**, **Immutable results and analysis history**, and **Book integration
+  Make mechanical result-contract fulfillment a requirement of every accepted
+  designation, while preserving content-only retention. State organizer coverage
+  and atomic direct execution as scoped requirements; not every contribution must
+  designate an answer.
+- [Application specification](../docs/app-specification.md), **Book organization**,
+  **Book organizing requests**, **Immutable results and analysis history**, and **Book integration
   and page-map access**: describe explicitly established inquiries and the revised
   internal account capabilities, including initial answers supplied by organizers
-  and the unchanged absence of a public direct-execution workflow. Preserve the
-  book-survey prerequisite, request authorization, qualified result reporting and
-  client map behavior.
+  and the unchanged absence of a public direct-execution workflow. Reflect Node
+  characterization as the page's tag-selection inquiry rather than implying
+  exclusive control by page composition. Reflect the general contract requirement
+  for answer designations, distinguishing retained content and attempt outcomes,
+  and update survey-gate references to nonfulfilling designations. Preserve the
+  prerequisite itself, request authorization, qualified reporting and client map
+  behavior.
 
 Preserve the [survey-answer and repertoire authority decision](../docs/decisions/book-organizing-authority.md).
 The draft package must identify the exact clauses superseded and the conformance
@@ -814,6 +1159,11 @@ or historical review records.
 
 Coordinate the future page-composition initial-answer capability with PAGE planning;
 ORG-ROLES does not implement page composition or RECONSIDER's revision authority.
+Keep §10's anticipated integration and explicitly deferred decisions distinct from
+adopted ORG-ROLES requirements; do not introduce advisories or maintenance ownership
+through references to unfinished RECONSIDER planning. The
+ORG-ROLES decision must explicitly record the narrower capability permissions and
+the distinction between structural enforcement and substantive agent guidance.
 Update descriptive architecture and capability documentation with implementation,
 and the investigation catalogue as the corresponding design is adopted. Record
 the Organizing Rationale rename in those updates without renaming historical uses
