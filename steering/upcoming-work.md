@@ -74,7 +74,7 @@ Codes identify items independently of ordering.
 
 ```mermaid
 flowchart TD
-    ORG_ROLES["🧹 ORG-ROLES — Refine organizing responsibilities"] -->|Implementation| RECONSIDER["✦ RECONSIDER — Reassess a flagged judgment"]
+    ORG_ROLES["✦ ORG-ROLES — Refine organizing responsibilities"] -->|Implementation| RECONSIDER["✦ RECONSIDER — Reassess a flagged judgment"]
     RECONSIDER -->|Implementation| PAGE["✦ PAGE — Page composition"]
     PAGE --> BOOK["✦ BOOK — Initial book capability"]
     BOOK --> MINIGUI["✦ MINIGUI — Minimal graphical investigation"]
@@ -254,7 +254,7 @@ Alphabetical by code.
 <a id="org-roles"></a>
 ### ORG-ROLES — Refine organizing responsibilities
 
-- **Kind:** 🧹
+- **Kind:** ✦
 - **Outcome:** surveys and page-situation investigations still produce useful,
   qualified book maps. Each organizing judgment has a focused inquiry responsible
   for maintaining it, even when a single survey supplied several initial judgments.
