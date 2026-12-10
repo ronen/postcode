@@ -31,6 +31,8 @@ Context: M4 round 1 found that a direct focus or characterization could change a
 >
 > Add a RECONSIDER handoff item to generalize or replace this restriction when introducing inquiry-level revision authority. The broader policy—own-answer changes plus permitted first-answer supply—is a direction for that work, not a blanket rule to implement in M4.
 
+> Copilot has a clean review; handle it as usual then you can proceed to M5
+
 ## Outcome
 
 ## Verification
