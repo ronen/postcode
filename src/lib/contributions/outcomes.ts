@@ -92,7 +92,10 @@ export function assessFulfillment(ledger: ContributionLedger, contract: ResultCo
   const known = new Set(all.map(entry => addressKey(entry.address)));
   if (selected.some(address => !known.has(addressKey(address)))) throw new Error('Selected designation does not belong to this Query result');
   const alternatives = selected.map(designation => {
-    const items = designatedItems(ledger, designation).map(address => ledger.item(address));
+    const addresses = contract.focusedAssessment
+      ? ledger.association(designation).declaration.members.flatMap(member => member.kind === 'item' ? [member.item] : [])
+      : designatedItems(ledger, designation);
+    const items = addresses.map(address => ledger.item(address));
     const unmet = unmetRequirements(contract, items);
     return { ...answerStanding(ledger, designation), unmet };
   });

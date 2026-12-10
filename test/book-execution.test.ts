@@ -491,3 +491,19 @@ test('a missing focus brief is a fulfillment shortfall and cannot establish the 
   assert.deepEqual(ledger.questions('organizing-focus'), []);
   production.close();
 });
+
+test('a selected label cannot supply the missing brief of the designated focus account', () => {
+  const { ledger } = setup(), first = supplyFocus(ledger, 'first'), result = first.inquiries!.first!;
+  const organizer = ledger.invoke(question('organizer')).invocation;
+  const assessment = account('incomplete', 'organizing-focus', result);
+  const { brief: _brief, ...partial } = rationale;
+  assert.throws(() => submit(ledger, agentic(), [{ ...assessment, bookObjects: [{ key: 'tag', kind: 'book-tag' }],
+    items: [{ ...assessment.items![0]!, body: partial }, { key: 'description', type: 'book-description', body: { name: 'Ownership', description: 'Who holds shared state.' } }],
+    declarations: [{ key: 'meaning', operation: 'add', target: { kind: 'book-object', object: { local: 'tag' }, role: 'description' }, members: [local('incomplete', 'description')] },
+      { key: 'label', operation: 'add', target: { kind: 'book-object', object: { local: 'tag' }, role: 'label' },
+        members: [{ kind: 'item', item: { investigram: first.investigrams.first!, item: 'account' } }] },
+      { key: 'answer', operation: 'add', target: { kind: 'result', result }, members: [local('incomplete'),
+        { kind: 'association', association: { investigram: { local: 'incomplete' }, declaration: 'label' } }] }] }], { invocation: organizer.id }), /Missing account aspects: brief/);
+  assert.equal(ledger.designations(result).length, 1);
+  assert.equal(ledger.bookObjects().length, 0);
+});
