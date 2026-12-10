@@ -196,7 +196,7 @@ Because task records are committed to a public repository, they must be checked 
 
 Unless the human directs otherwise, substantive implementation tasks use a GitHub pull request for review and integration.
 
-When a GitHub pull request is used, push the task branch and create or update the PR while the task is still active, so that external review can take place before task closure. Keep the task active while review and any resulting corrections are in progress. Close the task only after the human confirms that external review is finished and the applicable review gates are satisfied. Then push the final commits, including the closed task record, before merging when authorized.
+While the task is active, push the task branch and open a PR if one does not already exist. Push subsequent review commits to the same branch. Keep the task active while review and any resulting corrections are in progress. Close the task only after the human confirms that external review is finished and the applicable review gates are satisfied. Then push the final commits, including the closed task record, before merging when authorized.
 
 This human confirmation is required even for an interactively authorized task with no formal independent-review gate. Using a PR does not by itself require the formal review records in the independent review workflow.
 
