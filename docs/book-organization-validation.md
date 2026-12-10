@@ -58,7 +58,8 @@ tag definitions, one assignment and a tentative broader-than relationship form
 the controlled initial map. The `focus-again` and `node-again` stages reassess
 the same inquiries after the first pair of independent executions. With
 `cancellationPage: true`, a third prospective page asks specifically about
-cancellation and signal ownership. The node trial characterizes that page.
+cancellation and signal ownership. The node trial characterizes that page. An optional `focusBrief` supplies the
+initial organizing concern when testing a specific editorial objective.
 Other existing stages exercise a controlled organizer and legacy functionality.
 
 The account runner retains questions, exact contributions, outcomes, fulfillments

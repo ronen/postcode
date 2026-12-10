@@ -23,6 +23,7 @@ import { requestBudget } from '../module-investigation/request-budget.mjs';
 
 const spec = JSON.parse(readFileSync(process.argv[2], 'utf8'));
 for (const key of ['id', 'project', 'output', 'budget']) assert.ok(typeof spec[key] === 'string' && path.isAbsolute(spec[key]) === (key !== 'id'));
+if (spec.focusBrief !== undefined) assert.ok(typeof spec.focusBrief === 'string' && spec.focusBrief.trim());
 mkdirSync(spec.output, { recursive: false, mode: 0o700 });
 const save = (name, value) => writeFileSync(path.join(spec.output, name), JSON.stringify(value, null, 2) + '\n', { mode: 0o600 });
 const append = (name, value) => appendFileSync(path.join(spec.output, name), JSON.stringify(value) + '\n', { mode: 0o600 });
@@ -74,7 +75,7 @@ try {
       { key: 'calls', type: 'book-description', body: { name: 'Calls', description: 'How participants coordinate while handling one call.' } },
       { key: 'assignment', type: 'book-tag-assignment', body: seedTag('calls') },
       { key: 'edge', type: 'book-relationship-assertion', body: { type: 'broader-than', broader: second.id, narrower: page.id, perspectives: [seedTag('calls')], grounds: 'Provisional hypothesis that an interactions overview subsumes the responsibilities overview.' } },
-      { key: 'focus', type: 'organizing-focus', body: { title: 'Ownership and collaboration', brief: 'Help readers distinguish ownership of state from collaboration during an operation. Reassess whether the two prospective overview questions really form a broader/narrower pair. Clarify ambiguous vocabulary. Consider a third perspective for cancellation and signal ownership if it exposes a useful distinction across the two questions.' + placementBrief,
+      { key: 'focus', type: 'organizing-focus', body: { title: 'Ownership and collaboration', brief: spec.focusBrief ?? 'Help readers distinguish ownership of state from collaboration during an operation. Reassess whether the two prospective overview questions really form a broader/narrower pair. Clarify ambiguous vocabulary. Consider a third perspective for cancellation and signal ownership if it exposes a useful distinction across the two questions.' + placementBrief,
         summary: 'Two complementary ways into the project.', decisions: ['Use State and Calls as provisional editorial names.'], grounds: ['The page questions separately address responsibilities and interactions.'], alternatives: ['The questions could be peers.'], uncertainties: ['This initial arrangement has not been checked against source.'] } },
       { key: 'node', type: 'node-characterization', body: { summary: cancellation ? 'The cancellation page provisionally selects Calls. Assess its placement in relation to the responsibilities and interactions overviews.' : 'The responsibilities page is provisionally tagged Calls.', grounds: ['It may explain which participants perform work.'], uncertainties: ['The initial selection may conflate responsibility with invocation.'] } },
     ], declarations: [attr('state', { local: 'state' }, 'description'), attr('calls', { local: 'calls' }, 'description'),
