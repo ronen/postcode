@@ -16,6 +16,8 @@ Context: M2 round 1 asked which attempt an ordinary request reports when the inq
 
 > Report the latest reusable attempt (recommended). A failed fresh revision is visible alongside any earlier standing answer.
 
+> github copilot review is in.  it's clean so after dealing with it you can proceed to M3
+
 ## Outcome
 
 ## Verification
