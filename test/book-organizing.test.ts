@@ -398,7 +398,7 @@ test('organizing reports distinguish answer designations, map changes, withdrawa
   } finally { await session.close(); }
 });
 
-test('only survey productions can add, supersede or withdraw survey-result designations', () => {
+test('only surveys revise survey designations while both broad organizers can supply focused answers', () => {
   const catalog = captureApplicationCatalog(configured()), ledger = sessionLedger(new MemoryProgramRecordStore(), sessionId, catalog.operations);
   const page = ledger.registerPage(request('guide', { perspective: 'responsibilities' }));
   const source = ledger.begin({ producer: agentic(), invocation: ledger.result(page.result).origin });
@@ -438,6 +438,19 @@ test('only survey productions can add, supersede or withdraw survey-result desig
     { ...addition, operation: 'supersede', displaces: [designation], grounds: { text: 'The survey updates its own coverage.' } }] }] } }]);
   assert.equal(ledger.standing(designation).state, 'displaced');
   assert.equal(hasQualifyingSurvey(ledger), true);
+
+  for (const inquiry of [survey, situationInquiry]) {
+    const producer = ledger.begin({ producer: agentic(), invocation: inquiry.id });
+    const receipt = ledger.accept([{ production: producer, contribution: { investigrams: [{ key: 'node', qualification: caveat,
+      items: [{ key: 'answer', type: 'node-characterization', body: { summary: 'Retain the current placement.',
+        grounds: ['The page addresses a distinct perspective.'], uncertainties: ['Only this page was assessed.'] } }],
+      declarations: [{ key: 'answer', operation: 'add', target: { kind: 'result', result: rationale.result }, members: [local('node')] }],
+    }] } }]);
+    const supplied = { investigram: receipt.productions[0]!.investigrams.node!, declaration: 'answer' };
+    assert.deepEqual(ledger.association(supplied).declaration.target, { kind: 'result', result: rationale.result });
+    assert.equal(ledger.standing(supplied).state, 'standing');
+  }
+  assert.equal(ledger.designations(rationale.result).length, 2);
 });
 
 

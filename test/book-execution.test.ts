@@ -14,6 +14,7 @@ import { answerSupport } from '../src/lib/contributions/answer-support.js';
 import { MemoryProgramRecordStore } from '../src/lib/memory-store.js';
 import { InvestigationUsage } from '../src/lib/investigation/usage.js';
 import { CommandInterrupted, SessionInvalidated } from '../src/lib/execution-errors.js';
+import { UnauthorizedContribution } from '../src/lib/contributions/model.js';
 import type { BookObjectId, InvocationRequest, SubjectRef, SubmittedInvestigram } from '../src/lib/contributions/model.js';
 import { agentic, caveat, evidenceRecord, session, submit } from './contribution-helpers.js';
 
@@ -399,9 +400,9 @@ test('focused permissions apply to each new and displaced use and to every answe
     assert.throws(() => propose(inquiry, { investigrams: [account('a', inquiry.request.operation, inquiry.result)] }, true), /intermediate/);
     // Selecting another inquiry's permitted answer cannot expand the producer's capability.
     const supplied = inquiry === focus ? node : focus;
-    assert.throws(() => propose(inquiry, { investigrams: [account('a', supplied.request.operation, supplied.result), {
+    assert.throws(() => propose(inquiry, { investigrams: [{
       key: 'outside', qualification: caveat, items: [label], declarations: [{ key: 'label', operation: 'add',
-        target: { kind: 'book-object', object: inquiry === focus ? one.id : tag, role: 'label' }, members: [local('outside', 'label')] }] }] }), /outside the focused/);
+        target: { kind: 'book-object', object: inquiry === focus ? one.id : tag, role: 'label' }, members: [local('outside', 'label')] }] }, account('a', supplied.request.operation, supplied.result)] }), /outside the focused/);
   }
   assert.throws(() => propose(organizer, create('account-node', { result: node.result })), /incompatible/);
   assert.throws(() => propose(node, create('book-tag')), /may create/);
@@ -409,6 +410,48 @@ test('focused permissions apply to each new and displaced use and to every answe
   assert.throws(() => propose(node, create('book-relationship', { endpoints: [one.id, placedNode.id] })), /same final submission/);
   for (const inquiry of [focus, node]) propose(inquiry, { investigrams: [{ ...account('assessment', inquiry.request.operation, inquiry.result),
     bookObjects: [{ key: 'new', kind: 'book-relationship', endpoints: [one.id, placedNode.id] }] }] });
+});
+
+test('direct focused executions change only their identified inquiry’s designations, including withdrawals', () => {
+  const { ledger } = setup();
+  const organizer = ledger.invoke(question('organizer')).invocation;
+  const focuses = ['one', 'two'].map(key => ledger.invoke(question('organizing-focus', []), { result: supplyFocus(ledger, key).inquiries![key]! }).invocation);
+  const nodes = ['responsibilities', 'interactions'].map(perspective => {
+    const page = ledger.registerPage(question('destination', [project], { perspective }));
+    const node = ledger.invoke(question('node-characterization', [{ kind: 'book-object', object: page.id }])).invocation;
+    submit(ledger, agentic(), [account('supplied', node.request.operation, node.result, true)], { invocation: organizer.id });
+    return node;
+  });
+  const grounds = { text: 'A qualified revision of the prior answer.' };
+  for (const source of [focuses[0]!, nodes[0]!]) {
+    const own = ledger.designations(source.result)[0]!.address;
+    const production = ledger.begin({ producer: agentic(), invocation: source.id });
+    for (const target of [...focuses, ...nodes].filter(target => target.result !== source.result)) {
+      const previous = ledger.designations(target.result)[0]!.address;
+      const proposed = account('proposed', target.request.operation, target.result, target.request.operation === source.request.operation);
+      const designation = proposed.declarations![0]!;
+      assert.ok(designation.operation === 'add');
+      for (const change of [designation, { ...designation, operation: 'supersede', displaces: [previous], grounds },
+        { key: 'withdraw', operation: 'withdraw', displaces: [previous], grounds },
+        { key: 'withdraw', operation: 'withdraw', displaces: [own, previous], grounds }]) {
+        const before = ledger.investigrams().length;
+        assert.throws(() => ledger.accept([{ production, contribution: { investigrams: [
+          account('own', source.request.operation, source.result), { ...proposed, declarations: [change] },
+        ] } }]), (err: unknown) => err instanceof UnauthorizedContribution && /own inquiry/.test(err.message));
+        assert.equal(ledger.investigrams().length, before);
+        assert.deepEqual(ledger.designations(source.result).map(use => use.address), [own]);
+        assert.deepEqual(ledger.designations(target.result).map(use => use.address), [previous]);
+      }
+    }
+    production.close();
+    const alternative = submit(ledger, agentic(), [account('alternate', source.request.operation, source.result)], { invocation: source.id });
+    const revision = account('revised', source.request.operation, source.result);
+    const accepted = submit(ledger, agentic(), [{ ...revision, declarations: [
+      { key: 'answer', operation: 'supersede', target: { kind: 'result', result: source.result }, members: [local('revised')], displaces: [own], grounds },
+      { key: 'withdraw', operation: 'withdraw', displaces: [alternative.use('alternate', 'answer')], grounds },
+    ] }], { invocation: source.id });
+    assert.deepEqual(ledger.designations(source.result).map(use => use.address), [accepted.use('revised', 'answer')]);
+  }
 });
 
 for (const timing of ['before', 'after'] as const)

@@ -960,6 +960,7 @@ export class ContributionLedger {
       for (const item of owner.items) if (item.domain === 'architecture' && !architecturalSupport([...item.support, ...item.dependencies, ...(contentReferences.get(itemKey({ investigram: owner.id, item: item.key })) ?? [])])) deny('Architecture content cannot depend on book-domain content');
       const production = stagedById.get(owner.id)!.handle;
       const inquiry = production.invocation ? this.invocation(production.invocation) : null;
+      const ownAnswersOnly = inquiry && this.investigation(inquiry.request.operation)?.answerDesignationScope === 'own-inquiry';
       for (const item of owner.items) if (item.type === 'page-situation' && inquiry?.request.operation === 'page-situation') {
         const value = item.body as import('./book-organizing.js').PageSituation;
         for (const choice of value.destinations) {
@@ -971,6 +972,9 @@ export class ContributionLedger {
         const targets = declaration.operation === 'withdraw' ? declaration.displaces.map(address => this.association(address).declaration.target) : [declaration.target];
         if (inquiry?.request.operation !== 'book-survey' && targets.some(target => target.kind === 'result'
           && question(target.result).request.operation === 'book-survey')) deny('Only book-survey productions may change survey-result designations');
+        if (ownAnswersOnly && targets.some(target => target.kind === 'result' && target.result !== inquiry.result)) {
+          deny('This producing investigation may only change answer designations of its own inquiry');
+        }
         if (inquiry?.request.operation === 'page-situation') {
           const origin = inquiry.request.subjects[0]!.subject;
           if (origin.kind === 'book-object' && targets.some(target => target.kind === 'book-object' && target.object === origin.object && target.role === 'tag-assignment')) deny('Page situation cannot assign or revise tags on the requesting page');

@@ -15,6 +15,8 @@ export interface InvestigationContract {
   readonly cardinality: 'none' | 'one' | 'unordered-nonempty';
   readonly identity?: 'explicit';
   readonly firstAnswer?: 'required';
+  /** Restricts this producer's additions and displacements of result designations. */
+  readonly answerDesignationScope?: 'own-inquiry';
   readonly parameters: Readonly<Record<string, { readonly meaning: string; readonly kind?: 'page-answers'; readonly choices?: readonly string[] }>>;
   readonly resultContracts: readonly (string | null)[];
   readonly authority?: 'book-organizer' | 'book-account';
@@ -32,6 +34,7 @@ export function captureInvestigations(catalog: InvestigationCatalog): Investigat
       || !['none', 'one', 'unordered-nonempty'].includes(entry.cardinality) || (entry.cardinality === 'none') !== (entry.subjects.length === 0)
       || entry.cardinality === 'none' && (entry.domain === 'subjects' || entry.identity !== 'explicit')
       || entry.identity !== undefined && entry.identity !== 'explicit' || entry.firstAnswer !== undefined && entry.firstAnswer !== 'required'
+      || entry.answerDesignationScope !== undefined && entry.answerDesignationScope !== 'own-inquiry'
       || entry.subjects.some(kind => !['entity', 'module', 'scope', 'content', 'designation', 'investigram', 'book-object', 'book-node'].includes(kind))
       || !entry.resultContracts.length) throw new Error('Invalid investigation contract');
     if (entry.authority && (entry.audience !== 'agent-facing' || !['book-organizer', 'book-account'].includes(entry.authority))) throw new Error('Invalid book investigation authority');

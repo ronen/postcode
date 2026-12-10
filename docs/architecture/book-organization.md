@@ -82,8 +82,10 @@ node. It reports when more are available for exact acquisition. Focus can create
 tags and relationships. Characterization can create relationships involving its
 subject and revise its own node's assignments.
 Both publish map changes together with a conforming assessment in a final
-submission. Capability checks follow the actual producer even when it supplies
-another inquiry's answer.
+submission. A direct focused execution can add, supersede or withdraw answer
+designations only on its own inquiry, including answers supplied by another
+producer. Broad organizers can still supply focused answers as part of their
+organizing work. [Interim answer revision authority](../decisions/focused-answer-revision-authority.md)
 
 Each assignment and each perspective in a broader-than assertion selects a tag
 and one or more exact description associations on that tag. The common dependency
