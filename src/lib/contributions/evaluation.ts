@@ -13,7 +13,7 @@ import type { Invocation, InvocationRequest, MetadataAddress, Production, Produc
 import type { ContributionOperation, ContributionOperationCatalog } from './operations.js';
 import { contributionOperationMethod } from './operations.js';
 import type { AnswerStanding, ResultContract } from './outcomes.js';
-import { answerStanding, assessFulfillment, attemptAnswers } from './outcomes.js';
+import { answerStanding, assessFulfillment, attemptAnswers, isReusableOutcome } from './outcomes.js';
 
 export interface ContributionAttemptResult {
   readonly outcome: Exclude<DialogOutcome, { readonly kind: 'accepted' }> | { readonly kind: 'accepted' };
@@ -43,8 +43,6 @@ export interface ContributionDependencies {
   readonly onProgress?: ((report: AttemptReport) => void) | undefined;
   readonly onReport?: ((report: AttemptReport) => void) | undefined;
 }
-/** Outcomes that are not retained as reusable: an eligible retry must still run. */
-const transient = ['communication-failure', 'configuration-unavailable'];
 
 /**
  * Evaluation of contribution operations: select a compatible retained outcome or obtain the
@@ -65,7 +63,7 @@ export function contributionEvaluation(store: ProgramRecordStore, ledger: Contri
       // Concluded productions are recorded in completion order. The attempt report
       // follows the latest reusable execution; the projection selects standing answers.
       const attempt = ledger.productions().findLast(production => production.producer.method === method && production.invocation !== null && ledger.invocation(production.invocation).result === result.id
-        && (production.outcome.kind === 'accepted' || (production.outcome.kind === 'no-contribution' || production.outcome.kind === 'incomplete') && !transient.includes(production.outcome.failure.kind)));
+        && isReusableOutcome(production.outcome));
       if (attempt && (attempt.outcome.kind === 'accepted' || attempt.outcome.kind === 'no-contribution' || attempt.outcome.kind === 'incomplete')) {
         options.work?.scope('Reuse a retained producing outcome.', attempt.id).record('interpretation', 'reused', {
           records: [attempt.id, ...attempt.investigrams] });

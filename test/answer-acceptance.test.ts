@@ -230,3 +230,36 @@ test('a service failure may preserve earlier eligible content and still permits 
   await run(true);
   assert.equal(agent.inputs[2]![0]!.responses.some(response => response.tool === 'prior-partial-content'), false);
 });
+
+test('transient failures before submission preserve the last partial listing until a reusable completion', async () => {
+  const { ledger, request } = fixture(), invocation = ledger.invocation(request.invocation);
+  const operation = { id: 'assess', audience: 'human-facing' as const, domain: 'architecture' as const, subject: 'project' as const,
+    method: 'test/assess@1', objective: 'Assess the table.' };
+  let phase: 'shortfall' | 'communication-failure' | 'configuration-unavailable' | 'invalid' = 'shortfall';
+  const step = () => {
+    if (phase === 'communication-failure' || phase === 'configuration-unavailable') return { kind: phase, code: 'offline', diagnostic: 'No submission.' };
+    return { kind: 'submit' as const, contribution: { investigrams: phase === 'invalid' ? [] : [
+      { ...observation('partial', invocation.result), qualification: caveat }] } };
+  };
+  const agent = new ScriptedContributionAgent([step, step]);
+  const evaluation = contributionEvaluation(new MemoryProgramRecordStore(), ledger, { lookup: () => undefined, query: () => { throw new Error('Unexpected evidence'); } },
+    new InvestigationUsage(), { agent }, async () => {}, new AbortController().signal);
+  const run = (fresh: boolean) => evaluation.evaluate(invocation.request, operation, contract, { subject: session, fresh });
+  const listing = () => agent.inputs.at(-1)![0]!.responses.find(response => response.tool === 'prior-partial-content');
+  const first = await run(false);
+  assert.equal(first.attemptResult!.outcome.kind, 'contract-shortfall');
+  const retained = first.attemptResult!.partial!.retained;
+  assert.equal(retained.length, 1);
+  for (const failure of ['communication-failure', 'configuration-unavailable'] as const) {
+    phase = failure;
+    const retry = await run(true);
+    assert.equal(retry.attemptResult!.outcome.kind, failure);
+    assert.equal(retry.attemptResult!.partial, undefined);
+    assert.deepEqual(listing(), { tool: 'prior-partial-content', items: retained, total: 1 });
+  }
+  phase = 'invalid';
+  assert.equal((await run(true)).attemptResult!.outcome.kind, 'invalid-submission');
+  assert.deepEqual(listing(), { tool: 'prior-partial-content', items: retained, total: 1 });
+  await run(true);
+  assert.equal(listing(), undefined);
+});

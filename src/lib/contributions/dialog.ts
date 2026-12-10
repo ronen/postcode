@@ -23,7 +23,7 @@ import { nativeEntity } from './native.js';
 import { entityRecord } from './subjects.js';
 import type { ContributionOperationCatalog } from './operations.js';
 import { followUpInstructions } from './operations.js';
-import { assessFulfillment, attemptAnswers, contributionSubmissionGuidance, reportAnswerGuidance } from './outcomes.js';
+import { assessFulfillment, attemptAnswers, contributionSubmissionGuidance, isReusableOutcome, reportAnswerGuidance } from './outcomes.js';
 import type { Fulfillment, ResultContract } from './outcomes.js';
 
 /** Reusable agentic work, independent of the Lens that consumes its answer. */
@@ -174,7 +174,7 @@ export function dialogInstructions(operation: DialogOperation, operations?: Cont
     'option: { key, meaning: string, request: { operation, subjects: [{ subject }], context?: [subject], resultContract?: string }, references?: [member], qualification?: { limitations: [string] } }. A subject has the shape specified by its supported operation above. The operation and subjects go inside request.',
     'illustration: { key, diagramType: "state-transition", inputs: [content address] }. report (inconsistency): { key, endpoints: [member, member], grounds }.',
     'A content address is { investigram, item }; an address is { investigram, declaration }. Within this submission use { investigram: { local: key }, ... }; for retained content use the exact handles supplied. An entity is a supplied handle or { local: key } for one introduced in entities.',
-    'When supplying a new answer, designate it with an add or supersede declaration whose target is { kind: "result", result } for the Query result of this request. Submit explicitly when the whole contribution is ready. A rejected submission is returned for bounded repair. Correct the whole submission. When the preceding attempt retained partial content, prior-partial-content lists its visible item references. Acquire the qualified items before relying on them and reference retained work when appropriate. A terminal coverage or result-contract shortfall can preserve qualified findings while leaving every proposed declaration unapplied.',
+    'When supplying a new answer, designate it with an add or supersede declaration whose target is { kind: "result", result } for the Query result of this request. Submit explicitly when the whole contribution is ready. A rejected submission is returned for bounded repair. Correct the whole submission. The prior-partial-content listing identifies earlier retained findings available for this retry. Acquire the qualified items before relying on them and reference retained work when appropriate. A terminal coverage or result-contract shortfall can preserve qualified findings while leaving every proposed declaration unapplied.',
   ].filter(Boolean).join('\n');
 }
 
@@ -399,7 +399,9 @@ export async function conductDialog(options: DialogOptions): Promise<DialogExecu
     for (const address of new Map(context.map(address => [JSON.stringify([address.investigram, address.metadata, address.key]), address])).values()) responses.push(contribution({ kind: 'metadata', address }));
     // A repeated question is supplied with the answers currently designated for it.
     if (invocation.fresh) responses.push(contribution({ kind: 'designations', result: invocation.result, content: true }));
-    const previous = ledger.productions().findLast(p => p.outcome.kind !== 'running' && p.invocation && ledger.invocation(p.invocation).result === invocation.result);
+    // Keep the previous listing across transient attempts that left no retained work.
+    const previous = ledger.productions().findLast(p => p.concluded !== null && p.invocation && ledger.invocation(p.invocation).result === invocation.result
+      && (p.investigrams.length > 0 || isReusableOutcome(p.outcome)));
     if (previous?.partial) {
       const items = previous.partial.retained.filter(address => invocation.domain === 'book' || ledger.item(address).domain === 'architecture');
       responses.push({ tool: 'prior-partial-content', items: items.slice(0, 32), total: items.length });
