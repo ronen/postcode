@@ -92,7 +92,7 @@ try {
   const agent = { identity: hosted.identity, open() { const conversation = hosted.open(); return { close: () => conversation.close(),
     exchange(input, signal, usage) { append('inputs.jsonl', { stage, input }); return conversation.exchange(input, signal, usage); } }; } };
   const evaluate = contributionEvaluation(store, ledger, evidence, new InvestigationUsage(), { agent, operations,
-    bounds: { milliseconds: 240000, calls: 24, toolCalls: 96, characters: 2000000 }, onReport: report => append('attempts.jsonl', { stage, report }) }, check, controller.signal);
+    bounds: { milliseconds: 600000, calls: 24, toolCalls: 96, characters: 2000000 }, onReport: report => append('attempts.jsonl', { stage, report }) }, check, controller.signal);
   const stages = { architecture: 'architectural-survey', focus: 'organizing-focus', node: 'node-characterization',
     'focus-again': 'organizing-focus', 'node-again': 'node-characterization', organizer: 'trial-organizer', legacy: 'functionality' };
   for (stage of spec.stages ?? Object.keys(stages)) {
