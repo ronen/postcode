@@ -174,7 +174,7 @@ export function dialogInstructions(operation: DialogOperation, operations?: Cont
     'option: { key, meaning: string, request: { operation, subjects: [{ subject }], context?: [subject], resultContract?: string }, references?: [member], qualification?: { limitations: [string] } }. A subject has the shape specified by its supported operation above. The operation and subjects go inside request.',
     'illustration: { key, diagramType: "state-transition", inputs: [content address] }. report (inconsistency): { key, endpoints: [member, member], grounds }.',
     'A content address is { investigram, item }; an address is { investigram, declaration }. Within this submission use { investigram: { local: key }, ... }; for retained content use the exact handles supplied. An entity is a supplied handle or { local: key } for one introduced in entities.',
-    'When supplying a new answer, designate it with an add or supersede declaration whose target is { kind: "result", result } for the Query result of this request. Submit explicitly when the whole contribution is ready. A rejected submission is returned for bounded repair. Correct the whole submission. On a fresh retry, prior-partial-content lists item references from the most recent partial retention. Acquire the qualified items before relying on them and reference retained work when appropriate. A terminal coverage or result-contract shortfall can preserve qualified findings while leaving every proposed declaration unapplied.',
+    'When supplying a new answer, designate it with an add or supersede declaration whose target is { kind: "result", result } for the Query result of this request. Submit explicitly when the whole contribution is ready. A rejected submission is returned for bounded repair. Correct the whole submission. When the preceding attempt retained partial content, prior-partial-content lists its visible item references. Acquire the qualified items before relying on them and reference retained work when appropriate. A terminal coverage or result-contract shortfall can preserve qualified findings while leaving every proposed declaration unapplied.',
   ].filter(Boolean).join('\n');
 }
 
@@ -398,13 +398,11 @@ export async function conductDialog(options: DialogOptions): Promise<DialogExecu
     const context = [...(options.context ?? []), ...(invocation.request.option ? [{ ...invocation.request.option, metadata: 'option' as const }] : [])];
     for (const address of new Map(context.map(address => [JSON.stringify([address.investigram, address.metadata, address.key]), address])).values()) responses.push(contribution({ kind: 'metadata', address }));
     // A repeated question is supplied with the answers currently designated for it.
-    if (invocation.fresh) {
-      responses.push(contribution({ kind: 'designations', result: invocation.result, content: true }));
-      const previous = ledger.productions().findLast(p => p.partial && p.invocation && ledger.invocation(p.invocation).result === invocation.result);
-      if (previous?.partial) {
-        const items = previous.partial.retained.filter(address => invocation.domain === 'book' || ledger.item(address).domain === 'architecture');
-        responses.push({ tool: 'prior-partial-content', items: items.slice(0, 32), total: items.length });
-      }
+    if (invocation.fresh) responses.push(contribution({ kind: 'designations', result: invocation.result, content: true }));
+    const previous = ledger.productions().findLast(p => p.outcome.kind !== 'running' && p.invocation && ledger.invocation(p.invocation).result === invocation.result);
+    if (previous?.partial) {
+      const items = previous.partial.retained.filter(address => invocation.domain === 'book' || ledger.item(address).domain === 'architecture');
+      responses.push({ tool: 'prior-partial-content', items: items.slice(0, 32), total: items.length });
     }
     if (['book-survey', 'page-situation'].includes(operation.id)) {
       // Compact startup shares delivery/exposure and work accounting with ordinary tools.

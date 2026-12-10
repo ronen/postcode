@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { ContentCatalog, identificationContract, proseContract } from '../src/lib/contributions/catalog.js';
 import { ContributionLedger } from '../src/lib/contributions/ledger.js';
-import { SubmissionShortfall } from '../src/lib/contributions/partial-retention.js';
+import { SubmissionRepairs, SubmissionShortfall } from '../src/lib/contributions/partial-retention.js';
 import { contributionEvaluation } from '../src/lib/contributions/evaluation.js';
 import { MemoryProgramRecordStore } from '../src/lib/memory-store.js';
 import { InvestigationUsage } from '../src/lib/investigation/usage.js';
@@ -92,7 +92,9 @@ test('a mixed pool retains reference-closed content across producers and withhol
   assert.throws(() => ledger.accept([{ production: a, contribution: { investigrams: [first] } }, { production: b, contribution: { investigrams: [other] } }]), error => {
     assert.ok(error instanceof SubmissionShortfall);
     assert.equal(ledger.investigrams().length, 1);
-    const [one, two] = error.retain(1, { kind: 'contract-shortfall', problems: error.problems });
+    const repairs = new SubmissionRepairs(0);
+    const two = repairs.finish(ledger, b, repairs.reject(error)), one = ledger.production(a.id);
+    assert.equal(two.id, b.id);
     assert.deepEqual(one!.partial!.excluded.map(e => e.address.item), ['name']);
     assert.deepEqual(two!.partial!.excluded.map(e => e.address.item), ['blocked', 'transitive']);
     assert.deepEqual(two!.partial!.retained.map(e => e.item), ['supported', 'prior']);
@@ -213,7 +215,7 @@ test('a service failure may preserve earlier eligible content and still permits 
     () => ({ kind: 'communication-failure', code: 'service', diagnostic: 'Repair transport unavailable.' })]);
   const evaluate = contributionEvaluation(new MemoryProgramRecordStore(), ledger, { lookup: () => undefined, query: () => { throw new Error('Unexpected evidence'); } },
     new InvestigationUsage(), { agent }, async () => {}, new AbortController().signal);
-  const run = () => evaluate.evaluate(invocation.request, operation, contract, { subject: session });
+  const run = (fresh = false) => evaluate.evaluate(invocation.request, operation, contract, { subject: session, fresh });
   const failure = await run();
   assert.equal(failure.attemptResult!.outcome.kind, 'communication-failure');
   assert.equal(failure.attemptResult!.partial!.submission, 1);
@@ -222,5 +224,9 @@ test('a service failure may preserve earlier eligible content and still permits 
   const success = await run();
   assert.equal(success.reused, false);
   assert.equal(success.attemptResult!.outcome.kind, 'accepted');
+  const previous = agent.inputs[1]![0]!.responses.find(response => response.tool === 'prior-partial-content');
+  assert.deepEqual(previous, { tool: 'prior-partial-content', items: failure.attemptResult!.partial!.retained, total: 1 });
   assert.equal(ledger.investigrams().length, 2);
+  await run(true);
+  assert.equal(agent.inputs[2]![0]!.responses.some(response => response.tool === 'prior-partial-content'), false);
 });

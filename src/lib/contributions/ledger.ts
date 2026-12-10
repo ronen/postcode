@@ -49,8 +49,9 @@ export interface NameMatch {
 export interface LedgerOptions {
   readonly session: SessionId;
   readonly investigations?: InvestigationCatalog;
-  /** Host-required assessments over a fully validated pool. Each gap names the covered inquiry. */
+  /** Deterministic host-required assessments over a fully validated pool. Each gap names the covered inquiry. */
   readonly coverage?: (owners: readonly Investigram[], inquiries: readonly Invocation[]) => readonly { result: QueryResultId; reason: string }[];
+  /** Stable resolver and deterministic fulfillment rules for the lifetime of this ledger. */
   readonly resultContract?: (id: string) => ResultContract | null | undefined;
   /** Share the host store's immutable capture boundary. Standalone ledgers own their own. */
   readonly capture?: <T>(value: T) => T;

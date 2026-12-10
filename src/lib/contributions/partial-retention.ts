@@ -60,7 +60,9 @@ export class SubmissionRepairs {
   finish(ledger: ContributionLedger, handle: ProductionHandle, failure: ProductionFailure, reason: string = failure.kind): Production {
     if (this.#eligible) {
       const { rejection, submission } = this.#eligible;
-      return rejection.retain(submission, failure)[0]!;
+      const production = rejection.retain(submission, failure).find(p => p.id === handle.id);
+      if (!production) throw new Error('Requested production is absent from the retained submission');
+      return production;
     }
     return ledger.abandon(handle, reason, failure);
   }

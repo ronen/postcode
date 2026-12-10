@@ -66,5 +66,11 @@ test('Session ledger catalog capture is explicit and rejects late or mismatched 
   const early = new MemoryProgramRecordStore();
   sessionLedger(early, session);
   assert.throws(() => sessionLedger(early, session, catalog.operations), /already captured/);
+  const resolver = () => undefined, customStore = new MemoryProgramRecordStore();
+  const custom = sessionLedger(customStore, session, undefined, resolver);
+  assert.equal(sessionLedger(customStore, session), custom);
+  assert.equal(sessionLedger(customStore, session, undefined, resolver), custom);
+  assert.throws(() => sessionLedger(customStore, session, undefined, () => undefined), /resolver was already captured/);
+  assert.throws(() => sessionLedger(store, session, undefined, resolver), /resolver was already captured/);
   assert.equal(ledger.registerPage(question('responsibilities')).kind, 'page-node');
 });
