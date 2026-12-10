@@ -12,6 +12,10 @@ Please implement the approved plan at docs/plans/focused-book-organization.md fo
 
 > M1 review is sufficient. Proceed to M2.
 
+Context: M2 round 1 asked which attempt an ordinary request reports when the inquiry has several reusable attempts.
+
+> Report the latest reusable attempt (recommended). A failed fresh revision is visible alongside any earlier standing answer.
+
 ## Outcome
 
 ## Verification
