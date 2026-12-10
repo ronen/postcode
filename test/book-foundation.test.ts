@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { ContentCatalog, identificationContract, proseContract } from '../src/lib/contributions/catalog.js';
+import type { ContentTypeContract } from '../src/lib/contributions/catalog.js';
+import { ContentCatalog, identificationContract, proseContract, record } from '../src/lib/contributions/catalog.js';
 import { bookContentContracts } from '../src/lib/contributions/book-content.js';
 import { ContributionLedger } from '../src/lib/contributions/ledger.js';
 import type { InvestigationCatalog } from '../src/lib/contributions/investigations.js';
@@ -16,7 +17,7 @@ const contracts: InvestigationCatalog = {
   rationale: { id: 'rationale', audience: 'agent-facing', domain: 'book', subjects: ['book-object'], cardinality: 'unordered-nonempty', parameters: {}, resultContracts: [null], authority: 'book-account' },
   explain: { id: 'explain', audience: 'human-facing', domain: 'subjects', subjects: ['content', 'designation', 'investigram'], cardinality: 'unordered-nonempty', parameters: {}, resultContracts: [null] },
 };
-const create = () => new ContributionLedger({ session, investigations: contracts, catalog: new ContentCatalog([proseContract, identificationContract, ...bookContentContracts]), authorizesNativeIdentity: () => true });
+const create = (...extra: ContentTypeContract[]) => new ContributionLedger({ session, investigations: contracts, catalog: new ContentCatalog([proseContract, identificationContract, ...bookContentContracts, ...extra]), authorizesNativeIdentity: () => true });
 const project: SubjectRef = { kind: 'scope', scope: 'configured-project' };
 const request = (operation: string, subjects: readonly SubjectRef[] = [project], parameters: InvocationRequest['parameters'] = {}): InvocationRequest => ({ operation, subjects: subjects.map(subject => ({ subject, role: null })), parameters, resultContract: null, context: [] });
 const localItem = (owner: string, item: string) => ({ kind: 'item' as const, item: { investigram: { local: owner }, item } });
@@ -556,5 +557,45 @@ test('book-domain account production cannot create any submission-borne book obj
     const before = JSON.stringify([ledger.position, ledger.bookObjects(), ledger.investigrams()]);
     assert.throws(() => ledger.accept([{ production: handle, contribution: { investigrams: [{ key: 'bad', qualification: caveat, bookObjects: [object], items: [{ key: 'text', type: 'prose', body: { text: 'No organizer authority' } }] }] } }]), /Only a book organizing/);
     assert.equal(JSON.stringify([ledger.position, ledger.bookObjects(), ledger.investigrams()]), before);
+  }
+});
+
+test('book-domain dependencies validate exact description uses and track later changes even within one production', () => {
+  const meaning = 'Reconsider the assessment when this exact description changes.';
+  const assessment: ContentTypeContract = { type: 'controlled-book-assessment', method: 'test/book-assessment@1', domain: 'book', meaning,
+    accept(body, resolve) {
+      const value = record(body, ['object', 'description'], 'assessment'), object = resolve.bookObject(value.object);
+      const description = resolve.dependency(value.description, { kind: 'book-object', object: object.id, role: 'description' }, meaning);
+      return { body: { object: object.id, description }, entities: [], content: [], components: [] };
+    } };
+  for (const sameProduction of [true, false]) {
+    const ledger = create(assessment), { one, result, objects, survey } = smallMap(ledger);
+    const author = ledger.begin({ producer: agentic('organizer'), invocation: survey.invocation.id });
+    const object = objects.tag!, definition = { investigram: { local: 'definitions' }, declaration: 'meaning' };
+    const assessmentItem = (object: unknown, description: unknown) => ({ key: 'assessment', type: assessment.type, body: { object, description } });
+    const owner = { key: 'assessment', qualification: caveat, items: [assessmentItem(object, definition)],
+      declarations: [{ key: 'answer', operation: 'add', target: { kind: 'result', result: survey.result.id }, members: [localItem('assessment', 'assessment')] }] };
+    for (const item of [assessmentItem(one.id, result.use('map', 'tag')), assessmentItem(one.id, result.use('map', 'assignment'))]) {
+      assert.throws(() => ledger.accept([{ production: author, contribution: { investigrams: [{ ...owner, items: [item] }] } }]), /required target and role/);
+    }
+    const named = { key: 'definitions', qualification: caveat, items: [{ key: 'name', type: 'book-description', body: { name: 'Control', description: 'Concurrent activity' } }],
+      declarations: [{ key: 'meaning', operation: 'add', target: { kind: 'book-object', object, role: 'description' }, members: [localItem('definitions', 'name')] }] };
+    const receipt = ledger.accept([{ production: author, contribution: { investigrams: [owner, named] } }], { intermediate: sameProduction });
+    const ids = receipt.productions[0]!.investigrams;
+    const answer = { investigram: ids.assessment!, declaration: 'answer' }, premise = { investigram: ids.definitions!, declaration: 'meaning' };
+    const reader = ledger.begin({ producer: agentic('reader'), invocation: survey.invocation.id });
+    reader.association(answer);
+    const displacer = sameProduction ? author : ledger.begin({ producer: agentic('reviser'), invocation: survey.invocation.id });
+    const revised = ledger.accept([{ production: displacer, contribution: { investigrams: [{ key: 'change', qualification: caveat, declarations: [
+      { key: 'withdraw', operation: 'withdraw', displaces: [premise], grounds: { text: 'The description was too narrow.' } }] }] } }]);
+    const change = { investigram: revised.productions[0]!.investigrams.change!, declaration: 'withdraw' };
+    const cause = ledger.status.association(answer).membership;
+    assert.deepEqual(cause.map(c => [c.change, c.routes]), [[change, [{ kind: 'declared-dependency',
+      item: { investigram: ids.assessment!, item: 'assessment' }, association: premise, meaning }]]]);
+    assert.deepEqual(reader.pending().map(c => c.change), [change]);
+    assert.deepEqual(reader.deliveries.map(d => d.kind), ['association']);
+    assert.deepEqual(ledger.status.association(answer).producing, []);
+    assert.deepEqual(ledger.production(author.id).deliveries, []);
+    assert.equal(ledger.standing(answer).state, 'standing');
   }
 });

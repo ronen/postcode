@@ -1,0 +1,169 @@
+import assert from 'node:assert/strict';
+import test from 'node:test';
+import { ContentCatalog, list, proseContract, record } from '../src/lib/contributions/catalog.js';
+import type { ContentTypeContract } from '../src/lib/contributions/catalog.js';
+import { selectContributionAnswer, resolveContributionAnswer } from '../src/lib/contributions/answers.js';
+import { SubmissionShortfall } from '../src/lib/contributions/partial-retention.js';
+import { answerSupport } from '../src/lib/contributions/answer-support.js';
+import { ContributionLedger } from '../src/lib/contributions/ledger.js';
+import type { AssociationAddress, QueryResultId, SubmittedDeclarationRef, SubmittedInvestigram, SubmittedMember } from '../src/lib/contributions/model.js';
+import { MemoryProgramRecordStore } from '../src/lib/memory-store.js';
+import { derived, mechanical, rejects, session, submit } from './contribution-helpers.js';
+
+const meaning = 'Reconsider this assessment if its selected premise changes.';
+const assessment: ContentTypeContract = {
+  type: 'assessment', method: 'test/assessment@1', meaning,
+  accept(body, resolve) {
+    const fields = record(body, ['question', 'premises', 'citations'], 'assessment');
+    const result = resolve.result(fields.question);
+    const premises = list(fields.premises, 'premises').map(ref => resolve.dependency(ref, { kind: 'result', result }, meaning));
+    const citations = list(fields.citations, 'citations').map(ref => resolve.association(ref));
+    return { body: { result, premises, citations }, entities: [], content: [], components: [] };
+  },
+};
+function fixture() {
+  const ledger = new ContributionLedger({ session, catalog: new ContentCatalog([proseContract, assessment]) });
+  const question = (operation: string) => ledger.invoke({ operation, parameters: {}, subjects: [], context: [], resultContract: null }).result.id;
+  return { ledger, premises: question('definitions'), answers: question('judgments') };
+}
+const local = (owner: string): SubmittedDeclarationRef => ({ investigram: { local: owner }, declaration: 'use' });
+const selected = (association: SubmittedDeclarationRef): SubmittedMember => ({ kind: 'association', association });
+function account(key: string, result: QueryResultId, item: { type: string; body: unknown }, replaces?: AssociationAddress): SubmittedInvestigram {
+  const target = { kind: 'result' as const, result }, members = [{ kind: 'item' as const, item: { investigram: { local: key }, item: 'value' } }];
+  return { key, qualification: derived, items: [{ key: 'value', ...item }], declarations: [replaces
+    ? { key: 'use', operation: 'supersede', target, members, displaces: [replaces], grounds: { text: 'Revised interpretation.' } }
+    : { key: 'use', operation: 'add', target, members }] };
+}
+const prose = (text: string) => ({ type: 'prose', body: { text } });
+const assess = (question: QueryResultId, premises: SubmittedDeclarationRef[], citations: SubmittedDeclarationRef[] = []) =>
+  ({ type: 'assessment', body: { question, premises, citations } });
+const group = (key: string, result: QueryResultId, ...members: SubmittedDeclarationRef[]): SubmittedInvestigram => ({
+  key, qualification: derived, declarations: [{ key: 'use', operation: 'add', target: { kind: 'result', result }, members: members.map(selected) }],
+});
+const withdraw = (ledger: ContributionLedger, target: AssociationAddress) => submit(ledger, mechanical(), [{ key: 'change', qualification: derived,
+  declarations: [{ key: 'withdraw', operation: 'withdraw', displaces: [target], grounds: { text: 'Definition withdrawn.' } }] }]).use('change', 'withdraw');
+
+test('exact dependencies propagate across fixed answer membership with historical timing and qualified support', () => {
+  const { ledger, premises, answers } = fixture();
+  // Forward references, two independent dependent uses, and ordinary reference-only content.
+  const initial = submit(ledger, mechanical(), [group('both', answers, local('left'), local('right')),
+    account('left', answers, assess(premises, [local('definition')])), account('right', answers, assess(premises, [local('definition')])),
+    account('citation', answers, assess(premises, [], [local('definition')])), account('definition', premises, prose('Original premise'))]);
+  const left = initial.use('left', 'use'), right = initial.use('right', 'use'), both = initial.use('both', 'use');
+  const definition = initial.use('definition', 'use');
+  assert.deepEqual(ledger.production(initial.handle.id).deliveries, []);
+  const store = new MemoryProgramRecordStore();
+  store.put([{ id: session, session, kind: 'session', method: 'test/session', methods: [] }]);
+  const select = () => selectContributionAnswer(store, ledger, { result: answers, lens: 'controlled', subject: session, contract: null, parameters: {} });
+  const first = select(), firstSnapshot = structuredClone(first);
+  const informed = ledger.begin({ producer: mechanical() });
+  informed.association(definition);
+  const scopeReader = ledger.begin({ producer: mechanical() });
+  scopeReader.inventory({ kind: 'result', result: premises }, 'current-only');
+  const alternative = submit(ledger, mechanical(), [account('other', premises, prose('Independent alternative'))]);
+  assert.deepEqual(scopeReader.pending().map(c => c.change), [alternative.use('other', 'use')]);
+  assert.deepEqual(ledger.status.association(both).membership, []);
+  const replacement = submit(ledger, mechanical(), [account('new', premises, prose('Revised premise'), definition)]).use('new', 'use');
+  const status = (address: AssociationAddress) => ledger.status.association(address).membership;
+  assert.deepEqual(status(left).map(c => [c.change, c.routes]), [[replacement, [
+    { kind: 'declared-dependency', item: initial.item('left', 'value'), association: definition, meaning }]]]);
+  assert.equal(status(both).length, 1);
+  assert.deepEqual(status(both)[0]!.change, replacement);
+  assert.deepEqual(status(both)[0]!.routes.map(route => 'association' in route && route.association.investigram).sort(), [left.investigram, right.investigram].sort());
+  assert.deepEqual(status(initial.use('citation', 'use')), []);
+  assert.deepEqual(ledger.standing(both), { state: 'standing', displacedBy: [] });
+  assert.deepEqual(resolveContributionAnswer(store, first).projection, firstSnapshot);
+  const updated = select(), now = updated.support;
+  assert.notEqual(updated.id, first.id);
+  assert.deepEqual(updated.alternatives.map(a => [a.designation, a.uses]), first.alternatives.map(a => [a.designation, a.uses]));
+  assert.deepEqual(now.uses.find(u => u.address.investigram === definition.investigram)!.status.standing.displacedBy, [replacement]);
+  assert.equal(now.changes.find(c => c.address.investigram === replacement.investigram)!.declaration.grounds!.text, 'Revised interpretation.');
+
+  const later = submit(ledger, mechanical(), [
+    account('historical', answers, assess(premises, [definition])), group('late-member', answers, both),
+    account('nested', answers, assess(answers, [both])), account('revised', answers, assess(premises, [replacement]), left)]);
+  for (const key of ['historical', 'late-member', 'nested', 'revised']) assert.deepEqual(status(later.use(key, 'use')), []);
+  const historical = later.item('historical', 'value');
+  assert.deepEqual(ledger.item(historical).associationDependencies, [{ association: definition, meaning }]);
+  assert.deepEqual(informed.pending().map(c => c.change), [replacement]);
+  const disclosed = informed.item(historical, { excerptCharacters: 1 }).associationDependencies;
+  assert.deepEqual(disclosed[0]!.standing.displacedBy, [replacement]);
+  assert.deepEqual(disclosed[0]!.ownerQualification, ledger.investigram(definition.investigram).qualification);
+  assert.deepEqual(informed.pending(), []);
+  assert.deepEqual(informed.deliveries.map(d => d.kind), ['association', 'item']);
+  const inspect = answerSupport(new MemoryProgramRecordStore(), ledger);
+  inspect.item(historical);
+  const history = inspect.finish();
+  assert.deepEqual(history.uses[0]!.status.standing.displacedBy, [replacement]);
+  assert.deepEqual(history.owners.find(o => o.investigram === definition.investigram)!.qualification, ledger.investigram(definition.investigram).qualification);
+  const withdrawn = withdraw(ledger, replacement);
+  assert.deepEqual(status(later.use('revised', 'use')).map(c => c.change), [withdrawn]);
+  assert.deepEqual(status(left).map(c => c.change), [replacement]);
+  // Later direct displacement of a previously selected member reaches both outer route kinds.
+  const changedRight = withdraw(ledger, right);
+  for (const key of ['late-member', 'nested']) assert.deepEqual(status(later.use(key, 'use')).map(c => c.change), [changedRight]);
+
+  rejects(ledger, mechanical(), [account('wrong', answers, assess(answers, [definition]))], /required target and role/);
+  rejects(ledger, mechanical(), [account('withdrawn-change', answers, assess(premises, [withdrawn]))], /association use/);
+});
+
+test('membership and declared dependencies exclude producer concerns, including concerns of referenced item owners', () => {
+  const { ledger, premises, answers } = fixture();
+  const background = submit(ledger, mechanical(), [account('evidence', premises, prose('Shared basis'))]).use('evidence', 'use');
+  const source = submit(ledger, mechanical(), h => { h.association(background); return [account('source', premises, prose('Qualified statement'))]; });
+  const material = source.item('source', 'value');
+  const publisher = submit(ledger, mechanical(), h => { h.association(background); return [{ key: 'publisher', qualification: derived,
+    declarations: [{ key: 'use', operation: 'add', target: { kind: 'result', result: premises }, members: [{ kind: 'item', item: material }] }] }]; });
+  const published = publisher.use('publisher', 'use');
+  const consumers = submit(ledger, mechanical(), [account('dependent', answers, assess(premises, [published])), group('selected', answers, published)]);
+  const reader = ledger.begin({ producer: mechanical() });
+  reader.association(published, { content: true });
+  const change = withdraw(ledger, background);
+  const status = ledger.status.association(published);
+  assert.deepEqual(status.producing.map(c => c.change), [change]);
+  assert.deepEqual(status.content[0]!.producing.map(c => c.change), [change]);
+  for (const key of ['dependent', 'selected']) assert.deepEqual(ledger.status.association(consumers.use(key, 'use')).membership, []);
+  assert.equal(reader.pending().length, 1);
+  assert.deepEqual(reader.pending()[0]!.routes, [source.investigram('source'), published.investigram].sort().map(from => ({ kind: 'inherited', from })));
+  assert.deepEqual(ledger.production(consumers.handle.id).deliveries, []);
+});
+
+test('partial retention preserves dependencies on established uses and excludes dependencies on withheld declarations', () => {
+  const ledger = new ContributionLedger({ session, catalog: new ContentCatalog([proseContract, assessment]),
+    resultContract: id => ({ id, requirements: [{ kind: 'content', type: 'required-model', description: 'A required model' }] }) });
+  const question = (contract: string | null) => ledger.invoke({ operation: 'assess', subjects: [], context: [], parameters: {}, resultContract: contract }).result.id;
+  const source = question(null), destination = question('requires-model');
+  const existing = submit(ledger, mechanical(), [account('old', source, prose('Established'))]).use('old', 'use');
+  const production = ledger.begin({ producer: mechanical() });
+  const owners = [account('eligible', destination, assess(source, [existing])), account('excluded', destination, assess(source, [local('new')])),
+    account('new', source, prose('Proposed definition'))];
+  assert.throws(() => ledger.accept([{ production, contribution: { investigrams: owners } }]), error => {
+    assert.ok(error instanceof SubmissionShortfall);
+    const [attempt] = error.retain(1, { kind: 'contract-shortfall', problems: error.problems });
+    assert.deepEqual(attempt!.partial!.retained.map(item => ledger.investigram(item.investigram).key), ['eligible', 'new']);
+    assert.match(attempt!.partial!.excluded[0]!.reason, /unapplied declaration/);
+    assert.deepEqual(ledger.item(attempt!.partial!.retained[0]!).associationDependencies, [{ association: existing, meaning }]);
+    assert.deepEqual(ledger.designations(destination), []);
+    return true;
+  });
+});
+
+test('shared paths and cycles forward one cause per use, with each immediate route inspectable', t => {
+  const { ledger, premises } = fixture();
+  // Two nodes per layer select both preceding nodes. A back-edge also creates a cycle.
+  const layers = 14, owners = [account('root', premises, assess(premises, [local('a' + layers)]))];
+  let previous = [local('root')];
+  for (let layer = 1; layer <= layers; layer++) {
+    for (const prefix of ['a', 'b']) owners.push(account(prefix + layer, premises, assess(premises, previous)));
+    previous = [local('a' + layer), local('b' + layer)];
+  }
+  const original = submit(ledger, mechanical(), owners), root = original.use('root', 'use');
+  const changed = withdraw(ledger, root), scan = t.mock.method(ledger, 'displacements');
+  for (const owner of owners.slice().reverse()) {
+    const causes = ledger.status.association(original.use(owner.key, 'use')).membership;
+    assert.deepEqual(causes.map(c => c.change), [changed]);
+    assert.equal(causes[0]!.routes.length, ['root', 'a1', 'b1'].includes(owner.key) ? 1 : 2);
+  }
+  assert.ok(scan.mock.callCount() <= 2 * owners.length, 'one graph scan plus one public standing lookup per use');
+  t.diagnostic(`${owners.length} uses, ${scan.mock.callCount()} displacement lookups across the entire status pass`);
+});

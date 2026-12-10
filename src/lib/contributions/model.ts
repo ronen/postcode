@@ -108,6 +108,9 @@ export interface Invocation {
 }
 export interface QueryResult { readonly kind: 'query-result'; readonly id: QueryResultId; readonly session: SessionId; readonly origin: InvocationId }
 
+/** A content contract's explicit reason to reconsider uses when this exact association changes. */
+export interface AssociationDependency { readonly association: AssociationAddress; readonly meaning: string }
+
 export interface ContentItem {
   readonly domain: InvestigationDomain;
   readonly acceptanceContract: string | null;
@@ -121,6 +124,7 @@ export interface ContentItem {
   readonly support: readonly ItemAddress[];
   /** Content dependencies declared once by the content-type contract. */
   readonly dependencies: readonly ItemAddress[];
+  readonly associationDependencies: readonly AssociationDependency[];
   /** Locally addressable components of the body; these are not Entities. */
   readonly components: readonly string[];
   readonly qualification: Qualification | null;
@@ -248,7 +252,8 @@ export type Delivery =
      * UTF-16 code units. With the immutable item this identifies exactly what arrived. Null for complete delivery.
      */
     readonly excerpt: { readonly deliveredCharacters: number; readonly omittedCharacters: number } | null;
-    readonly concerns: readonly ChangeAddress[] }
+    /** Exact displacements disclosed in the standing of contract-declared dependency references. */
+    readonly disclosed?: readonly DeclarationAddress[]; readonly concerns: readonly ChangeAddress[] }
   | { readonly kind: 'association'; readonly position: number; readonly association: AssociationAddress;
     /** Displacements already accepted and disclosed with this delivery. */
     readonly disclosed: readonly DeclarationAddress[]; readonly concerns: readonly ChangeAddress[] }

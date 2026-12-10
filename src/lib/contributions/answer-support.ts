@@ -85,7 +85,7 @@ export function answerSupport(store: ProgramRecordStore, ledger: ContributionLed
     const identifyingNames = ledger.catalog.get(value.type)?.identifying?.(value.body) ?? [];
     items.set(key, { address, item: value, identifyingNames, inconsistencies }); owner(address.investigram);
     qualification(value.qualification); value.evidence.forEach(id => evidence.add(id));
-    value.support.forEach(item); value.dependencies.forEach(item); inconsistencies.forEach(meta);
+    value.support.forEach(item); value.dependencies.forEach(item); value.associationDependencies.forEach(dependency => use(dependency.association)); inconsistencies.forEach(meta);
     if (value.type === 'state-model') {
       const model = value.body as import('./state-model.js').StateModel;
       if (model.bearer.kind === 'entity' && !bearers.has(model.bearer.entity)) {

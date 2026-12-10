@@ -1,5 +1,5 @@
 import { InvalidContribution } from './model.js';
-import type { AssociationAddress, QueryResultId, BookObject, EntityId, InvestigationDomain, ItemAddress } from './model.js';
+import type { AssociationAddress, AssociationTarget, QueryResultId, BookObject, EntityId, InvestigationDomain, ItemAddress } from './model.js';
 
 /** Shared wording for production instructions and the hosted content-subject schema. */
 export const componentSelectorGuidance = 'component selects a locally addressable part of a content item, not a separate Entity. Supported selectors are declared by the content-type contract and listed in the retained item’s components array. For a submission-local item, use only selectors defined by that type’s documented contract. An arbitrary content-body field name is not automatically a valid selector. When no supported selector is available, omit component and target the whole item.';
@@ -9,6 +9,8 @@ export interface IdentifyingName { readonly text: string; readonly origin: 'syst
 
 export interface ReferenceResolver {
   association(reference: unknown): AssociationAddress;
+  /** Declare a change-sensitive reference. The host checks the exact qualified target after assembling the pool. */
+  dependency(reference: unknown, target: AssociationTarget, meaning: string): AssociationAddress;
   result(reference: unknown): QueryResultId;
   bookObject(reference: unknown): BookObject;
   entity(reference: unknown): EntityId;

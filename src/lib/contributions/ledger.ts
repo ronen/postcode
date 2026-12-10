@@ -13,7 +13,7 @@ import type { RecordId, SessionId } from '../records.js';
 import { ContentCatalog, list, record, text } from './catalog.js';
 import type { IdentifyingName } from './catalog.js';
 import { InvalidContribution, UnauthorizedContribution, UnknownReference, addressKey, inScope, itemKey, targetKey } from './model.js';
-import type { AssociationAddress, AssociationDeclaration, AssociationTarget, ContentItem, Declaration, DeclarationAddress, Entity, EntityId,
+import type { AssociationAddress, AssociationDeclaration, AssociationDependency, AssociationTarget, ContentItem, Declaration, DeclarationAddress, Entity, EntityId,
   EpistemicStatus, FollowUpOption, Grounds, Illustration, InconsistencyReport, Investigram, InvestigramId, Invocation, InvocationId,
   InvocationRequest, ItemAddress, Member, MetadataAddress, NativeIdentity, Producer, ProducerReport, Production, ProductionFailure, ProductionId, Qualification,
   PartialRetention, SubmissionProblem, BookObject, BookObjectId, BookNodeId, BookTagId, BookRelationshipId, BookRole, InvestigationDomain, QueryResult, QueryResultId, SelectionScope, SubjectRef } from './model.js';
@@ -676,6 +676,7 @@ export class ContributionLedger {
 
     const withheld = new Map<string, string>();
     const contentReferences = new Map<string, ItemAddress[]>();
+    const dependencyTargets: { address: AssociationAddress; target: AssociationTarget }[] = [];
     const associationDomains: { domain: InvestigationDomain; address: AssociationAddress }[] = [];
     const built: Investigram[] = [], stagedDeclarations = new Map<string, Declaration>(), stagedComponents = new Map<string, readonly string[]>();
     const componentChecks: { item: ItemAddress; component: string }[] = [], designationChecks: AssociationAddress[] = [];
@@ -764,6 +765,13 @@ export class ContributionLedger {
         if (contract.domain && contract.domain !== classification.domain) deny('Content type is incompatible with its acceptance domain');
         if (classification.domain !== domain && !item.qualification) fail('An explicit output in another domain requires its own qualification');
         const address = itemKey({ investigram: staged.id, item: key }), references: ItemAddress[] = [];
+        const associationDependencies: AssociationDependency[] = [];
+        const association = (value: unknown) => {
+          const ref = associationRef(value, false);
+          if (stagedById.has(ref.investigram)) withheld.set(address, 'Requires an unapplied declaration');
+          associationDomains.push({ domain: classification.domain, address: ref });
+          return ref;
+        };
         const accepted = contract.accept(item.body, {
           entity: value => {
             const id = entityRef(value);
@@ -777,10 +785,11 @@ export class ContributionLedger {
             if (createdBooks.has(object.id)) withheld.set(address, 'Requires a withheld book object');
             return object;
           },
-          association: value => {
-            const ref = associationRef(value, false);
-            if (stagedById.has(ref.investigram)) withheld.set(address, 'Requires an unapplied declaration');
-            associationDomains.push({ domain: classification.domain, address: ref });
+          association,
+          dependency: (value, target, meaning) => {
+            const ref = association(value);
+            associationDependencies.push({ association: ref, meaning: text(meaning, 'dependency meaning') });
+            dependencyTargets.push({ address: ref, target });
             return ref;
           },
           result: value => {
@@ -794,7 +803,7 @@ export class ContributionLedger {
         stagedComponents.set(itemKey({ investigram: staged.id, item: key }), accepted.components);
         return { key, ...classification, type, body: accepted.body,
           referents: [...new Set([...optional(item.referents, 'referent').map(entityRef), ...accepted.entities])],
-          evidence: evidence(item.evidence), support: optional(item.support, 'support').map(itemRef), dependencies: [...accepted.content],
+          evidence: evidence(item.evidence), support: optional(item.support, 'support').map(itemRef), dependencies: [...accepted.content], associationDependencies,
           components: [...accepted.components], qualification: qualified(item.qualification, 'A content item') };
       });
       const declarations: Declaration[] = [...staged.declarations].map(([key, value]) => {
@@ -937,6 +946,10 @@ export class ContributionLedger {
     };
     const problems: SubmissionProblem[] = [];
     for (const ref of associationDomains) if (ref.domain === 'architecture' && declared(ref.address).domain === 'book') deny('Architecture content cannot reference book-domain associations');
+    for (const { address, target } of dependencyTargets) {
+      const use = declared(address);
+      if (use.operation === 'withdraw' || targetKey(use.target) !== targetKey(target)) fail('Association dependency must identify the required target and role');
+    }
     const answered = new Set<QueryResultId>();
     for (const owner of retained) {
       for (const item of owner.items) if (item.domain === 'architecture' && !architecturalSupport([...item.support, ...item.dependencies, ...(contentReferences.get(itemKey({ investigram: owner.id, item: item.key })) ?? [])])) deny('Architecture content cannot depend on book-domain content');

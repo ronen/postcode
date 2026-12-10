@@ -60,7 +60,7 @@ test('exact acquisition: a later displacement of a received use is a cause; a kn
   assert.deepEqual(causes(ledger, a.investigram('a')), []);
   // Derived status leaves the recorded delivery history and content unchanged.
   assert.deepEqual(ledger.production(early.handle.id).deliveries.map(delivery => delivery.kind), ['association', 'item']);
-  assert.equal(ledger.status.investigram(early.investigram('early')).method, 'postcode/contribution-status@5');
+  assert.equal(ledger.status.investigram(early.investigram('early')).method, 'postcode/contribution-status@6');
 });
 
 test('one acceptance batch does not union independent producers\' exposure', () => {
