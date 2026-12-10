@@ -594,6 +594,15 @@ test('book-domain dependencies validate exact description uses and track later c
       item: { investigram: ids.assessment!, item: 'assessment' }, association: premise, meaning }]]]);
     assert.deepEqual(reader.pending().map(c => c.change), [change]);
     assert.deepEqual(reader.deliveries.map(d => d.kind), ['association']);
+    const item = { investigram: ids.assessment!, item: 'assessment' };
+    const architectureReader = ledger.begin({ producer: agentic('architecture') });
+    assert.throws(() => architectureReader.item(item), InvalidAcquisition);
+    assert.deepEqual(architectureReader.deliveries, []);
+    const delivered = reader.item(item).dependencyDisplacements;
+    assert.deepEqual(delivered.map(c => [c.change, c.declaration.operation, c.declaration.grounds!.text, c.owner.qualification]),
+      [[change, 'withdraw', 'The description was too narrow.', ledger.investigram(change.investigram).qualification]]);
+    assert.deepEqual(reader.deliveries.map(d => d.kind), ['association', 'item', 'declaration']);
+    assert.deepEqual(reader.pending(), []);
     assert.deepEqual(ledger.status.association(answer).producing, []);
     assert.deepEqual(ledger.production(author.id).deliveries, []);
     assert.equal(ledger.standing(answer).state, 'standing');

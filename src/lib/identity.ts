@@ -19,13 +19,13 @@ export const methods = {
   handles: 'postcode/module-handles@5',
   organization: 'postcode/organization@3',
   contributions: 'postcode/contributions@15',
-  contributionStatus: 'postcode/contribution-status@6',
+  contributionStatus: 'postcode/contribution-status@7',
   moduleIdentificationPolicy: 'postcode/module-identification-policy@1',
   nativeFindingPolicy: 'postcode/native-finding-policy@1',
   moduleExportsPolicy: 'postcode/module-exports-policy@1',
   contributionProjection: 'postcode/contribution-projection@10',
   contributionInspection: 'postcode/contribution-inspection@6',
-  contributionDialog: 'postcode/contribution-dialog@31',
+  contributionDialog: 'postcode/contribution-dialog@32',
 } as const;
 
 /** Stable key order without locale, clock, random IDs, or storage identity. */

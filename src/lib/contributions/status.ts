@@ -101,8 +101,7 @@ export class ContributionStatus {
     const noticed = new Set(deliveries.slice(0, knownThrough).flatMap(delivery => (delivery.kind === 'notice' || delivery.kind === 'registration-notice' ? [delivery.change]
       : delivery.kind === 'declaration' ? [delivery.declaration, ...delivery.concerns]
       : delivery.kind === 'association' ? [delivery.association, ...delivery.disclosed, ...delivery.concerns]
-      : delivery.kind === 'item' ? [...(delivery.disclosed ?? []), ...delivery.concerns]
-      : delivery.kind === 'metadata' ? delivery.concerns : []).map(addressKey)));
+      : delivery.kind === 'item' || delivery.kind === 'metadata' ? delivery.concerns : []).map(addressKey)));
     const add = (change: ChangeAddress, route: CauseRoute) => {
       const key = addressKey(change);
       // A production acquires no cause solely from its own declarations.

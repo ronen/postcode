@@ -86,11 +86,16 @@ test('exact dependencies propagate across fixed answer membership with historica
   const historical = later.item('historical', 'value');
   assert.deepEqual(ledger.item(historical).associationDependencies, [{ association: definition, meaning }]);
   assert.deepEqual(informed.pending().map(c => c.change), [replacement]);
-  const disclosed = informed.item(historical, { excerptCharacters: 1 }).associationDependencies;
+  const excerpt = informed.item(historical, { excerptCharacters: 1 });
+  const disclosed = excerpt.associationDependencies;
   assert.deepEqual(disclosed[0]!.standing.displacedBy, [replacement]);
   assert.deepEqual(disclosed[0]!.ownerQualification, ledger.investigram(definition.investigram).qualification);
+  assert.equal(excerpt.coverage, 'excerpt');
+  assert.equal(excerpt.excerpt!.text.length, 1);
+  assert.deepEqual(excerpt.dependencyDisplacements.map(c => [c.change, c.declaration.operation, c.declaration.grounds!.text, c.owner.qualification]),
+    [[replacement, 'supersede', 'Revised interpretation.', ledger.investigram(replacement.investigram).qualification]]);
+  assert.deepEqual(informed.deliveries.map(d => d.kind), ['association', 'item', 'declaration']);
   assert.deepEqual(informed.pending(), []);
-  assert.deepEqual(informed.deliveries.map(d => d.kind), ['association', 'item']);
   const inspect = answerSupport(new MemoryProgramRecordStore(), ledger);
   inspect.item(historical);
   const history = inspect.finish();
@@ -105,6 +110,38 @@ test('exact dependencies propagate across fixed answer membership with historica
 
   rejects(ledger, mechanical(), [account('wrong', answers, assess(answers, [definition]))], /required target and role/);
   rejects(ledger, mechanical(), [account('withdrawn-change', answers, assess(premises, [withdrawn]))], /association use/);
+});
+
+test('item reads deliver shared displacement grounds once and keep further reference-only changes pending', () => {
+  const { ledger, premises, answers } = fixture();
+  const initial = submit(ledger, mechanical(), [account('a', premises, prose('First')), account('b', premises, prose('Second')),
+    account('judgment', answers, assess(premises, [local('a'), local('b')]))]);
+  const item = initial.item('judgment', 'value'), use = initial.use('judgment', 'use');
+  const bare = ledger.begin({ producer: mechanical() }), member = ledger.begin({ producer: mechanical() });
+  bare.item(item);
+  member.member(use, item);
+  const next = submit(ledger, mechanical(), [{ key: 'combined', qualification: derived, items: [{ key: 'value', ...prose('Combined interpretation') }],
+    declarations: [{ key: 'use', operation: 'supersede',
+      target: { kind: 'result', result: premises }, members: [{ kind: 'item', item: { investigram: { local: 'combined' }, item: 'value' } }],
+      displaces: [initial.use('a', 'use'), initial.use('b', 'use')], grounds: { text: 'Both premises were revised together.' },
+      qualification: derived }] }]).use('combined', 'use');
+  assert.deepEqual(bare.pending(), []);
+  assert.deepEqual(member.pending().map(c => c.change), [next]);
+  const reader = ledger.begin({ producer: mechanical() });
+  reader.association(next);
+  const further = withdraw(ledger, next);
+  const checkpoint = member.checkpoint();
+  const delivered = member.item(item, { excerptCharacters: 1 }).dependencyDisplacements;
+  assert.equal(delivered.length, 1);
+  assert.deepEqual(delivered[0]!.change, next);
+  assert.deepEqual(delivered[0]!.declaration.qualification, ledger.declaration(next).qualification);
+  assert.deepEqual(delivered[0]!.standing!.displacedBy, [further]);
+  assert.deepEqual(member.deliveries.slice(checkpoint.deliveries).map(d => d.kind === 'declaration' ? d.declaration : d.kind), ['item', next]);
+  assert.deepEqual(member.pending(), []);
+  member.discard(checkpoint);
+  assert.deepEqual(member.pending().map(c => c.change), [next], 'withholding the excerpt also withholds its grounds');
+  reader.item(item);
+  assert.deepEqual(reader.pending().map(c => c.change), [further], 'the reference in replacement standing does not deliver the further withdrawal');
 });
 
 test('membership and declared dependencies exclude producer concerns, including concerns of referenced item owners', () => {

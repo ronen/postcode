@@ -252,8 +252,7 @@ export type Delivery =
      * UTF-16 code units. With the immutable item this identifies exactly what arrived. Null for complete delivery.
      */
     readonly excerpt: { readonly deliveredCharacters: number; readonly omittedCharacters: number } | null;
-    /** Exact displacements disclosed in the standing of contract-declared dependency references. */
-    readonly disclosed?: readonly DeclarationAddress[]; readonly concerns: readonly ChangeAddress[] }
+    readonly concerns: readonly ChangeAddress[] }
   | { readonly kind: 'association'; readonly position: number; readonly association: AssociationAddress;
     /** Displacements already accepted and disclosed with this delivery. */
     readonly disclosed: readonly DeclarationAddress[]; readonly concerns: readonly ChangeAddress[] }
