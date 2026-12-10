@@ -1,3 +1,4 @@
+import { assessedObject, canPlaceAccount, isFocusedInvestigation, isSubjectNode } from './book-assessment.js';
 import { closedContent, SubmissionShortfall } from './partial-retention.js';
 import { SubmissionIdentities } from './submission-identities.js';
 import { unmetRequirements } from './outcomes.js';
@@ -607,19 +608,23 @@ export class ContributionLedger {
         const invocation = staged.handle.invocation ? this.invocation(staged.handle.invocation) : null;
         if (invocation?.domain !== 'book') deny('Submission-borne book objects require a book-domain production');
         const authority = invocation ? this.investigation(invocation.request.operation)?.authority : undefined;
-        if (authority !== 'book-organizer') deny('Only a book organizing investigation may create submitted book objects');
+        const operation = invocation?.request.operation;
+        const focusedCreation = operation === 'organizing-focus' && (raw.kind === 'book-tag' || raw.kind === 'book-relationship')
+          || operation === 'node-characterization' && raw.kind === 'book-relationship';
+        if (authority !== 'book-organizer' && !focusedCreation) deny('Only a book organizing investigation may create submitted book objects');
         let object: BookObject;
         if (raw.kind === 'book-tag') object = { kind: 'book-tag', id: recordId(session, 'book-tag', [identityReference(session, staged.id), key]) as BookTagId, position };
         else if (raw.kind === 'page-node' || raw.kind === 'account-node') {
           const result = resultRef(raw.result);
           const inquiry = question(result), contract = this.investigation(inquiry.request.operation);
-          if (!contract || (raw.kind === 'page-node' ? inquiry.audience !== 'human-facing' : contract.authority !== 'book-account' || inquiry.audience !== 'agent-facing')) fail('Node kind is incompatible with its supported inquiry');
+          if (!contract || (raw.kind === 'page-node' ? inquiry.audience !== 'human-facing' : contract.authority !== 'book-account' || !canPlaceAccount(contract.id) || inquiry.audience !== 'agent-facing')) fail('Node kind is incompatible with its supported inquiry');
           const id = this.#nodes.get(result) ?? recordId(session, 'book-node', [identityReference(session, result)]) as BookNodeId;
           object = this.#bookObjects.get(id) ?? createdBooks.get(id) ?? { kind: raw.kind, id, result, position };
           newDestination(staged.handle, object);
         } else if (raw.kind === 'book-relationship') {
           const endpoints = list(raw.endpoints, 'relationship endpoint').map(bookRef);
           if (endpoints.length !== 2 || endpoints.some(node => !['page-node', 'account-node'].includes(node.kind)) || endpoints[0]!.id === endpoints[1]!.id) fail('A relationship requires two distinct nodes');
+          if (operation === 'node-characterization' && !endpoints.some(node => isSubjectNode(invocation!.request, node))) deny('Characterization relationships must involve the subject node');
           object = { kind: 'book-relationship', id: recordId(session, 'book-relationship', [identityReference(session, staged.id), key]) as BookRelationshipId,
             endpoints: endpoints.map(node => node.id) as [BookNodeId, BookNodeId], position };
         } else return fail('Invalid book object kind');
@@ -970,6 +975,11 @@ export class ContributionLedger {
           const origin = inquiry.request.subjects[0]!.subject;
           if (origin.kind === 'book-object' && targets.some(target => target.kind === 'book-object' && target.object === origin.object && target.role === 'tag-assignment')) deny('Page situation cannot assign or revise tags on the requesting page');
         }
+        if (inquiry && isFocusedInvestigation(inquiry.request.operation)) {
+          for (const target of targets) if (target.kind === 'book-object' && !assessedObject(inquiry.request, basis.bookObject(target.object))) {
+            deny('Book attribute is outside the focused investigation’s permitted objects');
+          }
+        }
         if (declaration.domain !== owner.domain && !declaration.qualification) fail('A declaration accepted under another domain requires its own qualification');
         if (declaration.domain === 'architecture' && declaration.grounds && !architecturalSupport(declaration.grounds.support)) deny('Architectural declaration grounds cannot contain book-domain support');
         if (declaration.operation !== 'add' && declaration.displaces.some(address => this.association(address).declaration.domain !== declaration.domain)) deny('Displacement must be accepted under the domain of every displaced use');
@@ -990,6 +1000,16 @@ export class ContributionLedger {
           const id = targetInquiry.request.resultContract;
           if (id !== null) {
             const contract = this.#resultContract?.(id) ?? fail('Unknown result contract for answer designation: ' + id);
+            if (contract.focusedAssessment) {
+              const accounts = declaration.members.filter(member => member.kind === 'item');
+              const eligibleUse = (member: Member) => {
+                if (member.kind === 'item') return (stagedItems.get(itemKey(member.item)) ?? this.item(member.item)).type === targetInquiry.request.operation;
+                const use = declared(member.association);
+                return use.operation !== 'withdraw' && use.target.kind === 'book-object' && assessedObject(targetInquiry.request, basis.bookObject(use.target.object));
+              };
+              if (accounts.length !== 1 || !declaration.members.every(eligibleUse)) problems.push({ kind: 'fulfillment', result: target.result,
+                designation: { investigram: owner.id, declaration: declaration.key }, reason: 'Select one focused account item and only exact eligible map associations.' });
+            }
             for (const unmet of unmetRequirements(contract, selectedItems(declaration.members))) {
               problems.push({ kind: 'fulfillment', result: target.result, designation: { investigram: owner.id, declaration: declaration.key }, reason: unmet.reason });
             }
@@ -1039,6 +1059,16 @@ export class ContributionLedger {
     }
 
     const invocations = [...handles].flatMap(handle => handle.invocation ? [this.invocation(handle.invocation)] : []);
+    for (const handle of handles) {
+      const inquiry = handle.invocation && this.invocation(handle.invocation);
+      if (!inquiry || !isFocusedInvestigation(inquiry.request.operation)) continue;
+      const owners = retained.filter(owner => owner.production === handle.id);
+      const changedMap = [...createdBookProducers.values()].includes(handle.id) || owners.some(owner => owner.declarations.some(change =>
+        change.operation === 'withdraw' ? change.displaces.some(address => this.association(address).declaration.target.kind === 'book-object') : change.target.kind === 'book-object'));
+      if (changedMap && !owners.some(owner => owner.declarations.some(change => change.operation !== 'withdraw' && change.target.kind === 'result' && change.target.result === inquiry.result))) {
+        problems.push({ kind: 'coverage', result: inquiry.result, reason: 'Publish focused map changes with the producing inquiry’s assessment in the same final submission.' });
+      }
+    }
     for (const gap of this.#coverage?.(retained, invocations) ?? []) problems.push({ ...gap, kind: 'coverage' });
     // A partial provider contribution belongs to its execution. Resolve local references on
     // that basis before repair, so an eventual complete provider result can still be established.

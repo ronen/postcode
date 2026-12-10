@@ -27,10 +27,10 @@ const project: SubjectRef = { kind: 'scope', scope: 'configured-project' };
 const question = (operation: string, subjects: readonly SubjectRef[] = [project], parameters = {}): InvocationRequest => ({ operation,
   subjects: subjects.map(subject => ({ role: null, subject })), parameters, context: [], resultContract: operations[operation]!.resultContracts![0]! });
 const architecture = { summary: 'A controlled architectural account.', responsibilities: ['A worker owns admission.'], interactions: ['The caller supplies work.'], structuralContext: ['The worker is part of the project.'], uncertainties: ['Controlled fixture; no runtime observation.'] };
-const rationale = { summary: 'A present assessment of the retained organization.', decisions: ['Separate responsibilities from interactions.'], grounds: ['The two questions have distinct purposes.'], alternatives: ['A single combined page would hide the distinction.'], uncertainties: ['No historical motive is inferred.'] };
+const rationale = { title: 'Two perspectives', brief: 'Distinguish responsibilities from interactions.', summary: 'A present assessment of the retained organization.', decisions: ['Separate responsibilities from interactions.'], grounds: ['The two questions have distinct purposes.'], alternatives: ['A single combined page would hide the distinction.'], uncertainties: ['No historical motive is inferred.'] };
 const local = (owner: string, item = 'account') => ({ kind: 'item' as const, item: { investigram: { local: owner }, item } });
-const account = (key: string, type: string, result: string, explicit = false): SubmittedInvestigram => ({ key, qualification: caveat,
-  items: [{ key: 'account', type, body: type === 'architectural-survey' ? architecture : rationale, ...(explicit ? { acceptanceContract: type, qualification: caveat } : {}) }],
+const account = (key: string, type: string, result: string | { local: string }, explicit = false): SubmittedInvestigram => ({ key, qualification: caveat,
+  items: [{ key: 'account', type, body: type === 'architectural-survey' ? architecture : type === 'organizing-focus' ? rationale : { summary: 'Situate this node.', grounds: ['Its question concerns interactions.'], uncertainties: ['Controlled fixture.'] }, ...(explicit ? { acceptanceContract: type, qualification: caveat } : {}) }],
   declarations: [{ key: 'answer', operation: 'add', target: { kind: 'result', result: result as never }, members: [local(key)], ...(explicit ? { acceptanceContract: type, qualification: caveat } : {}) }] });
 type Step = (input: DialogInput) => DialogReply | Promise<DialogReply>;
 function participant(steps: readonly Step[]) {
@@ -72,12 +72,8 @@ test('organizer registers declared destinations and accounts, retains interim wo
       assert.equal(input.responses[0]!.tool, 'accepted-submission');
       if (input.responses[0]!.tool !== 'accepted-submission') throw new Error('Expected receipt');
       tag = input.responses[0]!.acceptance.productions[0]!.bookObjects.tag!;
-      return { kind: 'tools', requests: [{ kind: 'register-inquiry', request: { operation: 'organizing-rationale', subjects: [{ kind: 'book-object', object: tag }] } },
-        { kind: 'discovery', scope: { kind: 'questions', investigation: 'architectural-survey' } }] };
-    },
-    input => {
-      rationaleResult = (input.responses[0] as { value: { result: { id: string } } }).value.result.id;
-      return { kind: 'submit', intermediate: true, contribution: { investigrams: [account('architecture', 'architectural-survey', architectureResult, true), account('rationale', 'organizing-rationale', rationaleResult, true)] } };
+      return { kind: 'submit', intermediate: true, contribution: { inquiries: [{ key: 'focus', request: { operation: 'organizing-focus', subjects: [] } }],
+        investigrams: [account('architecture', 'architectural-survey', architectureResult, true), account('rationale', 'organizing-focus', { local: 'focus' }, true)] } };
     },
     () => ({ kind: 'submit', contribution: { investigrams: [], report: { statement: 'Controlled organizing work complete.' } } }),
   ]);
@@ -85,7 +81,8 @@ test('organizer registers declared destinations and accounts, retains interim wo
   assert.equal(execution.production.submissions!.length, 3);
   assert.equal(execution.production.investigrams.length, 3);
   assert.equal(ledger.productions().length, 1, 'accounts were registered and answered, not executed');
-  for (const contract of bookAccountResults) {
+  rationaleResult = ledger.questions('organizing-focus')[0]!.result;
+  for (const contract of bookAccountResults.slice(0, 2)) {
     const result = contract.id.includes('architectural') ? architectureResult : rationaleResult;
     assert.equal(assessFulfillment(ledger, contract, result as never).status, 'fulfilled');
   }
@@ -98,18 +95,19 @@ test('independent account evaluation uses real dialog, contract assessment and n
   const { ledger, store, evidence } = setup();
   const page = ledger.registerPage(question('destination', [project], { perspective: 'interactions' }));
   for (const operation of Object.values(bookAccountOperations)) {
-    const subjects: SubjectRef[] = operation.domain === 'architecture' ? [project] : [{ kind: 'book-object', object: page.id }];
+    const subjects: SubjectRef[] = operation.domain === 'architecture' ? [project] : operation.identity === 'explicit' ? [] : [{ kind: 'book-object', object: page.id }];
     const { agent, inputs } = participant([
       () => ({ kind: 'tools', requests: [{ kind: 'book-object', object: page.id }] }),
       input => ({ kind: 'submit', contribution: { investigrams: [account('answer', operation.id, input.request.result)] } }),
     ]);
     const evaluation = contributionEvaluation(store, ledger, evidence, new InvestigationUsage(), { agent, operations }, async () => {}, new AbortController().signal);
-    const request = question(operation.id, [...subjects, ...subjects]);
+    const request = question(operation.id, subjects);
+    const selected = operation.identity === 'explicit' ? { result: supplyFocus(ledger, 'first').inquiries!.first! } : {};
     const contract = bookAccountResults.find(contract => operation.resultContracts!.includes(contract.id))!;
-    const result = await evaluation.evaluate(request, operation, contract, { subject: session });
+    const result = await evaluation.evaluate(request, operation, contract, { subject: session, ...selected });
     assert.equal(result.attemptResult!.fulfillment!.status, 'fulfilled');
     assert.equal(inputs[1]!.responses[0]!.tool, operation.domain === 'architecture' ? 'unavailable' : 'contribution');
-    const reused = await evaluation.evaluate(question(operation.id, subjects), operation, contract, { subject: session });
+    const reused = await evaluation.evaluate(question(operation.id, subjects), operation, contract, { subject: session, ...selected });
     assert.equal(reused.reused, true); assert.equal(inputs.length, 2);
     assert.equal(reused.result, result.result);
   }
@@ -185,32 +183,22 @@ test('account investigators cannot register destinations or retain interim contr
   assert.equal(execution.outcome.kind, 'accepted');
 });
 
-test('rationale replacement across changed subject sets uses a new answer and grounded withdrawal, not cross-target supersession', () => {
-  const { ledger } = setup();
-  const one = ledger.registerPage(question('destination', [project], { perspective: 'responsibilities' }));
-  const two = ledger.registerPage(question('destination', [project], { perspective: 'interactions' }));
-  const old = ledger.invoke(question('organizing-rationale', [{ kind: 'book-object', object: one.id }]));
-  const next = ledger.invoke(question('organizing-rationale', [{ kind: 'book-object', object: two.id }, { kind: 'book-object', object: one.id }]));
-  const same = ledger.invoke(question('organizing-rationale', [{ kind: 'book-object', object: one.id }, { kind: 'book-object', object: two.id }, { kind: 'book-object', object: one.id }]));
-  assert.equal(same.result.id, next.result.id); assert.notEqual(old.result.id, next.result.id);
-  const organizer = ledger.invoke(question('organizer')).invocation;
-  const first = submit(ledger, agentic(), [account('old', 'organizing-rationale', old.result.id, true)], { invocation: organizer.id });
-  const handle = ledger.begin({ producer: agentic(), invocation: organizer.id });
-  handle.association(first.use('old', 'answer'), { content: true });
-  const replacement = account('replacement', 'organizing-rationale', next.result.id, true);
-  assert.throws(() => ledger.accept([{ production: handle, contribution: { investigrams: [{ ...replacement, declarations: [
-    { ...replacement.declarations![0]!, operation: 'supersede', displaces: [first.use('old', 'answer')], grounds: { text: 'A different subject set.' } },
-  ] }] } }]), /target/);
-  ledger.accept([{ production: handle, contribution: { investigrams: [{ ...replacement, declarations: [...replacement.declarations!,
-    { key: 'withdraw', operation: 'withdraw', acceptanceContract: 'organizing-rationale', qualification: caveat, displaces: [first.use('old', 'answer')],
-      grounds: { text: 'The broader subject set replaces this specific account; overlapping subjects alone do not imply replacement.', support: [{ investigram: { local: 'replacement' }, item: 'account' }] } },
-  ] }] } }]);
-  assert.equal(ledger.designations(old.result.id, 'current').length, 0);
-  assert.equal(ledger.designations(old.result.id, 'all').length, 1);
-  assert.equal(ledger.designations(next.result.id, 'current').length, 1);
-  const reader = ledger.begin({ producer: agentic(), invocation: next.invocation.id });
-  const change = ledger.standing(first.use('old', 'answer')).displacedBy[0]!;
-  assert.equal(reader.declaration(change).declaration.grounds!.support.length, 1);
+function supplyFocus(ledger: ContributionLedger, key: string) {
+  const production = ledger.begin({ producer: agentic(), invocation: ledger.invoke(question('organizer')).invocation.id });
+  return ledger.accept([{ production, contribution: { inquiries: [{ key, request: { operation: 'organizing-focus', subjects: [] } }],
+    investigrams: [account(key, 'organizing-focus', { local: key }, true)] } }]).productions[0]!;
+}
+
+test('a revised focus keeps its inquiry and historical brief while another identically titled focus remains independent', () => {
+  const { ledger } = setup(), first = supplyFocus(ledger, 'first'), other = supplyFocus(ledger, 'other');
+  const result = first.inquiries!.first!, prior = { investigram: first.investigrams.first!, declaration: 'answer' };
+  const invocation = ledger.invoke(question('organizing-focus', []), { result, fresh: true }).invocation;
+  const revised = account('revision', 'organizing-focus', result);
+  submit(ledger, agentic(), [{ ...revised, items: [{ ...revised.items![0]!, body: { ...rationale, brief: 'Distinguish caller and worker responsibilities in their interactions.' } }],
+    declarations: [{ key: 'answer', target: { kind: 'result', result }, members: [local('revision')], operation: 'supersede', displaces: [prior], grounds: { text: 'Refine the distinction within the same concern.' } }] }], { invocation: invocation.id });
+  assert.equal(ledger.designations(result, 'all').length, 2);
+  assert.equal(ledger.standing(prior).state, 'displaced');
+  assert.equal(ledger.designations(other.inquiries!.other!, 'current').length, 1);
 });
 
 test('interim answer reports survive final report-only completion without claiming independent production', async () => {
@@ -352,4 +340,154 @@ test('rollback cannot remove accepted exposure or shift later knowledge into a s
   ledger.abandon(handle, 'controlled-stop');
   assert.equal(ledger.status.investigram(first).producing.length, 1);
   assert.deepEqual(ledger.production(handle.id).evidence, [evidenceRecord]);
+});
+
+test('focused permissions apply to each new and displaced use and to every answer’s exact membership', () => {
+  const { ledger } = setup();
+  const focusId = supplyFocus(ledger, 'placed').inquiries!.placed!;
+  const focus = ledger.invoke(question('organizing-focus', []), { result: focusId }).invocation;
+  const organizer = ledger.invoke(question('organizer')).invocation;
+  const one = ledger.registerPage(question('destination', [project], { perspective: 'responsibilities' }));
+  const two = ledger.registerPage(question('destination', [project], { perspective: 'interactions' }));
+  const seed = submit(ledger, agentic(), [{ key: 'objects', qualification: caveat,
+    bookObjects: [{ key: 'tag', kind: 'book-tag' }, { key: 'placed', kind: 'account-node', result: focusId }],
+    items: [{ key: 'definition', type: 'book-description', body: { name: 'Responsibilities', description: 'What a participant owns.' } }],
+    declarations: [{ key: 'definition', operation: 'add', target: { kind: 'book-object', object: { local: 'tag' }, role: 'description' }, members: [local('objects', 'definition')] }] }], { invocation: organizer.id });
+  const { tag, placed } = seed.acceptance.productions[0]!.bookObjects;
+  const placedNode = ledger.bookObject(placed!);
+  assert.ok(placedNode.kind === 'account-node');
+  const node = ledger.invoke(question('node-characterization', [{ kind: 'book-object', object: placedNode.id }])).invocation;
+  assert.throws(() => ledger.invoke(question('node-characterization', [{ kind: 'book-object', object: tag! }])), /map node/);
+  const incident = ledger.establishRelationship([one.id, placedNode.id]), remote = ledger.establishRelationship([one.id, two.id]);
+  const grounds = { text: 'An explicit qualified revision.' };
+  const propose = (invocation: typeof organizer, contribution: unknown, intermediate = false) => {
+    const production = ledger.begin({ producer: agentic(), invocation: invocation.id });
+    try { return ledger.accept([{ production, contribution }], { intermediate }); }
+    catch (error) { production.close(); throw error; }
+  };
+  const label = { key: 'label', type: 'prose', body: { text: 'Investigate ownership.' } };
+  for (const [key, object, focusAllowed, nodeAllowed] of [
+    ['tag', tag!, true, false], ['account', placedNode.id, false, true], ['other', one.id, false, false],
+    ['incident', incident.id, true, true], ['remote', remote.id, true, false],
+  ] as const) {
+    const target = { kind: 'book-object' as const, object, role: 'label' as const };
+    const earlier = submit(ledger, agentic(), [{ key, qualification: caveat, items: [label],
+      declarations: [{ key: 'label', operation: 'add', target, members: [local(key, 'label')] }] }], { invocation: organizer.id });
+    const old = earlier.use(key, 'label'), members = [{ kind: 'item', item: earlier.item(key, 'label') }];
+    for (const [inquiry, allowed] of [[focus, focusAllowed], [node, nodeAllowed]] as const) {
+      const assessment = account('assessment', inquiry.request.operation, inquiry.result);
+      const designate = assessment.declarations![0]!;
+      assert.equal(designate.operation, 'add');
+      if (designate.operation !== 'add') throw new Error('Expected assessment designation');
+      const covered = { ...designate, members: [...designate.members, { kind: 'association', association: old }] };
+      const supply = { investigrams: [{ ...assessment, declarations: [covered] }] };
+      if (allowed) propose(organizer, supply);
+      else assert.throws(() => propose(organizer, supply), /eligible map associations/);
+      for (const change of [{ operation: 'add', target, members }, { operation: 'supersede', target, members, displaces: [old], grounds },
+        { operation: 'withdraw', displaces: [old], grounds }]) {
+        const contribution = { investigrams: [{ ...assessment, declarations: [designate, { ...change, key: 'label' }] }] };
+        if (allowed) propose(inquiry, contribution);
+        else assert.throws(() => propose(inquiry, contribution), /outside the focused/);
+      }
+    }
+  }
+  const create = (kind: string, details = {}) => ({ investigrams: [{ key: 'new', qualification: caveat, items: [label], bookObjects: [{ key: 'new', kind, ...details }] }] });
+  for (const inquiry of [focus, node]) {
+    assert.throws(() => propose(inquiry, create('page-node', { result: one.result })), /may create/);
+    assert.throws(() => propose(inquiry, create('account-node', { result: focusId })), /may create/);
+    assert.throws(() => propose(inquiry, { inquiries: [{ key: 'other', request: { operation: 'organizing-focus', subjects: [] } }], investigrams: [] }), /authority/);
+    assert.throws(() => propose(inquiry, { investigrams: [account('a', inquiry.request.operation, inquiry.result)] }, true), /intermediate/);
+    // Selecting another inquiry's permitted answer cannot expand the producer's capability.
+    const supplied = inquiry === focus ? node : focus;
+    assert.throws(() => propose(inquiry, { investigrams: [account('a', supplied.request.operation, supplied.result), {
+      key: 'outside', qualification: caveat, items: [label], declarations: [{ key: 'label', operation: 'add',
+        target: { kind: 'book-object', object: inquiry === focus ? one.id : tag, role: 'label' }, members: [local('outside', 'label')] }] }] }), /outside the focused/);
+  }
+  assert.throws(() => propose(organizer, create('account-node', { result: node.result })), /incompatible/);
+  assert.throws(() => propose(node, create('book-tag')), /may create/);
+  assert.throws(() => propose(node, create('book-relationship', { endpoints: [one.id, two.id] })), /subject node/);
+  assert.throws(() => propose(node, create('book-relationship', { endpoints: [one.id, placedNode.id] })), /same final submission/);
+  for (const inquiry of [focus, node]) propose(inquiry, { investigrams: [{ ...account('assessment', inquiry.request.operation, inquiry.result),
+    bookObjects: [{ key: 'new', kind: 'book-relationship', endpoints: [one.id, placedNode.id] }] }] });
+});
+
+test('a fresh focus receives competing standing briefs and can recover a withdrawn brief without treating it as current', async () => {
+  const { ledger, store, evidence } = setup();
+  const first = supplyFocus(ledger, 'first'), result = first.inquiries!.first!;
+  const organizer = ledger.invoke(question('organizer')).invocation;
+  const alternative = account('alternative', 'organizing-focus', result);
+  const second = submit(ledger, agentic(), [{ ...alternative, items: [{ ...alternative.items![0]!, body: { ...rationale, brief: 'Emphasize interaction boundaries.' } }] }], { invocation: organizer.id });
+  const one = { investigram: first.investigrams.first!, declaration: 'answer' }, two = second.use('alternative', 'answer');
+  const request = question('organizing-focus', []), operation = operations['organizing-focus']!, contract = bookAccountResults[1]!;
+  for (const withdrawn of [false, true]) {
+    if (withdrawn) submit(ledger, agentic(), [{ key: 'retire', qualification: caveat, declarations: [{ key: 'retire', operation: 'withdraw', displaces: [one, two], grounds: { text: 'Both interpretations require another look.' } }] }], { invocation: organizer.id });
+    const { agent } = participant([input => {
+      assert.match(JSON.stringify(input.responses), /Distinguish responsibilities from interactions/);
+      assert.match(JSON.stringify(input.responses), /Emphasize interaction boundaries/);
+      return { kind: 'submit', contribution: { investigrams: [], report: { inability: 'The evidence does not resolve these interpretations.' } } };
+    }]);
+    const evaluation = contributionEvaluation(store, ledger, evidence, new InvestigationUsage(), { agent, operations }, async () => {}, new AbortController().signal);
+    const tested = await evaluation.evaluate(request, operation, contract, { fresh: true, result, subject: session });
+    assert.equal(tested.execution!.production.deliveries.filter(d => d.kind === 'association').length, 2);
+    assert.equal(ledger.designations(result, 'current').length, withdrawn ? 0 : 2);
+  }
+});
+
+test('a withheld historical brief leaves an explicit limitation and no recorded content delivery', async () => {
+  const { ledger, store, evidence } = setup(), result = supplyFocus(ledger, 'first').inquiries!.first!;
+  const request = question('organizing-focus', []), operation = operations['organizing-focus']!;
+  const replacement = account('large', 'organizing-focus', result);
+  submit(ledger, agentic(), [{ ...replacement, items: [{ ...replacement.items![0]!, body: { ...rationale, brief: 'Long historical brief. '.repeat(3500) } }],
+    declarations: [{ key: 'answer', operation: 'supersede', target: { kind: 'result', result }, members: [local('large')],
+      displaces: [ledger.designations(result, 'current')[0]!.address], grounds: { text: 'The provisional account was extended.' } }] }], { invocation: ledger.invoke(question('organizer')).invocation.id });
+  const { agent } = participant([input => {
+    assert.ok(input.responses.some(response => response.tool === 'unavailable'));
+    assert.match(input.instructions, /required history is unavailable/);
+    return { kind: 'submit', contribution: { investigrams: [], report: { inability: 'The complete historical brief could not be established.' } } };
+  }]);
+  const evaluation = contributionEvaluation(store, ledger, evidence, new InvestigationUsage(), { agent, operations }, async () => {}, new AbortController().signal);
+  const tested = await evaluation.evaluate(request, operation, bookAccountResults[1]!, { fresh: true, result, subject: session });
+  assert.equal(tested.execution!.production.deliveries.some(delivery => delivery.kind === 'item'), false);
+  assert.equal(ledger.designations(result, 'all').length, 2);
+});
+
+test('one focus can assess disjoint relationships and new tags, then explicitly withdraw its arrangement', () => {
+  const { ledger } = setup(), first = supplyFocus(ledger, 'first'), second = supplyFocus(ledger, 'second');
+  const result = first.inquiries!.first!, organizer = ledger.invoke(question('organizer')).invocation;
+  const pages = ['responsibilities', 'interactions'].map(perspective => ledger.registerPage(question('destination', [project], { perspective })));
+  const placement = submit(ledger, agentic(), [{ key: 'place', qualification: caveat, items: [{ key: 'note', type: 'prose', body: { text: 'Two distinct concerns placed.' } }],
+    bookObjects: [{ key: 'first', kind: 'account-node', result }, { key: 'second', kind: 'account-node', result: second.inquiries!.second! }] }], { invocation: organizer.id });
+  const nodes = placement.acceptance.productions[0]!.bookObjects;
+  const inquiry = ledger.invoke(question('organizing-focus', []), { result, fresh: true }).invocation;
+  const objects = ['one', 'two'] as const;
+  const targets = ['tag-one', 'tag-two', 'edge-one', 'edge-two'];
+  const assessment = account('whole', 'organizing-focus', result);
+  const whole = submit(ledger, agentic(), [{ ...assessment, bookObjects: [
+    ...objects.map(key => ({ key: 'tag-' + key, kind: 'book-tag' as const })),
+    ...objects.map((key, i) => ({ key: 'edge-' + key, kind: 'book-relationship' as const, endpoints: [pages[i]!.id, nodes[i ? 'second' : 'first']!] as const }))],
+    items: [...assessment.items!, ...targets.map(key => ({ key, type: 'book-description', body: { name: key, description: 'A complementary facet of the same concern.' } }))],
+    declarations: [...targets.map(key => ({ key, operation: 'add' as const, target: { kind: 'book-object' as const, object: { local: key }, role: 'description' as const }, members: [local('whole', key)] })),
+      { key: 'answer', operation: 'supersede', target: { kind: 'result', result }, displaces: [{ investigram: first.investigrams.first!, declaration: 'answer' }],
+        grounds: { text: 'Express the existing brief through two complementary relationships.' }, members: [local('whole'),
+          ...targets.map(declaration => ({ kind: 'association' as const, association: { investigram: { local: 'whole' }, declaration } }))] }] }], { invocation: inquiry.id });
+  assert.equal(ledger.memberAssociations(whole.use('whole', 'answer')).length, 4);
+  const empty = account('empty', 'organizing-focus', result);
+  submit(ledger, agentic(), [{ ...empty, declarations: [{ key: 'answer', operation: 'supersede', displaces: [whole.use('whole', 'answer')],
+    grounds: { text: 'The distinction remains useful as rationale only.' }, target: { kind: 'result', result }, members: [local('empty')] },
+    { key: 'withdraw-map', operation: 'withdraw', displaces: targets.map(key => whole.use('whole', key)), grounds: { text: 'These particular groupings no longer serve the brief.' } }] }], { invocation: inquiry.id });
+  assert.equal(assessFulfillment(ledger, bookAccountResults[1]!, result).status, 'fulfilled');
+  for (const key of targets) assert.equal(ledger.standing(whole.use('whole', key)).state, 'displaced');
+});
+
+test('a missing focus brief is a fulfillment shortfall and cannot establish the inquiry', () => {
+  const { ledger } = setup();
+  const production = ledger.begin({ producer: agentic(), invocation: ledger.invoke(question('organizer')).invocation.id });
+  const incomplete = account('missing', 'organizing-focus', { local: 'missing' });
+  const { brief: _brief, ...withoutBrief } = rationale;
+  assert.throws(() => ledger.accept([{ production, contribution: {
+    inquiries: [{ key: 'missing', request: { operation: 'organizing-focus', subjects: [] } }],
+    investigrams: [{ ...incomplete, items: [{ ...incomplete.items![0]!, body: withoutBrief }] }],
+  } }]), /Missing account aspects: brief/);
+  assert.deepEqual(ledger.questions('organizing-focus'), []);
+  production.close();
 });

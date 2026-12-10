@@ -83,7 +83,7 @@ export function bookAccess(store: ProgramRecordStore, ledger: ContributionLedger
       const relationships = objects.filter(object => object.kind === 'book-relationship' && object.endpoints.every(endpoint => pageIds.has(endpoint)))
         .map(object => {
           for (const entry of ledger.associations({ kind: 'book-object', object: object.id, role: 'relationship' }, 'current')) {
-            for (const member of entry.declaration.members) if (member.kind === 'item') (ledger.item(member.item).body as { perspectives: readonly BookTagId[] }).perspectives.forEach(tag => tags.add(tag));
+            for (const member of entry.declaration.members) if (member.kind === 'item') (ledger.item(member.item).body as { perspectives: readonly { tag: BookTagId }[] }).perspectives.forEach(entry => tags.add(entry.tag));
           }
           return inspect(object.id);
         });

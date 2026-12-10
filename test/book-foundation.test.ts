@@ -12,8 +12,8 @@ import { agentic, caveat, discoverModule, session, submit } from './contribution
 
 const contracts: InvestigationCatalog = {
   overview: { id: 'overview', audience: 'human-facing', domain: 'architecture', subjects: ['entity', 'scope'], cardinality: 'unordered-nonempty', parameters: { perspective: { meaning: 'The perspective to explain', choices: ['responsibility', 'interaction'] } }, resultContracts: [null] },
-  survey: { id: 'survey', audience: 'agent-facing', domain: 'book', subjects: ['scope'], cardinality: 'one', parameters: {}, resultContracts: [null], authority: 'book-organizer', outputs: ['architecture-account'] },
-  'architecture-account': { id: 'architecture-account', audience: 'agent-facing', domain: 'architecture', subjects: ['entity', 'scope'], cardinality: 'unordered-nonempty', parameters: {}, resultContracts: [null], authority: 'book-account' },
+  survey: { id: 'survey', audience: 'agent-facing', domain: 'book', subjects: ['scope'], cardinality: 'one', parameters: {}, resultContracts: [null], authority: 'book-organizer', outputs: ['architectural-survey'] },
+  'architectural-survey': { id: 'architectural-survey', audience: 'agent-facing', domain: 'architecture', subjects: ['entity', 'scope'], cardinality: 'unordered-nonempty', parameters: {}, resultContracts: [null], authority: 'book-account' },
   rationale: { id: 'rationale', audience: 'agent-facing', domain: 'book', subjects: ['book-object'], cardinality: 'unordered-nonempty', parameters: {}, resultContracts: [null], authority: 'book-account' },
   explain: { id: 'explain', audience: 'human-facing', domain: 'subjects', subjects: ['content', 'designation', 'investigram'], cardinality: 'unordered-nonempty', parameters: {}, resultContracts: [null] },
 };
@@ -25,14 +25,14 @@ const localObject = (local: string) => ({ local });
 
 function mixed(ledger: ContributionLedger) {
   const module = discoverModule(ledger).entity('module');
-  const survey = ledger.invoke(request('survey')), architecture = ledger.invoke(request('architecture-account', [{ kind: 'entity', entity: module }]));
+  const survey = ledger.invoke(request('survey')), architecture = ledger.invoke(request('architectural-survey', [{ kind: 'entity', entity: module }]));
   const result = submit(ledger, agentic(), [{ key: 'mixed', qualification: caveat,
     items: [
-      { key: 'architecture', type: 'prose', body: { text: 'Calls share one admission state.' }, qualification: caveat, acceptanceContract: 'architecture-account', referents: [module] },
+      { key: 'architecture', type: 'prose', body: { text: 'Calls share one admission state.' }, qualification: caveat, acceptanceContract: 'architectural-survey', referents: [module] },
       { key: 'book', type: 'prose', body: { text: 'Place admission beside scheduling.' }, referents: [module] },
     ], declarations: [
-      { key: 'account', operation: 'add', target: { kind: 'result', result: architecture.result.id }, members: [localItem('mixed', 'architecture')], qualification: caveat, acceptanceContract: 'architecture-account' },
-      { key: 'entity-account', operation: 'add', target: { kind: 'entity', entity: module, role: 'topic', topic: 'admission' }, members: [localItem('mixed', 'architecture')], qualification: caveat, acceptanceContract: 'architecture-account' },
+      { key: 'account', operation: 'add', target: { kind: 'result', result: architecture.result.id }, members: [localItem('mixed', 'architecture')], qualification: caveat, acceptanceContract: 'architectural-survey' },
+      { key: 'entity-account', operation: 'add', target: { kind: 'entity', entity: module, role: 'topic', topic: 'admission' }, members: [localItem('mixed', 'architecture')], qualification: caveat, acceptanceContract: 'architectural-survey' },
       { key: 'coverage', operation: 'add', target: { kind: 'result', result: survey.result.id }, members: [localItem('mixed', 'book'), localItem('mixed', 'architecture')] },
     ], options: [{ key: 'next', meaning: 'Book next step', request: request('survey') }] }], { invocation: survey.invocation.id });
   return { module, survey, architecture, result };
@@ -55,7 +55,7 @@ test('inquiry declaration validates before registration and normalizes unordered
   assert.equal(ledger.registerPage(a).id, page.id);
   assert.equal(ledger.productions().length, 1, 'registration performed no investigation');
   assert.equal(ledger.associations({ kind: 'book-object', object: page.id, role: 'any' }, 'all').length, 0);
-  assert.throws(() => ledger.registerPage(request('architecture-account')), /human-facing/);
+  assert.throws(() => ledger.registerPage(request('architectural-survey')), /human-facing/);
   assert.throws(() => captureInvestigations({ ...contracts, bad: { ...contracts.survey!, id: 'bad', domain: 'architecture' } }), /authority/);
 });
 
@@ -85,7 +85,7 @@ test('mixed producer outputs preserve contract domains and every direct retained
     assert.throws(acquire, InvalidAcquisition);
     assert.deepEqual(consumer.deliveries, before, 'refused acquisition recorded no partial exposure');
   }
-  assert.throws(() => ledger.invoke({ ...request('architecture-account'), context: [{ kind: 'investigram', investigram: result.investigram('mixed') }] }), /book-domain/);
+  assert.throws(() => ledger.invoke({ ...request('architectural-survey'), context: [{ kind: 'investigram', investigram: result.investigram('mixed') }] }), /book-domain/);
   const explanatory = ledger.invoke(request('explain', [{ kind: 'content', item: result.item('mixed', 'architecture'), component: null }, { kind: 'content', item: result.item('mixed', 'book'), component: null }]));
   assert.equal(explanatory.invocation.domain, 'book');
   assert.equal(ledger.invoke(request('explain', [{ kind: 'content', item: result.item('mixed', 'architecture'), component: null }])).invocation.domain, 'architecture');
@@ -99,9 +99,9 @@ test('mixed producer outputs preserve contract domains and every direct retained
 test('incompatible designation and cross-domain support reject the whole pool atomically', () => {
   const ledger = create(), { survey, architecture, result } = mixed(ledger);
   for (const content of [
-    { key: 'bad', qualification: caveat, declarations: [{ key: 'answer', operation: 'add', acceptanceContract: 'architecture-account', qualification: caveat, target: { kind: 'result', result: survey.result.id }, members: [{ kind: 'item', item: result.item('mixed', 'architecture') }] }] },
-    { key: 'bad', qualification: caveat, declarations: [{ key: 'answer', operation: 'add', acceptanceContract: 'architecture-account', qualification: caveat, target: { kind: 'result', result: architecture.result.id }, members: [{ kind: 'item', item: result.item('mixed', 'book') }] }] },
-    { key: 'bad', qualification: caveat, items: [{ key: 'account', type: 'prose', acceptanceContract: 'architecture-account', qualification: caveat, body: { text: 'Not architectural evidence' }, support: [result.item('mixed', 'book')] }] },
+    { key: 'bad', qualification: caveat, declarations: [{ key: 'answer', operation: 'add', acceptanceContract: 'architectural-survey', qualification: caveat, target: { kind: 'result', result: survey.result.id }, members: [{ kind: 'item', item: result.item('mixed', 'architecture') }] }] },
+    { key: 'bad', qualification: caveat, declarations: [{ key: 'answer', operation: 'add', acceptanceContract: 'architectural-survey', qualification: caveat, target: { kind: 'result', result: architecture.result.id }, members: [{ kind: 'item', item: result.item('mixed', 'book') }] }] },
+    { key: 'bad', qualification: caveat, items: [{ key: 'account', type: 'prose', acceptanceContract: 'architectural-survey', qualification: caveat, body: { text: 'Not architectural evidence' }, support: [result.item('mixed', 'book')] }] },
     { key: 'bad', qualification: caveat, items: [{ key: 'account', type: 'prose', acceptanceContract: 'not-permitted', qualification: caveat, body: { text: 'Claim' } }] },
   ]) {
     const handle = ledger.begin({ producer: agentic(), invocation: survey.invocation.id });
@@ -125,10 +125,10 @@ test('organizer revisions of architectural uses require an architectural accepta
     }
   }
   const revised = submit(ledger, agentic(), [{ key: 'revision', qualification: caveat, declarations: [{ key: 'entity', operation: 'supersede',
-    acceptanceContract: 'architecture-account', qualification: caveat,
+    acceptanceContract: 'architectural-survey', qualification: caveat,
     target: { kind: 'entity', entity: module, role: 'topic', topic: 'admission' }, members: [{ kind: 'item', item: result.item('mixed', 'architecture') }],
     displaces: [result.use('mixed', 'entity-account')], grounds: { text: 'Narrow the claim to shared admission state.', support: [result.item('mixed', 'architecture')] } }] }], { invocation: survey.invocation.id });
-  submit(ledger, agentic(), [{ key: 'withdraw', qualification: caveat, declarations: [{ key: 'answer', operation: 'withdraw', acceptanceContract: 'architecture-account', qualification: caveat,
+  submit(ledger, agentic(), [{ key: 'withdraw', qualification: caveat, declarations: [{ key: 'answer', operation: 'withdraw', acceptanceContract: 'architectural-survey', qualification: caveat,
     displaces: [result.use('mixed', 'account')], grounds: { text: 'The retained account omits the required failure cases.', support: [result.item('mixed', 'architecture')] } }] }], { invocation: survey.invocation.id });
   const consumer = ledger.begin({ producer: agentic(), invocation: architecture.invocation.id });
   const old = consumer.association(result.use('mixed', 'entity-account'));
@@ -142,14 +142,14 @@ test('organizer revisions of architectural uses require an architectural accepta
 function smallMap(ledger: ContributionLedger) {
   const one = ledger.registerPage(request('overview', [project], { perspective: 'responsibility' }));
   const two = ledger.registerPage(request('overview', [project], { perspective: 'interaction' }));
-  const account = ledger.invoke(request('architecture-account'));
+  const account = ledger.invoke(request('architectural-survey'));
   const survey = ledger.invoke(request('survey'));
   const result = submit(ledger, agentic(), [{ key: 'map', qualification: caveat,
     bookObjects: [{ key: 'tag', kind: 'book-tag' }, { key: 'account', kind: 'account-node', result: account.result.id },
       { key: 'relationship', kind: 'book-relationship', endpoints: [one.id, two.id] }],
     items: [{ key: 'tag', type: 'book-description', body: { name: 'Coordination', description: 'Shared control across calls' } },
-      { key: 'assignment', type: 'book-tag-assignment', body: { tag: localObject('tag') } },
-      { key: 'edge', type: 'book-relationship-assertion', body: { type: 'broader-than', broader: one.id, narrower: two.id, perspectives: [localObject('tag')], grounds: 'The responsibility question covers the participants of this interaction.' } }],
+      { key: 'assignment', type: 'book-tag-assignment', body: { tag: localObject('tag'), definitions: [{ investigram: { local: 'map' }, declaration: 'tag' }] } },
+      { key: 'edge', type: 'book-relationship-assertion', body: { type: 'broader-than', broader: one.id, narrower: two.id, perspectives: [{ tag: localObject('tag'), definitions: [{ investigram: { local: 'map' }, declaration: 'tag' }] }], grounds: 'The responsibility question covers the participants of this interaction.' } }],
     declarations: [
       { key: 'tag', operation: 'add', target: { kind: 'book-object', object: localObject('tag'), role: 'description' }, members: [localItem('map', 'tag')] },
       { key: 'assignment', operation: 'add', target: { kind: 'book-object', object: one.id, role: 'tag-assignment' }, members: [localItem('map', 'assignment')] },
@@ -181,7 +181,7 @@ test('book identities and atomic relationship revisions retain exact history and
 
 test('tag and AccountNode creation require organizer authority and malformed book assertions are atomic', () => {
   const ledger = create(), { one, two, survey, objects } = smallMap(ledger);
-  const account = ledger.invoke(request('architecture-account'));
+  const account = ledger.invoke(request('architectural-survey'));
   for (const object of [{ key: 'illegal', kind: 'book-tag' }, { key: 'illegal', kind: 'account-node', result: account.result.id }]) {
     const handle = ledger.begin({ producer: agentic(), invocation: account.invocation.id });
     assert.throws(() => ledger.accept([{ production: handle, contribution: { investigrams: [{ key: 'bad', qualification: caveat, bookObjects: [object], items: [{ key: 'text', type: 'prose', body: { text: 'Trying to create book objects' } }] }] } }]), /book-domain production/);
@@ -208,14 +208,14 @@ test('empty question and endpoint discovery gains precise registration causes, i
   const one = ledger.registerPage(request('overview', [project], { perspective: 'responsibility' }));
   const two = ledger.registerPage(request('overview', [project], { perspective: 'interaction' }));
   const observer = submit(ledger, agentic(), handle => {
-    assert.deepEqual(handle.discoverScope({ kind: 'questions', investigation: 'architecture-account' }).entries, []);
+    assert.deepEqual(handle.discoverScope({ kind: 'questions', investigation: 'architectural-survey' }).entries, []);
     assert.deepEqual(handle.discoverScope({ kind: 'relationships', endpoint: one.id, other: null }).entries, []);
     return [{ key: 'empty', qualification: caveat, items: [{ key: 'observation', type: 'prose', body: { text: 'No matching accounts or relationship targets at the captured point.' } }] }];
   }, { invocation: survey.invocation.id });
   const unrelated = ledger.establishRelationship([two.id, ledger.registerPage(request('explain', [{ kind: 'content', item: observer.item('empty', 'observation'), component: null }])).id as BookNodeId]);
   assert.equal(ledger.status.investigram(observer.investigram('empty')).producing.length, 0);
-  const question = ledger.invoke(request('architecture-account'));
-  ledger.invoke(request('architecture-account'), { fresh: true });
+  const question = ledger.invoke(request('architectural-survey'));
+  ledger.invoke(request('architectural-survey'), { fresh: true });
   const relationship = ledger.establishRelationship([two.id, one.id]);
   const causes = ledger.status.investigram(observer.investigram('empty')).producing;
   assert.equal(causes.length, 2);
@@ -224,7 +224,7 @@ test('empty question and endpoint discovery gains precise registration causes, i
   assert.ok(causes.some(cause => cause.operation === 'register' && cause.event.subject.kind === 'book-object' && cause.event.subject.object === relationship.id));
   assert.ok(!JSON.stringify(causes).includes(unrelated.id));
   const consumer = ledger.begin({ producer: agentic(), invocation: survey.invocation.id });
-  assert.equal(consumer.discoverScope({ kind: 'questions', investigation: 'architecture-account' }).entries.length, 1, 'fresh execution does not duplicate a question');
+  assert.equal(consumer.discoverScope({ kind: 'questions', investigation: 'architectural-survey' }).entries.length, 1, 'fresh execution does not duplicate a question');
   assert.equal(consumer.discoverScope({ kind: 'relationships', endpoint: one.id, other: two.id }).entries[0]!.identity, relationship.id);
   const inherited = submit(ledger, agentic(), handle => {
     handle.item(observer.item('empty', 'observation'));
@@ -369,7 +369,7 @@ test('architecture inventories exclude book additions while preserving removal o
   const consumer = ledger.begin({ producer: agentic(), invocation: architecture.invocation.id });
   const listing = consumer.inventory({ kind: 'entity', entity: module, role: 'topic', topic: null }, 'current-only');
   assert.equal(listing.withheld, 1); assert.equal(listing.complete, false);
-  submit(ledger, agentic(), [{ key: 'withdraw', qualification: caveat, declarations: [{ key: 'remove', operation: 'withdraw', acceptanceContract: 'architecture-account', qualification: caveat, displaces: [result.use('mixed', 'entity-account')], grounds: { text: 'The architectural account omitted relevant failure cases.' } }] }], { invocation: survey.invocation.id });
+  submit(ledger, agentic(), [{ key: 'withdraw', qualification: caveat, declarations: [{ key: 'remove', operation: 'withdraw', acceptanceContract: 'architectural-survey', qualification: caveat, displaces: [result.use('mixed', 'entity-account')], grounds: { text: 'The architectural account omitted relevant failure cases.' } }] }], { invocation: survey.invocation.id });
   assert.equal(ledger.status.investigram(observer.investigram('observer')).producing.length, 1);
   assert.equal(consumer.pending().length, 1, 'architectural revision is a permitted exact concern');
 });
@@ -412,24 +412,24 @@ test('permitted output authority binds designations and withdrawals to the accou
     const handle = ledger.begin({ producer: agentic(), invocation: survey.invocation.id });
     const before = JSON.stringify([ledger.position, ledger.investigrams(), ledger.bookObjects()]);
     assert.throws(() => ledger.accept([{ production: handle, contribution: { investigrams: [{ key: 'bad', qualification: caveat,
-      declarations: [{ ...declaration, acceptanceContract: 'architecture-account', qualification: caveat }] }] } }]), /does not match/);
+      declarations: [{ ...declaration, acceptanceContract: 'architectural-survey', qualification: caveat }] }] } }]), /does not match/);
     assert.equal(JSON.stringify([ledger.position, ledger.investigrams(), ledger.bookObjects()]), before);
   }
   assert.equal(ledger.designations(human.result.id).length, 1);
   assert.equal(ledger.designations(architecture.result.id).length, 1);
   // Entity uses remain qualified associations of the account's content, not implicit answers.
   assert.equal(ledger.association(result.use('mixed', 'entity-account')).declaration.target.kind, 'entity');
-  assert.equal(ledger.item(result.item('mixed', 'architecture')).acceptanceContract, 'architecture-account');
+  assert.equal(ledger.item(result.item('mixed', 'architecture')).acceptanceContract, 'architectural-survey');
   assert.equal(ledger.associations({ kind: 'entity', entity: module, role: 'topic', topic: 'admission' }, 'current').length, 1);
   assert.throws(() => captureInvestigations({ ...contracts, survey: { ...contracts.survey!, outputs: ['overview'] } }), /book-account/);
   assert.throws(() => captureInvestigations({ ...contracts, survey: { ...contracts.survey!, outputs: ['survey'] } }), /book-account/);
-  assert.throws(() => captureInvestigations({ ...contracts, impossible: { ...contracts['architecture-account']!, id: 'impossible', subjects: ['book-object'] } }), /book-object subjects/);
+  assert.throws(() => captureInvestigations({ ...contracts, impossible: { ...contracts['architectural-survey']!, id: 'impossible', subjects: ['book-object'] } }), /book-object subjects/);
 });
 
 test('submission-borne page and relationship identities require a book-domain producer', () => {
   const ledger = create(), { one, two, survey } = smallMap(ledger);
   const prospect = ledger.invoke(request('overview', [project, { kind: 'entity', entity: discoverModule(ledger).entity('module') }], { perspective: 'responsibility' }));
-  const account = ledger.invoke(request('architecture-account'));
+  const account = ledger.invoke(request('architectural-survey'));
   for (const invocation of [null, account.invocation.id]) for (const object of [
     { key: 'page', kind: 'page-node', result: prospect.result.id },
     { key: 'edge', kind: 'book-relationship', endpoints: [one.id, two.id] },
@@ -448,16 +448,16 @@ test('restricted transitive concerns are disclosed during a real architecture di
   const { conductDialog } = await import('../src/lib/contributions/dialog.js');
   const { MemoryProgramRecordStore } = await import('../src/lib/memory-store.js');
   const ledger = create(), { survey, result: map } = smallMap(ledger);
-  const inquiry = ledger.invoke(request('architecture-account'));
+  const inquiry = ledger.invoke(request('architectural-survey'));
   const account = submit(ledger, agentic(), handle => {
     handle.association(map.use('map', 'edge'), { content: true });
-    return [{ key: 'account', qualification: caveat, items: [{ key: 'architecture', type: 'prose', acceptanceContract: 'architecture-account', qualification: caveat, body: { text: 'Calls share an admission decision.' } }],
-      declarations: [{ key: 'answer', operation: 'add', target: { kind: 'result', result: inquiry.result.id }, acceptanceContract: 'architecture-account', qualification: caveat, members: [localItem('account', 'architecture')] }] }];
+    return [{ key: 'account', qualification: caveat, items: [{ key: 'architecture', type: 'prose', acceptanceContract: 'architectural-survey', qualification: caveat, body: { text: 'Calls share an admission decision.' } }],
+      declarations: [{ key: 'answer', operation: 'add', target: { kind: 'result', result: inquiry.result.id }, acceptanceContract: 'architectural-survey', qualification: caveat, members: [localItem('account', 'architecture')] }] }];
   }, { invocation: survey.invocation.id });
   let turn = 0, hidden: ReturnType<typeof submit> | undefined;
   const inputs: import('../src/lib/contributions/dialog.js').DialogInput[] = [];
   const execution = await conductDialog({ ledger, store: new MemoryProgramRecordStore(), invocation: inquiry.invocation.id,
-    operation: { id: 'architecture-account', method: 'test/account@1', objective: 'Inspect retained architectural input.' },
+    operation: { id: 'architectural-survey', method: 'test/account@1', objective: 'Inspect retained architectural input.' },
     evidence: { lookup: () => undefined, query: () => { throw new Error('No source acquisition expected'); } }, check: async () => {},
     agent: { identity: { provider: 'postcode-test', model: 'scripted', configuration: {}, origin: 'scripted' }, open: () => ({ close() {}, async exchange(input) {
       inputs.push(input); turn++;
@@ -515,11 +515,11 @@ test('registration-only inquiries stay out of performed inspection until a produ
 
 test('restricted concern notices bound affected references and preserve actual delivery timing', () => {
   const ledger = create(), { survey, result: map } = smallMap(ledger);
-  const inquiry = ledger.invoke(request('architecture-account'));
+  const inquiry = ledger.invoke(request('architectural-survey'));
   const account = submit(ledger, agentic(), handle => {
     handle.association(map.use('map', 'edge'));
     handle.association(map.use('map', 'tag'));
-    return [{ key: 'account', qualification: caveat, items: Array.from({ length: 26 }, (_, index) => ({ key: String(index), type: 'prose', acceptanceContract: 'architecture-account', qualification: caveat, body: { text: `Architectural facet ${index}` } })) }];
+    return [{ key: 'account', qualification: caveat, items: Array.from({ length: 26 }, (_, index) => ({ key: String(index), type: 'prose', acceptanceContract: 'architectural-survey', qualification: caveat, body: { text: `Architectural facet ${index}` } })) }];
   }, { invocation: survey.invocation.id });
   const consumer = ledger.begin({ producer: agentic(), invocation: inquiry.invocation.id });
   for (let index = 0; index < 25; index++) consumer.item(account.item('account', String(index)));
@@ -545,7 +545,7 @@ test('restricted concern notices bound affected references and preserve actual d
 
 test('book-domain account production cannot create any submission-borne book objects', () => {
   const ledger = create(), { objects, one, two } = smallMap(ledger);
-  const account = ledger.invoke(request('architecture-account'));
+  const account = ledger.invoke(request('architectural-survey'));
   const prospect = ledger.invoke(request('overview', [project, { kind: 'entity', entity: discoverModule(ledger).entity('module') }], { perspective: 'responsibility' }));
   const rationale = ledger.invoke(request('rationale', [{ kind: 'book-object', object: objects.tag! }]));
   for (const object of [
@@ -607,4 +607,34 @@ test('book-domain dependencies validate exact description uses and track later c
     assert.deepEqual(ledger.production(author.id).deliveries, []);
     assert.equal(ledger.standing(answer).state, 'standing');
   }
+});
+
+test('assignments and relationship perspectives track only their selected tag definitions across renames and withdrawal', () => {
+  const ledger = create(), { one, survey, result, objects } = smallMap(ledger);
+  const tag = objects.tag!, target = { kind: 'book-object' as const, object: tag, role: 'description' as const };
+  const selected = result.use('map', 'tag');
+  const definition = (name: string) => ({ key: 'definition', type: 'book-description', body: { name, description: 'Shared control across calls' } });
+  const alternative = submit(ledger, agentic(), [{ key: 'alternative', qualification: caveat, items: [definition('Shared state')],
+    declarations: [{ key: 'meaning', operation: 'add', target, members: [localItem('alternative', 'definition')] }] }], { invocation: survey.invocation.id });
+  const designation = submit(ledger, agentic(), [{ key: 'assessment', qualification: caveat,
+    declarations: [{ key: 'selected', operation: 'add', target: { kind: 'result', result: survey.result.id }, members:
+      ['assignment', 'edge'].map(declaration => ({ kind: 'association', association: result.use('map', declaration) })) }] }], { invocation: survey.invocation.id }).use('assessment', 'selected');
+  const reader = ledger.begin({ producer: agentic(), invocation: survey.invocation.id });
+  for (const item of ['assignment', 'edge']) assert.deepEqual(ledger.item(result.item('map', item)).associationDependencies.map(d => d.association), [selected]);
+  assert.deepEqual(ledger.status.association(designation).membership, []);
+  const rename = submit(ledger, agentic(), [{ key: 'rename', qualification: caveat, items: [definition('Coordination across calls')],
+    declarations: [{ key: 'meaning', operation: 'supersede', target, members: [localItem('rename', 'definition')], displaces: [selected], grounds: { text: 'Clarify the name; preserve its meaning.' } }] }], { invocation: survey.invocation.id });
+  const renamed = rename.use('rename', 'meaning');
+  assert.deepEqual(ledger.status.association(designation).membership.map(cause => cause.change), [renamed]);
+  const restricted = ledger.begin({ producer: agentic(), invocation: survey.invocation.id });
+  const item = (tag: unknown, definitions: unknown[]) => ({ key: 'invalid', type: 'book-tag-assignment', body: { tag, definitions } });
+  for (const invalid of [item(tag, []), item(tag, [result.use('map', 'edge')]), item(one.id, [selected])]) {
+    assert.throws(() => ledger.accept([{ production: restricted, contribution: { investigrams: [{ key: 'invalid', qualification: caveat, items: [invalid] }] } }]), InvalidContribution);
+  }
+  restricted.close();
+  submit(ledger, agentic(), [{ key: 'remove', qualification: caveat, declarations: [{ key: 'all', operation: 'withdraw',
+    displaces: [renamed, alternative.use('alternative', 'meaning')], grounds: { text: 'Retire both standing definitions.' } }] }], { invocation: survey.invocation.id });
+  assert.equal(ledger.associations(target, 'current').length, 0);
+  assert.equal(ledger.standing(result.use('map', 'assignment')).state, 'standing');
+  assert.deepEqual(reader.member(result.use('map', 'assignment'), result.item('map', 'assignment')).item.dependencyDisplacements.map(c => c.change), [renamed]);
 });

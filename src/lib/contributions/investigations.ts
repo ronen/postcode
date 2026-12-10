@@ -11,7 +11,7 @@ export interface InvestigationContract {
   readonly id: string;
   readonly audience: InvestigationAudience;
   readonly domain: InvestigationDomain | 'subjects';
-  readonly subjects: readonly ('entity' | 'module' | 'scope' | 'content' | 'designation' | 'investigram' | 'book-object')[];
+  readonly subjects: readonly ('entity' | 'module' | 'scope' | 'content' | 'designation' | 'investigram' | 'book-object' | 'book-node')[];
   readonly cardinality: 'none' | 'one' | 'unordered-nonempty';
   readonly identity?: 'explicit';
   readonly firstAnswer?: 'required';
@@ -32,11 +32,11 @@ export function captureInvestigations(catalog: InvestigationCatalog): Investigat
       || !['none', 'one', 'unordered-nonempty'].includes(entry.cardinality) || (entry.cardinality === 'none') !== (entry.subjects.length === 0)
       || entry.cardinality === 'none' && (entry.domain === 'subjects' || entry.identity !== 'explicit')
       || entry.identity !== undefined && entry.identity !== 'explicit' || entry.firstAnswer !== undefined && entry.firstAnswer !== 'required'
-      || entry.subjects.some(kind => !['entity', 'module', 'scope', 'content', 'designation', 'investigram', 'book-object'].includes(kind))
+      || entry.subjects.some(kind => !['entity', 'module', 'scope', 'content', 'designation', 'investigram', 'book-object', 'book-node'].includes(kind))
       || !entry.resultContracts.length) throw new Error('Invalid investigation contract');
     if (entry.authority && (entry.audience !== 'agent-facing' || !['book-organizer', 'book-account'].includes(entry.authority))) throw new Error('Invalid book investigation authority');
     if (entry.authority === 'book-organizer' && entry.domain !== 'book') throw new Error('Organizing authority requires a book-domain inquiry');
-    if (entry.domain === 'architecture' && entry.subjects.includes('book-object')) throw new Error('Architecture investigations cannot declare book-object subjects');
+    if (entry.domain === 'architecture' && entry.subjects.some(kind => kind === 'book-object' || kind === 'book-node')) throw new Error('Architecture investigations cannot declare book-object subjects');
     for (const [key, parameter] of Object.entries(entry.parameters)) {
       if (!key || !parameter.meaning.trim() || parameter.choices && (!parameter.choices.length || new Set(parameter.choices).size !== parameter.choices.length
         || parameter.choices.some(choice => typeof choice !== 'string' || !choice.trim()))) throw new Error('Invalid investigation parameter guidance');
@@ -78,7 +78,10 @@ export function normalizeInquiry(ledger: InquiryBasis, request: InvocationReques
   if (request.operation !== contract.id || (contract.cardinality === 'none') !== (request.subjects.length === 0) || contract.cardinality === 'one' && request.subjects.length !== 1) fail('Investigation subject cardinality does not match its contract');
   for (const { subject, role } of request.subjects) {
     const module = subject.kind === 'entity' && ledger.entity(subject.entity).entityKind === 'module' && ledger.entity(subject.entity).native !== null;
-    if (!contract.subjects.includes(subject.kind) && !(module && contract.subjects.includes('module'))) fail('Unsupported investigation subject');
+    const node = contract.subjects.includes('book-node') && subject.kind === 'book-object' && ['page-node', 'account-node'].includes(ledger.bookObject(subject.object).kind);
+    if (!contract.subjects.includes(subject.kind) && !node && !(module && contract.subjects.includes('module'))) {
+      fail(contract.subjects.includes('book-node') ? 'Expected a map node subject' : 'Unsupported investigation subject');
+    }
     if (contract.cardinality === 'unordered-nonempty' && role !== null) fail('Unordered subject sets do not accept subject roles');
     if (subject.kind === 'scope' && subject.scope !== 'configured-project') fail('Only the configured project scope is supported');
   }
@@ -90,6 +93,10 @@ export function normalizeInquiry(ledger: InquiryBasis, request: InvocationReques
     if (typeof value !== 'string' || !value.trim() || rule.choices && !rule.choices.includes(value)) fail('Unsupported investigation parameter value');
   }
   if (contract.id === 'book-survey' && (request.context.length || request.subjects[0]?.role !== null)) fail('Book survey has only the configured project subject, without additional selected context or roles');
+  if (contract.id === 'node-characterization') {
+    if (request.subjects[0]?.role !== null || request.context.length) fail('Node Characterization takes only the identified map node');
+  }
+  if (contract.id === 'organizing-focus' && request.context.length) fail('An Organizing Focus is identified by its established inquiry');
   if (contract.id === 'page-situation') {
     const subject = request.subjects[0]?.subject;
     if (request.subjects.length !== 1 || request.subjects[0]?.role !== null || subject?.kind !== 'book-object') fail('Page situation requires one PageNode');

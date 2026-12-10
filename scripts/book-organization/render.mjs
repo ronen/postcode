@@ -31,10 +31,12 @@ export function bookPresentation() {
     const body = item.body;
     if (item.type === 'book-description') return `<h4>${text('tag-or-node-name', body.name)}</h4>${p('tag-or-node-description', body.description)}`;
     if (item.type === 'book-tag-assignment') return p('tag-assignment', `Assigned tag: ${name(body.tag)}.`);
-    if (item.type === 'book-relationship-assertion') return p('relationship', `${name(body.broader)} is broader than ${name(body.narrower)} for the stated perspective(s).`) + list('relationship-perspective', body.perspectives.map(name)) + p('relationship-grounds', body.grounds);
+    if (item.type === 'book-relationship-assertion') return p('relationship', `${name(body.broader)} is broader than ${name(body.narrower)} for the stated perspective(s).`) + list('relationship-perspective', body.perspectives.map(entry => name(typeof entry === 'string' ? entry : entry.tag))) + p('relationship-grounds', body.grounds);
     if (item.type === 'prose') return p('account-prose', body.text);
     const fields = {
       'architectural-survey': ['summary', 'responsibilities', 'interactions', 'structuralContext', 'uncertainties'],
+      'node-characterization': ['summary', 'grounds', 'uncertainties', 'recommendations'],
+      'organizing-focus': ['title', 'brief', 'summary', 'decisions', 'grounds', 'alternatives', 'uncertainties', 'recommendations'],
       'organizing-rationale': ['summary', 'decisions', 'grounds', 'alternatives', 'uncertainties'],
       'book-survey-coverage': ['coverage', 'limitations', 'unresolvedLeads', 'stoppingReason'],
       'page-situation': ['status', 'changes', 'coverage', 'uncertainties', 'stoppingReason'],

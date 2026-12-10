@@ -117,7 +117,7 @@ const renderedAccounts = new Set();
 for (const values of Object.values(accepted)) for (const value of values) {
   const support = supports[value.support];
   const accountUses = support.uses.filter(use => canonical(use.address) === canonical({ investigram: value.change.investigram, declaration: value.change.declaration }));
-  if (!accountUses.some(use => use.declaration.members.some(member => member.kind === 'item' && ['architectural-survey', 'organizing-rationale'].includes(support.items.find(value => canonical(value.address) === canonical(member.item))?.item.type)))) continue;
+  if (!accountUses.some(use => use.declaration.members.some(member => member.kind === 'item' && ['architectural-survey', 'organizing-rationale', 'organizing-focus', 'node-characterization'].includes(support.items.find(value => canonical(value.address) === canonical(member.item))?.item.type)))) continue;
   if (renderedAccounts.has(value.support)) continue; renderedAccounts.add(value.support);
   sections.push(view.account({ ...support, uses: accountUses }, 'Survey-retained account', presentationNames));
 }

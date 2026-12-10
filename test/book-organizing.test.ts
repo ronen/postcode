@@ -178,7 +178,7 @@ test('page-situation cannot assign, supersede or withdraw origin tags but may su
   const invocation = ledger.invoke(request('page-situation', { need: 'Tags', answers }, catalog.operations['page-situation']!.resultContracts![0]!, [{ kind: 'book-object', object: page.id }])).invocation;
   const handle = ledger.begin({ producer: agentic(), invocation: invocation.id });
   const tag = { key: 'tag', qualification: caveat, bookObjects: [{ key: 'tag', kind: 'book-tag' }],
-    items: [{ key: 'name', type: 'book-description', body: { name: 'Concern', description: 'Controlled concern.' } }, { key: 'assignment', type: 'book-tag-assignment', body: { tag: { local: 'tag' } } },
+    items: [{ key: 'name', type: 'book-description', body: { name: 'Concern', description: 'Controlled concern.' } }, { key: 'assignment', type: 'book-tag-assignment', body: { tag: { local: 'tag' }, definitions: [{ investigram: { local: 'tag' }, declaration: 'name' }] } },
       { key: 'answer', type: 'page-situation', body: { ...situation, tags: [{ tag: { local: 'tag' }, grounds: 'Fits the controlled answer.' }] } }],
     declarations: [{ key: 'name', operation: 'add', target: { kind: 'book-object', object: { local: 'tag' }, role: 'description' }, members: [local('tag', 'name')] },
       { key: 'a', operation: 'add', target: { kind: 'result', result: invocation.result }, members: [local('tag')] }] };
@@ -192,7 +192,7 @@ test('page-situation cannot assign, supersede or withdraw origin tags but may su
   const assignment = ledger.begin({ producer: agentic(), invocation: survey.id });
   const tagId = ledger.bookObjects().find(object => object.kind === 'book-tag')!.id;
   const assigned = ledger.accept([{ production: assignment, contribution: { investigrams: [{ key: 'assign', qualification: caveat,
-    items: [{ key: 'tag', type: 'book-tag-assignment', body: { tag: tagId } }], declarations: [{ key: 'use', operation: 'add',
+    items: [{ key: 'tag', type: 'book-tag-assignment', body: { tag: tagId, definitions: ledger.associations({ kind: 'book-object', object: tagId, role: 'description' }, 'current').map(use => use.address) } }], declarations: [{ key: 'use', operation: 'add',
       target: { kind: 'book-object', object: page.id, role: 'tag-assignment' }, members: [local('assign', 'tag')] }] }] } }]);
   const address = { investigram: assigned.productions[0]!.investigrams.assign!, declaration: 'use' };
   const change = ledger.begin({ producer: agentic(), invocation: invocation.id });
@@ -406,7 +406,7 @@ test('only survey productions can add, supersede or withdraw survey-result desig
     items: [{ key: 'answer', type: 'prose', body: { text: 'Local answer.' } }], declarations: [{ key: 'a', operation: 'add',
       target: { kind: 'result', result: page.result }, members: [local('source')] }] }] } }]);
   const subjects: SubjectRef[] = [{ kind: 'book-object', object: page.id }];
-  const rationale = ledger.invoke(request('organizing-rationale', {}, catalog.operations['organizing-rationale']!.resultContracts![0]!, subjects)).invocation;
+  const rationale = ledger.invoke(request('node-characterization', {}, catalog.operations['node-characterization']!.resultContracts![0]!, subjects)).invocation;
   const situationInquiry = ledger.invoke(request('page-situation', { need: 'Context', answers: [{ designation: {
     investigram: accepted.productions[0]!.investigrams.source!, declaration: 'a' } }] }, catalog.operations['page-situation']!.resultContracts![0]!, subjects)).invocation;
   const survey = ledger.invoke(request('book-survey', {}, surveyContract.id)).invocation;
@@ -728,7 +728,7 @@ test('terminal survey shortfalls withhold proposed book identities and preserve 
         { key: 'edge', kind: 'book-relationship', endpoints: [{ local: 'from' }, { local: 'to' }] },
         { key: 'tag', kind: 'book-tag' }],
         items: [{ key: 'name', type: 'book-description', body: { name: 'A tag', description: 'Proposed grouping' } },
-          { key: 'link', type: 'book-tag-assignment', body: { tag: { local: 'tag' } } },
+          { key: 'link', type: 'book-tag-assignment', body: { tag: { local: 'tag' }, definitions: [{ investigram: { local: 'map' }, declaration: 'name' }] } },
           { key: 'dependent', type: 'prose', body: { text: 'About the assignment' }, support: [{ investigram: { local: 'map' }, item: 'link' }] }],
         declarations: [{ key: 'name', operation: 'add', target: { kind: 'book-object', object: { local: 'tag' }, role: 'description' }, members: [local('map', 'name')] },
           { key: 'answer', ...(replace ? { operation: 'supersede', displaces: [replace], grounds: { text: 'Revised survey.' } } : { operation: 'add' }),

@@ -50,12 +50,13 @@ an input invalidates the Session; it cannot be resumed from serialized reference
 ## Direct account trial
 
 Run `node scripts/book-organization/run-account-trial.mjs /absolute/spec.json`.
-It uses the same required specification fields. `stages: ["architecture", "rationale"]`
-executes both production account investigations directly through the internal
-evaluator. Optional `architectureModule` selects one captured generated module
-handle rather than the whole configured project. The rationale setup consists of
-two explicitly controlled prospective questions and a qualified tag assignment;
-it is not evidence of historical project motives or autonomous organization.
+It uses the same required specification fields. The `architecture` stage runs
+Architectural Survey. Optional `architectureModule` selects one captured module.
+The `focus` and `node` stages run Organizing Focus and Node Characterization
+on their supplied first answers. Two prospective page questions, two provisional
+tag definitions, one assignment and a tentative broader-than relationship form
+the controlled initial map. The `focus-again` and `node-again` stages reassess
+the same inquiries after the first pair of independent executions.
 Other existing stages exercise a controlled organizer and legacy functionality.
 
 The account runner retains questions, exact contributions, outcomes, fulfillments

@@ -199,7 +199,7 @@ test('internal account operations are refused explicitly at the public follow-up
   const agent = new ScriptedDialogs([[input => ({ kind: 'submit', contribution: { investigrams: [{ key: 'offering', qualification: caveat,
     items: [{ key: 'p', type: 'prose', body: { text: 'Controlled retained guidance.' } }],
     declarations: [{ key: 'answer', operation: 'add', target: { kind: 'result', result: input.request.result }, members: [{ kind: 'item', item: { investigram: { local: 'offering' }, item: 'p' } }] }],
-    options: ['architectural-survey', 'organizing-rationale'].map(operation => ({ key: operation, meaning: 'An internal account proposal, not a public capability.',
+    options: ['architectural-survey', 'organizing-focus', 'node-characterization'].map(operation => ({ key: operation, meaning: 'An internal account proposal, not a public capability.',
       request: { operation, subjects: [{ subject: { kind: 'content', item: { investigram: { local: 'offering' }, item: 'p' } } }] } })),
   }] } })]]);
   const opened = await openApplication(fixture(t), { investigation: { dialogAgent: agent } });
@@ -207,7 +207,7 @@ test('internal account operations are refused explicitly at the public follow-up
   const session = opened.session; t.after(() => session.close());
   const initial = answer(await session.execute({ kind: 'lens', lens: 'summarize', designation: { kind: 'name', value: 'breaker' } }));
   const owner = initial.projection.alternatives[0]!.designation.investigram;
-  for (const option of ['architectural-survey', 'organizing-rationale']) {
+  for (const option of ['architectural-survey', 'organizing-focus', 'node-characterization']) {
     const result = await session.execute({ kind: 'lens', lens: 'follow-up', designation: { kind: 'reference', value: owner }, parameters: { option } });
     assert.equal(result.kind, 'resolution');
     if (result.kind === 'resolution') { assert.equal(result.resolution.reason, 'unsupported-subject'); assert.match(result.resolution.explanation, /internal agent-facing/); }

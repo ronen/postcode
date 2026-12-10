@@ -1,3 +1,4 @@
+import { isFocusedInvestigation } from './book-assessment.js';
 import { untilAborted } from '../execution-wait.js';
 import { SubmissionRepairs } from './partial-retention.js';
 import type { RequestWork, WorkScope, EvidenceWorkHandle } from '../work-attribution.js';
@@ -244,7 +245,7 @@ export async function conductDialog(options: DialogOptions): Promise<DialogExecu
   let startup = true;
   const startupAcquisition = () => {
     alive();
-    if (startup && ['book-survey', 'page-situation'].includes(operation.id) && ++toolCalls > bounds.toolCalls) throw new LimitStop('Startup acquisition guard reached.');
+    if (startup && (isFocusedInvestigation(operation.id) || ['book-survey', 'page-situation'].includes(operation.id)) && ++toolCalls > bounds.toolCalls) throw new LimitStop('Startup acquisition guard reached.');
   };
   const contribution = (tool: ContributionTool): DialogResponse => {
     startupAcquisition();
@@ -398,7 +399,33 @@ export async function conductDialog(options: DialogOptions): Promise<DialogExecu
     const context = [...(options.context ?? []), ...(invocation.request.option ? [{ ...invocation.request.option, metadata: 'option' as const }] : [])];
     for (const address of new Map(context.map(address => [JSON.stringify([address.investigram, address.metadata, address.key]), address])).values()) responses.push(contribution({ kind: 'metadata', address }));
     // A repeated question is supplied with the answers currently designated for it.
-    if (invocation.fresh) responses.push(contribution({ kind: 'designations', result: invocation.result, content: true }));
+    const focused = isFocusedInvestigation(operation.id);
+    if (focused) {
+      const scope = { kind: 'result' as const, result: invocation.result };
+      responses.push(contribution({ kind: 'inventory', scope, inventory: 'all-history' }));
+      const current = ledger.designations(invocation.result, 'current');
+      const answers = current.length ? current : ledger.designations(invocation.result, 'all');
+      for (const entry of answers.slice(0, 4)) responses.push(contribution({ kind: 'association', association: entry.address, content: true }));
+      if (operation.id === 'organizing-focus') {
+        const seen = new Set<string>();
+        for (const entry of answers.slice(0, 4)) for (const member of entry.declaration.members) {
+          if (member.kind !== 'association' || seen.size >= 3) continue;
+          const key = canonical(member.association);
+          if (!seen.has(key)) {
+            seen.add(key);
+            responses.push(contribution({ kind: 'association', association: member.association, content: true }));
+          }
+        }
+      }
+      if (answers.length > 4) responses.push({ tool: 'unavailable', limitations: ['More prior answers are listed in the history inventory. Acquire their exact designations before resolving alternatives.'] });
+      const subject = invocation.request.subjects[0]?.subject;
+      if (subject?.kind === 'book-object') {
+        const attributes = { kind: 'book-object' as const, object: subject.object, role: 'any' as const };
+        responses.push(contribution({ kind: 'inventory', scope: attributes, inventory: 'current-only' }));
+        for (const use of ledger.associations(attributes, 'current').slice(0, 3)) responses.push(contribution({ kind: 'association', association: use.address, content: true }));
+      }
+    }
+    if (invocation.fresh && !focused) responses.push(contribution({ kind: 'designations', result: invocation.result, content: true }));
     // Keep the previous listing across transient attempts that left no retained work.
     const previous = ledger.productions().findLast(p => p.concluded !== null && p.invocation && ledger.invocation(p.invocation).result === invocation.result
       && (p.investigrams.length > 0 || isReusableOutcome(p.outcome)));
@@ -428,7 +455,7 @@ export async function conductDialog(options: DialogOptions): Promise<DialogExecu
         for (const description of descriptions.slice(0, 2)) await appendStartup(() => contribution({ kind: 'association', association: description.address, content: true }));
         if (descriptions.length > 2) responses.push({ tool: 'unavailable', limitations: ['Only the first two qualified descriptions of this tag were supplied; additional exact uses remain available through its description inventory.'] });
       }
-      await appendStartup(() => contribution({ kind: 'discovery', scope: { kind: 'questions', investigation: 'organizing-rationale' }, limit: 8 }));
+      await appendStartup(() => contribution({ kind: 'discovery', scope: { kind: 'questions', investigation: 'organizing-focus' }, limit: 8 }));
       await appendStartup(() => contribution({ kind: 'discovery', scope: { kind: 'questions', investigation: 'book-survey' }, limit: 1 }));
       const survey = ledger.questions('book-survey')[0];
       if (survey && !(invocation.fresh && survey.result === invocation.result)) await appendStartup(() => contribution({ kind: 'designations', result: survey.result, content: true }));

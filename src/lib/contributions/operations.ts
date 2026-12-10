@@ -16,7 +16,7 @@ import { bookAccountOperations, bookAccountResults } from './book-accounts.js';
 export interface ContributionOperation extends Omit<DialogOperation, 'contract'> {
   readonly audience: InvestigationAudience;
   readonly domain: InvestigationDomain | 'subjects';
-  readonly subject: 'module' | 'selected-content' | 'project' | 'architecture-set' | 'book-set' | 'page' | 'none';
+  readonly subject: 'module' | 'selected-content' | 'project' | 'architecture-set' | 'book-set' | 'node' | 'page' | 'none';
   readonly identity?: InvestigationContract['identity'];
   readonly firstAnswer?: InvestigationContract['firstAnswer'];
   readonly parameters?: InvestigationContract['parameters'];
@@ -31,7 +31,7 @@ export function operationContracts(operations: ContributionOperationCatalog): In
     id: operation.id, audience: operation.audience, domain: operation.domain,
     ...(operation.identity ? { identity: operation.identity } : {}), ...(operation.firstAnswer ? { firstAnswer: operation.firstAnswer } : {}),
     subjects: operation.subject === 'none' ? [] : operation.subject === 'module' ? ['module'] : operation.subject === 'project' ? ['scope']
-      : operation.subject === 'architecture-set' ? ['entity', 'scope'] : ['book-set', 'page'].includes(operation.subject) ? ['book-object'] : ['content', 'designation', 'investigram'],
+      : operation.subject === 'architecture-set' ? ['entity', 'scope'] : operation.subject === 'node' ? ['book-node'] : ['book-set', 'page'].includes(operation.subject) ? ['book-object'] : ['content', 'designation', 'investigram'],
     cardinality: operation.subject === 'none' ? 'none' : operation.subject.endsWith('-set') ? 'unordered-nonempty' : 'one',
     parameters: operation.parameters ?? {}, resultContracts: operation.resultContracts ?? [null, stateDiagramContract.id],
     ...(operation.authority ? { authority: operation.authority } : {}), ...(operation.outputs ? { outputs: operation.outputs } : {}), ...(operation.destinations ? { destinations: operation.destinations } : {}),

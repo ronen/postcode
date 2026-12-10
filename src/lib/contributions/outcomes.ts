@@ -17,7 +17,7 @@ export type Requirement =
   | { readonly kind: 'designated-answer'; readonly description: string }
   /** Required specialized content. `unmet` explains a shortfall in an item of the type, or returns null when it satisfies the requirement. */
   | { readonly kind: 'content'; readonly description: string; readonly type: string; readonly unmet?: (body: unknown) => string | null };
-export interface ResultContract { readonly id: string; readonly requirements: readonly Requirement[] }
+export interface ResultContract { readonly id: string; readonly focusedAssessment?: true; readonly requirements: readonly Requirement[] }
 
 export interface AnswerStanding {
   readonly designation: AssociationAddress;
