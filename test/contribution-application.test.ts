@@ -258,6 +258,32 @@ test('failure then successful fresh work reuses an accepted attempt; later fresh
   assert.equal(session.usage().attempts.length, 3);
 });
 
+test('ordinary retrieval reports the latest reusable revision and delivers the standing state diagram', async t => {
+  const short: Step = input => ({ kind: 'submit', contribution: proseContribution(input) });
+  const invalid: Step = () => ({ kind: 'submit', contribution: { investigrams: [] } });
+  const agent = new ScriptedDialogs([[stateAccount('initial', ['closed', 'open'])], [short, short], [invalid, invalid],
+    [() => ({ kind: 'communication-failure', code: 'timeout', diagnostic: 'Revision interrupted.' })]]);
+  const opened = await openApplication(fixture(t), { investigation: { dialogAgent: agent } });
+  assert.equal(opened.status, 'opened');
+  const session = opened.session; t.after(() => session.close());
+  const request = { kind: 'lens', lens: 'state-behavior', designation: { kind: 'name', value: 'breaker' } } as const;
+  const initial = answer(await session.execute(request));
+  assert.equal(initial.projection.fulfillment, 'fulfilled');
+  let latest = initial;
+  for (const kind of ['contract-shortfall', 'invalid-submission', 'communication-failure'] as const) {
+    const revision = answer(await session.execute({ ...request, fresh: true }));
+    assert.equal(revision.result.reporting?.contribution?.outcome.kind, kind);
+    if (kind !== 'communication-failure') latest = revision;
+    const reused = answer(await session.execute(request));
+    assert.equal(reused.result.failed, true);
+    assert.equal(reused.result.reporting?.reused, true);
+    assert.equal(reused.result.reporting?.attempt, latest.result.reporting?.attempt);
+    assert.deepEqual(reused.result.reporting?.contribution, latest.result.reporting?.contribution);
+    assert.deepEqual(reused.projection, initial.projection);
+  }
+  assert.equal(agent.inputs.length, 4);
+});
+
 test('selected owner reports survive exact access while attempt diagnostics stay in delivery reporting', async t => {
   const agent = new ScriptedDialogs([[input => ({ kind: 'submit', contribution: { report: { inability: 'Could not verify concurrency', statement: 'Coverage is one scenario.' },
     investigrams: [{ key: 'partial', qualification: caveat, items: [{ key: 'p', type: 'prose', body: { text: 'Partial explanation.' } }],

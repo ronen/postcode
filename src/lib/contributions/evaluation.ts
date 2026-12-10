@@ -62,12 +62,10 @@ export function contributionEvaluation(store: ProgramRecordStore, ledger: Contri
     if (operation.id !== request.operation || (contract?.id ?? null) !== request.resultContract) throw new Error('Execution must match the requested operation and result contract');
     const { invocation, result } = ledger.invoke(request, { fresh: options.fresh === true, ...(options.result === undefined ? {} : { result: options.result }) });
     if (!options.fresh) {
-      const candidates = ledger.productions().filter(production => production.producer.method === method && production.invocation !== null && ledger.invocation(production.invocation).result === result.id
+      // Concluded productions are recorded in completion order. The attempt report
+      // follows the latest reusable execution; the projection selects standing answers.
+      const attempt = ledger.productions().findLast(production => production.producer.method === method && production.invocation !== null && ledger.invocation(production.invocation).result === result.id
         && (production.outcome.kind === 'accepted' || (production.outcome.kind === 'no-contribution' || production.outcome.kind === 'incomplete') && !transient.includes(production.outcome.failure.kind)));
-      // A contract shortfall supersedes earlier attempt reporting. A later accepted
-      // attempt can answer a fresh retry. Standing designations are selected independently.
-      const shortfall = candidates.findLastIndex(p => p.outcome.kind === 'incomplete' && p.outcome.failure.kind === 'contract-shortfall');
-      const attempt = candidates.slice(shortfall + 1).find(p => p.outcome.kind === 'accepted') ?? candidates[shortfall] ?? candidates[0];
       if (attempt && (attempt.outcome.kind === 'accepted' || attempt.outcome.kind === 'no-contribution' || attempt.outcome.kind === 'incomplete')) {
         options.work?.scope('Reuse a retained producing outcome.', attempt.id).record('interpretation', 'reused', {
           records: [attempt.id, ...attempt.investigrams] });
