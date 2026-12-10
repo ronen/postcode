@@ -56,7 +56,9 @@ The `focus` and `node` stages run Organizing Focus and Node Characterization
 on their supplied first answers. Two prospective page questions, two provisional
 tag definitions, one assignment and a tentative broader-than relationship form
 the controlled initial map. The `focus-again` and `node-again` stages reassess
-the same inquiries after the first pair of independent executions.
+the same inquiries after the first pair of independent executions. With
+`cancellationPage: true`, a third prospective page asks specifically about
+cancellation and signal ownership. The node trial characterizes that page.
 Other existing stages exercise a controlled organizer and legacy functionality.
 
 The account runner retains questions, exact contributions, outcomes, fulfillments

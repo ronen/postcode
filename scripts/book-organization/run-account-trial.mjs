@@ -29,7 +29,7 @@ const append = (name, value) => appendFileSync(path.join(spec.output, name), JSO
 const operations = { ...contributionOperations,
   'trial-destination': { id: 'trial-destination', audience: 'human-facing', domain: 'architecture', subject: 'project', method: 'trial/prospective-destination@1',
     objective: 'A prospective explanation of the configured project; this trial registers its question but supplies no explanation implementation.',
-    parameters: { perspective: { meaning: 'Explain division of responsibilities or the cooperation among participants.', choices: ['responsibilities', 'interactions'] } }, resultContracts: [null] },
+    parameters: { perspective: { meaning: 'Explain division of responsibilities or the cooperation among participants.', choices: ['responsibilities', 'interactions', ...(spec.cancellationPage ? ['cancellation and signal ownership across policy boundaries'] : [])] } }, resultContracts: [null] },
   'trial-organizer': { id: 'trial-organizer', audience: 'agent-facing', domain: 'book', subject: 'project', authority: 'book-organizer', outputs: ['architectural-survey', 'organizing-focus', 'node-characterization'],
     resultContracts: [null], method: `${methods.contributionDialog} trial/account-authoring@1`,
     objective: 'Validate organizing contributions on this small project. Inspect enough captured evidence to register and answer an architectural-survey inquiry for the project. Inspect existing prospective pages and tag vocabulary, retain a useful organizing-focus inquiry with its brief and qualified first answer, and create or reuse a tag with qualified meaning if useful. Use the supplied trial-destination perspectives for any new prospective pages. Submit at least one coherent contribution with continue: true, then inspect its receipt and finish with a final report. Keep architectural claims and declaration grounds distinct from book placement judgments. This is a focused mechanism/account trial, not a full book survey; do not evaluate destination inquiries.' },
@@ -52,6 +52,10 @@ try {
   const request = (operation, subjects = [project], parameters = {}) => ({ operation, subjects: subjects.map(subject => ({ role: null, subject })), context: [], parameters, resultContract: operations[operation].resultContracts?.[0] ?? null });
   const page = ledger.registerPage(request('trial-destination', [project], { perspective: 'responsibilities' }));
   const second = ledger.registerPage(request('trial-destination', [project], { perspective: 'interactions' }));
+  const cancellation = spec.cancellationPage ? ledger.registerPage(request('trial-destination', [project],
+    { perspective: 'cancellation and signal ownership across policy boundaries' })) : null;
+  const subjectNode = cancellation ?? page;
+  const placementBrief = cancellation ? ' A separate prospective page now asks how cancellation and signal ownership cross policy boundaries. Assess what vocabulary makes that specific concern discoverable alongside the two overviews.' : '';
   const seeded = ledger.invoke(request('trial-organizer'));
   const producer = ledger.begin({ producer: { mechanism: 'agentic', method: 'trial/controlled-organization@1', agent: { provider: 'postcode-trial', model: 'controlled-fixture', configuration: {}, origin: 'scripted' } }, invocation: seeded.invocation.id });
   const limitations = { limitations: ['Controlled trial setup: prospective questions and an editorial tag, not architectural findings or historical motives.'] };
@@ -62,7 +66,7 @@ try {
   const seedTag = key => ({ tag: { local: key }, definitions: [{ investigram: owner, declaration: key }] });
   const setup = ledger.accept([{ production: producer, contribution: { inquiries: [
     { key: 'focus', request: { operation: 'organizing-focus', subjects: [] } },
-    { key: 'node', request: { operation: 'node-characterization', subjects: [{ kind: 'book-object', object: page.id }] } },
+    { key: 'node', request: { operation: 'node-characterization', subjects: [{ kind: 'book-object', object: subjectNode.id }] } },
   ], investigrams: [{ key: 'seed', qualification: limitations,
     bookObjects: [{ key: 'state', kind: 'book-tag' }, { key: 'calls', kind: 'book-tag' }, { key: 'edge', kind: 'book-relationship', endpoints: [page.id, second.id] }],
     items: [
@@ -70,16 +74,16 @@ try {
       { key: 'calls', type: 'book-description', body: { name: 'Calls', description: 'How participants coordinate while handling one call.' } },
       { key: 'assignment', type: 'book-tag-assignment', body: seedTag('calls') },
       { key: 'edge', type: 'book-relationship-assertion', body: { type: 'broader-than', broader: second.id, narrower: page.id, perspectives: [seedTag('calls')], grounds: 'Provisional hypothesis that an interactions overview subsumes the responsibilities overview.' } },
-      { key: 'focus', type: 'organizing-focus', body: { title: 'Ownership and collaboration', brief: 'Help readers distinguish ownership of state from collaboration during an operation. Reassess whether the two prospective overview questions really form a broader/narrower pair. Clarify ambiguous vocabulary. Consider a third perspective for cancellation and signal ownership if it exposes a useful distinction across the two questions.',
+      { key: 'focus', type: 'organizing-focus', body: { title: 'Ownership and collaboration', brief: 'Help readers distinguish ownership of state from collaboration during an operation. Reassess whether the two prospective overview questions really form a broader/narrower pair. Clarify ambiguous vocabulary. Consider a third perspective for cancellation and signal ownership if it exposes a useful distinction across the two questions.' + placementBrief,
         summary: 'Two complementary ways into the project.', decisions: ['Use State and Calls as provisional editorial names.'], grounds: ['The page questions separately address responsibilities and interactions.'], alternatives: ['The questions could be peers.'], uncertainties: ['This initial arrangement has not been checked against source.'] } },
-      { key: 'node', type: 'node-characterization', body: { summary: 'The responsibilities page is provisionally tagged Calls.', grounds: ['It may explain which participants perform work.'], uncertainties: ['The initial selection may conflate responsibility with invocation.'] } },
+      { key: 'node', type: 'node-characterization', body: { summary: cancellation ? 'The cancellation page provisionally selects Calls. Assess its placement in relation to the responsibilities and interactions overviews.' : 'The responsibilities page is provisionally tagged Calls.', grounds: ['It may explain which participants perform work.'], uncertainties: ['The initial selection may conflate responsibility with invocation.'] } },
     ], declarations: [attr('state', { local: 'state' }, 'description'), attr('calls', { local: 'calls' }, 'description'),
-      attr('edge', { local: 'edge' }, 'relationship'), attr('assignment', page.id, 'tag-assignment'),
+      attr('edge', { local: 'edge' }, 'relationship'), attr('assignment', subjectNode.id, 'tag-assignment'),
       { key: 'focus-answer', operation: 'add', target: { kind: 'result', result: { local: 'focus' } }, members: [member('focus'), use('state'), use('calls'), use('edge')] },
       { key: 'node-answer', operation: 'add', target: { kind: 'result', result: { local: 'node' } }, members: [member('node'), use('assignment')] },
     ] }] } }]).productions[0];
   save('spec.json', spec); save('declarations.json', operations); save('methods.json', methods);
-  save('initial.json', { pages: [page, second], objects: ledger.bookObjects(), contributions: ledger.investigrams() });
+  save('initial.json', { pages: cancellation ? [page, second, cancellation] : [page, second], objects: ledger.bookObjects(), contributions: ledger.investigrams() });
   const hosted = chatGPTDialogAgent(await (await productionChatGPTCredentials()).session(), {
     fetch: async (url, options) => {
       assert.equal(String(url), 'https://api.openai.com/v1/responses');
@@ -101,7 +105,7 @@ try {
     const modules = inventory.selected.filter(id => store.lookup(id)?.kind === 'module');
     const module = spec.architectureModule ? modules.find(id => store.lookup(store.lookup(id).claim)?.information.handle === spec.architectureModule) : modules[0];
     if ((stage === 'architecture' && spec.architectureModule) || stage === 'legacy') assert.ok(module, 'Requested module must be in the captured inventory');
-    const subjects = stage.startsWith('focus') ? [] : stage.startsWith('node') ? [{ kind: 'book-object', object: page.id }]
+    const subjects = stage.startsWith('focus') ? [] : stage.startsWith('node') ? [{ kind: 'book-object', object: subjectNode.id }]
       : stage === 'legacy' || stage === 'architecture' && spec.architectureModule ? [{ kind: 'entity', entity: moduleEntity(store, module) }] : [project];
     const inquiry = request(operation, subjects);
     const result = await evaluate.evaluate(inquiry, operations[operation], resultContract(inquiry.resultContract), { fresh: true, subject: opened.session, ...(['organizing-focus', 'node-characterization'].includes(operation) ? { result: setup.inquiries[stage.split('-')[0]] } : {}) });
