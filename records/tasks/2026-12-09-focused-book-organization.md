@@ -18,6 +18,8 @@ Context: M2 round 1 asked which attempt an ordinary request reports when the inq
 
 > github copilot review is in.  it's clean so after dealing with it you can proceed to M3
 
+> github copilot review is in.  it's clean so after dealing with it you can proceed to M4
+
 ## Outcome
 
 ## Verification
