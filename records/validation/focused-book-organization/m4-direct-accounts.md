@@ -54,6 +54,26 @@ The node investigator kept the original “Calls” assignment and added an assi
 
 The different outcomes reflect different editorial questions. A narrower destination alone did not persuade the first focus that a third tag was worthwhile. The final supplied brief asked for a secondary index, conditional on a distinct, supported cancellation concern. Its success demonstrates the capability on that directed case. It supplies limited evidence about spontaneous grouping on a fresh survey.
 
+## What the characterization recommendations actually contained
+
+In all three successful sequences, the node investigator included decisions it had
+already applied or retained in its recommendations. In the placement run it
+recommended updating the tag dependency and using the label it had just supplied.
+In the vocabulary run it recommended keeping both assignments and the relationships
+selected in the same answer. Even the repeat characterization that made no map
+changes recommended keeping its existing description, label and assignment. Some
+entries also advised how to compose the page. The exact membership distinguishes
+the retained uses, but the prose alone does not reliably tell a reader which
+changes remain open.
+
+M5's page-situation trial must check this distinction on the requesting page.
+The characterization should explain applied and retained choices in its grounds,
+reserve recommendations for unapplied organizing changes, and leave page composition
+to the page author. Compare each recommendation with the accepted changes and
+standing assignments. In the same milestone, test that broad organizers can
+reuse adequate rationale, disclose any unexplained consequential decisions, and
+make continuing submissions when supplying a focused answer.
+
 ## Cost, checks and remaining work
 
 Across five Sessions the runner reserved **95 of 96 provider requests**. The 94 responses with final usage reported 3,433,487 input tokens, including 1,249,408 cached input tokens, and 74,851 output tokens. The timed-out response had unknown final usage. Re-reading source and retained judgments in fresh Sessions was a substantial share of the cost. Each run’s execution record includes the underlying request ledger, provider version, instructions and tool calls. The successful archives also contain captured evidence for each designation and their rendered field inventories. The two unsuccessful sequences preserve machine-readable outcomes and the standing answers at the stop.

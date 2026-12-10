@@ -1,5 +1,5 @@
 {
-  "artifactFormat": "Result answers reference exact projections in answers; map nodes/tags/relationships reference exact inspections; accepted result declarations reference exact supports. Artifact keys are deduplication only. Map reconstruction is checked. Other map declarations are captured in map inspections and operational reports.",
+  "artifactFormat": "The answers table contains the captured projections. Where available, controlledInitial and internalRetained contain the setup and subsequent contributions. This archive contains no map snapshots.",
   "results": {
     "focus": {
       "request": {

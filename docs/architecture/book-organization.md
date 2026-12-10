@@ -74,10 +74,13 @@ warranted. Omitting a use leaves its standing intact.
 
 Direct execution acquires qualified prior answers with their standing and exposes
 historical designations through an inventory. A focus interprets competing briefs
-and explains refinements or unavailable context. A characterization acquires a
-bounded selection of current node attributes. Both can acquire additional exact
-uses on demand. Focus can create tags and relationships. Characterization can
-create relationships involving its subject and revise its own node's assignments.
+and explains refinements or unavailable context. If every answer has been displaced,
+startup supplies up to four historical answers, keeping the original brief and
+the most recent refinements. Startup requests up to three distinct association members
+from the selected focus answers or three current attributes of the characterized
+node. It reports when more are available for exact acquisition. Focus can create
+tags and relationships. Characterization can create relationships involving its
+subject and revise its own node's assignments.
 Both publish map changes together with a conforming assessment in a final
 submission. Capability checks follow the actual producer even when it supplies
 another inquiry's answer.
@@ -318,11 +321,12 @@ Organizing guidance now requires checking the PageNode inquiry’s result design
 before claiming it is answered or unanswered; descriptions and relationships alone
 do not establish availability. Guidance also explicitly permits justified relationships
 involving the requesting page while still prohibiting its tag assignment. Organizers
-discover existing focuses, inspect relevant qualified briefs and assess whether
-significant decisions have adequate retained rationale. This preserves useful
-earlier accounts without requiring one comprehensive rationale or a separate account for every object. A routine description
-or application of an established tag can reuse adequate existing rationale and local
-grounds; another account should address a substantive unexplained decision. Focused
-fixture and live results do not establish general organizing quality. Discovery is paged;
+receive guidance to discover existing focuses, inspect relevant qualified briefs,
+preserve adequate prior accounts and explain substantive revisions. The M4
+instructions omit the earlier end-of-run check for unexplained decisions and
+the example of reusing existing rationale and local grounds for routine tag
+applications. Restoring those checks for survey and page-situation is part of
+the M5 organizer guidance and live evaluation. Focused fixture and live results do not
+establish general organizing quality. Discovery is paged;
 association inventories, exact support and maps are eager. Retention and continuation
 are Session-local; persistence and automatic reconsideration execution are absent.

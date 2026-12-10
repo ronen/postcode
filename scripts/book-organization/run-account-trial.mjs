@@ -14,6 +14,7 @@ import { sessionLedger, moduleEntity } from '../../_build/src/lib/contributions/
 import { contributionOperations, resultContract } from '../../_build/src/lib/contributions/operations.js';
 import { contributionEvaluation } from '../../_build/src/lib/contributions/evaluation.js';
 import { selectContributionAnswer } from '../../_build/src/lib/contributions/answers.js';
+import { isFocusedInvestigation } from '../../_build/src/lib/contributions/book-assessment.js';
 import { assessFulfillment } from '../../_build/src/lib/contributions/outcomes.js';
 import { InvestigationUsage } from '../../_build/src/lib/investigation/usage.js';
 import { productionChatGPTCredentials } from '../../_build/src/lib/application/accounts.js';
@@ -109,7 +110,7 @@ try {
     const subjects = stage.startsWith('focus') ? [] : stage.startsWith('node') ? [{ kind: 'book-object', object: subjectNode.id }]
       : stage === 'legacy' || stage === 'architecture' && spec.architectureModule ? [{ kind: 'entity', entity: moduleEntity(store, module) }] : [project];
     const inquiry = request(operation, subjects);
-    const result = await evaluate.evaluate(inquiry, operations[operation], resultContract(inquiry.resultContract), { fresh: true, subject: opened.session, ...(['organizing-focus', 'node-characterization'].includes(operation) ? { result: setup.inquiries[stage.split('-')[0]] } : {}) });
+    const result = await evaluate.evaluate(inquiry, operations[operation], resultContract(inquiry.resultContract), { fresh: true, subject: opened.session, ...(isFocusedInvestigation(operation) ? { result: setup.inquiries[stage.split('-')[0]] } : {}) });
     save(`${stage}.json`, { request: inquiry, ...result });
     save(`${stage}-answer.json`, selectContributionAnswer(store, ledger, { lens: operation, subject: opened.session, parameters: {}, result: result.result, contract: resultContract(inquiry.resultContract) }));
     console.log(JSON.stringify({ stage, outcome: result.execution?.outcome.kind, fulfillment: result.attemptResult?.fulfillment?.status, calls: result.execution?.usage.length }));

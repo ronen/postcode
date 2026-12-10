@@ -405,24 +405,31 @@ export async function conductDialog(options: DialogOptions): Promise<DialogExecu
       responses.push(contribution({ kind: 'inventory', scope, inventory: 'all-history' }));
       const current = ledger.designations(invocation.result, 'current');
       const answers = current.length ? current : ledger.designations(invocation.result, 'all');
-      for (const entry of answers.slice(0, 4)) responses.push(contribution({ kind: 'association', association: entry.address, content: true }));
+      // When every answer has been displaced, keep the original brief and its latest refinements.
+      const selected = !current.length && answers.length > 4 ? [answers[0]!, ...answers.slice(-3)] : answers.slice(0, 4);
+      for (const entry of selected) responses.push(contribution({ kind: 'association', association: entry.address, content: true }));
       if (operation.id === 'organizing-focus') {
         const seen = new Set<string>();
-        for (const entry of answers.slice(0, 4)) for (const member of entry.declaration.members) {
-          if (member.kind !== 'association' || seen.size >= 3) continue;
-          const key = canonical(member.association);
-          if (!seen.has(key)) {
+        for (const entry of selected) {
+          for (const member of entry.declaration.members) {
+            if (seen.size > 3) break;
+            if (member.kind !== 'association') continue;
+            const key = canonical(member.association);
+            if (seen.has(key)) continue;
             seen.add(key);
-            responses.push(contribution({ kind: 'association', association: member.association, content: true }));
+            if (seen.size <= 3) responses.push(contribution({ kind: 'association', association: member.association, content: true }));
           }
         }
+        if (seen.size > 3) responses.push({ tool: 'unavailable', limitations: ['Only the first three distinct map associations from these focus answers were requested at startup. Further members are identified in the designations.'] });
       }
       if (answers.length > 4) responses.push({ tool: 'unavailable', limitations: ['More prior answers are listed in the history inventory. Acquire their exact designations before resolving alternatives.'] });
       const subject = invocation.request.subjects[0]?.subject;
       if (subject?.kind === 'book-object') {
         const attributes = { kind: 'book-object' as const, object: subject.object, role: 'any' as const };
         responses.push(contribution({ kind: 'inventory', scope: attributes, inventory: 'current-only' }));
-        for (const use of ledger.associations(attributes, 'current').slice(0, 3)) responses.push(contribution({ kind: 'association', association: use.address, content: true }));
+        const uses = ledger.associations(attributes, 'current');
+        for (const use of uses.slice(0, 3)) responses.push(contribution({ kind: 'association', association: use.address, content: true }));
+        if (uses.length > 3) responses.push({ tool: 'unavailable', limitations: ['Only the first three current node attributes were requested at startup. Further uses are identified in the attribute inventory.'] });
       }
     }
     if (invocation.fresh && !focused) responses.push(contribution({ kind: 'designations', result: invocation.result, content: true }));

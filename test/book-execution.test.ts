@@ -411,6 +411,43 @@ test('focused permissions apply to each new and displaced use and to every answe
     bookObjects: [{ key: 'new', kind: 'book-relationship', endpoints: [one.id, placedNode.id] }] }] });
 });
 
+for (const timing of ['before', 'after'] as const)
+test(`interruption ${timing} final acceptance of a repaired node assessment preserves its publication boundary`, async () => {
+  const { ledger, store, evidence } = setup(), controller = new AbortController();
+  const subject = ledger.registerPage(question('destination', [project], { perspective: 'responsibilities' }));
+  const other = ledger.registerPage(question('destination', [project], { perspective: 'interactions' }));
+  const request = question('node-characterization', [{ kind: 'book-object', object: subject.id }]);
+  const result = ledger.invoke(request).result.id;
+  const assessment = account('assessment', request.operation, result);
+  const proposal = (object: BookObjectId): DialogReply => ({ kind: 'submit', contribution: { investigrams: [{ ...assessment,
+    items: [...assessment.items!, { key: 'text', type: 'prose', body: { text: 'Responsibilities' } }],
+    declarations: [{ key: 'label', operation: 'add', target: { kind: 'book-object', object, role: 'label' }, members: [local('assessment', 'text')] },
+      { key: 'answer', operation: 'add', target: { kind: 'result', result }, members: [local('assessment'),
+        { kind: 'association', association: { investigram: { local: 'assessment' }, declaration: 'label' } }] }] }] } });
+  const labels = (object: BookObjectId) => ledger.associations({ kind: 'book-object', object, role: 'label' }, 'current');
+  const { agent, inputs } = participant([() => proposal(other.id), input => {
+    assert.equal(input.responses[0]?.tool, 'invalid-submission');
+    assert.equal(ledger.designations(result).length, 0);
+    assert.equal(labels(other.id).length, 0);
+    if (timing === 'before') controller.abort(new CommandInterrupted());
+    return proposal(subject.id);
+  }]);
+  const evaluation = (signal: AbortSignal) => contributionEvaluation(store, ledger, evidence, new InvestigationUsage(), {
+    agent, operations, onReport: () => { if (timing === 'after') controller.abort(new CommandInterrupted()); },
+  }, async () => {}, signal).evaluate(request, operations[request.operation]!, bookAccountResults[2]!, { subject: session });
+  await assert.rejects(evaluation(controller.signal), CommandInterrupted);
+  assert.equal(inputs.length, 2);
+  assert.equal(labels(other.id).length, 0);
+  assert.equal(labels(subject.id).length, timing === 'after' ? 1 : 0);
+  assert.equal(ledger.designations(result).length, timing === 'after' ? 1 : 0);
+  if (timing === 'after') {
+    const recovered = await evaluation(new AbortController().signal);
+    assert.equal(recovered.reused, true);
+    assert.equal(recovered.attemptResult?.fulfillment?.status, 'fulfilled');
+    assert.deepEqual(ledger.memberAssociations(ledger.designations(result)[0]!.address), [labels(subject.id)[0]!.address]);
+  }
+});
+
 test('a fresh focus receives competing standing briefs and can recover a withdrawn brief without treating it as current', async () => {
   const { ledger, store, evidence } = setup();
   const first = supplyFocus(ledger, 'first'), result = first.inquiries!.first!;
@@ -430,6 +467,59 @@ test('a fresh focus receives competing standing briefs and can recover a withdra
     const tested = await evaluation.evaluate(request, operation, contract, { fresh: true, result, subject: session });
     assert.equal(tested.execution!.production.deliveries.filter(d => d.kind === 'association').length, 2);
     assert.equal(ledger.designations(result, 'current').length, withdrawn ? 0 : 2);
+  }
+});
+
+test('startup supplies the original and recent briefs after every focus answer was displaced', async () => {
+  const { ledger, store, evidence } = setup(), result = supplyFocus(ledger, 'first').inquiries!.first!;
+  const organizer = ledger.invoke(question('organizer')).invocation;
+  const revisions = [ledger.designations(result)[0]!.address];
+  for (let version = 2; version <= 6; version++) {
+    const revision = account('revision', 'organizing-focus', result);
+    const accepted = submit(ledger, agentic(), [{ ...revision, items: [{ ...revision.items![0]!, body: { ...rationale, brief: `Refinement ${version}` } }],
+      declarations: [{ key: 'answer', operation: 'supersede', target: { kind: 'result', result }, members: [local('revision')],
+        displaces: [revisions.at(-1)!], grounds: { text: 'Refine the continuing brief.' } }] }], { invocation: organizer.id });
+    revisions.push(accepted.use('revision', 'answer'));
+  }
+  submit(ledger, agentic(), [{ key: 'withdraw', qualification: caveat, declarations: [{ key: 'last', operation: 'withdraw',
+    displaces: [revisions.at(-1)!], grounds: { text: 'Reconsider the last refinement.' } }] }], { invocation: organizer.id });
+  const { agent } = participant([input => {
+    assert.match(JSON.stringify(input.responses), /More prior answers/);
+    return { kind: 'submit', contribution: { investigrams: [], report: { inability: 'The concern needs clarification.' } } };
+  }]);
+  const evaluation = contributionEvaluation(store, ledger, evidence, new InvestigationUsage(), { agent, operations }, async () => {}, new AbortController().signal);
+  const tested = await evaluation.evaluate(question('organizing-focus', []), operations['organizing-focus']!, bookAccountResults[1]!, { fresh: true, result, subject: session });
+  assert.deepEqual(tested.execution!.production.deliveries.filter(d => d.kind === 'association').map(d => d.association),
+    [revisions[0], ...revisions.slice(-3)]);
+  assert.deepEqual(ledger.designations(result), []);
+});
+
+test('focused startup reports omitted map members and node attributes without acquiring them', async () => {
+  const { ledger, store, evidence } = setup(), result = supplyFocus(ledger, 'first').inquiries!.first!;
+  const organizer = ledger.invoke(question('organizer')).invocation;
+  const page = ledger.registerPage(question('destination', [project], { perspective: 'interactions' }));
+  const keys = ['one', 'two', 'three', 'four'];
+  const assessment = account('arrangement', 'organizing-focus', result);
+  const retained = submit(ledger, agentic(), [{ ...assessment, bookObjects: [{ key: 'tag', kind: 'book-tag' }],
+    items: [...assessment.items!, { key: 'description', type: 'book-description', body: { name: 'Interactions', description: 'Cooperation between participants.' } }],
+    declarations: [
+      ...keys.map(key => ({ key, operation: 'add' as const, target: { kind: 'book-object' as const, object: { local: 'tag' }, role: 'description' as const }, members: [local('arrangement', 'description')] })),
+      ...keys.map(key => ({ key: 'node-' + key, operation: 'add' as const, target: { kind: 'book-object' as const, object: page.id, role: 'description' as const }, members: [local('arrangement', 'description')] })),
+      { key: 'answer', operation: 'add', target: { kind: 'result', result }, members: [local('arrangement'),
+        ...keys.map(declaration => ({ kind: 'association' as const, association: { investigram: { local: 'arrangement' }, declaration } }))] },
+    ] }], { invocation: organizer.id });
+  for (const [operation, request, contract, prefix, notice] of [
+    ['organizing-focus', question('organizing-focus', []), bookAccountResults[1]!, '', /three distinct map associations/],
+    ['node-characterization', question('node-characterization', [{ kind: 'book-object', object: page.id }]), bookAccountResults[2]!, 'node-', /three current node attributes/],
+  ] as const) {
+    const { agent } = participant([input => {
+      assert.match(JSON.stringify(input.responses), notice);
+      return { kind: 'submit', contribution: { investigrams: [], report: { inability: 'The supplied sample is incomplete.' } } };
+    }]);
+    const evaluation = contributionEvaluation(store, ledger, evidence, new InvestigationUsage(), { agent, operations }, async () => {}, new AbortController().signal);
+    const tested = await evaluation.evaluate(request, operations[operation]!, contract, { fresh: true, subject: session, ...(operation === 'organizing-focus' ? { result } : {}) });
+    const acquisitions = tested.execution!.production.deliveries.filter(d => d.kind === 'association').map(d => d.association);
+    assert.deepEqual(acquisitions.filter(address => keys.some(key => address.declaration === prefix + key)), keys.slice(0, 3).map(key => retained.use('arrangement', prefix + key)));
   }
 });
 

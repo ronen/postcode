@@ -2,6 +2,7 @@ import { list, record, text } from './catalog.js';
 import type { ContentTypeContract } from './catalog.js';
 import type { ResultContract } from './outcomes.js';
 import type { ContributionOperationCatalog } from './operations.js';
+import { isFocusedInvestigation } from './book-assessment.js';
 import { methods } from '../identity.js';
 
 export const organizingPrinciples = 'Look for meaningful responsibilities, boundaries, shared state, interactions and useful contrasts. Module ancestry, imports and names are leads, not proof of architectural roles or broader context. Follow concrete evidence and distinguish demonstrated behavior from expectation. Prefer coherent accounts of related subjects over a list of structural labels; do not invent unity when responsibilities differ. Explain uncertainty and material omissions explicitly.';
@@ -16,7 +17,7 @@ export const bookAccountContent: readonly ContentTypeContract[] = Object.entries
   type, method: `postcode/content-${type}@1`, domain: type === 'architectural-survey' ? 'architecture' : 'book',
   meaning: type === 'architectural-survey' ? 'A qualified architectural account of an identified subject set.' : type === 'organizing-focus' ? 'A continuing organizing brief and its qualified rationale.' : 'A qualified assessment of one node’s description, complete tag selection and local relationships.',
   accept(body) {
-    const focus = type === 'organizing-focus', focused = type !== 'architectural-survey';
+    const focus = type === 'organizing-focus', focused = isFocusedInvestigation(type);
     const value = record(body, ['summary', ...fields, ...(focus ? ['title', 'brief'] : []), ...(focused ? ['recommendations'] : [])], type);
     return { body: { summary: text(value.summary, 'account summary'), ...(focus && value.title !== undefined ? { title: text(value.title, 'focus title') } : {}),
       ...(focus && value.brief !== undefined ? { brief: text(value.brief, 'organizing brief') } : {}),
@@ -27,7 +28,7 @@ export const bookAccountContent: readonly ContentTypeContract[] = Object.entries
 }));
 
 export const bookAccountResults: readonly ResultContract[] = Object.entries(aspects).map(([type, fields]) => ({
-  id: `postcode/${type}-answer@1`, ...(type === 'architectural-survey' ? {} : { focusedAssessment: true as const }), requirements: [
+  id: `postcode/${type}-answer@1`, ...(isFocusedInvestigation(type) ? { focusedAssessment: true as const } : {}), requirements: [
     { kind: 'designated-answer', description: 'An explicit qualified answer to the identified account inquiry.' },
     { kind: 'content', type, description: `A ${type} account with summary and explicit ${fields.join(', ')}.`,
       unmet(body) {
@@ -48,11 +49,11 @@ export const bookAccountOperations: ContributionOperationCatalog = {
     objective: 'What is the architectural account for this unordered set of established Entities and/or the configured project? Explain responsibilities, interactions, structural context and uncertainties. Assess current captured evidence, rather than reproducing an earlier answer.',
     guidance: `${organizingPrinciples}\nParticular book placements, tags and organizing judgments are not architectural evidence. Do not request them or justify architectural claims by them. General organizing principles only guide what architectural information is useful.\n${shapeGuidance('architectural-survey')}` },
   'organizing-focus': { id: 'organizing-focus', audience: 'agent-facing', domain: 'book', subject: 'none', authority: 'book-account', identity: 'explicit', firstAnswer: 'required',
-    resultContracts: [bookAccountResults[1]!.id], method: `${methods.contributionDialog} postcode/organizing-focus@1`,
+    resultContracts: [bookAccountResults[1]!.id], method: `${methods.contributionDialog} postcode/organizing-focus@2`,
     objective: 'What organization usefully expresses this continuing concern, and why?',
     guidance: `${organizingPrinciples} Examine the prior qualified answers as historical briefs. Identify which competing interpretation you address. If required history is unavailable, try exact acquisition and report the limitation if you cannot recover the concern. Explain any substantive refinement of the title or brief. Historical conclusions cannot independently substantiate themselves. You may create tags and relationships, change tag definitions and relationship descriptions/assertions, and label tags and relationships. For exact association members select only descriptions/labels on tags and descriptions/assertions/labels on relationships. Node descriptions, node labels and tag assignments can inform your rationale as evidence, but cannot be changed or selected as focus answer members. If your judgment calls for such a change, leave it unapplied and explain it in recommendations. Group complementary tags and arrangements worth reconsidering together, even across disjoint endpoints. Explain tradeoffs, alternatives and uncertainties. A broad rationale or a conclusion that no tags or relationships are warranted is valid. If a genuinely different concern is needed, report it for an organizer. Supply title and brief as nonempty strings in the account body. ${shapeGuidance('organizing-focus')} ${assessmentGuidance}` },
   'node-characterization': { id: 'node-characterization', audience: 'agent-facing', domain: 'book', subject: 'node', authority: 'book-account',
-    resultContracts: [bookAccountResults[2]!.id], method: `${methods.contributionDialog} postcode/node-characterization@1`,
+    resultContracts: [bookAccountResults[2]!.id], method: `${methods.contributionDialog} postcode/node-characterization@2`,
     objective: 'How should this map node be described, tagged and related to other nodes in the book?',
     guidance: `${organizingPrinciples} Assess the identified node, its underlying question, current attributes, relevant vocabulary and neighbors. Assess its whole tag selection, including a justified empty selection. Discover relevant organizing-focus inquiries and selectively acquire their qualified rationale. Use existing tags and destinations. You may revise descriptions, labels and assignments on your subject node, and create, describe, assert or label its relationships. For exact association members select only your subject node’s description, labels and tag assignments, and descriptions/assertions/labels on relationships with it as an endpoint. Use tag definitions as the dependencies of assignments or perspectives; exclude their description uses from your answer membership. Leave proposed tag definitions and changes to other nodes unapplied. Establish or revise only relationships with this node as an endpoint that belong to this judgment. Other incident edges can supply context. Keep page content and displayed links outside this assessment. ${shapeGuidance('node-characterization')} ${assessmentGuidance}` },
 };
