@@ -868,6 +868,8 @@ test('a survey publishes focused vocabulary, placed accounts and their character
       displaces: [previous], grounds: { text: 'Distinguish lifetime from ownership.' }, members: [local('update', 'meaning')] },
     { key: 'retire', operation: 'withdraw', displaces: [{ investigram: accepted.investigrams.map, declaration: 'tag-label' }], grounds: { text: 'The old label is ambiguous.' } }] };
   assert.throws(() => ledger.accept([{ production, contribution: { investigrams: [revised] } }], { intermediate: true }), /Select the description/);
+  const stillOld = suppliedAssessment('stale', 'organizing-focus', accepted.inquiries!.vocabulary, [{ kind: 'association', association: previous }]);
+  assert.throws(() => ledger.accept([{ production, contribution: { investigrams: [revised, stillOld] } }], { intermediate: true }), /Select the description/);
   assert.equal(ledger.standing(previous).state, 'standing');
   assert.equal(ledger.standing({ investigram: accepted.investigrams.map!, declaration: 'tag-label' }).state, 'standing');
   const updated = ledger.accept([{ production, contribution: { investigrams: [revised,

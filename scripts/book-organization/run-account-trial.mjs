@@ -75,6 +75,11 @@ try {
       { key: 'state', type: 'book-description', body: { name: 'State', description: 'What an implementation owns between calls.' } },
       { key: 'calls', type: 'book-description', body: { name: 'Calls', description: 'How participants coordinate while handling one call.' } },
       { key: 'assignment', type: 'book-tag-assignment', body: seedTag('calls') },
+      ...(spec.alternativePlacement ? [
+        { key: 'state-assignment', type: 'book-tag-assignment', body: seedTag('state') },
+        { key: 'state-placement', type: 'node-characterization', body: { summary: 'An alternative reading indexes this question by the lifetime of policy-owned state.',
+          grounds: ['A maintainer might approach signal cleanup through the state held between calls.'], uncertainties: ['The question may instead center on per-call control and signal handoffs.'] } },
+      ] : []),
       { key: 'edge', type: 'book-relationship-assertion', body: { type: 'broader-than', broader: second.id, narrower: page.id, perspectives: [seedTag('calls')], grounds: 'Provisional hypothesis that an interactions overview subsumes the responsibilities overview.' } },
       { key: 'focus', type: 'organizing-focus', body: { title: 'Ownership and collaboration', brief: spec.focusBrief ?? 'Help readers distinguish ownership of state from collaboration during an operation. Reassess whether the two prospective overview questions really form a broader/narrower pair. Clarify ambiguous vocabulary. Consider a third perspective for cancellation and signal ownership if it exposes a useful distinction across the two questions.' + placementBrief,
         summary: 'Two complementary ways into the project.', decisions: ['Use State and Calls as provisional editorial names.'], grounds: ['The page questions separately address responsibilities and interactions.'], alternatives: ['The questions could be peers.'], uncertainties: ['This initial arrangement has not been checked against source.'] } },
@@ -83,6 +88,8 @@ try {
       attr('edge', { local: 'edge' }, 'relationship'), attr('assignment', subjectNode.id, 'tag-assignment'),
       { key: 'focus-answer', operation: 'add', target: { kind: 'result', result: { local: 'focus' } }, members: [member('focus'), use('state'), use('calls'), use('edge')] },
       { key: 'node-answer', operation: 'add', target: { kind: 'result', result: { local: 'node' } }, members: [member('node'), use('assignment')] },
+      ...(spec.alternativePlacement ? [attr('state-assignment', subjectNode.id, 'tag-assignment'),
+        { key: 'state-placement-answer', operation: 'add', target: { kind: 'result', result: { local: 'node' } }, members: [member('state-placement'), use('state-assignment')] }] : []),
     ] }] } }]).productions[0];
   save('spec.json', spec); save('declarations.json', operations); save('methods.json', methods);
   save('initial.json', { pages: cancellation ? [page, second, cancellation] : [page, second], objects: ledger.bookObjects(), contributions: ledger.investigrams() });

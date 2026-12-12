@@ -60,6 +60,9 @@ the same inquiries after the first pair of independent executions. With
 `cancellationPage: true`, a third prospective page asks specifically about
 cancellation and signal ownership. The node trial characterizes that page. An optional `focusBrief` supplies the
 initial organizing concern when testing a specific editorial objective.
+With `alternativePlacement: true`, a second standing characterization selects a
+State assignment for the same node. Compare the exact membership of later answers
+with both alternatives and check any explicit displacements.
 Other existing stages exercise a controlled organizer and legacy functionality.
 
 The account runner retains questions, exact contributions, outcomes, fulfillments
