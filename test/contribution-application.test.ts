@@ -60,6 +60,9 @@ const stateAccount = (key: string, states: readonly string[]): Step => input => 
     { key: 'unsupported', meaning: 'Simulate the breaker.', request: { operation: 'simulate', subjects: [{ subject: { kind: 'entity', entity: subject(input) } }] } }] }] } });
 
 test('the state-behavior investigation, its diagram, exact access and a retained follow-up option run through the application interface', async t => {
+  const plainAccount: Step = input => ({ kind: 'submit', contribution: { report: { inability: 'This module has no state-dependent behavior, so there is no state model to supply.' },
+      investigrams: [{ key: 'none', qualification: caveat, items: [{ key: 'why', type: 'prose', body: { text: 'The module only exports a constant.' } }],
+        declarations: [{ key: 'answer', operation: 'add', target: { kind: 'result', result: input.request.result }, members: [{ kind: 'item', item: { investigram: { local: 'none' }, item: 'why' } }] }] }] } });
   const agent = new ScriptedDialogs([
     // 1. The state-behavior investigation of the breaker.
     [input => {
@@ -82,9 +85,7 @@ test('the state-behavior investigation, its diagram, exact access and a retained
         declarations: [{ key: 'answer', operation: 'add', target: { kind: 'result', result: input.request.result }, members: [{ kind: 'item', item: { investigram: { local: 'reopen' }, item: 'finding' } }] }] }] } };
     }],
     // 3. A module without state: useful prose and a reported inability, but no state model.
-    [input => ({ kind: 'submit', contribution: { report: { inability: 'This module has no state-dependent behavior, so there is no state model to supply.' },
-      investigrams: [{ key: 'none', qualification: caveat, items: [{ key: 'why', type: 'prose', body: { text: 'The module only exports a constant.' } }],
-        declarations: [{ key: 'answer', operation: 'add', target: { kind: 'result', result: input.request.result }, members: [{ kind: 'item', item: { investigram: { local: 'none' }, item: 'why' } }] }] }] } })],
+    [plainAccount, plainAccount],
     // 4. An explicit fresh investigation of the first question: supplied the current answer, it adds an alternative.
     [input => {
       assert.equal(input.request.fresh, true);
@@ -150,10 +151,11 @@ test('the state-behavior investigation, its diagram, exact access and a retained
 
   // A diagram request that the accepted contribution does not meet is disclosed; its content and declarations are retained and in effect.
   const plain = answer(await session.execute({ ...request, designation: { kind: 'name', value: 'plain' } }));
-  assert.deepEqual([plain.result.failed, plain.projection.fulfillment, plain.projection.alternatives[0]!.unmet.map(item => item.reason)], [false, 'unfulfilled', ['The selected answer contains no state-model content.']]);
-  const plainView = arrangeContributionAnswer(plain.content, plain.result.title);
-  assert.deepEqual([plainView.alternatives[0]!.diagrams, plainView.alternatives[0]!.diagramUnavailable, plainView.alternatives[0]!.prose], [[], 'This alternative selects no state model.', ['The module only exports a constant.']]);
-  assert.equal(plainView.alternatives[0]!.qualifications.flatMap(group => [...group.statements, ...(group.owner?.statements ?? [])]).some(item => /Requested result not met/.test(item)), true);
+  assert.equal(plain.result.failed, true);
+  assert.deepEqual(plain.projection.alternatives, []);
+  assert.equal(plain.result.reporting?.contribution?.outcome.kind, 'contract-shortfall');
+  assert.match(plain.result.reporting!.contribution!.partial!.problems[0]!.reason, /no state-model/);
+  assert.equal(plain.result.reporting!.contribution!.partial!.retained.length, 1);
 
   // An explicit fresh investigation runs new production. Its addition stands beside the earlier answer; neither is preferred.
   const fresh = answer(await session.execute({ ...request, fresh: true }));
@@ -197,7 +199,7 @@ test('internal account operations are refused explicitly at the public follow-up
   const agent = new ScriptedDialogs([[input => ({ kind: 'submit', contribution: { investigrams: [{ key: 'offering', qualification: caveat,
     items: [{ key: 'p', type: 'prose', body: { text: 'Controlled retained guidance.' } }],
     declarations: [{ key: 'answer', operation: 'add', target: { kind: 'result', result: input.request.result }, members: [{ kind: 'item', item: { investigram: { local: 'offering' }, item: 'p' } }] }],
-    options: ['architectural-survey', 'organizing-rationale'].map(operation => ({ key: operation, meaning: 'An internal account proposal, not a public capability.',
+    options: ['architectural-survey', 'organizing-focus', 'node-characterization'].map(operation => ({ key: operation, meaning: 'An internal account proposal, not a public capability.',
       request: { operation, subjects: [{ subject: { kind: 'content', item: { investigram: { local: 'offering' }, item: 'p' } } }] } })),
   }] } })]]);
   const opened = await openApplication(fixture(t), { investigation: { dialogAgent: agent } });
@@ -205,7 +207,7 @@ test('internal account operations are refused explicitly at the public follow-up
   const session = opened.session; t.after(() => session.close());
   const initial = answer(await session.execute({ kind: 'lens', lens: 'summarize', designation: { kind: 'name', value: 'breaker' } }));
   const owner = initial.projection.alternatives[0]!.designation.investigram;
-  for (const option of ['architectural-survey', 'organizing-rationale']) {
+  for (const option of ['architectural-survey', 'organizing-focus', 'node-characterization']) {
     const result = await session.execute({ kind: 'lens', lens: 'follow-up', designation: { kind: 'reference', value: owner }, parameters: { option } });
     assert.equal(result.kind, 'resolution');
     if (result.kind === 'resolution') { assert.equal(result.resolution.reason, 'unsupported-subject'); assert.match(result.resolution.explanation, /internal agent-facing/); }
@@ -256,6 +258,32 @@ test('failure then successful fresh work reuses an accepted attempt; later fresh
   assert.equal(session.usage().attempts.length, 3);
 });
 
+test('ordinary retrieval reports the latest reusable revision and delivers the standing state diagram', async t => {
+  const short: Step = input => ({ kind: 'submit', contribution: proseContribution(input) });
+  const invalid: Step = () => ({ kind: 'submit', contribution: { investigrams: [] } });
+  const agent = new ScriptedDialogs([[stateAccount('initial', ['closed', 'open'])], [short, short], [invalid, invalid],
+    [() => ({ kind: 'communication-failure', code: 'timeout', diagnostic: 'Revision interrupted.' })]]);
+  const opened = await openApplication(fixture(t), { investigation: { dialogAgent: agent } });
+  assert.equal(opened.status, 'opened');
+  const session = opened.session; t.after(() => session.close());
+  const request = { kind: 'lens', lens: 'state-behavior', designation: { kind: 'name', value: 'breaker' } } as const;
+  const initial = answer(await session.execute(request));
+  assert.equal(initial.projection.fulfillment, 'fulfilled');
+  let latest = initial;
+  for (const kind of ['contract-shortfall', 'invalid-submission', 'communication-failure'] as const) {
+    const revision = answer(await session.execute({ ...request, fresh: true }));
+    assert.equal(revision.result.reporting?.contribution?.outcome.kind, kind);
+    if (kind !== 'communication-failure') latest = revision;
+    const reused = answer(await session.execute(request));
+    assert.equal(reused.result.failed, true);
+    assert.equal(reused.result.reporting?.reused, true);
+    assert.equal(reused.result.reporting?.attempt, latest.result.reporting?.attempt);
+    assert.deepEqual(reused.result.reporting?.contribution, latest.result.reporting?.contribution);
+    assert.deepEqual(reused.projection, initial.projection);
+  }
+  assert.equal(agent.inputs.length, 4);
+});
+
 test('selected owner reports survive exact access while attempt diagnostics stay in delivery reporting', async t => {
   const agent = new ScriptedDialogs([[input => ({ kind: 'submit', contribution: { report: { inability: 'Could not verify concurrency', statement: 'Coverage is one scenario.' },
     investigrams: [{ key: 'partial', qualification: caveat, items: [{ key: 'p', type: 'prose', body: { text: 'Partial explanation.' } }],
@@ -264,13 +292,13 @@ test('selected owner reports survive exact access while attempt diagnostics stay
   const opened = await openApplication(fixture(t), { investigation: { dialogAgent: agent } });
   assert.equal(opened.status, 'opened'); if (opened.status !== 'opened') return;
   const session = opened.session; t.after(() => session.close());
-  const partial = answer(await session.execute({ kind: 'lens', lens: 'state-behavior', designation: { kind: 'name', value: 'breaker' } }));
+  const partial = answer(await session.execute({ kind: 'lens', lens: 'summarize', designation: { kind: 'name', value: 'breaker' } }));
   assert.equal(partial.result.reporting?.contribution?.report?.inability, 'Could not verify concurrency');
   const exact = answer(await session.execute({ kind: 'present', target: partial.projection.id }));
   const qualifications = arrangeContributionAnswer(exact.content, 'Partial').alternatives[0]!.qualifications.flatMap(group => [...group.statements, ...(group.owner?.statements ?? [])]);
   assert.ok(qualifications.includes('Producer-reported inability: Could not verify concurrency'));
   assert.ok(qualifications.includes('Coverage is one scenario.'));
-  const unavailable = answer(await session.execute({ kind: 'lens', lens: 'state-behavior', designation: { kind: 'name', value: 'plain' } }));
+  const unavailable = answer(await session.execute({ kind: 'lens', lens: 'summarize', designation: { kind: 'name', value: 'plain' } }));
   assert.equal(unavailable.result.reporting?.unavailable?.code, 'timeout');
   const unavailableExact = answer(await session.execute({ kind: 'present', target: unavailable.projection.id }));
   assert.equal(unavailableExact.result.reporting, null);
@@ -345,7 +373,7 @@ test('distinct delegated options keep separate questions while repeated and fres
   const opened = await openApplication(fixture(t), { investigation: { dialogAgent: agent, onReport: report => reports.push(report) } });
   assert.equal(opened.status, 'opened'); if (opened.status !== 'opened') return;
   const session = opened.session; t.after(() => session.close());
-  const initial = answer(await session.execute({ kind: 'lens', lens: 'state-behavior', designation: { kind: 'name', value: 'breaker' } }));
+  const initial = answer(await session.execute({ kind: 'lens', lens: 'summarize', designation: { kind: 'name', value: 'breaker' } }));
   const owner = initial.projection.alternatives[0]!.designation.investigram;
   const request = (option: string) => ({ kind: 'lens' as const, lens: 'follow-up', designation: { kind: 'reference' as const, value: owner }, parameters: { option } });
   const a = answer(await session.execute(request('reopen'))), b = answer(await session.execute(request('shared')));
@@ -404,7 +432,7 @@ test('follow-up requirements and prospective Presentation refusal precede dialog
   assert.deepEqual(answer(await session.execute({ kind: 'present', target: initial.projection.id })).projection, initial.projection);
 });
 
-test('a follow-up forwards and enforces its promised result contract, including unfulfilled accepted content and unknown-contract refusal', async t => {
+test('a follow-up forwards and enforces its promised result contract, including terminal partial content and unknown-contract refusal', async t => {
   const contract = 'postcode/state-diagram-answer@1';
   const initial: Step = input => {
     const reply = stateAccount('source', ['closed', 'open'])(input);
@@ -429,7 +457,7 @@ test('a follow-up forwards and enforces its promised result contract, including 
       declarations: [{ key: 'answer', operation: 'add', target: { kind: 'result', result: input.request.result },
         members: [{ kind: 'item', item: { investigram: { local: 'follow' }, item: 'answer' } }] }] }] } };
   };
-  const agent = new ScriptedDialogs([[initial], [follow(true)], [follow(false)]]);
+  const agent = new ScriptedDialogs([[initial], [follow(true)], [follow(false), input => ({ kind: 'submit', contribution: proseContribution(input, 'Still incomplete.') })]]);
   const opened = await openApplication(fixture(t), { investigation: { dialogAgent: agent } });
   assert.equal(opened.status, 'opened'); if (opened.status !== 'opened') return;
   const session = opened.session; t.after(() => session.close());
@@ -438,20 +466,21 @@ test('a follow-up forwards and enforces its promised result contract, including 
   assert.equal(retainedUnknown?.option.request.resultContract, 'test/unsupported-contract@1', 'unsupported capability does not invalidate retained guidance');
   const owner = first.projection.alternatives[0]!.designation.investigram;
   const request = (option: string) => ({ kind: 'lens' as const, lens: 'follow-up', designation: { kind: 'reference' as const, value: owner }, parameters: { option } });
-  for (const [key, expected] of [['complete', 'fulfilled'], ['partial', 'unfulfilled']] as const) {
+  for (const [key, expected] of [['complete', 'fulfilled'], ['partial', 'no-designated-answer']] as const) {
     const result = answer(await session.execute(request(key)));
-    assert.equal(result.result.failed, false, 'a contract shortfall does not invalidate useful accepted content');
-    assert.equal(result.result.reporting?.contribution?.outcome.kind, 'accepted');
+    assert.equal(result.result.failed, key === 'partial');
+    assert.equal(result.result.reporting?.contribution?.outcome.kind, key === 'complete' ? 'accepted' : 'contract-shortfall');
     assert.equal(result.projection.question.request.resultContract, contract);
     assert.deepEqual(result.projection.question.request.option, { investigram: owner, key });
-    assert.equal(result.result.reporting?.contribution?.fulfillment?.contract, contract);
-    assert.equal(result.result.reporting?.contribution?.fulfillment?.status, expected);
     assert.equal(result.projection.fulfillment, expected);
-    assert.deepEqual(result.projection.alternatives[0]!.unmet.map(item => item.reason), key === 'complete' ? [] : ['The selected answer contains no state-model content.']);
+    if (key === 'partial') {
+      assert.equal(result.projection.alternatives.length, 0);
+      assert.match(result.result.reporting!.contribution!.partial!.problems[0]!.reason, /no state-model/);
+    }
     const reused = answer(await session.execute(request(key)));
     assert.equal(reused.result.reporting?.reused, true);
     assert.equal(reused.projection.id, result.projection.id);
-    assert.equal(reused.result.reporting?.contribution?.fulfillment?.status, expected);
+    assert.deepEqual(reused.result.reporting?.contribution, result.result.reporting?.contribution);
     const exact = answer(await session.execute({ kind: 'present', target: result.projection.id }));
     assert.deepEqual(exact.projection, result.projection);
   }
@@ -461,7 +490,7 @@ test('a follow-up forwards and enforces its promised result contract, including 
   assert.equal(refused.resolution.reason, 'invalid-parameters');
   assert.match(refused.resolution.explanation, /test\/unsupported-contract@1 is not supported/);
   assert.equal(agent.inputs.length, 3, 'unknown contracts and reused/exact answers never open an extra dialog');
-  assert.deepEqual(agent.inputs.map(inputs => inputs.length), [1, 1, 1], 'contract shortfalls do not enter structural repair');
+  assert.deepEqual(agent.inputs.map(inputs => inputs.length), [1, 1, 2], 'one bounded repair precedes terminal retention');
 });
 
 

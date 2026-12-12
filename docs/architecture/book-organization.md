@@ -1,7 +1,8 @@
 # Book organization and account execution
 
 This describes retained book organization, account execution and the direct organizing
-operations implemented under the approved [plan](../plans/book-organization.md).
+operations implemented under the [book organization](../plans/book-organization.md)
+and [focused book organization](../plans/focused-book-organization.md) plans.
 The governing decisions are
 [book objects and access](../decisions/book-map-and-qualified-access.md),
 [classification and discovery](../decisions/investigation-audience-and-domain.md), and
@@ -56,28 +57,63 @@ counts and incomplete coverage after filtering.
 
 ## Account execution and accepted submissions
 
-Architectural Survey and Organizing Rationale are separate internal investigations
-in the captured operation catalog. The former accepts unordered sets of established
-Entities and/or the configured project; the latter accepts unordered book-object
-sets. Both execute through the common evaluator and fresh-dialog boundary, without
-a survey prerequisite or a new public application operation. Shared general
-organizing principles guide investigation; architectural execution cannot acquire
-the particular book's judgments.
+Three agent-facing account investigations execute through the internal evaluator.
+Architectural Survey uses an unordered set of established Entities and/or the
+configured project. It acquires architecture-domain evidence. Organizing Focus
+uses an explicitly established inquiry whose first answer supplies a title,
+continuing brief and rationale. Node Characterization uses one PageNode or AccountNode.
+Architectural Survey and Organizing Focus accounts are eligible for placement in
+AccountNodes. A separate Node Characterization assesses that placement.
 
-Each account has a specialized content type and result contract. A summary and
-explicit aspect lists address responsibilities/interactions/structural context or
-decisions/grounds/alternatives, with uncertainties in both. Missing aspects remain
-retainable but unfulfilled. Qualification, evidence and support use the common
-contracts. The same checks assess organizer-produced designations and independent
-execution; fulfillment establishes structure, not relevance or truth. A changed
-rationale subject set creates another inquiry: replacement uses an addition and
-grounded withdrawal, preserving the old designation's history.
+A focused designation selects the qualified assessment item and exact map
+associations. Focus membership can include definitions, relationships and their
+labels. A characterization selects descriptions, assignments and labels for its
+node and descriptions, assertions and labels on relationships involving that node.
+The producer explains the whole arrangement it assesses and records unapplied
+recommendations separately. Either account can conclude that no map uses are
+warranted. Omitting a use leaves its standing intact.
 
-Hosted tools expose captured question declarations, registration without execution,
-scoped discovery, book acquisition and common contribution authoring. Registration
-events identify the actual organizer production. Account investigators have no
-organizer creation or registration authority. Explicit acceptance contracts name
-investigations, not the result-contract identifiers used for fulfillment.
+Direct execution acquires qualified prior answers with their standing and exposes
+historical designations through an inventory. A focus interprets competing briefs
+and explains refinements or unavailable context. If every answer has been displaced,
+startup supplies up to four historical answers, keeping the original brief and
+the most recent refinements. Startup requests up to three distinct association members
+from the selected focus answers or three current attributes of the characterized
+node. It reports when more are available for exact acquisition. Focus can create
+tags and relationships. Characterization can create relationships involving its
+subject and revise its own node's assignments.
+Both publish map changes together with a conforming assessment in a final
+submission. A direct focused execution can add, supersede or withdraw answer
+designations only on its own inquiry, including answers supplied by another
+producer. Broad organizers can still supply focused answers as part of their
+organizing work. [Interim answer revision authority](../decisions/focused-answer-revision-authority.md)
+
+For Book Survey and Page Situation, each new or superseding map declaration
+must appear by exact association address in a focused answer supplied in the
+same submission. A focus covers tag definitions and labels. A characterization
+covers descriptions, labels and assignments on its subject node. Either can
+cover relationships, with a characterization limited to its subject’s incident
+relationships. Several answers can assess one use. Each inherits the producing
+organizer’s actual inputs and qualifications. Reusing an unchanged association
+does not require a new answer.
+
+Withdrawals and bare node or relationship registrations require no covering
+answer. A missing assessment rejects all declarations and proposed identities
+in that submission, including an otherwise valid withdrawal. Earlier accepted
+submissions retain both the map changes and the associated answers. Page
+Situation can characterize its requesting page and recommend tag changes while
+its existing assignments stay in effect. [Organizer coverage](../decisions/focused-book-organization.md#answers-supplied-during-organizing-work)
+
+Each assignment and each perspective in a broader-than assertion selects a tag
+and one or more exact description associations on that tag. The common dependency
+mechanism checks the target and role even for same-submission definitions. Later
+withdrawal or supersession reaches uses and answers selecting them. Historical
+selections remain available under their original qualifications.
+
+Hosted tools expose registered inquiries, scoped discovery, qualified acquisition
+and atomic contribution authoring. Acceptance receipts identify newly established
+inquiries as well as map objects. Independent book accounts cannot register
+other inquiries. [Focused investigation contracts](../decisions/focused-book-organization.md)
 
 Only an agentic organizer may submit with continuation. Each submission is validated
 atomically, returns exact accepted identities, and requires previously unused
@@ -147,7 +183,7 @@ attribution, cancellation, validity checks, answer capture and reuse.
 stopping reason. `page-situation` content records complete/limited status, existing
 tag suggestions with grounds, registered destinations, relationship references,
 producer-reported changes, coverage, uncertainties and stopping reason. Empty arrays
-can express a successful bounded search. Attempt failure and absent/unfulfilled
+can express a successful bounded search. Attempt failure and unmet designation requirements and absent
 answers remain separate from these content claims. Application reporting supplies
 exact host-observed declarations with their operations and targets (including resolved
 targets for withdrawals), registrations with their subjects, and each recommended destination's
@@ -210,9 +246,8 @@ failed attempt with retained accepted submissions, not a successful empty search
 The common ledger retains PageNodes and AccountNodes by Query-result identity,
 BookMapTags, and relationship targets with two distinct fixed endpoints. Page
 registration and relationship establishment are mechanical operations. Neither
-contributes an organizing assertion. AccountNode and tag creation require a
-declared organizing producer; a new tag also requires qualified descriptive content.
-All submission-borne book objects require a book-domain organizing production.
+contributes an organizing assertion. Broad organizers can place eligible accounts and create tags. Organizing Focus can also create tags. Every new tag requires a qualified description in the same submission.
+All submission-borne book objects require a permitted book-domain production.
 Host mechanical registration/establishment remain the explicit non-producer routes.
 
 Book object roles use the existing association machinery. `book-description`
@@ -305,12 +340,12 @@ Organizing guidance now requires checking the PageNode inquiry’s result design
 before claiming it is answered or unanswered; descriptions and relationships alone
 do not establish availability. Guidance also explicitly permits justified relationships
 involving the requesting page while still prohibiting its tag assignment. Organizers
-obtain relevant book-object identities before registering rationale inquiries and
-check whether significant decisions have adequate retained rationale before finishing.
-This preserves useful earlier accounts and exact subject sets without requiring one
-comprehensive rationale or a separate account for every object. A routine description
-or application of an established tag can reuse adequate existing rationale and local
-grounds; another account should address a substantive unexplained decision. Focused
-fixture and live results do not establish general organizing quality. Discovery is paged;
+receive guidance to discover existing focuses, inspect relevant qualified briefs,
+preserve adequate prior accounts and explain substantive revisions. Before
+finishing they check significant decisions for adequate retained rationale
+and disclose unresolved gaps. An existing focus and qualified local grounds
+can explain a routine use of an established tag. A node assessment explains
+retained and applied choices in its grounds and reserves recommendations for
+unapplied organizing changes. Discovery is paged;
 association inventories, exact support and maps are eager. Retention and continuation
 are Session-local; persistence and automatic reconsideration execution are absent.

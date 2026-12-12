@@ -1,3 +1,5 @@
+import { AssociationCauses } from './association-causes.js';
+import type { AssociationRoute } from './association-causes.js';
 import type { DiscoveryScope, RegistrationAddress, RegistrationEvent } from './discovery.js';
 import { compare, methods } from '../identity.js';
 import { freezeOwned } from '../immutable.js';
@@ -17,8 +19,7 @@ export type CauseRoute =
   | { readonly kind: 'scope'; readonly scope: SelectionScope; readonly effect: 'addition' | 'removal'; readonly association: AssociationAddress }
   /** A producing-context concern of supplied information's generating investigram. */
   | { readonly kind: 'inherited'; readonly from: InvestigramId }
-  /** Later displacement of an association included, directly or through declaration membership. */
-  | { readonly kind: 'membership'; readonly association: AssociationAddress };
+  | AssociationRoute;
 
 export type Cause = {
   readonly position: number;
@@ -47,6 +48,7 @@ export interface AssociationStatus {
   readonly method: string;
   readonly position: number;
   readonly standing: Standing;
+  /** Narrow causes carried by the use's fixed members and their declared dependencies. */
   readonly membership: readonly Cause[];
   /** Concerns of the declaring investigram's production. */
   readonly producing: readonly Cause[];
@@ -61,7 +63,11 @@ export class ContributionStatus {
   readonly #ledger: ContributionLedger;
   #memoPosition = -1;
   readonly #memo = new Map<string, readonly Cause[]>();
-  constructor(ledger: ContributionLedger) { this.#ledger = ledger; }
+  readonly #associations: AssociationCauses;
+  constructor(ledger: ContributionLedger) {
+    this.#ledger = ledger;
+    this.#associations = new AssociationCauses(ledger);
+  }
   /** Ongoing producers can gain or discard actual exposure without a new acceptance position. */
   invalidate(): void { this.#memo.clear(); }
 
@@ -77,12 +83,9 @@ export class ContributionStatus {
     }));
   }
 
-  /** Later displacements of an association's transitive member associations, relative to a position. */
   #membership(association: AssociationAddress, after: number, add: (change: DeclarationAddress, route: CauseRoute) => void): void {
-    for (const member of this.#ledger.memberAssociations(association)) {
-      for (const displacement of this.#ledger.displacements(member)) {
-        if (displacement.position > after) add(displacement.change, { kind: 'membership', association: member });
-      }
+    for (const cause of this.#associations.forUse(association)) {
+      if (cause.position > after) for (const route of cause.routes.values()) add(cause.change, route);
     }
   }
 
@@ -173,7 +176,8 @@ export class ContributionStatus {
   #producing(id: InvestigramId): readonly Cause[] {
     const owner = this.#ledger.investigram(id), production = this.#ledger.production(owner.production);
     const submission = production.submissions?.find(submission => submission.investigrams.includes(id));
-    return this.#causes(production.id, submission?.deliveries);
+    const partial = production.partial?.retained.some(item => item.investigram === id) ? production.partial : undefined;
+    return this.#causes(production.id, partial?.deliveries ?? submission?.deliveries);
   }
 
   #causes(id: ProductionId, knownThrough?: number): readonly Cause[] {

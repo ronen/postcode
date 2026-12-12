@@ -1,14 +1,23 @@
+import { untilAborted } from '../execution-wait.js';
+import { SessionInvalidated } from '../execution-errors.js';
+import { SubmissionRepairs } from './partial-retention.js';
 import type { Acceptance, ContributionLedger } from './ledger.js';
 import { InvalidContribution, addressKey, itemKey } from './model.js';
-import type { AssociationAddress, DeclarationAddress, InvocationId, ItemAddress, Producer, Production, QueryResultId } from './model.js';
+import type { AssociationAddress, DeclarationAddress, InvocationId, ItemAddress, Producer, Production, ProductionFailure, QueryResultId } from './model.js';
 import type { ProductionHandle } from './production.js';
+
+export function isReusableOutcome(outcome: Production['outcome']): boolean {
+  if (outcome.kind === 'accepted') return true;
+  if (outcome.kind !== 'no-contribution' && outcome.kind !== 'incomplete') return false;
+  return outcome.failure.kind !== 'communication-failure' && outcome.failure.kind !== 'configuration-unavailable';
+}
 
 /** A requirement of a requested result contract, checked against the actual selected answer. */
 export type Requirement =
   | { readonly kind: 'designated-answer'; readonly description: string }
   /** Required specialized content. `unmet` explains a shortfall in an item of the type, or returns null when it satisfies the requirement. */
   | { readonly kind: 'content'; readonly description: string; readonly type: string; readonly unmet?: (body: unknown) => string | null };
-export interface ResultContract { readonly id: string; readonly requirements: readonly Requirement[] }
+export interface ResultContract { readonly id: string; readonly focusedAssessment?: true; readonly requirements: readonly Requirement[] }
 
 export interface AnswerStanding {
   readonly designation: AssociationAddress;
@@ -51,12 +60,25 @@ export function answerStanding(ledger: ContributionLedger, designation: Associat
 }
 
 /** Items selected by a designation, directly and through declaration membership. */
-export function designatedItems(ledger: ContributionLedger, designation: AssociationAddress): readonly ItemAddress[] {
+export function designatedItems(ledger: Pick<ContributionLedger, 'association' | 'memberAssociations'>, designation: AssociationAddress): readonly ItemAddress[] {
   const items = new Map<string, ItemAddress>();
   for (const address of [designation, ...ledger.memberAssociations(designation)]) {
     for (const member of ledger.association(address).declaration.members) if (member.kind === 'item') items.set(itemKey(member.item), member.item);
   }
   return [...items.values()];
+}
+
+export function unmetRequirements(contract: ResultContract, items: readonly { type: string; body: unknown }[]) {
+  return contract.requirements.flatMap(requirement => {
+    if (requirement.kind !== 'content') return [];
+    const candidates = items.filter(item => item.type === requirement.type);
+    if (!candidates.length) return [{ requirement: requirement.description, reason: `The selected answer contains no ${requirement.type} content.` }];
+    const reasons = candidates.map(item => {
+      try { return requirement.unmet?.(item.body) ?? null; }
+      catch (cause) { throw new Error('Result requirement check failed: ' + requirement.description, { cause }); }
+    });
+    return reasons.some(reason => reason === null) ? [] : [{ requirement: requirement.description, reason: reasons[0]! }];
+  });
 }
 
 /**
@@ -70,14 +92,11 @@ export function assessFulfillment(ledger: ContributionLedger, contract: ResultCo
   const known = new Set(all.map(entry => addressKey(entry.address)));
   if (selected.some(address => !known.has(addressKey(address)))) throw new Error('Selected designation does not belong to this Query result');
   const alternatives = selected.map(designation => {
-    const items = designatedItems(ledger, designation).map(address => ledger.item(address));
-    const unmet = contract.requirements.flatMap(requirement => {
-      if (requirement.kind !== 'content') return [];
-      const candidates = items.filter(item => item.type === requirement.type);
-      if (!candidates.length) return [{ requirement: requirement.description, reason: `The selected answer contains no ${requirement.type} content.` }];
-      const reasons = candidates.map(item => requirement.unmet?.(item.body) ?? null);
-      return reasons.some(reason => reason === null) ? [] : [{ requirement: requirement.description, reason: reasons[0]! }];
-    });
+    const addresses = contract.focusedAssessment
+      ? ledger.association(designation).declaration.members.flatMap(member => member.kind === 'item' ? [member.item] : [])
+      : designatedItems(ledger, designation);
+    const items = addresses.map(address => ledger.item(address));
+    const unmet = unmetRequirements(contract, items);
     return { ...answerStanding(ledger, designation), unmet };
   });
   const history = all.flatMap(entry => {
@@ -120,9 +139,9 @@ export function attemptAnswers(ledger: ContributionLedger, production: Productio
 export type ProductionOutcome =
   /** Nothing was submitted; no unaccepted partial work is retained. */
   | { readonly kind: 'no-contribution'; readonly reason: string; readonly production: Production }
-  /** A structurally invalid submission that bounded repair did not correct. */
-  | { readonly kind: 'invalid-submission'; readonly problems: readonly string[]; readonly production: Production }
-  /** A valid contribution, retained with all its declarations in effect whatever its fulfillment. */
+  /** A terminal rejection, with any reference-closed content reported on the production. */
+  | (Extract<ProductionFailure, { kind: 'invalid-submission' | 'contract-shortfall' }> & { readonly production: Production })
+  /** A valid contribution whose declarations take effect. An attempt may supply content without designating an answer. */
   | { readonly kind: 'accepted'; readonly acceptance: Acceptance; readonly production: Production; readonly repairs: number;
     /**
      * Determined by PostCode's contract checks, for the answers this attempt itself supplied.
@@ -137,7 +156,9 @@ export interface ProductionRequest {
   readonly producer: Producer;
   readonly invocation?: InvocationId | null;
   readonly contract?: ResultContract | null;
-  /** Bounded structural repair attempts within the same execution. */
+  readonly signal?: AbortSignal;
+  readonly check?: () => Promise<void>;
+  /** Bounded submission repair attempts within the same execution. */
   readonly repairs?: number;
 }
 /** Returns a contribution to submit, or undefined to end without submitting. */
@@ -150,23 +171,30 @@ export type Produce = (production: ProductionHandle, repair: { readonly problem:
  * Unexpected defects propagate.
  */
 export async function produce(ledger: ContributionLedger, request: ProductionRequest, producer: Produce): Promise<ProductionOutcome> {
+  const history = new SubmissionRepairs(request.repairs ?? 0), problems = history.problems;
   const handle = ledger.begin({ producer: request.producer, invocation: request.invocation ?? null });
-  const problems: string[] = [];
   for (let attempt = 0; ; attempt++) {
     let contribution: unknown;
     try {
-      contribution = await producer(handle, attempt ? { problem: problems.at(-1)! } : null);
+      const submit = async () => {
+        const value = await producer(handle, attempt ? { problem: problems.at(-1)! } : null);
+        await request.check?.();
+        return value;
+      };
+      contribution = request.signal ? await untilAborted(submit, request.signal) : await submit();
+      request.signal?.throwIfAborted();
     } catch (error) {
       // A producer defect propagates unchanged. Its production is discarded so nothing can be submitted late.
-      handle.close();
+      handle.close(error instanceof SessionInvalidated ? 'invalidated' : request.signal?.aborted ? 'interrupted' : 'defect');
       throw error;
     }
     if (contribution === undefined) {
-      return problems.length ? { kind: 'invalid-submission', problems, production: ledger.abandon(handle, 'invalid-submission', { kind: 'invalid-submission', problems }) }
-        : { kind: 'no-contribution', reason: 'not-submitted', production: ledger.abandon(handle, 'not-submitted') };
+      if (problems.length) {
+        const failure = { kind: 'invalid-submission' as const, problems: [...problems, 'The producer ended repair without a submission.'] };
+        return { ...failure, production: history.finish(ledger, handle, failure) };
+      }
+      return { kind: 'no-contribution', reason: 'not-submitted', production: ledger.abandon(handle, 'not-submitted') };
     }
-    // Structural repair concerns acceptance only. Once a contribution is accepted, a failure of
-    // the fulfillment check is a defect of that check: it propagates, and never reopens repair.
     let acceptance: Acceptance;
     try {
       acceptance = ledger.accept([{ production: handle, contribution }]);
@@ -175,8 +203,8 @@ export async function produce(ledger: ContributionLedger, request: ProductionReq
       // Any other failure of acceptance, such as a defect in a content contract, ends the execution:
       // it propagates unchanged and its production is discarded so nothing can be submitted late.
       if (!(error instanceof InvalidContribution)) { handle.close(); throw error; }
-      problems.push(error.message);
-      if (attempt >= (request.repairs ?? 0)) return { kind: 'invalid-submission', problems, production: ledger.abandon(handle, 'invalid-submission', { kind: 'invalid-submission', problems }) };
+      const failure = history.reject(error);
+      if (history.exhausted) return { ...failure, production: history.finish(ledger, handle, failure) };
       continue;
     }
     const production = ledger.production(handle.id);

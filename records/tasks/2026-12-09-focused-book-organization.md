@@ -1,0 +1,38 @@
+# Focused book organization
+
+Status: active
+Opened: 2026-12-09
+Closed:
+
+## Task
+
+Please implement the approved plan at docs/plans/focused-book-organization.md following the task protocol
+
+## Follow-ups
+
+> M1 review is sufficient. Proceed to M2.
+
+Context: M2 round 1 asked which attempt an ordinary request reports when the inquiry has several reusable attempts.
+
+> Report the latest reusable attempt (recommended). A failed fresh revision is visible alongside any earlier standing answer.
+
+> github copilot review is in.  it's clean so after dealing with it you can proceed to M3
+
+> github copilot review is in.  it's clean so after dealing with it you can proceed to M4
+
+Context: M4 round 1 found that a direct focus or characterization could change another inquiry’s answer designations.
+
+> Choose option 1. Restrict direct Organizing Focus and Node Characterization executions to adding, superseding or withdrawing answer designations for their own identified inquiry. Preserve their permitted revisions to other map associations and the broad organizers’ existing supplied-answer capabilities.
+>
+> Prefer expressing this through a contract capability if that fits the existing design without substantial refactoring. Otherwise, a small local restriction is acceptable; do not expand M4 into a general authority redesign.
+>
+> Record this as an agreed interim capability restriction, anticipating a more comprehensive revision-authority model in RECONSIDER. Add regressions for cross-inquiry additions, supersessions and withdrawals, including checks on displaced designations, while preserving same-inquiry revisions and broad-organizer answer supply.
+>
+>
+> Add a RECONSIDER handoff item to generalize or replace this restriction when introducing inquiry-level revision authority. The broader policy—own-answer changes plus permitted first-answer supply—is a direction for that work, not a blanket rule to implement in M4.
+
+> Copilot has a clean review; handle it as usual then you can proceed to M5
+
+## Outcome
+
+## Verification

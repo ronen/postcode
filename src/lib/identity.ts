@@ -18,22 +18,28 @@ export const methods = {
   expansions: 'postcode/typescript-expansions@3',
   handles: 'postcode/module-handles@5',
   organization: 'postcode/organization@3',
-  contributions: 'postcode/contributions@10',
-  contributionStatus: 'postcode/contribution-status@4',
+  contributions: 'postcode/contributions@18',
+  contributionStatus: 'postcode/contribution-status@7',
   moduleIdentificationPolicy: 'postcode/module-identification-policy@1',
   nativeFindingPolicy: 'postcode/native-finding-policy@1',
   moduleExportsPolicy: 'postcode/module-exports-policy@1',
-  contributionProjection: 'postcode/contribution-projection@9',
-  contributionInspection: 'postcode/contribution-inspection@4',
-  contributionDialog: 'postcode/contribution-dialog@27',
+  contributionProjection: 'postcode/contribution-projection@10',
+  contributionInspection: 'postcode/contribution-inspection@6',
+  contributionDialog: 'postcode/contribution-dialog@34',
 } as const;
 
 /** Stable key order without locale, clock, random IDs, or storage identity. */
 export function canonical(value: unknown): string {
-  if (Array.isArray(value)) return `[${value.map(canonical).join(',')}]`;
+  return encodeCanonical(value, false);
+}
+
+function encodeCanonical(value: unknown, allowUndefined: boolean): string {
+  // The bare token is distinct from every JSON value, including the string "undefined".
+  if (allowUndefined && value === undefined) return 'undefined';
+  if (Array.isArray(value)) return `[${value.map(item => encodeCanonical(item, allowUndefined)).join(',')}]`;
   if (value !== null && typeof value === 'object') {
     return `{${Object.entries(value).sort(([a], [b]) => compare(a, b))
-      .map(([key, item]) => `${JSON.stringify(key)}:${canonical(item)}`).join(',')}}`;
+      .map(([key, item]) => `${JSON.stringify(key)}:${encodeCanonical(item, allowUndefined)}`).join(',')}}`;
   }
   const result = JSON.stringify(value);
   if (result === undefined) throw new Error('Non-serializable identity input');
@@ -41,8 +47,8 @@ export function canonical(value: unknown): string {
 }
 
 export function compare(a: string, b: string): number { return a < b ? -1 : a > b ? 1 : 0; }
-export function digest(value: unknown): string {
-  return createHash('sha256').update(canonical(value)).digest('hex');
+export function digest(value: unknown, options: { allowUndefined?: boolean } = {}): string {
+  return createHash('sha256').update(encodeCanonical(value, options.allowUndefined === true)).digest('hex');
 }
 export function sessionId(): SessionId {
   return `session:${randomUUID()}` as SessionId;

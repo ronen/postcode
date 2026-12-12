@@ -8,7 +8,7 @@ import { hostedAgent } from './adapter.js';
 import type { OpenAIExchange, WireProtocol } from './adapter.js';
 import { InvestigatorReferences } from './references.js';
 
-export const contributionWireProtocol = 'postcode/contribution-dialog-wire@14';
+export const contributionWireProtocol = 'postcode/contribution-dialog-wire@15';
 
 /**
  * Reference positions of the contribution dialog. A string at one of these keys is an exact
@@ -28,11 +28,11 @@ function translate(value: unknown, key: string, path: string, map: (value: strin
   if (depth > depthLimit || value === null || typeof value !== 'object') return value;
   if (Array.isArray(value)) return value.map((item, index) => translate(item, key, `${path}[${index}]`, map, special, depth + 1));
   if ('production' in value && 'investigrams' in value && 'entities' in value && 'bookObjects' in value) {
-    const { investigrams, entities, bookObjects, ...rest } = value;
+    const { investigrams, entities, bookObjects, inquiries, ...rest } = value as Record<string, unknown>;
     const receipt = (entries: unknown, field: string) => entries && typeof entries === 'object' && !Array.isArray(entries)
       ? Object.fromEntries(Object.entries(entries).map(([name, reference]) => [name, typeof reference === 'string' ? map(reference, `${path}.${field}.${name}`) : reference])) : entries;
     return { ...translate(rest, key, path, map, special, depth + 1) as object,
-      investigrams: receipt(investigrams, 'investigrams'), entities: receipt(entities, 'entities'), bookObjects: receipt(bookObjects, 'bookObjects') };
+      investigrams: receipt(investigrams, 'investigrams'), entities: receipt(entities, 'entities'), bookObjects: receipt(bookObjects, 'bookObjects'), ...(inquiries ? { inquiries: receipt(inquiries, 'inquiries') } : {}) };
   }
   if ('id' in value && 'kind' in value && ['invocation', 'query-result', 'page-node', 'account-node', 'book-tag', 'book-relationship'].includes(String(value.kind))) {
     const { id, ...rest } = value;
@@ -52,7 +52,7 @@ const exact = { type: 'string', description: 'An exact handle supplied in this d
 const address = (second: string) => ({ type: 'object', properties: { investigram: exact, [second]: { type: 'string' } }, required: ['investigram', second] });
 // The submission's structure, matching the shapes stated in the instructions. Item bodies are typed by their content type.
 const strings = { type: 'array', items: { type: 'string' } };
-const acceptanceContract = { type: 'string', description: 'Optional investigation NAME establishing output authority, e.g. architectural-survey or organizing-rationale. Never a result-contract ID (postcode/...-answer@1), Query result or invocation handle. Omit for an ordinary item/declaration under this producing inquiry; an organizer supplying an account under another investigation must name that permitted investigation.' };
+const acceptanceContract = { type: 'string', description: 'Optional investigation NAME establishing output authority, e.g. architectural-survey or organizing-focus. Never a result-contract ID (postcode/...-answer@1), Query result or invocation handle. Omit for an ordinary item/declaration under this producing inquiry; an organizer supplying an account under another investigation must name that permitted investigation.' };
 const qualification = { type: 'object', additionalProperties: false, required: ['limitations'], properties: { limitations: strings } };
 const local = { type: 'object', additionalProperties: false, required: ['local'], properties: { local: { type: 'string' } } };
 const reference = { description: 'A supplied handle, or { local: <key> } for something in this submission.', anyOf: [{ type: 'string' }, local] };
@@ -72,7 +72,7 @@ const subject = { anyOf: [
 const investigram = { type: 'object', additionalProperties: false, required: ['key', 'qualification'], properties: {
   key: { type: 'string' }, qualification,
   bookObjects: { type: 'array', items: { type: 'object', required: ['key', 'kind'], properties: {
-    key: { type: 'string' }, kind: { type: 'string', enum: ['page-node', 'account-node', 'book-tag', 'book-relationship'] }, result: exact,
+    key: { type: 'string' }, kind: { type: 'string', enum: ['page-node', 'account-node', 'book-tag', 'book-relationship'] }, result: reference,
     endpoints: { type: 'array', items: reference, minItems: 2, maxItems: 2 } } } },
   entities: { type: 'array', items: { type: 'object', additionalProperties: false, required: ['key', 'entityKind'], properties: { key: { type: 'string' }, entityKind: { type: 'string' } } } },
   referents: { type: 'array', items: reference },
@@ -113,9 +113,10 @@ export const contributionFunctions: FunctionTool[] = [
         object: exact, continuation: exact, limit: { type: 'integer' }, request: { type: 'object' },
         inventory: { type: 'string', enum: ['current-only', 'all-history'] }, scope: { type: 'object' }, address: { type: 'object' } } } } } } },
   { type: 'function', name: 'submit_contribution', strict: false,
-    description: 'Submit the complete contribution for atomic validation, in the shapes the instructions give. Copy supplied handles exactly; refer to content of this same submission with { investigram: { local: <key> }, item | declaration }. A structurally invalid submission is returned once for repair with the first problem found. Schema conformance establishes neither valid references nor truth.',
+    description: 'Submit the complete contribution for atomic validation, in the shapes the instructions give. Copy supplied handles exactly; refer to content of this same submission with { investigram: { local: <key> }, item | declaration }. A rejected submission can be returned for bounded repair. Correct every proposed declaration and satisfy each designated result contract. Schema conformance establishes neither valid references nor truth.',
     parameters: { type: 'object', additionalProperties: false, required: ['investigrams'], properties: {
       continue: { type: 'boolean', description: 'Only an organizing investigation may set true to retain this atomic submission and continue the same conversation. Omit or set false for the final submission.' },
+      inquiries: { type: 'array', items: { type: 'object', required: ['key', 'request'], properties: { key: { type: 'string' }, request: { type: 'object', required: ['operation', 'subjects'], properties: { operation: { type: 'string' }, subjects: { type: 'array', items: subject }, parameters: { type: 'object' }, resultContract: { type: 'string' } } } } } },
       investigrams: { type: 'array', description: contributionSubmissionGuidance, items: investigram },
       report: { type: 'object', additionalProperties: false, properties: { inability: { type: 'string' }, statement: { type: 'string' }, answer: { type: 'array', description: reportAnswerGuidance,
           items: { type: 'object', additionalProperties: false, required: ['investigram', 'declaration'], properties: {
@@ -141,10 +142,11 @@ export const contributionProtocol: WireProtocol<DialogInput, DialogReply> = {
         for (const [field, key] of [['tags', 'tag'], ['destinations', 'page'], ['relationships', 'relationship']] as const) if (Array.isArray(value[field])) mapped[field] = value[field].map((entry: Record<string, unknown>, index: number) => ({ ...entry, [key]: reference(entry[key], `${path}.body.${field}[${index}].${key}`) }));
         return { ...fields, body: mapped };
       }
-      if (object.type === 'book-tag-assignment') return { ...fields, body: { ...value, tag: reference(value.tag, `${path}.body.tag`) } };
+      const tagSelection = (selection: unknown, at: string) => translate(selection, '', at, map, () => undefined);
+      if (object.type === 'book-tag-assignment') return { ...fields, body: tagSelection(value, `${path}.body`) };
       if (object.type === 'book-relationship-assertion') return { ...fields, body: { ...value,
         broader: reference(value.broader, `${path}.body.broader`), narrower: reference(value.narrower, `${path}.body.narrower`),
-        perspectives: Array.isArray(value.perspectives) ? value.perspectives.map((tag, index) => reference(tag, `${path}.body.perspectives[${index}]`)) : value.perspectives } };
+        perspectives: Array.isArray(value.perspectives) ? value.perspectives.map((entry, index) => tagSelection(entry, `${path}.body.perspectives[${index}]`)) : value.perspectives } };
       if (object.type === 'native-finding' && encodeNative) return { ...fields, body: { ...value,
         record: reference(value.record, `${path}.body.record`), finding: references.programRecord(value.finding as ProgramRecord, `${path}.body.finding`) } };
       if (object.type === 'module-identification') return { ...fields, body: { ...value, claim: reference(value.claim, `${path}.body.claim`) } };

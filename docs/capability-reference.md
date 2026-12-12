@@ -15,6 +15,11 @@ inconsistency and reconsideration causes; exact retained answers preserve their
 captured support and status. Interpretations remain qualified accounts, not established
 program truth. Reconsideration identifies changes to received information, not error.
 
+The internal `inspect` Lens accepts a retained Query result as an exact reference or a
+typed `{ kind: 'result', result }` selection. The capture includes the defining
+question, its designation history and the invocations with concluded productions.
+A supplied answer retains the authorship of its actual producer.
+
 <a id="book-foundation"></a>
 ## Book foundation
 
@@ -25,7 +30,7 @@ closure; further calls require a live valid Session.
 
 | Operation | Result and boundary |
 | --- | --- |
-| `registerPage(request)` | Stable PageNode for a declared human-facing inquiry; validates subjects, parameters and result contract before registration. No inquiry execution or organizing assertion. |
+| `registerPage(request, selectedResult?)` | Registers or reuses a PageNode for a declared human-facing inquiry. A selected Query result must match the fixed request. An operation requiring a first answer must already have been established with that answer. |
 | `establishRelationship([a, b])` | New fixed-endpoint relationship identity between distinct existing nodes. Multiple targets for the same pair are allowed; an empty target asserts no relationship. |
 | `inspect(object, history?)` | Identity, underlying node inquiry and qualified current uses with fixed support; `true` includes displaced uses. |
 | `inventory(scope, history?)` | Exact book association addresses in the requested object/role scope, without acquiring their content. |
@@ -52,12 +57,14 @@ Book investigators may
 acquire architectural material. Client book access is inspection, not investigator
 evidence delivery.
 
-The internal catalog also implements `architectural-survey` (architecture-domain)
-and `organizing-rationale` (book-domain), both agent-facing and independently
-executable without a survey gate through the internal evaluator. Their identities
-use unordered nonempty subject sets. Their specialized account content requires a
-summary and explicit aspects/uncertainties to fulfill the result contract; partial
-content remains retainable. These are not new public application operations.
+The internal evaluator runs three agent-facing account investigations without a
+survey prerequisite. Architectural Survey accepts an unordered nonempty set of
+architectural subjects. Organizing Focus requires explicit establishment with a
+first answer carrying its title, brief and rationale. Node Characterization
+assesses one PageNode or AccountNode. Both focused answers select the exact map
+uses assessed and state any unapplied recommendations separately. Direct focused
+executions publish the assessment and its map changes together. Their accounts
+remain accessible with their qualifications and producing history.
 
 Hosted organizing contributions support declaration-driven inquiry registration,
 book discovery/acquisition, tags/nodes/relationships, account designation and atomic
@@ -106,8 +113,9 @@ substantive explanation.
 Host reporting includes accepted declaration operations/targets and registration
 subjects, separately from the producer's change prose. Recommended destinations
 include exact inquiry identities and captured current answer availability; an
-answer's presence does not certify usefulness. Failures, absent or unfulfilled
-answers, limited coverage and successful empty recommendations remain distinct.
+answer's presence does not certify usefulness. A terminal coverage or fulfillment shortfall reports retained content and
+unapplied declarations. A permitted limited answer or successful empty
+recommendation can still meet its result contract.
 Ordinary requests can reuse retained outcomes; `fresh: true` requests another
 investigation of the same inquiry. Exact `present` access preserves the selected
 answer and its status without re-running an organizer.

@@ -1,6 +1,6 @@
 # Focused book organization
 
-Status: approved
+Status: active
 Created: 2026-12-09
 Updated: 2026-12-09
 Superseded by:

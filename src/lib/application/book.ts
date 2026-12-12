@@ -3,7 +3,7 @@ import type { RecordId, ProgramRecordStore } from '../records.js';
 import { answerSupport } from '../contributions/answer-support.js';
 import type { AnswerSupport, AnswerUse } from '../contributions/answer-support.js';
 import type { ContributionLedger } from '../contributions/ledger.js';
-import type { BookObject, BookObjectId, BookNodeId, BookTagId, Invocation, InvocationRequest, ItemAddress, AssociationAddress, SelectionScope } from '../contributions/model.js';
+import type { BookObject, BookObjectId, BookNodeId, BookTagId, Invocation, InvocationRequest, QueryResultId, ItemAddress, AssociationAddress, SelectionScope } from '../contributions/model.js';
 import type { DiscoveryPage, DiscoveryScope } from '../contributions/discovery.js';
 
 export const bookMapLens = Object.freeze({ id: 'book-map', question: 'What is the current qualified organization of this book’s pages?', subject: 'configured-project', parameters: {} });
@@ -32,7 +32,7 @@ export interface BookMapProjection {
 }
 export interface BookAccess {
   /** Mechanical identity operations. Neither performs inference nor contributes an organizing assertion. */
-  registerPage(request: InvocationRequest): Promise<BookObject>;
+  registerPage(request: InvocationRequest, selected?: QueryResultId): Promise<BookObject>;
   establishRelationship(endpoints: readonly [BookNodeId, BookNodeId]): Promise<BookObject>;
   /** Explicit current lookup. Returned data and support are immutable captures. */
   inspect(object: BookObjectId, history?: boolean): Promise<BookObjectInspection>;
@@ -56,7 +56,7 @@ export function bookAccess(store: ProgramRecordStore, ledger: ContributionLedger
       associations: associations.map(entry => captured.uses.find(use => canonical(use.address) === canonical(entry.address))!), support: captured });
   };
   return {
-    registerPage: (request: InvocationRequest) => ledger.registerPage(request),
+    registerPage: (request: InvocationRequest, selected?: QueryResultId) => ledger.registerPage(request, undefined, selected),
     establishRelationship: (endpoints: readonly [BookNodeId, BookNodeId]) => ledger.establishRelationship(endpoints),
     inspect,
     inventory: (scope: Extract<SelectionScope, { kind: 'book-object' }>, history = false) => {
@@ -83,7 +83,7 @@ export function bookAccess(store: ProgramRecordStore, ledger: ContributionLedger
       const relationships = objects.filter(object => object.kind === 'book-relationship' && object.endpoints.every(endpoint => pageIds.has(endpoint)))
         .map(object => {
           for (const entry of ledger.associations({ kind: 'book-object', object: object.id, role: 'relationship' }, 'current')) {
-            for (const member of entry.declaration.members) if (member.kind === 'item') (ledger.item(member.item).body as { perspectives: readonly BookTagId[] }).perspectives.forEach(tag => tags.add(tag));
+            for (const member of entry.declaration.members) if (member.kind === 'item') (ledger.item(member.item).body as { perspectives: readonly { tag: BookTagId }[] }).perspectives.forEach(entry => tags.add(entry.tag));
           }
           return inspect(object.id);
         });

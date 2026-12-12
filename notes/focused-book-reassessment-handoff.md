@@ -26,6 +26,20 @@ not merely modifications of existing assignments. Since the title and brief are
 part of the Organizing Focus answer, responsibility for that designated answer
 could cover them without a separate metadata responsibility rule.
 
+### Authority to revise inquiry answers
+
+Generalize or replace the [interim focused answer restriction](../docs/decisions/focused-answer-revision-authority.md)
+when introducing inquiry-level revision authority. M4 binds direct focus and
+characterization answer changes to the executing inquiry’s exact result. A
+candidate broader policy would allow producers to revise their own inquiry’s
+answers and to supply a first answer to another inquiry when expressly permitted.
+Decide separately who can subsequently revise or withdraw that supplied answer.
+
+Exercise two inquiries of the same operation, an organizer-supplied first answer,
+and a withdrawal that names designations from several inquiries. Check map
+association authority separately, including permitted revisions of associations
+established by another producer.
+
 ### Overlapping assessment coverage
 
 Assessment coverage does not uniquely identify a future maintainer. A survey can

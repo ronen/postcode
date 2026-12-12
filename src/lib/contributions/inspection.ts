@@ -17,6 +17,8 @@ export interface ContributionInspection extends RecordContext {
   readonly parameters: Readonly<Record<string, never>>;
   readonly subjects: readonly ExactSubject[];
   readonly mechanical: RecordId | null;
+  /** Defining requests of directly selected inquiries, including unevaluated registrations. */
+  readonly questions?: readonly Invocation[];
   readonly uses: readonly AssociationAddress[];
   readonly items: readonly ItemAddress[];
   readonly support: AnswerSupport;
@@ -32,6 +34,7 @@ export function selectContributionInspection(store: ProgramRecordStore, ledger: 
   const use = (address: AssociationAddress) => { uses.set(addressKey(address), address); support.use(address); designatedItems(ledger, address).forEach(item); };
   for (const subject of subjects) {
     switch (subject.kind) {
+      case 'result': ledger.designations(subject.result, 'all').forEach(entry => use(entry.address)); break;
       case 'book-object': ledger.associations({ kind: 'book-object', object: subject.object, role: 'any' }, 'all').forEach(entry => use(entry.address)); break;
       case 'entity': ledger.associations({ kind: 'entity', entity: subject.entity, role: 'any' }, 'all').forEach(entry => use(entry.address)); break;
       case 'content': item(subject.item); break;
@@ -48,16 +51,17 @@ export function selectContributionInspection(store: ProgramRecordStore, ledger: 
       }
     }
   }
+  const questions = subjects.flatMap(subject => subject.kind === 'result' ? [ledger.invocation(ledger.result(subject.result).origin)] : []);
   const payload: Omit<ContributionInspection, 'id'> = store.capture({ kind: 'contribution-inspection-projection', session: ledger.session,
-    method: methods.contributionInspection, lens: 'inspect', parameters: {}, subjects, mechanical, uses: [...uses.values()], items: [...items.values()],
-    support: support.finish(), investigations: [...new Map(subjects.flatMap(subject => ledger.investigationsOf(subject)).map(invocation => [invocation.id, invocation])).values()],
+    method: methods.contributionInspection, lens: 'inspect', parameters: {}, subjects, mechanical, ...(questions.length ? { questions } : {}), uses: [...uses.values()], items: [...items.values()],
+    support: support.finish(), investigations: [...new Map(subjects.flatMap(subject => subject.kind === 'result' ? ledger.executionsOf(subject.result) : ledger.investigationsOf(subject)).map(invocation => [invocation.id, invocation])).values()],
     coverage: subjects.every(subject => subject.kind === 'entity') ? 'all-retained-associated-uses' : 'exact-selection' });
   // Immutable exact references identify selected content. Hash captured standing,
   // not operational input-exclusion metadata or literal source text rewritten as IDs.
   const ref = (id: RecordId | null) => identityReference(ledger.session, id);
   const address = <T extends { investigram: ItemAddress['investigram'] }>(value: T) => ({ ...value, investigram: ref(value.investigram) });
   const identity = { kind: payload.kind, method: payload.method, lens: payload.lens, parameters: payload.parameters,
-    subjects: subjects.map(subject => subject.kind === 'book-object' ? { ...subject, object: ref(subject.object) } : subject.kind === 'entity' ? { ...subject, entity: ref(subject.entity) }
+    subjects: subjects.map(subject => subject.kind === 'result' ? { ...subject, result: ref(subject.result) } : subject.kind === 'book-object' ? { ...subject, object: ref(subject.object) } : subject.kind === 'entity' ? { ...subject, entity: ref(subject.entity) }
       : subject.kind === 'investigram' ? { ...subject, investigram: ref(subject.investigram) }
         : subject.kind === 'content' ? { ...subject, item: address(subject.item) } : { ...subject, association: address(subject.association) }),
     mechanical: ref(mechanical), uses: payload.uses.map(address), items: payload.items.map(address),

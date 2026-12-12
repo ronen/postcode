@@ -23,7 +23,7 @@ const method = `${methods.discovery};typescript@${ts.version}`;
 const inputMethod = methods.inputs;
 
 export type ProjectOpenResult =
-  | { readonly status: 'opened'; readonly session: SessionId; readonly analysis: ModuleAnalysis; readonly changed: () => Promise<boolean> }
+  | { readonly status: 'opened'; readonly session: SessionId; readonly retainOpeningBasis: (store: ProgramRecordStore) => void; readonly analysis: ModuleAnalysis; readonly changed: () => Promise<boolean> }
   | { readonly status: 'project-open-failed'; readonly operational?: { readonly operation: string; readonly path: string; readonly reason: string }; readonly diagnostics: readonly { readonly code: number; readonly message: string }[] };
 
 export interface ProjectOptions {
@@ -116,11 +116,20 @@ export async function openTypeScriptProject(options: ProjectOptions, runGit?: Ru
   const layout = repository.status === 'available' ? deriveLayout(repository.evidence) : null;
 
   const session = sessionId();
+  const repositoryId = recordId(session, 'repository-evidence', repositoryInputMethod);
+  const openingBasis: readonly ProgramRecord[] = [{
+    kind: 'session', id: session, session, method: methods.records,
+    repository: repositoryId,
+    methods: [...Object.values(methods), method, repositoryInputMethod, repositoryLayoutMethod],
+    analysis: { provider: 'typescript', coverage: 'external-source-files-and-visible-named-ambient-modules',
+      inputConsistency: 'first-observed', excludedOutputLocations: inputs.excludedLocationCount },
+  },
+  { kind: 'repository-evidence', id: repositoryId, session, method: `${repositoryInputMethod};${repositoryLayoutMethod}`, capture: repository, layout }];
 
   const materializers = new WeakMap<ProgramRecordStore, ReturnType<typeof prepareDiscovery>>();
 
   // Compiler state never escapes the language integration. Discovery writes domain records atomically.
-  return { status: 'opened', session, changed: async () =>
+  return { status: 'opened', session, retainOpeningBasis: store => store.put(openingBasis), changed: async () =>
     canonical([process.cwd(), process.env, process.versions]) !== environment || inputs.changed()
       || canonical(await captureRepository(configPath, policy, runGit)) !== repositoryBasis,
     analysis: { discover: (store, expansions, dependencies, work) => materialize(store, expansions ?? [], dependencies ?? false, work), acquireContent } };
@@ -291,15 +300,7 @@ export async function openTypeScriptProject(options: ProjectOptions, runGit?: Ru
         population: candidates.map(candidate => candidate.key),
       };
       const inputId = recordId(session, 'analysis-inputs', capturedInputs);
-      const repositoryId = recordId(session, 'repository-evidence', repositoryInputMethod);
-      const records: ProgramRecord[] = [{
-        kind: 'session', id: session, session, method: methods.records,
-        repository: repositoryId,
-        methods: [...Object.values(methods), method, repositoryInputMethod, repositoryLayoutMethod],
-        analysis: { provider: 'typescript', coverage: 'external-source-files-and-visible-named-ambient-modules',
-          inputConsistency: 'first-observed', excludedOutputLocations: inputs.excludedLocationCount },
-      }, { kind: 'analysis-inputs', id: inputId, session, method: inputMethod, value: capturedInputs },
-      { kind: 'repository-evidence', id: repositoryId, session, method: `${repositoryInputMethod};${repositoryLayoutMethod}`, capture: repository, layout }];
+      const records: ProgramRecord[] = [...openingBasis, { kind: 'analysis-inputs', id: inputId, session, method: inputMethod, value: capturedInputs }];
       const evidence = (declaration: ts.Node, compilerName: string | null, resolution?: SourceEvidenceRecord['resolution'], dependencyResolution?: SourceEvidenceRecord['dependencyResolution']): RecordId => {
         // Retain enough enclosing syntax to show declaration/export/import relationships.
         if (ts.isVariableDeclaration(declaration) || ts.isBindingElement(declaration)
