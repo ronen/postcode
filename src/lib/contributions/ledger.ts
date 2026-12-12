@@ -1,4 +1,4 @@
-import { assessedObject, canPlaceAccount, isFocusedInvestigation, isSubjectNode } from './book-assessment.js';
+import { assessedObject, canPlaceAccount, isFocusedInvestigation, isSubjectNode, organizerCoverage } from './book-assessment.js';
 import { closedContent, SubmissionShortfall } from './partial-retention.js';
 import { SubmissionIdentities } from './submission-identities.js';
 import { unmetRequirements } from './outcomes.js';
@@ -1066,7 +1066,15 @@ export class ContributionLedger {
     const invocations = [...handles].flatMap(handle => handle.invocation ? [this.invocation(handle.invocation)] : []);
     for (const handle of handles) {
       const inquiry = handle.invocation && this.invocation(handle.invocation);
-      if (!inquiry || !isFocusedInvestigation(inquiry.request.operation)) continue;
+      if (!inquiry) continue;
+      if (inquiry.request.operation === 'book-survey' || inquiry.request.operation === 'page-situation') {
+        const owners = retained.filter(owner => owner.production === handle.id);
+        problems.push(...organizerCoverage(owners, inquiry, result => {
+          const { operation, resultContract } = question(result).request;
+          return isFocusedInvestigation(operation) && resultContract !== null && this.#resultContract?.(resultContract)?.focusedAssessment === true;
+        }));
+      }
+      if (!isFocusedInvestigation(inquiry.request.operation)) continue;
       const owners = retained.filter(owner => owner.production === handle.id);
       const changedMap = [...createdBookProducers.values()].includes(handle.id) || owners.some(owner => owner.declarations.some(change =>
         change.operation === 'withdraw' ? change.displaces.some(address => this.association(address).declaration.target.kind === 'book-object') : change.target.kind === 'book-object'));

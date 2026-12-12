@@ -1,7 +1,8 @@
 # Book organization and account execution
 
 This describes retained book organization, account execution and the direct organizing
-operations implemented under the approved [plan](../plans/book-organization.md).
+operations implemented under the [book organization](../plans/book-organization.md)
+and [focused book organization](../plans/focused-book-organization.md) plans.
 The governing decisions are
 [book objects and access](../decisions/book-map-and-qualified-access.md),
 [classification and discovery](../decisions/investigation-audience-and-domain.md), and
@@ -86,6 +87,22 @@ submission. A direct focused execution can add, supersede or withdraw answer
 designations only on its own inquiry, including answers supplied by another
 producer. Broad organizers can still supply focused answers as part of their
 organizing work. [Interim answer revision authority](../decisions/focused-answer-revision-authority.md)
+
+For Book Survey and Page Situation, each new or superseding map declaration
+must appear by exact association address in a focused answer supplied in the
+same submission. A focus covers tag definitions and labels. A characterization
+covers descriptions, labels and assignments on its subject node. Either can
+cover relationships, with a characterization limited to its subject’s incident
+relationships. Several answers can assess one use. Each inherits the producing
+organizer’s actual inputs and qualifications. Reusing an unchanged association
+does not require a new answer.
+
+Withdrawals and bare node or relationship registrations require no covering
+answer. A missing assessment rejects all declarations and proposed identities
+in that submission, including an otherwise valid withdrawal. Earlier accepted
+submissions retain both the map changes and the associated answers. Page
+Situation can characterize its requesting page and recommend tag changes while
+its existing assignments stay in effect. [Organizer coverage](../decisions/focused-book-organization.md#answers-supplied-during-organizing-work)
 
 Each assignment and each perspective in a broader-than assertion selects a tag
 and one or more exact description associations on that tag. The common dependency
@@ -324,11 +341,11 @@ before claiming it is answered or unanswered; descriptions and relationships alo
 do not establish availability. Guidance also explicitly permits justified relationships
 involving the requesting page while still prohibiting its tag assignment. Organizers
 receive guidance to discover existing focuses, inspect relevant qualified briefs,
-preserve adequate prior accounts and explain substantive revisions. The M4
-instructions omit the earlier end-of-run check for unexplained decisions and
-the example of reusing existing rationale and local grounds for routine tag
-applications. Restoring those checks for survey and page-situation is part of
-the M5 organizer guidance and live evaluation. Focused fixture and live results do not
-establish general organizing quality. Discovery is paged;
+preserve adequate prior accounts and explain substantive revisions. Before
+finishing they check significant decisions for adequate retained rationale
+and disclose unresolved gaps. An existing focus and qualified local grounds
+can explain a routine use of an established tag. A node assessment explains
+retained and applied choices in its grounds and reserves recommendations for
+unapplied organizing changes. Discovery is paged;
 association inventories, exact support and maps are eager. Retention and continuation
 are Session-local; persistence and automatic reconsideration execution are absent.
