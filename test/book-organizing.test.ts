@@ -881,3 +881,21 @@ test('a survey publishes focused vocabulary, placed accounts and their character
   assert.equal(ledger.standing({ investigram: updated.productions[0]!.investigrams.assessment!, declaration: 'answer' }).state, 'standing');
   assert.equal(ledger.designations(accepted.inquiries!.placement!).length, 1);
 });
+
+test('a book-domain producer outside the organizer contracts can revise an existing node without supplying an assessment', () => {
+  const definitions = configured();
+  const catalog = captureApplicationCatalog({ ...definitions, operations: { ...definitions.operations,
+    'book-observation': { id: 'book-observation', audience: 'agent-facing', domain: 'book', subject: 'project',
+      method: 'test/book-observation@1', resultContracts: [null], objective: 'Record an observation of the current map.' },
+  } });
+  const ledger = sessionLedger(new MemoryProgramRecordStore(), sessionId, catalog.operations);
+  const page = ledger.registerPage(request('guide', { perspective: 'interactions' }));
+  const inquiry = ledger.invoke(request('book-observation')).invocation;
+  const production = ledger.begin({ producer: agentic(), invocation: inquiry.id });
+  const result = ledger.accept([{ production, contribution: { investigrams: [{ key: 'existing', qualification: caveat,
+    items: [{ key: 'label', type: 'prose', body: { text: 'Interaction overview' } }],
+    declarations: [{ key: 'label', operation: 'add', target: { kind: 'book-object', object: page.id, role: 'label' }, members: [local('existing', 'label')] }],
+  }] } }]).productions[0]!;
+  assert.equal(ledger.standing({ investigram: result.investigrams.existing!, declaration: 'label' }).state, 'standing');
+  assert.equal(ledger.questions('node-characterization').length, 0);
+});
