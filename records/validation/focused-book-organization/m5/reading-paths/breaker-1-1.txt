@@ -1,0 +1,70 @@
+States of each CircuitBreakerPolicy instance created by the subject module
+  [Closed]  Normal operation: execute invokes the wrapped action; successful and failed results are reported to the configured breaker, and only a failure for which the breaker requests opening changes the category state.
+  [Open]  Automatic blocking state: execute throws BrokenCircuitError until the current backoff duration has elapsed.
+  [HalfOpen]  Recovery sampling state: up to the configured number of calls are admitted; their successes and breaker-relevant failures determine whether the circuit closes or reopens, while excess callers await that decision.
+  [Isolated]  Manual blocking state: execute throws IsolatedCircuitError and the state remains until every outstanding isolation handle has been disposed.
+Transitions
+T1  Closed → Open
+      trigger: A Closed-state execution produces a breaker-relevant failure.
+      guard: The configured breaker.failure(Closed) call returns true.
+      effect: Stores the failure as lastFailure, starts attempt 1 with the first configured backoff and the current time, then emits the break event and an Open state-change event.
+T2  Open → HalfOpen
+      trigger: execute is called after the Open state's backoff duration has elapsed.
+      effect: Creates a fresh sampling decision with zero in-flight calls, successes and failures, increments the attempt number, emits half-open and HalfOpen state-change events, and runs this call as a half-open sample.
+T3  HalfOpen → Open
+      trigger: A breaker-relevant half-open call fails.
+      guard: Recorded failures exceed threshold multiplied by the configured sample-call count.
+      effect: Reports HalfOpen failure to the configured breaker, advances the backoff using the current attempt and failure, records a new opening time, resolves the old half-open decision so waiting calls can retry against the new state, and emits break and Open state-change events.
+T4  HalfOpen → Closed
+      trigger: The configured number of half-open samples has completed.
+      guard: The failure threshold has not been exceeded and no sampled call remains in flight.
+      effect: Reports HalfOpen success to the configured breaker, resolves the sampling decision, emits reset, and emits a Closed state-change event.
+T5  Closed → Isolated
+      trigger: isolate is called.
+      effect: Creates the manual-isolation state with one outstanding handle, emits a break event marked isolated, and emits an Isolated state-change event.
+T6  Open → Isolated
+      trigger: isolate is called.
+      effect: Replaces the automatic-open state with manual isolation having one outstanding handle, emits a break event marked isolated, and emits an Isolated state-change event.
+T7  HalfOpen → Isolated
+      trigger: isolate is called.
+      effect: Resolves the half-open decision, installs manual isolation with one outstanding handle, emits a break event marked isolated, and emits an Isolated state-change event.
+T8  Isolated → Closed
+      trigger: An isolation handle is disposed.
+      guard: It is the last outstanding isolation handle and the instance is still Isolated.
+      effect: Removes manual isolation, emits reset, and emits a Closed state-change event.
+State bearer: each CircuitBreakerPolicy instance created by the subject module.
+Entry: not established by this account. No entry marker is drawn.
+States shown: the account claims these are all the states.
+Transitions shown: the account claims these are all the transitions.
+Applies to: Category-state behavior of a CircuitBreakerPolicy instance after construction. Initialization may restore serialized state, so the model has no single unconditional initial category.
+Not representable in this diagram: Extended-state updates that do not change CircuitState are not drawn as transitions: successful Closed calls and non-tripping failures remain Closed; early Open calls remain Open and throw; additional isolate calls increment the isolation-handle count; non-final disposal decrements it; and individual HalfOpen samples update in-flight, success and failure counts.
+Not representable in this diagram: Concurrent HalfOpen calls, waiting callers, stale completion suppression and deferred-decision synchronization are summarized rather than modelled as parallel regions.
+Not representable in this diagram: Construction defaults to Closed when initialState is absent, but supplied initialState is trusted and can restore a serialized category; Open or HalfOpen hydration reconstructs the backoff chain and substitutes HydratingCircuitError as lastFailure.
+Not representable in this diagram: Serialization is not a category transition: toJSON preserves Closed, Open and Isolated, but represents HalfOpen as Open with openedAt zero so a restored instance can probe again.
+The diagram arranges the supplied account. It adds no state, transition or completeness claim, and the absence of an arrow is not a claim that no transition exists unless stated above.
+Trial record
+Trial answer: session:98a0712f-7faa-4532-9818-ecc6b9910023:contribution-projection:fc3f42f6cc37e521045d33e9e838bf1ee9d28961639cab0cbbc6e7ad65ef0a6f
+Alternative 1 of 1.
+Alternative designation: {"investigram":"session:98a0712f-7faa-4532-9818-ecc6b9910023:investigram:d590dfacb3c3d650987965dcaa1adbdfe31ba147cc50478ef04de0d6ef3f8831","declaration":"answer"}
+Account item: {"investigram":"session:98a0712f-7faa-4532-9818-ecc6b9910023:investigram:d590dfacb3c3d650987965dcaa1adbdfe31ba147cc50478ef04de0d6ef3f8831","item":"model"}
+Qualifications of this alternative
+Selected content: model: Interpretation (postcode/contribution-dialog@34 postcode/state-behavior@1 definition:e5b2b857da1f61d332f048b3c29f40530d7808c8bae028e881e4c14991270cc7).
+Selected content: model: Coverage claims all four CircuitState categories and all category-changing paths visible in the captured module source, not every mutation of counters, timestamps, deferred decisions, breaker-owned state or lastFailure.
+Selected content: model: The configured IBreaker, executor, backoff and event-emitter implementations were not examined; the model records this module's calls to those collaborators and the return values on which its own transitions depend.
+Selected content: model: Serialized initialState is cast without validation in the captured source, so behavior for malformed or externally fabricated state is not established.
+Selected content: model — owner: Interpretation (postcode/contribution-dialog@34 postcode/state-behavior@1 definition:e5b2b857da1f61d332f048b3c29f40530d7808c8bae028e881e4c14991270cc7).
+Selected content: model — owner: The account is based on the captured CircuitBreakerPolicy.ts source and describes the state categories and transitions implemented there; it does not establish runtime behavior under an unexamined JavaScript host or under malformed serialized input.
+Selected content: model — owner: The flat model treats concurrent half-open sampling and isolation-handle counting as internal state data rather than additional category states.
+Selected content: explanation: Interpretation (postcode/contribution-dialog@34 postcode/state-behavior@1 definition:e5b2b857da1f61d332f048b3c29f40530d7808c8bae028e881e4c14991270cc7).
+Selected content: explanation: This explanation interprets the captured full module source; no execution trace or concurrency test was available.
+Selected content: explanation: Collaborator internals are intentionally not inferred beyond the calls and results used by CircuitBreakerPolicy.
+Selected content: explanation: Malformed initialState behavior and host scheduling details are outside the established account.
+Selected content: explanation — owner: Interpretation (postcode/contribution-dialog@34 postcode/state-behavior@1 definition:e5b2b857da1f61d332f048b3c29f40530d7808c8bae028e881e4c14991270cc7).
+Selected content: explanation — owner: The account is based on the captured CircuitBreakerPolicy.ts source and describes the state categories and transitions implemented there; it does not establish runtime behavior under an unexamined JavaScript host or under malformed serialized input.
+Selected content: explanation — owner: The flat model treats concurrent half-open sampling and isolation-handle counting as internal state data rather than additional category states.
+Selected use: answer: Interpretation (postcode/contribution-dialog@34 postcode/state-behavior@1 definition:e5b2b857da1f61d332f048b3c29f40530d7808c8bae028e881e4c14991270cc7).
+Selected use: answer: The answer models category-state changes in the captured source and summarizes, rather than fully formalizes, its extended counters and concurrency protocol.
+Selected use: answer: Behavior of imported collaborators and malformed persisted input remains unestablished.
+Selected use: answer — owner: Interpretation (postcode/contribution-dialog@34 postcode/state-behavior@1 definition:e5b2b857da1f61d332f048b3c29f40530d7808c8bae028e881e4c14991270cc7).
+Selected use: answer — owner: The account is based on the captured CircuitBreakerPolicy.ts source and describes the state categories and transitions implemented there; it does not establish runtime behavior under an unexamined JavaScript host or under malformed serialized input.
+Selected use: answer — owner: The flat model treats concurrent half-open sampling and isolation-handle counting as internal state data rather than additional category states.
