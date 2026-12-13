@@ -50,6 +50,12 @@ export interface DeliveredItem {
   readonly evidence: readonly RecordId[];
   readonly support: readonly ItemAddress[];
   readonly dependencies: readonly ItemAddress[];
+  /** Exact references and their current qualified standing, without acquisition of the referenced uses. */
+  readonly associationDependencies: readonly (ContentItem['associationDependencies'][number] & {
+    readonly standing: Standing; readonly qualification: Qualification | null; readonly ownerQualification: Qualification | null;
+  })[];
+  /** Qualified changes to these exact dependencies, delivered once per change across the item. */
+  readonly dependencyDisplacements: readonly DeliveredChange[];
   /** Present for complete delivery. */
   readonly item: ContentItem | null;
   /** A bounded excerpt of the serialized body; not complete delivery. */
@@ -231,10 +237,19 @@ export class ProductionHandle {
     const bounded = excerptCharacters !== undefined && serialized.length > excerptCharacters;
     const coverage = bounded ? 'excerpt' : 'complete';
     const owner = this.#owner(address.investigram);
+    const associationDependencies = item.associationDependencies.map(dependency => {
+      const source = this.#ledger.association(dependency.association);
+      this.#access(source.declaration.domain);
+      return { ...dependency, standing: this.#ledger.standing(dependency.association), qualification: source.declaration.qualification,
+        ownerQualification: this.#allowed(source.owner.domain) ? source.owner.qualification : null };
+    });
+    const disclosed = new Map(associationDependencies.flatMap(dependency => dependency.standing.displacedBy.map(change => [addressKey(change), change] as const)));
     this.#record({ kind: 'item', position: this.#ledger.position, item: address, route, coverage, concerns: changes(owner.concerns),
       excerpt: bounded ? { deliveredCharacters: excerptCharacters, omittedCharacters: serialized.length - excerptCharacters } : null });
+    const dependencyDisplacements = [...disclosed.values()].filter(change => this.#allowed(this.#ledger.declaration(change).domain))
+      .map(change => this.#change(change));
     return { domain: item.domain, address, owner, route, coverage, type: item.type, qualification: item.qualification,
-      referents: item.referents, evidence: item.evidence, support: item.support, dependencies: item.dependencies, item: bounded ? null : item,
+      referents: item.referents, evidence: item.evidence, support: item.support, dependencies: item.dependencies, associationDependencies, dependencyDisplacements, item: bounded ? null : item,
       excerpt: bounded ? { text: serialized.slice(0, excerptCharacters), omittedCharacters: serialized.length - excerptCharacters! } : null };
   }
 

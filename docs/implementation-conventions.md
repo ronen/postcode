@@ -17,6 +17,8 @@ Agents may update this document only as part of authorized implementation work t
 - For common contribution history, share only deeply owned immutable content/evidence; capture selection, standing and causes independently for every answer. Keep capture bookkeeping scoped to the owning store/ledger and dispose it on Session close. Frozen external input is not ownership proof. Do not introduce display-time ledger reads or record exposure during capture/arrangement. [[Qualified answers](decisions/qualified-answers-over-contributions.md)]
 - Use the common dialog protocol and contribution acceptance for all supported agentic operations. Native evidence records remain qualified provider outputs; legacy tree/correction records, current-primary selection and store-backed presentation binding ports have no compatibility route. Shared hosted transport and usage remain separate from contribution semantics. [[Common contributions](decisions/common-analysis-contributions.md)]
 
+- Construct book-map display names from the current qualified descriptions in the capture. Read dependency concerns on the exact uses that carry them. Preserve the tag identity when the map reports no current definition. [Book organization](architecture/book-organization.md)
+
 ## TypeScript style
 
 - Use strict checking, explicit type-only imports, `.js` relative import specifiers, two-space indentation, single-quoted TypeScript strings, and semicolons.

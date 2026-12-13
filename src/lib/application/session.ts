@@ -90,6 +90,7 @@ export async function openApplication(options: ProjectOptions, lifetime: Applica
   // attempt accounting may arrive during cancellation; progress cannot revive work.
   const initialize = (project: Extract<typeof opened, { status: 'opened' }>) => {
     const store = new MemoryProgramRecordStore();
+    project.retainOpeningBasis(store);
     const ledger = sessionLedger(store, id, catalog.operations);
     const evidence = evidenceAccess(store, project.analysis, id);
     const report = (value: AttemptReport) => { if (!currentWork) return; const captured = freezeOwned(structuredClone(value)); reports.set(value.attempt, captured); investigation.onReport?.(captured); };

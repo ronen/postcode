@@ -25,6 +25,15 @@ test('direct application book access registers without inference and exposes exa
     assert.equal(before.pages.length, 1);
     assert.equal(before.pages[0]!.answers.length, 0);
     assert.equal((await session.book.registerPage(question('responsibilities'))).id, first.id);
+    for (const designation of [{ kind: 'selection' as const, subject: { kind: 'result' as const, result: first.result } },
+      { kind: 'reference' as const, value: first.result }]) {
+      const inspected = await session.execute({ kind: 'lens', lens: 'inspect', designation });
+      assert.ok(inspected.kind === 'answer' && inspected.answer.content.contract === 'contribution-inspection');
+      const projection = inspected.answer.content.value.projection;
+      assert.deepEqual(projection.questions?.map(entry => entry.request), [question('responsibilities')]);
+      assert.deepEqual(projection.investigations, []);
+      assert.deepEqual(projection.uses, []);
+    }
     const second = await session.book.registerPage(question('interactions'));
     assert.ok(second.kind === 'page-node');
     const relationship = await session.book.establishRelationship([first.id, second.id]);
@@ -57,5 +66,11 @@ test('Session ledger catalog capture is explicit and rejects late or mismatched 
   const early = new MemoryProgramRecordStore();
   sessionLedger(early, session);
   assert.throws(() => sessionLedger(early, session, catalog.operations), /already captured/);
+  const resolver = () => undefined, customStore = new MemoryProgramRecordStore();
+  const custom = sessionLedger(customStore, session, undefined, resolver);
+  assert.equal(sessionLedger(customStore, session), custom);
+  assert.equal(sessionLedger(customStore, session, undefined, resolver), custom);
+  assert.throws(() => sessionLedger(customStore, session, undefined, () => undefined), /resolver was already captured/);
+  assert.throws(() => sessionLedger(store, session, undefined, resolver), /resolver was already captured/);
   assert.equal(ledger.registerPage(question('responsibilities')).kind, 'page-node');
 });

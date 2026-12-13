@@ -1,0 +1,870 @@
+{
+  "presentationMethod": "trial/book-organization-html@2",
+  "notice": "This is actual emitted field inventory, not automatic certification of semantic adequacy. Source-bearing evidence is retained separately and not rendered.",
+  "fields": [
+    {
+      "field": "answer-title",
+      "value": "organizing-focus: retained answer"
+    },
+    {
+      "field": "reference",
+      "value": "session:1b05d4ba-c20c-43b0-a860-64c271d20cd9:contribution-projection:50585dab411585419a0b70219c96ac2c4954e85971dd1f51d1b360b95818a703"
+    },
+    {
+      "field": "answer-status",
+      "value": "1 equally standing answer alternative(s); order implies no preference. Mechanical fulfillment: fulfilled. This does not certify truth or usefulness."
+    },
+    {
+      "field": "reference",
+      "value": "investigram: session:1b05d4ba-c20c-43b0-a860-64c271d20cd9:investigram:cd45e35d13db2a877e9df8cc1013098dca01c1d9e6ec118d0aa2976302c9bd61; declaration: focus-answer"
+    },
+    {
+      "field": "qualification-kind",
+      "value": "Answer qualification: interpretation; method postcode/contribution-dialog@33 postcode/organizing-focus@1 definition:4ed50dde03bf0615f71e8f7576f7227bcc7ecc09c01c9b81a58e6e77feeeea72."
+    },
+    {
+      "field": "qualification-limitations/0",
+      "value": "The answer organizes a bounded demonstrated concern and explicitly leaves package-wide completeness, runtime verification and historical intent unresolved."
+    },
+    {
+      "field": "shared-qualification-reference",
+      "value": "Shared producing-account qualification 1"
+    },
+    {
+      "field": "answer-grounds",
+      "value": "This revises the controlled-trial brief after bounded source examination: it replaces a broad prospective title and unsupported hierarchy with a source-grounded cross-cutting concern, while preserving the two useful existing definitions as peer lenses."
+    },
+    {
+      "field": "reference",
+      "value": "investigram: session:1b05d4ba-c20c-43b0-a860-64c271d20cd9:investigram:cd45e35d13db2a877e9df8cc1013098dca01c1d9e6ec118d0aa2976302c9bd61; item: focus"
+    },
+    {
+      "field": "aspect",
+      "value": "title"
+    },
+    {
+      "field": "organizing-focus/title",
+      "value": "Cancellation flow across policy boundaries"
+    },
+    {
+      "field": "aspect",
+      "value": "brief"
+    },
+    {
+      "field": "organizing-focus/brief",
+      "value": "Organize the continuing concern around who creates, forwards, observes, and retires cancellation signals and their associated resources as an execution crosses and composes policy boundaries. Keep State and Calls as complementary broad lenses, but add Cancellation boundaries as the dedicated cross-cutting entry: the sampled implementation shows both ownership/lifecycle decisions and call-time propagation, so neither broad lens alone expresses it. Relate both the responsibilities and interactions overviews to the dedicated cancellation question as broader contexts, and remove the unsupported claim that interactions subsume responsibilities. The demonstrated core is bounded: TimeoutPolicy derives and owns a child controller, timer, abort observation, and cleanup; RetryPolicy forwards a supplied signal and uses its state to decide whether to schedule another attempt; Policy.wrap carries the current context signal through nested policies and merges contexts. This account does not generalize those exact mechanics to unexamined policies."
+    },
+    {
+      "field": "aspect",
+      "value": "summary"
+    },
+    {
+      "field": "organizing-focus/summary",
+      "value": "Cancellation is a distinct cross-cutting concern joining resource ownership to execution-time signal propagation. A dedicated Cancellation boundaries tag and two peer broader-context relationships express that concern more accurately than the previous interactions-over-responsibilities hierarchy."
+    },
+    {
+      "field": "aspect",
+      "value": "decisions"
+    },
+    {
+      "field": "organizing-focus/decisions/0",
+      "value": "Add the tag Cancellation boundaries, defined around signal provenance, propagation, observation, and lifecycle across nested policy executions."
+    },
+    {
+      "field": "organizing-focus/decisions/1",
+      "value": "Retain the existing State and Calls definitions as complementary broad lenses. State highlights what persists or is owned; Calls highlights coordination during an execution. Neither is treated as the parent of the other."
+    },
+    {
+      "field": "organizing-focus/decisions/2",
+      "value": "Withdraw the provisional relationship asserting that the interactions overview is broader than the responsibilities overview: the sampled source supplies no basis for subsumption, while cancellation demonstrably has both responsibility and interaction aspects."
+    },
+    {
+      "field": "organizing-focus/decisions/3",
+      "value": "Add separate broader-than relationships from the responsibilities overview and the interactions overview to the dedicated cancellation-and-signal-ownership question. These express two routes into one concern without asserting that the broad overviews are unified or ordered."
+    },
+    {
+      "field": "organizing-focus/decisions/4",
+      "value": "Bound the evidenced interpretation to Policy, TimeoutPolicy, RetryPolicy, common/abort, common/Executor, and their retained test sources; treat broader package-wide coverage as expected follow-up, not demonstrated fact."
+    },
+    {
+      "field": "aspect",
+      "value": "grounds"
+    },
+    {
+      "field": "organizing-focus/grounds/0",
+      "value": "TimeoutPolicy creates a derived AbortController from an optional parent signal, starts a timer that aborts it, passes the derived signal to the operation, observes abort for timeout events, and in a finally block disposes listeners, clears the timer, disconnects parent propagation, and normally aborts on return. This is a concrete ownership and lifecycle boundary, not merely a call graph."
+    },
+    {
+      "field": "organizing-focus/grounds/1",
+      "value": "The timeout strategies create a useful behavioral contrast: cooperative mode waits for the operation after revoking its signal, whereas aggressive mode races operation completion against abort and throws TaskCancelledError on the abort side. The supplied tests describe parent linking, independent timeout, abort-on-return, and listener cleanup, but no test execution was performed here."
+    },
+    {
+      "field": "organizing-focus/grounds/2",
+      "value": "RetryPolicy does not derive a signal. It forwards the supplied signal in each attempt context and checks signal.aborted when deciding whether another retry is allowed. It separately owns retry counters, backoff progression, delay timers, and retry/give-up events. Thus retry participates in cancellation propagation without sharing TimeoutPolicy's controller ownership."
+    },
+    {
+      "field": "organizing-focus/grounds/3",
+      "value": "Policy.wrap nests policies in argument order, merges each returned context into the accumulated context, and passes context.signal to the next policy. In the sampled timeout/retry composition, the policy boundary itself therefore matters to which signal an inner execution receives."
+    },
+    {
+      "field": "organizing-focus/grounds/4",
+      "value": "The common abort helper centralizes parent-to-child signal derivation and the disposer for the parent listener; ExecuteWrapper instead owns success/failure classification and events. This contrast helps keep cancellation ownership distinct from generic outcome handling."
+    },
+    {
+      "field": "organizing-focus/grounds/5",
+      "value": "The earlier Calls assignment on the dedicated cancellation page is directionally useful because propagation occurs during calls, but its controlled-trial basis and the source-demonstrated controller/listener lifecycle make a Calls-only classification materially incomplete."
+    },
+    {
+      "field": "aspect",
+      "value": "alternatives"
+    },
+    {
+      "field": "organizing-focus/alternatives/0",
+      "value": "Keep the dedicated page only under Calls. This is simpler and matches the existing provisional assignment, but it obscures controller, timer, listener, and cleanup ownership and does not explain why composition order changes signal provenance."
+    },
+    {
+      "field": "organizing-focus/alternatives/1",
+      "value": "Place the concern only under State. This foregrounds ownership but underplays forwarding, nested execution, abort observation, strategy-dependent races, and the retry decision made from a call-time signal."
+    },
+    {
+      "field": "organizing-focus/alternatives/2",
+      "value": "Keep interactions broader than responsibilities. That would provide a single hierarchy, but no sampled behavior establishes such subsumption; treating the overviews as peer lenses avoids inventing unity."
+    },
+    {
+      "field": "organizing-focus/alternatives/3",
+      "value": "Avoid a new tag and rely on the page title alone. That minimizes vocabulary, but makes a recurring cross-policy boundary concern hard to find and leaves the existing broad tags to carry a distinction they do not define."
+    },
+    {
+      "field": "organizing-focus/alternatives/4",
+      "value": "Create separate tags for signal propagation and cancellation resource ownership. The sampled evidence supports the distinction, but at this scope the two are tightly coupled by derive/forward/observe/dispose behavior; splitting now risks premature fragmentation."
+    },
+    {
+      "field": "aspect",
+      "value": "uncertainties"
+    },
+    {
+      "field": "organizing-focus/uncertainties/0",
+      "value": "Only timeout, retry, composition, abort derivation, generic execution wrapping, and related test sources were examined. Bulkhead, circuit breaker, fallback, decorators, public documentation, and external consumers may introduce materially different boundaries."
+    },
+    {
+      "field": "organizing-focus/uncertainties/1",
+      "value": "The source was inspected but not executed. Test files are evidence of expected cases, not proof that the current implementation passes them or behaves identically in every runtime."
+    },
+    {
+      "field": "organizing-focus/uncertainties/2",
+      "value": "Retry's delay promise is not visibly raced with the signal in the inspected source. The consequences of cancellation arriving during backoff, including whether an additional attempt can begin with an already-aborted signal, were not established by an observed test and deserve focused examination."
+    },
+    {
+      "field": "organizing-focus/uncertainties/3",
+      "value": "Aggressive timeout races the returned promise while signaling the underlying operation; the inspected source does not establish that the underlying work terminates. How callers should reason about continuing work and side effects is a material documentation question."
+    },
+    {
+      "field": "organizing-focus/uncertainties/4",
+      "value": "Historical motives and compatibility constraints were unavailable. The title is refined from the prior broad Ownership and collaboration to Cancellation flow across policy boundaries because source now demonstrates a narrower, actionable concern; this is an editorial refinement, not a claim about original intent."
+    },
+    {
+      "field": "organizing-focus/uncertainties/5",
+      "value": "The names State and Calls remain terse and provisional. A package-wide survey may justify clearer names such as Owned state and Call coordination, but changing them now would overstate the sampled coverage."
+    },
+    {
+      "field": "aspect",
+      "value": "recommendations"
+    },
+    {
+      "field": "organizing-focus/recommendations/0",
+      "value": "Assign the new Cancellation boundaries tag to the dedicated cancellation-and-signal-ownership page; retain Calls there only if multiple tags are supported and the overlap is intentional."
+    },
+    {
+      "field": "organizing-focus/recommendations/1",
+      "value": "Consider assigning State (or a future clearer name such as Owned state) and Calls (or Call coordination) to the broad responsibilities and interactions pages respectively after reviewing those pages' eventual contents. Node tag assignments are recommendations here and are intentionally not mutated."
+    },
+    {
+      "field": "organizing-focus/recommendations/2",
+      "value": "Examine cancellation during RetryPolicy backoff and aggressive-timeout work that continues after the returned promise rejects; document the established semantics before subdividing the tag."
+    },
+    {
+      "field": "organizing-focus/recommendations/3",
+      "value": "Survey bulkhead, circuit breaker, fallback, usePolicy, and public examples before claiming that the new tag covers the whole package or renaming the two broad tags."
+    },
+    {
+      "field": "qualification-kind",
+      "value": "Selected item qualification: interpretation; method postcode/contribution-dialog@33 postcode/organizing-focus@1 definition:4ed50dde03bf0615f71e8f7576f7227bcc7ecc09c01c9b81a58e6e77feeeea72."
+    },
+    {
+      "field": "qualification-limitations/0",
+      "value": "This is an architectural/editorial interpretation of the bounded inspected sources, not a complete package taxonomy or a statement of historical intent."
+    },
+    {
+      "field": "qualification-limitations/1",
+      "value": "The proposed hierarchy concerns page scope under explicit tag perspectives; it does not claim inheritance or runtime dependency between the pages."
+    },
+    {
+      "field": "shared-qualification-reference",
+      "value": "Shared producing-account qualification 1"
+    },
+    {
+      "field": "reference",
+      "value": "investigram: session:1b05d4ba-c20c-43b0-a860-64c271d20cd9:investigram:f1e72721f66bbb31a6aea2860048dfa0b6cc7d43178016cf630543dc1c5ef5f9; item: state"
+    },
+    {
+      "field": "tag-or-node-name",
+      "value": "State"
+    },
+    {
+      "field": "tag-or-node-description",
+      "value": "What an implementation owns between calls."
+    },
+    {
+      "field": "shared-qualification-reference",
+      "value": "Shared producing-account qualification 2"
+    },
+    {
+      "field": "reference",
+      "value": "investigram: session:1b05d4ba-c20c-43b0-a860-64c271d20cd9:investigram:f1e72721f66bbb31a6aea2860048dfa0b6cc7d43178016cf630543dc1c5ef5f9; item: calls"
+    },
+    {
+      "field": "tag-or-node-name",
+      "value": "Calls"
+    },
+    {
+      "field": "tag-or-node-description",
+      "value": "How participants coordinate while handling one call."
+    },
+    {
+      "field": "shared-qualification-reference",
+      "value": "Shared producing-account qualification 2"
+    },
+    {
+      "field": "reference",
+      "value": "investigram: session:1b05d4ba-c20c-43b0-a860-64c271d20cd9:investigram:cd45e35d13db2a877e9df8cc1013098dca01c1d9e6ec118d0aa2976302c9bd61; item: cancellation-description"
+    },
+    {
+      "field": "tag-or-node-name",
+      "value": "Cancellation boundaries"
+    },
+    {
+      "field": "tag-or-node-description",
+      "value": "How cancellation signals are created or derived, forwarded through nested policy executions, observed to alter behavior, and retired with their controllers, timers, and listeners; use this perspective to make signal ownership and lifecycle explicit at policy boundaries."
+    },
+    {
+      "field": "qualification-kind",
+      "value": "Selected item qualification: interpretation; method postcode/contribution-dialog@33 postcode/organizing-focus@1 definition:4ed50dde03bf0615f71e8f7576f7227bcc7ecc09c01c9b81a58e6e77feeeea72."
+    },
+    {
+      "field": "qualification-limitations/0",
+      "value": "Definition is induced from the inspected timeout, retry, composition, and abort-helper sources; it is intended as a cross-cutting editorial perspective and is not yet verified across every policy."
+    },
+    {
+      "field": "shared-qualification-reference",
+      "value": "Shared producing-account qualification 1"
+    },
+    {
+      "field": "reference",
+      "value": "investigram: session:1b05d4ba-c20c-43b0-a860-64c271d20cd9:investigram:cd45e35d13db2a877e9df8cc1013098dca01c1d9e6ec118d0aa2976302c9bd61; item: responsibilities-link"
+    },
+    {
+      "field": "relationship",
+      "value": "session:1b05d4ba-c20c-43b0-a860-64c271d20cd9:book-node:741cbe7bcd8f514584d2b67f8ac29c2729205754109bdb199f8ebfadc57bd783 is broader than session:1b05d4ba-c20c-43b0-a860-64c271d20cd9:book-node:2c03887fa06e3de08b6cb23877884890862302690475db96753e4070e4c39770 for the stated perspective(s)."
+    },
+    {
+      "field": "relationship-perspective/0",
+      "value": "session:1b05d4ba-c20c-43b0-a860-64c271d20cd9:book-tag:ec7ce911df50cf6f4f08373d365eac84aa6434fd396ed57d523f27bd20048efa"
+    },
+    {
+      "field": "relationship-perspective/1",
+      "value": "session:1b05d4ba-c20c-43b0-a860-64c271d20cd9:book-tag:a8cd333796a908a540064142263c35c03c24881c4a303891dcda843ed23df271"
+    },
+    {
+      "field": "relationship-grounds",
+      "value": "The responsibilities overview is broader than the dedicated cancellation question under an ownership perspective: sampled timeout execution owns a derived controller, timer, listeners and cleanup, while retry owns attempt/backoff state but merely forwards the supplied signal."
+    },
+    {
+      "field": "qualification-kind",
+      "value": "Selected item qualification: interpretation; method postcode/contribution-dialog@33 postcode/organizing-focus@1 definition:4ed50dde03bf0615f71e8f7576f7227bcc7ecc09c01c9b81a58e6e77feeeea72."
+    },
+    {
+      "field": "qualification-limitations/0",
+      "value": "Broader-than describes editorial scope, not module ancestry or runtime dependency; it is based on the sampled policies rather than every responsibility in the project."
+    },
+    {
+      "field": "shared-qualification-reference",
+      "value": "Shared producing-account qualification 1"
+    },
+    {
+      "field": "reference",
+      "value": "investigram: session:1b05d4ba-c20c-43b0-a860-64c271d20cd9:investigram:cd45e35d13db2a877e9df8cc1013098dca01c1d9e6ec118d0aa2976302c9bd61; item: interactions-link"
+    },
+    {
+      "field": "relationship",
+      "value": "session:1b05d4ba-c20c-43b0-a860-64c271d20cd9:book-node:44629e349d270eed611ae781fc2692973fde5e996923b58c436e91d05d631d78 is broader than session:1b05d4ba-c20c-43b0-a860-64c271d20cd9:book-node:2c03887fa06e3de08b6cb23877884890862302690475db96753e4070e4c39770 for the stated perspective(s)."
+    },
+    {
+      "field": "relationship-perspective/0",
+      "value": "session:1b05d4ba-c20c-43b0-a860-64c271d20cd9:book-tag:3c9ea9f8bba1287577a78532ded645606a2c7716e13b02637d7e614a6bf338e0"
+    },
+    {
+      "field": "relationship-perspective/1",
+      "value": "session:1b05d4ba-c20c-43b0-a860-64c271d20cd9:book-tag:a8cd333796a908a540064142263c35c03c24881c4a303891dcda843ed23df271"
+    },
+    {
+      "field": "relationship-grounds",
+      "value": "The interactions overview is broader than the dedicated cancellation question under a call-coordination perspective: Policy.wrap passes the current context signal into nested policies, TimeoutPolicy derives and passes a child signal, and RetryPolicy forwards and observes a supplied signal."
+    },
+    {
+      "field": "qualification-kind",
+      "value": "Selected item qualification: interpretation; method postcode/contribution-dialog@33 postcode/organizing-focus@1 definition:4ed50dde03bf0615f71e8f7576f7227bcc7ecc09c01c9b81a58e6e77feeeea72."
+    },
+    {
+      "field": "qualification-limitations/0",
+      "value": "Broader-than describes editorial scope, not module ancestry or runtime dependency; the evidence covers selected composition, timeout and retry behavior only."
+    },
+    {
+      "field": "shared-qualification-reference",
+      "value": "Shared producing-account qualification 1"
+    },
+    {
+      "field": "unmet-result",
+      "value": "None reported."
+    },
+    {
+      "field": "shared-qualification-reference",
+      "value": "Shared producing-account qualification 1"
+    },
+    {
+      "field": "shared-qualification-reference",
+      "value": "Shared producing-account qualification 2"
+    },
+    {
+      "field": "reference",
+      "value": "investigram: session:1b05d4ba-c20c-43b0-a860-64c271d20cd9:investigram:cd45e35d13db2a877e9df8cc1013098dca01c1d9e6ec118d0aa2976302c9bd61; declaration: focus-answer"
+    },
+    {
+      "field": "displacement-operation",
+      "value": "Recorded change: supersede."
+    },
+    {
+      "field": "displacement-grounds",
+      "value": "This revises the controlled-trial brief after bounded source examination: it replaces a broad prospective title and unsupported hierarchy with a source-grounded cross-cutting concern, while preserving the two useful existing definitions as peer lenses."
+    },
+    {
+      "field": "qualification-kind",
+      "value": "Change qualification: interpretation; method postcode/contribution-dialog@33 postcode/organizing-focus@1 definition:4ed50dde03bf0615f71e8f7576f7227bcc7ecc09c01c9b81a58e6e77feeeea72."
+    },
+    {
+      "field": "qualification-limitations/0",
+      "value": "The answer organizes a bounded demonstrated concern and explicitly leaves package-wide completeness, runtime verification and historical intent unresolved."
+    },
+    {
+      "field": "reference",
+      "value": "investigram: session:1b05d4ba-c20c-43b0-a860-64c271d20cd9:investigram:cd45e35d13db2a877e9df8cc1013098dca01c1d9e6ec118d0aa2976302c9bd61; declaration: withdraw-old-hierarchy"
+    },
+    {
+      "field": "displacement-operation",
+      "value": "Recorded change: withdraw."
+    },
+    {
+      "field": "displacement-grounds",
+      "value": "The displaced assertion was explicitly provisional and claimed that interactions subsume responsibilities. The inspected cancellation behavior instead supplies two complementary aspects—resource ownership/lifecycle and call-time propagation/observation—without evidence that either broad overview subsumes the other."
+    },
+    {
+      "field": "qualification-kind",
+      "value": "Change qualification: interpretation; method postcode/contribution-dialog@33 postcode/organizing-focus@1 definition:4ed50dde03bf0615f71e8f7576f7227bcc7ecc09c01c9b81a58e6e77feeeea72."
+    },
+    {
+      "field": "qualification-limitations/0",
+      "value": "This withdrawal rejects the unsupported ordering, not the usefulness of either existing tag definition."
+    },
+    {
+      "field": "answer-title",
+      "value": "node-characterization: retained answer"
+    },
+    {
+      "field": "reference",
+      "value": "session:1b05d4ba-c20c-43b0-a860-64c271d20cd9:contribution-projection:97d2abf37d2ba524db9f25caebaa4f01125cb22d5d6ce4fd9f71222839715ba5"
+    },
+    {
+      "field": "answer-status",
+      "value": "1 equally standing answer alternative(s); order implies no preference. Mechanical fulfillment: fulfilled. This does not certify truth or usefulness."
+    },
+    {
+      "field": "reference",
+      "value": "investigram: session:1b05d4ba-c20c-43b0-a860-64c271d20cd9:investigram:395116ddf29a8e3dd1d94ef0651b375c715f6844e74532f1248112727fcd14b1; declaration: answer"
+    },
+    {
+      "field": "qualification-kind",
+      "value": "Answer qualification: interpretation; method postcode/contribution-dialog@33 postcode/node-characterization@1 definition:6394d7768c353d751945657f67e39619032605a8a7c48eef860ad9aed13fb2e7."
+    },
+    {
+      "field": "qualification-limitations/0",
+      "value": "The revised judgment remains bounded to the selected modules and retained evidence described in the assessment; it is not a complete package taxonomy or runtime verification."
+    },
+    {
+      "field": "shared-qualification-reference",
+      "value": "Shared producing-account qualification 3"
+    },
+    {
+      "field": "answer-grounds",
+      "value": "This replaces the controlled-trial prospective characterization with the acquired source-grounded organizing account, retains the still-useful Calls assignment, adds the dedicated Cancellation boundaries assignment, and selects the two complementary standing relationships."
+    },
+    {
+      "field": "reference",
+      "value": "investigram: session:1b05d4ba-c20c-43b0-a860-64c271d20cd9:investigram:395116ddf29a8e3dd1d94ef0651b375c715f6844e74532f1248112727fcd14b1; item: assessment"
+    },
+    {
+      "field": "aspect",
+      "value": "summary"
+    },
+    {
+      "field": "node-characterization/summary",
+      "value": "Describe this node as “Cancellation flow across policy boundaries”: a focused architectural question about who creates or derives cancellation signals, how nested policy executions forward and observe them, and who retires the associated controllers, timers, and listeners. Its useful boundary is the seam between per-execution resource ownership and call-time coordination—not a general overview of all policy state or all interactions."
+    },
+    {
+      "field": "aspect",
+      "value": "grounds"
+    },
+    {
+      "field": "node-characterization/grounds/0",
+      "value": "The acquired organizing-focus account identifies a coherent demonstrated concern: TimeoutPolicy derives and owns a child controller, timer, abort observation and cleanup; RetryPolicy forwards a supplied signal and consults its aborted state when deciding whether to retry; Policy.wrap propagates the current context signal through nested policies."
+    },
+    {
+      "field": "node-characterization/grounds/1",
+      "value": "The existing Cancellation boundaries vocabulary directly names signal provenance, propagation, observation and lifecycle at policy boundaries. It is therefore the primary tag for this dedicated node."
+    },
+    {
+      "field": "node-characterization/grounds/2",
+      "value": "Retaining Calls as a secondary tag is justified because signal forwarding and observation coordinate one composed execution. Calls alone is incomplete, however, because controller, timer, listener and cleanup ownership are material parts of the question."
+    },
+    {
+      "field": "node-characterization/grounds/3",
+      "value": "State should not be assigned directly on current evidence. Its definition concerns what an implementation owns between calls, whereas the demonstrated cancellation resources are chiefly owned within an execution. State remains a useful perspective on the broader responsibilities relationship without implying persistent cross-call state on this node."
+    },
+    {
+      "field": "node-characterization/grounds/4",
+      "value": "The two standing broader-than relationships are complementary rather than redundant: the responsibilities overview provides the ownership route into the question, while the interactions overview provides the propagation and coordination route. Neither relationship asserts runtime dependency, inheritance, or that one overview subsumes the other."
+    },
+    {
+      "field": "aspect",
+      "value": "uncertainties"
+    },
+    {
+      "field": "node-characterization/uncertainties/0",
+      "value": "Only selected timeout, retry, composition, abort-helper, executor and test sources underlie the acquired account. Other policies may create different cancellation boundaries or justify later subdivision."
+    },
+    {
+      "field": "node-characterization/uncertainties/1",
+      "value": "The source was not executed. Retained test sources indicate expected cases rather than verified runtime outcomes."
+    },
+    {
+      "field": "node-characterization/uncertainties/2",
+      "value": "Cancellation during retry backoff is not established: it remains unclear whether another attempt can begin with an already-aborted signal."
+    },
+    {
+      "field": "node-characterization/uncertainties/3",
+      "value": "Aggressive timeout rejects on abort but the acquired account does not establish termination of the underlying work; continuing side effects remain a material documentation gap."
+    },
+    {
+      "field": "node-characterization/uncertainties/4",
+      "value": "The broad tags State and Calls are terse and historically provisional. Their current definitions are sufficient for this bounded judgment but may change after package-wide review."
+    },
+    {
+      "field": "aspect",
+      "value": "recommendations"
+    },
+    {
+      "field": "node-characterization/recommendations/0",
+      "value": "Use the node description and label “Cancellation flow across policy boundaries.”"
+    },
+    {
+      "field": "node-characterization/recommendations/1",
+      "value": "Keep both Cancellation boundaries and Calls assigned, with Cancellation boundaries treated as the defining perspective and Calls as a deliberate secondary route."
+    },
+    {
+      "field": "node-characterization/recommendations/2",
+      "value": "Keep the existing broader-than relationships from the responsibilities and interactions overview nodes; their distinct perspectives explain the node’s ownership/coordination seam without inventing hierarchy between those overviews."
+    },
+    {
+      "field": "node-characterization/recommendations/3",
+      "value": "Do not add State to this node unless later evidence demonstrates state retained between calls rather than resources scoped to an execution."
+    },
+    {
+      "field": "node-characterization/recommendations/4",
+      "value": "Follow up on cancellation during RetryPolicy backoff and on work that can continue after aggressive timeout rejection before claiming comprehensive cancellation semantics."
+    },
+    {
+      "field": "qualification-kind",
+      "value": "Selected item qualification: interpretation; method postcode/contribution-dialog@33 postcode/node-characterization@1 definition:6394d7768c353d751945657f67e39619032605a8a7c48eef860ad9aed13fb2e7."
+    },
+    {
+      "field": "qualification-limitations/0",
+      "value": "Architectural/editorial interpretation of acquired retained accounts; no independent execution or package-wide survey was performed."
+    },
+    {
+      "field": "qualification-limitations/1",
+      "value": "The broader-than judgments concern book scope under named perspectives, not source dependency, inheritance, or runtime containment."
+    },
+    {
+      "field": "shared-qualification-reference",
+      "value": "Shared producing-account qualification 3"
+    },
+    {
+      "field": "reference",
+      "value": "investigram: session:1b05d4ba-c20c-43b0-a860-64c271d20cd9:investigram:395116ddf29a8e3dd1d94ef0651b375c715f6844e74532f1248112727fcd14b1; item: description"
+    },
+    {
+      "field": "tag-or-node-name",
+      "value": "Cancellation flow across policy boundaries"
+    },
+    {
+      "field": "tag-or-node-description",
+      "value": "Explains who creates or derives cancellation signals, how composed policy executions forward and observe them, and who cleans up the controllers, timers and listeners attached to that lifecycle. It focuses on the boundary between per-execution ownership and call coordination, rather than attempting to cover all policy state or interactions."
+    },
+    {
+      "field": "qualification-kind",
+      "value": "Selected item qualification: interpretation; method postcode/contribution-dialog@33 postcode/node-characterization@1 definition:6394d7768c353d751945657f67e39619032605a8a7c48eef860ad9aed13fb2e7."
+    },
+    {
+      "field": "qualification-limitations/0",
+      "value": "Grounded in the bounded organizing-focus account for selected timeout, retry, composition and abort behavior; not verified across every policy."
+    },
+    {
+      "field": "shared-qualification-reference",
+      "value": "Shared producing-account qualification 3"
+    },
+    {
+      "field": "reference",
+      "value": "investigram: session:1b05d4ba-c20c-43b0-a860-64c271d20cd9:investigram:395116ddf29a8e3dd1d94ef0651b375c715f6844e74532f1248112727fcd14b1; item: label"
+    },
+    {
+      "field": "account-prose",
+      "value": "Cancellation flow across policy boundaries"
+    },
+    {
+      "field": "qualification-kind",
+      "value": "Selected item qualification: interpretation; method postcode/contribution-dialog@33 postcode/node-characterization@1 definition:6394d7768c353d751945657f67e39619032605a8a7c48eef860ad9aed13fb2e7."
+    },
+    {
+      "field": "qualification-limitations/0",
+      "value": "Editorial label for the bounded concern; it is not a claim that every cancellation behavior in the project is covered."
+    },
+    {
+      "field": "shared-qualification-reference",
+      "value": "Shared producing-account qualification 3"
+    },
+    {
+      "field": "reference",
+      "value": "investigram: session:1b05d4ba-c20c-43b0-a860-64c271d20cd9:investigram:f1e72721f66bbb31a6aea2860048dfa0b6cc7d43178016cf630543dc1c5ef5f9; item: assignment"
+    },
+    {
+      "field": "tag-assignment",
+      "value": "Assigned tag: session:1b05d4ba-c20c-43b0-a860-64c271d20cd9:book-tag:3c9ea9f8bba1287577a78532ded645606a2c7716e13b02637d7e614a6bf338e0."
+    },
+    {
+      "field": "shared-qualification-reference",
+      "value": "Shared producing-account qualification 2"
+    },
+    {
+      "field": "reference",
+      "value": "investigram: session:1b05d4ba-c20c-43b0-a860-64c271d20cd9:investigram:395116ddf29a8e3dd1d94ef0651b375c715f6844e74532f1248112727fcd14b1; item: cancellation-assignment"
+    },
+    {
+      "field": "tag-assignment",
+      "value": "Assigned tag: session:1b05d4ba-c20c-43b0-a860-64c271d20cd9:book-tag:a8cd333796a908a540064142263c35c03c24881c4a303891dcda843ed23df271."
+    },
+    {
+      "field": "qualification-kind",
+      "value": "Selected item qualification: interpretation; method postcode/contribution-dialog@33 postcode/node-characterization@1 definition:6394d7768c353d751945657f67e39619032605a8a7c48eef860ad9aed13fb2e7."
+    },
+    {
+      "field": "qualification-limitations/0",
+      "value": "The definition is source-grounded for selected modules but provisional for unexamined policies."
+    },
+    {
+      "field": "shared-qualification-reference",
+      "value": "Shared producing-account qualification 3"
+    },
+    {
+      "field": "reference",
+      "value": "investigram: session:1b05d4ba-c20c-43b0-a860-64c271d20cd9:investigram:cd45e35d13db2a877e9df8cc1013098dca01c1d9e6ec118d0aa2976302c9bd61; item: responsibilities-link"
+    },
+    {
+      "field": "relationship",
+      "value": "session:1b05d4ba-c20c-43b0-a860-64c271d20cd9:book-node:741cbe7bcd8f514584d2b67f8ac29c2729205754109bdb199f8ebfadc57bd783 is broader than session:1b05d4ba-c20c-43b0-a860-64c271d20cd9:book-node:2c03887fa06e3de08b6cb23877884890862302690475db96753e4070e4c39770 for the stated perspective(s)."
+    },
+    {
+      "field": "relationship-perspective/0",
+      "value": "session:1b05d4ba-c20c-43b0-a860-64c271d20cd9:book-tag:ec7ce911df50cf6f4f08373d365eac84aa6434fd396ed57d523f27bd20048efa"
+    },
+    {
+      "field": "relationship-perspective/1",
+      "value": "session:1b05d4ba-c20c-43b0-a860-64c271d20cd9:book-tag:a8cd333796a908a540064142263c35c03c24881c4a303891dcda843ed23df271"
+    },
+    {
+      "field": "relationship-grounds",
+      "value": "The responsibilities overview is broader than the dedicated cancellation question under an ownership perspective: sampled timeout execution owns a derived controller, timer, listeners and cleanup, while retry owns attempt/backoff state but merely forwards the supplied signal."
+    },
+    {
+      "field": "qualification-kind",
+      "value": "Selected item qualification: interpretation; method postcode/contribution-dialog@33 postcode/organizing-focus@1 definition:4ed50dde03bf0615f71e8f7576f7227bcc7ecc09c01c9b81a58e6e77feeeea72."
+    },
+    {
+      "field": "qualification-limitations/0",
+      "value": "Broader-than describes editorial scope, not module ancestry or runtime dependency; it is based on the sampled policies rather than every responsibility in the project."
+    },
+    {
+      "field": "shared-qualification-reference",
+      "value": "Shared producing-account qualification 1"
+    },
+    {
+      "field": "status",
+      "value": "Selected item: 3 received-information change(s) require reconsideration. This is not a finding of error and no automatic reassessment is implied."
+    },
+    {
+      "field": "status-reference/0",
+      "value": "add: investigram: session:1b05d4ba-c20c-43b0-a860-64c271d20cd9:investigram:395116ddf29a8e3dd1d94ef0651b375c715f6844e74532f1248112727fcd14b1; declaration: description-use"
+    },
+    {
+      "field": "status-reference/1",
+      "value": "add: investigram: session:1b05d4ba-c20c-43b0-a860-64c271d20cd9:investigram:395116ddf29a8e3dd1d94ef0651b375c715f6844e74532f1248112727fcd14b1; declaration: label-use"
+    },
+    {
+      "field": "status-reference/2",
+      "value": "add: investigram: session:1b05d4ba-c20c-43b0-a860-64c271d20cd9:investigram:395116ddf29a8e3dd1d94ef0651b375c715f6844e74532f1248112727fcd14b1; declaration: cancellation-assignment-use"
+    },
+    {
+      "field": "reference",
+      "value": "investigram: session:1b05d4ba-c20c-43b0-a860-64c271d20cd9:investigram:cd45e35d13db2a877e9df8cc1013098dca01c1d9e6ec118d0aa2976302c9bd61; item: interactions-link"
+    },
+    {
+      "field": "relationship",
+      "value": "session:1b05d4ba-c20c-43b0-a860-64c271d20cd9:book-node:44629e349d270eed611ae781fc2692973fde5e996923b58c436e91d05d631d78 is broader than session:1b05d4ba-c20c-43b0-a860-64c271d20cd9:book-node:2c03887fa06e3de08b6cb23877884890862302690475db96753e4070e4c39770 for the stated perspective(s)."
+    },
+    {
+      "field": "relationship-perspective/0",
+      "value": "session:1b05d4ba-c20c-43b0-a860-64c271d20cd9:book-tag:3c9ea9f8bba1287577a78532ded645606a2c7716e13b02637d7e614a6bf338e0"
+    },
+    {
+      "field": "relationship-perspective/1",
+      "value": "session:1b05d4ba-c20c-43b0-a860-64c271d20cd9:book-tag:a8cd333796a908a540064142263c35c03c24881c4a303891dcda843ed23df271"
+    },
+    {
+      "field": "relationship-grounds",
+      "value": "The interactions overview is broader than the dedicated cancellation question under a call-coordination perspective: Policy.wrap passes the current context signal into nested policies, TimeoutPolicy derives and passes a child signal, and RetryPolicy forwards and observes a supplied signal."
+    },
+    {
+      "field": "qualification-kind",
+      "value": "Selected item qualification: interpretation; method postcode/contribution-dialog@33 postcode/organizing-focus@1 definition:4ed50dde03bf0615f71e8f7576f7227bcc7ecc09c01c9b81a58e6e77feeeea72."
+    },
+    {
+      "field": "qualification-limitations/0",
+      "value": "Broader-than describes editorial scope, not module ancestry or runtime dependency; the evidence covers selected composition, timeout and retry behavior only."
+    },
+    {
+      "field": "shared-qualification-reference",
+      "value": "Shared producing-account qualification 1"
+    },
+    {
+      "field": "status",
+      "value": "Selected item: 3 received-information change(s) require reconsideration. This is not a finding of error and no automatic reassessment is implied."
+    },
+    {
+      "field": "status-reference/0",
+      "value": "add: investigram: session:1b05d4ba-c20c-43b0-a860-64c271d20cd9:investigram:395116ddf29a8e3dd1d94ef0651b375c715f6844e74532f1248112727fcd14b1; declaration: description-use"
+    },
+    {
+      "field": "status-reference/1",
+      "value": "add: investigram: session:1b05d4ba-c20c-43b0-a860-64c271d20cd9:investigram:395116ddf29a8e3dd1d94ef0651b375c715f6844e74532f1248112727fcd14b1; declaration: label-use"
+    },
+    {
+      "field": "status-reference/2",
+      "value": "add: investigram: session:1b05d4ba-c20c-43b0-a860-64c271d20cd9:investigram:395116ddf29a8e3dd1d94ef0651b375c715f6844e74532f1248112727fcd14b1; declaration: cancellation-assignment-use"
+    },
+    {
+      "field": "unmet-result",
+      "value": "None reported."
+    },
+    {
+      "field": "shared-qualification-reference",
+      "value": "Shared producing-account qualification 3"
+    },
+    {
+      "field": "shared-qualification-reference",
+      "value": "Shared producing-account qualification 1"
+    },
+    {
+      "field": "status",
+      "value": "Producing account at this capture: 3 received-information change(s) require reconsideration. This is not a finding of error and no automatic reassessment is implied."
+    },
+    {
+      "field": "status-reference/0",
+      "value": "add: investigram: session:1b05d4ba-c20c-43b0-a860-64c271d20cd9:investigram:395116ddf29a8e3dd1d94ef0651b375c715f6844e74532f1248112727fcd14b1; declaration: description-use"
+    },
+    {
+      "field": "status-reference/1",
+      "value": "add: investigram: session:1b05d4ba-c20c-43b0-a860-64c271d20cd9:investigram:395116ddf29a8e3dd1d94ef0651b375c715f6844e74532f1248112727fcd14b1; declaration: label-use"
+    },
+    {
+      "field": "status-reference/2",
+      "value": "add: investigram: session:1b05d4ba-c20c-43b0-a860-64c271d20cd9:investigram:395116ddf29a8e3dd1d94ef0651b375c715f6844e74532f1248112727fcd14b1; declaration: cancellation-assignment-use"
+    },
+    {
+      "field": "shared-qualification-reference",
+      "value": "Shared producing-account qualification 2"
+    },
+    {
+      "field": "reference",
+      "value": "investigram: session:1b05d4ba-c20c-43b0-a860-64c271d20cd9:investigram:395116ddf29a8e3dd1d94ef0651b375c715f6844e74532f1248112727fcd14b1; declaration: description-use"
+    },
+    {
+      "field": "displacement-operation",
+      "value": "Recorded change: add."
+    },
+    {
+      "field": "displacement-grounds",
+      "value": "The node currently has no description use, and the acquired organizing judgment supplies a bounded, coherent account of cancellation ownership and propagation."
+    },
+    {
+      "field": "qualification-kind",
+      "value": "Change qualification: interpretation; method postcode/contribution-dialog@33 postcode/node-characterization@1 definition:6394d7768c353d751945657f67e39619032605a8a7c48eef860ad9aed13fb2e7."
+    },
+    {
+      "field": "qualification-limitations/0",
+      "value": "Adds a bounded editorial description; it does not establish package-wide completeness."
+    },
+    {
+      "field": "reference",
+      "value": "investigram: session:1b05d4ba-c20c-43b0-a860-64c271d20cd9:investigram:395116ddf29a8e3dd1d94ef0651b375c715f6844e74532f1248112727fcd14b1; declaration: label-use"
+    },
+    {
+      "field": "displacement-operation",
+      "value": "Recorded change: add."
+    },
+    {
+      "field": "displacement-grounds",
+      "value": "The label names the demonstrated cross-cutting concern more precisely than the provisional Calls-only characterization."
+    },
+    {
+      "field": "qualification-kind",
+      "value": "Change qualification: interpretation; method postcode/contribution-dialog@33 postcode/node-characterization@1 definition:6394d7768c353d751945657f67e39619032605a8a7c48eef860ad9aed13fb2e7."
+    },
+    {
+      "field": "qualification-limitations/0",
+      "value": "Assigned editorial wording, not an original source identifier."
+    },
+    {
+      "field": "reference",
+      "value": "investigram: session:1b05d4ba-c20c-43b0-a860-64c271d20cd9:investigram:395116ddf29a8e3dd1d94ef0651b375c715f6844e74532f1248112727fcd14b1; declaration: cancellation-assignment-use"
+    },
+    {
+      "field": "displacement-operation",
+      "value": "Recorded change: add."
+    },
+    {
+      "field": "displacement-grounds",
+      "value": "Cancellation boundaries directly covers the node’s question about signal derivation, forwarding, observation and cleanup; Calls remains a justified secondary assignment because these mechanisms coordinate a composed execution."
+    },
+    {
+      "field": "qualification-kind",
+      "value": "Change qualification: interpretation; method postcode/contribution-dialog@33 postcode/node-characterization@1 definition:6394d7768c353d751945657f67e39619032605a8a7c48eef860ad9aed13fb2e7."
+    },
+    {
+      "field": "qualification-limitations/0",
+      "value": "Tag fit is established for the bounded inspected concern, not every policy or external consumer."
+    },
+    {
+      "field": "reference",
+      "value": "investigram: session:1b05d4ba-c20c-43b0-a860-64c271d20cd9:investigram:395116ddf29a8e3dd1d94ef0651b375c715f6844e74532f1248112727fcd14b1; declaration: answer"
+    },
+    {
+      "field": "displacement-operation",
+      "value": "Recorded change: supersede."
+    },
+    {
+      "field": "displacement-grounds",
+      "value": "This replaces the controlled-trial prospective characterization with the acquired source-grounded organizing account, retains the still-useful Calls assignment, adds the dedicated Cancellation boundaries assignment, and selects the two complementary standing relationships."
+    },
+    {
+      "field": "qualification-kind",
+      "value": "Change qualification: interpretation; method postcode/contribution-dialog@33 postcode/node-characterization@1 definition:6394d7768c353d751945657f67e39619032605a8a7c48eef860ad9aed13fb2e7."
+    },
+    {
+      "field": "qualification-limitations/0",
+      "value": "The revised judgment remains bounded to the selected modules and retained evidence described in the assessment; it is not a complete package taxonomy or runtime verification."
+    },
+    {
+      "field": "shared-qualification-scope",
+      "value": "These retained qualifications describe whole producing accounts, which may mix architectural findings and organizing judgments. They are not separate explanations of each organizing assertion. Their stated scope may concern only architectural sampling; item and declaration qualifications and grounds remain beside the assertions. No qualification has been rewritten or removed. Reconsideration status remains at each capture rather than being shared here."
+    },
+    {
+      "field": "reference",
+      "value": "session:1b05d4ba-c20c-43b0-a860-64c271d20cd9:investigram:cd45e35d13db2a877e9df8cc1013098dca01c1d9e6ec118d0aa2976302c9bd61"
+    },
+    {
+      "field": "qualification-kind",
+      "value": "Whole producing-account qualification: interpretation; method postcode/contribution-dialog@33 postcode/organizing-focus@1 definition:4ed50dde03bf0615f71e8f7576f7227bcc7ecc09c01c9b81a58e6e77feeeea72."
+    },
+    {
+      "field": "qualification-limitations/0",
+      "value": "The organizing judgment is grounded in first-observed source for Policy, TimeoutPolicy, RetryPolicy, the abort and executor helpers, and the corresponding timeout/retry test files; it does not establish behavior of every Cockatiel policy, executed test outcomes, deployment behavior, or historical design intent."
+    },
+    {
+      "field": "qualification-limitations/1",
+      "value": "The earlier account and its State/Calls definitions came from a controlled trial explicitly qualified as prospective editorial setup rather than architectural findings; they are used here only as the historical interpretation being refined."
+    },
+    {
+      "field": "qualification-limitations/2",
+      "value": "Repository and dependency records are mechanically derived from configured TypeScript inputs and are not an atomic filesystem snapshot."
+    },
+    {
+      "field": "producer",
+      "value": "Producer: agentic; postcode/contribution-dialog@33 postcode/organizing-focus@1 definition:4ed50dde03bf0615f71e8f7576f7227bcc7ecc09c01c9b81a58e6e77feeeea72."
+    },
+    {
+      "field": "reference",
+      "value": "session:1b05d4ba-c20c-43b0-a860-64c271d20cd9:investigram:f1e72721f66bbb31a6aea2860048dfa0b6cc7d43178016cf630543dc1c5ef5f9"
+    },
+    {
+      "field": "qualification-kind",
+      "value": "Whole producing-account qualification: interpretation; method trial/controlled-organization@1."
+    },
+    {
+      "field": "qualification-limitations/0",
+      "value": "Controlled trial setup: prospective questions and an editorial tag, not architectural findings or historical motives."
+    },
+    {
+      "field": "producer",
+      "value": "Producer: agentic; trial/controlled-organization@1."
+    },
+    {
+      "field": "reference",
+      "value": "session:1b05d4ba-c20c-43b0-a860-64c271d20cd9:investigram:395116ddf29a8e3dd1d94ef0651b375c715f6844e74532f1248112727fcd14b1"
+    },
+    {
+      "field": "qualification-kind",
+      "value": "Whole producing-account qualification: interpretation; method postcode/contribution-dialog@33 postcode/node-characterization@1 definition:6394d7768c353d751945657f67e39619032605a8a7c48eef860ad9aed13fb2e7."
+    },
+    {
+      "field": "qualification-limitations/0",
+      "value": "This is an editorial and architectural judgment based on the acquired organizing-focus account and its qualified source-grounded relationship assertions. The underlying source records were not independently re-examined in this contribution."
+    },
+    {
+      "field": "qualification-limitations/1",
+      "value": "The demonstrated scope is bounded to Policy composition, TimeoutPolicy, RetryPolicy, abort derivation, generic execution wrapping, and related retained test sources; it does not establish package-wide cancellation semantics, executed test outcomes, deployment behavior, or historical intent."
+    },
+    {
+      "field": "producer",
+      "value": "Producer: agentic; postcode/contribution-dialog@33 postcode/node-characterization@1 definition:6394d7768c353d751945657f67e39619032605a8a7c48eef860ad9aed13fb2e7."
+    },
+    {
+      "field": "document-title",
+      "value": "m4-vocabulary"
+    },
+    {
+      "field": "presentation-method",
+      "value": "trial/book-organization-html@2"
+    },
+    {
+      "field": "representation-notice",
+      "value": "Research trial presentation of supplied retained captures. Architectural interpretations and organizing judgments remain qualified. Traceability identifiers are references, not explanations. Source bodies and machine evidence records are not rendered. Unsupported content has an explicit representation-limit notice; this is not a replacement research feedback facility."
+    }
+  ]
+}

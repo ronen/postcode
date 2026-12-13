@@ -13,7 +13,7 @@ import type { Invocation, InvocationRequest, MetadataAddress, Production, Produc
 import type { ContributionOperation, ContributionOperationCatalog } from './operations.js';
 import { contributionOperationMethod } from './operations.js';
 import type { AnswerStanding, ResultContract } from './outcomes.js';
-import { answerStanding, assessFulfillment, attemptAnswers } from './outcomes.js';
+import { answerStanding, assessFulfillment, attemptAnswers, isReusableOutcome } from './outcomes.js';
 
 export interface ContributionAttemptResult {
   readonly outcome: Exclude<DialogOutcome, { readonly kind: 'accepted' }> | { readonly kind: 'accepted' };
@@ -21,6 +21,7 @@ export interface ContributionAttemptResult {
   readonly answers: readonly AnswerStanding[];
   readonly fulfillment: import('./outcomes.js').Fulfillment | null;
   readonly report: ProducerReport | null;
+  readonly partial?: NonNullable<Production['partial']>;
 }
 export interface ContributionEvaluated {
   readonly attemptResult: ContributionAttemptResult | null;
@@ -42,8 +43,6 @@ export interface ContributionDependencies {
   readonly onProgress?: ((report: AttemptReport) => void) | undefined;
   readonly onReport?: ((report: AttemptReport) => void) | undefined;
 }
-/** Outcomes that are not retained as reusable: an eligible retry must still run. */
-const transient = ['communication-failure', 'configuration-unavailable'];
 
 /**
  * Evaluation of contribution operations: select a compatible retained outcome or obtain the
@@ -55,23 +54,23 @@ export function contributionEvaluation(store: ProgramRecordStore, ledger: Contri
   dependencies: ContributionDependencies, check: () => Promise<void>, signal: AbortSignal) {
   const completed = new Map<Production['id'], ContributionAttemptResult>();
   return { async evaluate(request: InvocationRequest, operation: ContributionOperation, contract: ResultContract | null,
-    options: { readonly fresh?: boolean; readonly context?: readonly MetadataAddress[]; readonly subject: RecordId; readonly work?: RequestWork }): Promise<ContributionEvaluated> {
+    options: { readonly fresh?: boolean; readonly result?: QueryResultId; readonly context?: readonly MetadataAddress[]; readonly subject: RecordId; readonly work?: RequestWork }): Promise<ContributionEvaluated> {
     await check();
     const method = contributionOperationMethod(operation, dependencies.operations);
-    const { invocation, result } = ledger.invoke(request, { fresh: options.fresh === true });
+    if (operation.id !== request.operation || (contract?.id ?? null) !== request.resultContract) throw new Error('Execution must match the requested operation and result contract');
+    const { invocation, result } = ledger.invoke(request, { fresh: options.fresh === true, ...(options.result === undefined ? {} : { result: options.result }) });
     if (!options.fresh) {
-      const candidates = ledger.productions().filter(production => production.producer.method === method && production.invocation !== null && ledger.invocation(production.invocation).result === result.id
-        && (production.outcome.kind === 'accepted' || (production.outcome.kind === 'no-contribution' || production.outcome.kind === 'incomplete') && !transient.includes(production.outcome.failure.kind)));
-      // A completed accepted investigation remains reusable even if an earlier attempt failed.
-      // This selects execution reporting only; every standing claim is still selected independently.
-      const attempt = candidates.find(production => production.outcome.kind === 'accepted') ?? candidates[0];
+      // Concluded productions are recorded in completion order. The attempt report
+      // follows the latest reusable execution; the projection selects standing answers.
+      const attempt = ledger.productions().findLast(production => production.producer.method === method && production.invocation !== null && ledger.invocation(production.invocation).result === result.id
+        && isReusableOutcome(production.outcome));
       if (attempt && (attempt.outcome.kind === 'accepted' || attempt.outcome.kind === 'no-contribution' || attempt.outcome.kind === 'incomplete')) {
         options.work?.scope('Reuse a retained producing outcome.', attempt.id).record('interpretation', 'reused', {
           records: [attempt.id, ...attempt.investigrams] });
         return { invocation, result: result.id, reused: true, execution: null, attempt, unavailable: null,
         attemptResult: completed.get(attempt.id) ?? { outcome: attempt.outcome.kind === 'accepted' ? { kind: 'accepted' } : attempt.outcome.failure,
           answers: attempt.outcome.kind === 'accepted' ? attemptAnswers(ledger, attempt, result.id).map(address => answerStanding(ledger, address)) : [],
-          fulfillment: contract && attempt.outcome.kind === 'accepted' ? assessFulfillment(ledger, contract, result.id, attemptAnswers(ledger, attempt, result.id)) : null, report: attempt.report } };
+          fulfillment: contract && attempt.outcome.kind === 'accepted' ? assessFulfillment(ledger, contract, result.id, attemptAnswers(ledger, attempt, result.id)) : null, report: attempt.report, ...(attempt.partial ? { partial: attempt.partial } : {}) } };
       }
     }
     const agent = operation.implementation === 'stub' ? stubInvestigation : dependencies.selectDialogAgent ? await untilAborted(() => dependencies.selectDialogAgent!(request), signal) : dependencies.dialogAgent ?? dependencies.agent;
@@ -99,7 +98,7 @@ export function contributionEvaluation(store: ProgramRecordStore, ledger: Contri
       records: [execution.production.id, ...execution.production.investigrams], limitations: [`Producing outcome: ${outcome.kind}.`] });
     const attemptResult: ContributionAttemptResult = { outcome: outcome.kind === 'accepted' ? { kind: 'accepted' } : outcome,
       answers: outcome.kind === 'accepted' ? attemptAnswers(ledger, execution.production, result.id).map(address => answerStanding(ledger, address)) : [],
-      fulfillment: outcome.kind === 'accepted' ? outcome.fulfillment : null, report: execution.production.report };
+      fulfillment: outcome.kind === 'accepted' ? outcome.fulfillment : null, report: execution.production.report, ...(execution.production.partial ? { partial: execution.production.partial } : {}) };
     completed.set(execution.production.id, attemptResult);
     return { invocation, result: result.id, reused: false, execution, attempt: null, attemptResult,
       unavailable: outcome.kind === 'communication-failure' || outcome.kind === 'configuration-unavailable' ? outcome : null };

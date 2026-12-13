@@ -1,0 +1,198 @@
+{
+  "presentationMethod": "trial/book-organization-html@2",
+  "notice": "This is actual emitted field inventory, not automatic certification of semantic adequacy. Source-bearing evidence is retained separately and not rendered.",
+  "fields": [
+    {
+      "field": "answer-title",
+      "value": "node-characterization: retained answer"
+    },
+    {
+      "field": "reference",
+      "value": "session:09362af2-e21d-4990-9ec4-b500dc87e9c2:contribution-projection:4405067b2986b03535b399aa31e94a37623400523b347147af1d3a2775b268db"
+    },
+    {
+      "field": "answer-status",
+      "value": "2 equally standing answer alternative(s); order implies no preference. Mechanical fulfillment: fulfilled. This does not certify truth or usefulness."
+    },
+    {
+      "field": "reference",
+      "value": "investigram: session:09362af2-e21d-4990-9ec4-b500dc87e9c2:investigram:be4643ae7ad960e59b1a16377144e2dc84047492ccf0577b409493d07e77bf1a; declaration: node-answer"
+    },
+    {
+      "field": "qualification-kind",
+      "value": "Answer qualification: interpretation; method trial/controlled-organization@1."
+    },
+    {
+      "field": "qualification-limitations/0",
+      "value": "Controlled trial setup: prospective questions and an editorial tag, not architectural findings or historical motives."
+    },
+    {
+      "field": "shared-qualification-reference",
+      "value": "Shared producing-account qualification 1"
+    },
+    {
+      "field": "reference",
+      "value": "investigram: session:09362af2-e21d-4990-9ec4-b500dc87e9c2:investigram:be4643ae7ad960e59b1a16377144e2dc84047492ccf0577b409493d07e77bf1a; item: node"
+    },
+    {
+      "field": "aspect",
+      "value": "summary"
+    },
+    {
+      "field": "node-characterization/summary",
+      "value": "The cancellation page provisionally selects Calls. Assess its placement in relation to the responsibilities and interactions overviews."
+    },
+    {
+      "field": "aspect",
+      "value": "grounds"
+    },
+    {
+      "field": "node-characterization/grounds/0",
+      "value": "It may explain which participants perform work."
+    },
+    {
+      "field": "aspect",
+      "value": "uncertainties"
+    },
+    {
+      "field": "node-characterization/uncertainties/0",
+      "value": "The initial selection may conflate responsibility with invocation."
+    },
+    {
+      "field": "aspect",
+      "value": "recommendations"
+    },
+    {
+      "field": "node-characterization/recommendations",
+      "value": "None reported."
+    },
+    {
+      "field": "shared-qualification-reference",
+      "value": "Shared producing-account qualification 1"
+    },
+    {
+      "field": "reference",
+      "value": "investigram: session:09362af2-e21d-4990-9ec4-b500dc87e9c2:investigram:be4643ae7ad960e59b1a16377144e2dc84047492ccf0577b409493d07e77bf1a; item: assignment"
+    },
+    {
+      "field": "tag-assignment",
+      "value": "Assigned tag: session:09362af2-e21d-4990-9ec4-b500dc87e9c2:book-tag:8e524a95e1482e7c03817c7de679078e3ad157f612736703fc1ec375b9c7a25e."
+    },
+    {
+      "field": "shared-qualification-reference",
+      "value": "Shared producing-account qualification 1"
+    },
+    {
+      "field": "unmet-result",
+      "value": "None reported."
+    },
+    {
+      "field": "reference",
+      "value": "investigram: session:09362af2-e21d-4990-9ec4-b500dc87e9c2:investigram:be4643ae7ad960e59b1a16377144e2dc84047492ccf0577b409493d07e77bf1a; declaration: state-placement-answer"
+    },
+    {
+      "field": "qualification-kind",
+      "value": "Answer qualification: interpretation; method trial/controlled-organization@1."
+    },
+    {
+      "field": "qualification-limitations/0",
+      "value": "Controlled trial setup: prospective questions and an editorial tag, not architectural findings or historical motives."
+    },
+    {
+      "field": "shared-qualification-reference",
+      "value": "Shared producing-account qualification 1"
+    },
+    {
+      "field": "reference",
+      "value": "investigram: session:09362af2-e21d-4990-9ec4-b500dc87e9c2:investigram:be4643ae7ad960e59b1a16377144e2dc84047492ccf0577b409493d07e77bf1a; item: state-placement"
+    },
+    {
+      "field": "aspect",
+      "value": "summary"
+    },
+    {
+      "field": "node-characterization/summary",
+      "value": "An alternative reading indexes this question by the lifetime of policy-owned state."
+    },
+    {
+      "field": "aspect",
+      "value": "grounds"
+    },
+    {
+      "field": "node-characterization/grounds/0",
+      "value": "A maintainer might approach signal cleanup through the state held between calls."
+    },
+    {
+      "field": "aspect",
+      "value": "uncertainties"
+    },
+    {
+      "field": "node-characterization/uncertainties/0",
+      "value": "The question may instead center on per-call control and signal handoffs."
+    },
+    {
+      "field": "aspect",
+      "value": "recommendations"
+    },
+    {
+      "field": "node-characterization/recommendations",
+      "value": "None reported."
+    },
+    {
+      "field": "shared-qualification-reference",
+      "value": "Shared producing-account qualification 1"
+    },
+    {
+      "field": "reference",
+      "value": "investigram: session:09362af2-e21d-4990-9ec4-b500dc87e9c2:investigram:be4643ae7ad960e59b1a16377144e2dc84047492ccf0577b409493d07e77bf1a; item: state-assignment"
+    },
+    {
+      "field": "tag-assignment",
+      "value": "Assigned tag: session:09362af2-e21d-4990-9ec4-b500dc87e9c2:book-tag:8a2767bfabb90d456a1e6d2709543f0184a9d081b025440f5d839f7629924740."
+    },
+    {
+      "field": "shared-qualification-reference",
+      "value": "Shared producing-account qualification 1"
+    },
+    {
+      "field": "unmet-result",
+      "value": "None reported."
+    },
+    {
+      "field": "shared-qualification-reference",
+      "value": "Shared producing-account qualification 1"
+    },
+    {
+      "field": "shared-qualification-scope",
+      "value": "These retained qualifications describe whole producing accounts, which may mix architectural findings and organizing judgments. They are not separate explanations of each organizing assertion. Their stated scope may concern only architectural sampling; item and declaration qualifications and grounds remain beside the assertions. No qualification has been rewritten or removed. Reconsideration status remains at each capture rather than being shared here."
+    },
+    {
+      "field": "reference",
+      "value": "session:09362af2-e21d-4990-9ec4-b500dc87e9c2:investigram:be4643ae7ad960e59b1a16377144e2dc84047492ccf0577b409493d07e77bf1a"
+    },
+    {
+      "field": "qualification-kind",
+      "value": "Whole producing-account qualification: interpretation; method trial/controlled-organization@1."
+    },
+    {
+      "field": "qualification-limitations/0",
+      "value": "Controlled trial setup: prospective questions and an editorial tag, not architectural findings or historical motives."
+    },
+    {
+      "field": "producer",
+      "value": "Producer: agentic; trial/controlled-organization@1."
+    },
+    {
+      "field": "document-title",
+      "value": "m5-original-alternatives"
+    },
+    {
+      "field": "presentation-method",
+      "value": "trial/book-organization-html@2"
+    },
+    {
+      "field": "representation-notice",
+      "value": "Research trial presentation of supplied retained captures. Architectural interpretations and organizing judgments remain qualified. Traceability identifiers are references, not explanations. Source bodies and machine evidence records are not rendered. Unsupported content has an explicit representation-limit notice; this is not a replacement research feedback facility."
+    }
+  ]
+}

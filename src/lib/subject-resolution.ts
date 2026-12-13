@@ -1,7 +1,7 @@
 import { sessionLedger } from './contributions/modules.js';
 import { availableSubject, contributionReference, entityRecord, subjectOwner } from './contributions/subjects.js';
 import type { ExactSubject } from './contributions/subjects.js';
-import type { EntityId } from './contributions/model.js';
+import type { EntityId, QueryResultId } from './contributions/model.js';
 import type { NameMatch } from './contributions/ledger.js';
 import { isAnswerReference } from './answer-references.js';
 import { freezeOwned } from './immutable.js';
@@ -11,7 +11,7 @@ import type { ClaimContextRecord, EvaluationRecord, EvaluationState, ProgramReco
 import type { OrganizationEvaluationRecord } from './organization/records.js';
 import type { LensDefinition, SubjectDesignation } from './application/lenses.js';
 
-export type EntityKind = 'book-object' | 'module' | 'group' | 'investigram' | 'contribution' | 'content' | 'designation' | 'entity';
+export type EntityKind = 'result' | 'book-object' | 'module' | 'group' | 'investigram' | 'contribution' | 'content' | 'designation' | 'entity';
 export interface ResolvedSubject {
   readonly id: RecordId;
   readonly kind: EntityKind;
@@ -47,7 +47,7 @@ export function resolveSubjects(store: ProgramRecordStore, session: SessionId, d
   if (organization && (organization.kind !== 'organization-evaluation' || organization.session !== session)) throw new Error('Expected same-Session group lookup population');
   populations = { ...(modules ? { modules } : {}), ...(organization ? { organization } : {}) };
   const criteria = [`Applicable subjects: ${definition.subjects.join(', ')}`, `Cardinality: ${definition.cardinality}`,
-    designation.kind === 'reference' ? 'Exact retained same-Session module, group or investigram record ID' : designation.kind === 'name' ? 'Exact name or generated module handle' : 'Designated population'];
+    designation.kind === 'reference' ? 'Exact retained same-Session subject reference' : designation.kind === 'name' ? 'Exact name or generated module handle' : 'Designated population'];
   const outcomes = [populations.modules, populations.organization].filter(item => item !== undefined);
   const support: LookupSupport[] = outcomes.map(item => ({ id: item.id, kind: item.kind,
     applicability: item.applicability, availability: item.availability, execution: item.execution,
@@ -88,6 +88,7 @@ export function resolveSubjects(store: ProgramRecordStore, session: SessionId, d
     const id = store.retainedEntity(session, raw);
     const owner = !id ? contributionReference(ledger, raw) : undefined;
     const subject: ExactSubject | undefined = owner ? { kind: 'investigram', investigram: owner }
+      : ledger.hasResult(raw as QueryResultId) ? { kind: 'result', result: raw as QueryResultId }
       : ledger.hasEntity(raw as EntityId) ? { kind: 'entity', entity: raw as EntityId } : undefined;
     if (!id && !subject) return finish('unknown-reference');
     const target = id ? candidate(id, designation.value) : commonCandidate(subject!, designation.value);

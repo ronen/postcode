@@ -13,7 +13,7 @@ import type { SessionId } from '../src/lib/records.js';
 const session = 'session:22222222-2222-4222-8222-222222222222' as SessionId;
 const caveat = { limitations: ['Interpretation from the supplied evidence.'] };
 const agent = { mechanism: 'agentic' as const, method: 'test/state-behavior@1', agent: null };
-const ledger = () => new ContributionLedger({ session, catalog: new ContentCatalog([proseContract, identificationContract, stateModelContract]) });
+const ledger = () => new ContributionLedger({ session, resultContract: id => id === stateDiagramContract.id ? stateDiagramContract : undefined, catalog: new ContentCatalog([proseContract, identificationContract, stateModelContract]) });
 /** A circuit breaker account. The content is controlled test data, not a claim about any program. */
 const breaker = (bearer: unknown) => ({ bearer, applicability: 'Default configuration only.',
   states: [{ key: 'closed', label: 'Closed', description: 'Requests pass through.' }, { key: 'open', label: 'Open' }, { key: 'half', label: 'Half-open', entity: { local: 'half-open' } }],
@@ -117,18 +117,12 @@ test('an explicit state-diagram request is fulfilled only by state-model content
   };
   assert.equal(assessFulfillment(store, stateDiagramContract, result.id).status, 'no-designated-answer');
   // Prose placed under a key does not fulfil the diagram requirement.
-  const prose = answer('prose', 'prose', { text: 'It has three states: closed, open and half-open.' });
-  assert.deepEqual(assessFulfillment(store, stateDiagramContract, result.id).alternatives, [{ designation: prose, standing: { state: 'standing', displacedBy: [] },
-    unmet: [{ requirement: 'A state model from which a state-transition diagram can be drawn.', reason: 'The selected answer contains no state-model content.' }] }]);
+  assert.throws(() => answer('prose', 'prose', { text: 'Three states.' }), /no state-model/);
   const model = { ...breaker({ entity }), states: breaker({ entity }).states.map(state => ({ key: state.key, label: state.label })) };
   const structured = answer('model', 'state-model', model);
-  const empty = answer('empty', 'state-model', { ...model, states: [], transitions: [], initial: { kind: 'unknown' } });
-  // Three equally standing alternatives: all preserved, only one renderable, the request not reported as fulfilled.
-  const whole = assessFulfillment(store, stateDiagramContract, result.id);
-  assert.deepEqual([whole.status, whole.alternatives.map(item => item.unmet.map(unmet => unmet.reason))],
-    ['unfulfilled', [['The selected answer contains no state-model content.'], [], ['The state model establishes no states, so there is nothing to draw.']]]);
-  assert.equal(assessFulfillment(store, stateDiagramContract, result.id, [structured]).status, 'fulfilled');
-  assert.equal(assessFulfillment(store, stateDiagramContract, result.id, [empty]).status, 'unfulfilled');
+  assert.throws(() => answer('empty', 'state-model', { ...model, states: [], transitions: [], initial: { kind: 'unknown' } }), /no states/);
+  assert.deepEqual(store.designations(result.id).map(entry => entry.address), [structured]);
+  assert.equal(assessFulfillment(store, stateDiagramContract, result.id).status, 'fulfilled');
 });
 
 test('several self-transitions on one state are drawn as distinct nested loops with separate captions', () => {

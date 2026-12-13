@@ -1,0 +1,774 @@
+{
+  "presentationMethod": "trial/book-organization-html@2",
+  "notice": "This is actual emitted field inventory, not automatic certification of semantic adequacy. Source-bearing evidence is retained separately and not rendered.",
+  "fields": [
+    {
+      "field": "answer-title",
+      "value": "organizing-focus: retained answer"
+    },
+    {
+      "field": "reference",
+      "value": "session:fe8020fc-419a-446c-a751-df7faad5a98d:contribution-projection:6bdd7252c522545b89aaaf9dc03c9ed0362428bb60bc2df7914211956ffbfcc3"
+    },
+    {
+      "field": "answer-status",
+      "value": "1 equally standing answer alternative(s); order implies no preference. Mechanical fulfillment: fulfilled. This does not certify truth or usefulness."
+    },
+    {
+      "field": "reference",
+      "value": "investigram: session:fe8020fc-419a-446c-a751-df7faad5a98d:investigram:e198d69d8d4e39ccd3c99594f976873a5ebf443b93e59a8f80b3024aaade146a; declaration: focus-answer"
+    },
+    {
+      "field": "qualification-kind",
+      "value": "Answer qualification: interpretation; method postcode/contribution-dialog@33 postcode/organizing-focus@1 definition:4ed50dde03bf0615f71e8f7576f7227bcc7ecc09c01c9b81a58e6e77feeeea72."
+    },
+    {
+      "field": "qualification-limitations/0",
+      "value": "Answer membership selects the account and current tag descriptions. Node tag assignments cannot be changed or selected by this focused investigation; the withdrawn hierarchy is intentionally excluded."
+    },
+    {
+      "field": "shared-qualification-reference",
+      "value": "Shared producing-account qualification 1"
+    },
+    {
+      "field": "answer-grounds",
+      "value": "This revises the same organizing judgment after checking the prospective book arrangement against concrete policy execution, cancellation, and shared-state mechanisms. It retains the earlier two-perspective intuition but replaces vague ownership/collaboration and the provisional hierarchy with a source-supported scope/lifetime contrast."
+    },
+    {
+      "field": "reference",
+      "value": "investigram: session:fe8020fc-419a-446c-a751-df7faad5a98d:investigram:e198d69d8d4e39ccd3c99594f976873a5ebf443b93e59a8f80b3024aaade146a; item: focus"
+    },
+    {
+      "field": "aspect",
+      "value": "title"
+    },
+    {
+      "field": "organizing-focus/title",
+      "value": "Execution scope: per-call flow and shared policy state"
+    },
+    {
+      "field": "aspect",
+      "value": "brief"
+    },
+    {
+      "field": "organizing-focus/brief",
+      "value": "Organize the continuing concern around two complementary execution scopes. “Per-call control flow” covers how one invocation is classified, wrapped, retried, timed out, cancelled, and observed as it passes through composed policies. “Shared policy state” covers policy-instance memory that governs later or concurrent invocations, such as circuit condition, half-open sampling, active capacity, and queued work. Use these as peer perspectives rather than claiming that interactions are broader than responsibilities. The cancellation-and-signal-ownership question belongs primarily with per-call control flow because parent signals are propagated into derived signals and through nested policy execution; note where that flow meets shared admission state, such as cancellation of queued bulkhead work. This refines the earlier “Ownership and collaboration” brief: ownership remains relevant, but execution scope and lifetime are the source-demonstrated contrast that makes the three prospective questions coherent."
+    },
+    {
+      "field": "aspect",
+      "value": "summary"
+    },
+    {
+      "field": "organizing-focus/summary",
+      "value": "The project’s resilience policies meet at an execution boundary: each call carries context, cancellation, attempts, results, and events through composed layers, while selected policy instances retain cross-call state that admits, delays, rejects, or probes later work. The useful organization is therefore two peer lenses—per-call control flow and shared policy state—with cancellation treated as a concrete boundary case, not a third unrelated theme."
+    },
+    {
+      "field": "aspect",
+      "value": "decisions"
+    },
+    {
+      "field": "organizing-focus/decisions/0",
+      "value": "Replace the provisional tag title “Calls” with “Per-call control flow” and define it by one invocation’s context, cancellation, attempts, timing, classification, composition, and outcome."
+    },
+    {
+      "field": "organizing-focus/decisions/1",
+      "value": "Replace the provisional tag title “State” with “Shared policy state” and define it by policy-instance memory whose lifetime spans calls or coordinates concurrent calls."
+    },
+    {
+      "field": "organizing-focus/decisions/2",
+      "value": "Retire the broader-than relationship between the interactions and responsibilities pages. The implementation demonstrates interaction between the lenses, but not that either question semantically subsumes the other."
+    },
+    {
+      "field": "organizing-focus/decisions/3",
+      "value": "Treat the cancellation page as a focused case of per-call flow: Policy.wrap forwards an abort signal through nested executions, TimeoutPolicy derives and owns a child controller and timer, RetryPolicy consults the signal between attempts, and BulkheadPolicy retains the signal with queued work."
+    },
+    {
+      "field": "aspect",
+      "value": "grounds"
+    },
+    {
+      "field": "organizing-focus/grounds/0",
+      "value": "Policy.ts defines a common execute boundary, failure classification, composition by nested execution, and merged call context. This is concrete evidence for a per-invocation flow, not merely a module-name inference."
+    },
+    {
+      "field": "organizing-focus/grounds/1",
+      "value": "RetryPolicy keeps attempt/backoff variables within execute and checks the supplied signal before retrying; TimeoutPolicy creates a derived controller and timer for an execution, then disposes listeners, clears the timer, and normally aborts on return. These are call-lifetime mechanisms."
+    },
+    {
+      "field": "organizing-focus/grounds/2",
+      "value": "The abort helper explicitly propagates parent abortion to a newly created controller, clarifying signal ownership: callers supply a parent signal while a policy layer may own a derived controller and its cleanup."
+    },
+    {
+      "field": "organizing-focus/grounds/3",
+      "value": "CircuitBreakerPolicy stores state, last failure, backoff progress, half-open counters, in-flight decisions, and manual isolation counts on the policy instance; it also documents that the breaker should be shared between executions. BulkheadPolicy likewise retains active and queued work across concurrent calls. These are demonstrated cross-call or cross-invocation responsibilities."
+    },
+    {
+      "field": "organizing-focus/grounds/4",
+      "value": "ExecuteWrapper centralizes result/error classification and success/failure events used by several policies, showing a shared interaction mechanism without implying that all policy state is unified."
+    },
+    {
+      "field": "organizing-focus/grounds/5",
+      "value": "The earlier brief explicitly called its names and broader/narrower edge provisional and acknowledged that the pages could be peers. The acquired source resolves that competition in favor of peer lenses joined by an execution boundary."
+    },
+    {
+      "field": "aspect",
+      "value": "alternatives"
+    },
+    {
+      "field": "organizing-focus/alternatives/0",
+      "value": "Keep the earlier “Ownership and collaboration” title. This is readable but too generic: it does not distinguish transient call context from durable policy-instance state, the most useful source-supported contrast."
+    },
+    {
+      "field": "organizing-focus/alternatives/1",
+      "value": "Make Per-call control flow broader than Shared policy state. Composition does route calls through stateful policies, but semantic containment is not demonstrated: circuit state and capacity persist beyond any one call, while many per-call mechanisms do not own durable state."
+    },
+    {
+      "field": "organizing-focus/alternatives/2",
+      "value": "Create a third top-level cancellation tag. This would improve narrow discoverability, but the only current cancellation page is already a focused instance of per-call signal propagation; a third tag would fragment the small prospective book before distinct content warrants it."
+    },
+    {
+      "field": "organizing-focus/alternatives/3",
+      "value": "Use one umbrella “Policy execution” tag on all pages. That would express unity but erase the scope/lifetime distinction that explains why the responsibilities and interactions questions are complementary."
+    },
+    {
+      "field": "aspect",
+      "value": "uncertainties"
+    },
+    {
+      "field": "organizing-focus/uncertainties/0",
+      "value": "The three destination pages have no retained answers, descriptions, or labels, so suggested assignments are based on their inquiry perspectives plus source evidence rather than produced page content."
+    },
+    {
+      "field": "organizing-focus/uncertainties/1",
+      "value": "No peer or “related perspective” relationship type is available in the supplied book model; withdrawing the unsupported broader-than edge leaves complementarity expressed in the account rather than as an edge."
+    },
+    {
+      "field": "organizing-focus/uncertainties/2",
+      "value": "The responsibilities and interactions prompts are broad. Future page answers may overlap substantially or reveal that one page should be narrowed; omission of current content is material."
+    },
+    {
+      "field": "organizing-focus/uncertainties/3",
+      "value": "The source proves current mechanisms, not the maintainers’ historical reasons for arranging the library this way. The refined title is an editorial interpretation, not recovered intent."
+    },
+    {
+      "field": "organizing-focus/uncertainties/4",
+      "value": "Fallback behavior, breaker algorithms, backoff implementations, event subscription internals, and tests could reveal additional useful subthemes, but they are not needed to justify the two-scope organization."
+    },
+    {
+      "field": "aspect",
+      "value": "recommendations"
+    },
+    {
+      "field": "organizing-focus/recommendations/0",
+      "value": "Because this focused investigation cannot change node tag assignments, leave assignments unapplied: the interactions overview and cancellation/signal-ownership page should be considered for Per-call control flow, and the responsibilities overview for Shared policy state."
+    },
+    {
+      "field": "organizing-focus/recommendations/1",
+      "value": "When the prospective pages receive answers, reassess those proposed assignments against actual content and add concise page labels if the platform permits; node descriptions and labels were unavailable and are not changed here."
+    },
+    {
+      "field": "organizing-focus/recommendations/2",
+      "value": "If a peer/related relationship type becomes available, consider linking the responsibilities and interactions pages as complementary views of the same execution boundary rather than recreating a hierarchy."
+    },
+    {
+      "field": "organizing-focus/recommendations/3",
+      "value": "Consider a separate cancellation tag only after more than one page develops substantial signal-lifetime or cleanup content that readers need to find independently."
+    },
+    {
+      "field": "organizing-focus/recommendations/4",
+      "value": "A future responsibilities page should explicitly contrast policy-instance state (circuit, capacity, queue) with call-local state (attempt, timer, derived signal), while the interactions page should explain composition order and shared ExecuteWrapper semantics without pretending every policy owns the same state."
+    },
+    {
+      "field": "qualification-kind",
+      "value": "Selected item qualification: interpretation; method postcode/contribution-dialog@33 postcode/organizing-focus@1 definition:4ed50dde03bf0615f71e8f7576f7227bcc7ecc09c01c9b81a58e6e77feeeea72."
+    },
+    {
+      "field": "qualification-limitations/0",
+      "value": "The account organizes prospective questions and current source mechanisms; it does not claim that unanswered pages already contain the described material."
+    },
+    {
+      "field": "qualification-limitations/1",
+      "value": "“Per-call” includes one logical policy execution, which may contain several retry attempts and nested policy executions; it does not mean exactly one underlying function invocation."
+    },
+    {
+      "field": "qualification-limitations/2",
+      "value": "“Shared” means retained on a reused policy instance or coordinating concurrent executions; actual sharing depends on caller lifetime and reuse."
+    },
+    {
+      "field": "shared-qualification-reference",
+      "value": "Shared producing-account qualification 1"
+    },
+    {
+      "field": "reference",
+      "value": "investigram: session:fe8020fc-419a-446c-a751-df7faad5a98d:investigram:e198d69d8d4e39ccd3c99594f976873a5ebf443b93e59a8f80b3024aaade146a; item: state-definition"
+    },
+    {
+      "field": "tag-or-node-name",
+      "value": "Shared policy state"
+    },
+    {
+      "field": "tag-or-node-description",
+      "value": "Policy-instance memory whose lifetime spans calls or coordinates concurrent calls, including circuit condition and recovery sampling, active capacity, queued work, and the transitions that admit, delay, reject, or probe execution."
+    },
+    {
+      "field": "qualification-kind",
+      "value": "Selected item qualification: interpretation; method postcode/contribution-dialog@33 postcode/organizing-focus@1 definition:4ed50dde03bf0615f71e8f7576f7227bcc7ecc09c01c9b81a58e6e77feeeea72."
+    },
+    {
+      "field": "qualification-limitations/0",
+      "value": "Definition is grounded in the examined CircuitBreakerPolicy and BulkheadPolicy implementations; not every policy retains cross-call state, and persistence depends on reusing an instance."
+    },
+    {
+      "field": "shared-qualification-reference",
+      "value": "Shared producing-account qualification 1"
+    },
+    {
+      "field": "reference",
+      "value": "investigram: session:fe8020fc-419a-446c-a751-df7faad5a98d:investigram:e198d69d8d4e39ccd3c99594f976873a5ebf443b93e59a8f80b3024aaade146a; item: calls-definition"
+    },
+    {
+      "field": "tag-or-node-name",
+      "value": "Per-call control flow"
+    },
+    {
+      "field": "tag-or-node-description",
+      "value": "How one logical policy execution carries context, abort signals, attempts, timing, result/error classification, events, and nested policy composition from admission to completion or cancellation."
+    },
+    {
+      "field": "qualification-kind",
+      "value": "Selected item qualification: interpretation; method postcode/contribution-dialog@33 postcode/organizing-focus@1 definition:4ed50dde03bf0615f71e8f7576f7227bcc7ecc09c01c9b81a58e6e77feeeea72."
+    },
+    {
+      "field": "qualification-limitations/0",
+      "value": "One logical execution can contain retries and nested policy executions; the tag does not imply a single underlying attempt or exclude interaction with shared policy state."
+    },
+    {
+      "field": "shared-qualification-reference",
+      "value": "Shared producing-account qualification 1"
+    },
+    {
+      "field": "unmet-result",
+      "value": "None reported."
+    },
+    {
+      "field": "shared-qualification-reference",
+      "value": "Shared producing-account qualification 1"
+    },
+    {
+      "field": "shared-qualification-reference",
+      "value": "Shared producing-account qualification 2"
+    },
+    {
+      "field": "reference",
+      "value": "investigram: session:fe8020fc-419a-446c-a751-df7faad5a98d:investigram:e198d69d8d4e39ccd3c99594f976873a5ebf443b93e59a8f80b3024aaade146a; declaration: focus-answer"
+    },
+    {
+      "field": "displacement-operation",
+      "value": "Recorded change: supersede."
+    },
+    {
+      "field": "displacement-grounds",
+      "value": "This revises the same organizing judgment after checking the prospective book arrangement against concrete policy execution, cancellation, and shared-state mechanisms. It retains the earlier two-perspective intuition but replaces vague ownership/collaboration and the provisional hierarchy with a source-supported scope/lifetime contrast."
+    },
+    {
+      "field": "qualification-kind",
+      "value": "Change qualification: interpretation; method postcode/contribution-dialog@33 postcode/organizing-focus@1 definition:4ed50dde03bf0615f71e8f7576f7227bcc7ecc09c01c9b81a58e6e77feeeea72."
+    },
+    {
+      "field": "qualification-limitations/0",
+      "value": "Answer membership selects the account and current tag descriptions. Node tag assignments cannot be changed or selected by this focused investigation; the withdrawn hierarchy is intentionally excluded."
+    },
+    {
+      "field": "reference",
+      "value": "investigram: session:fe8020fc-419a-446c-a751-df7faad5a98d:investigram:e198d69d8d4e39ccd3c99594f976873a5ebf443b93e59a8f80b3024aaade146a; declaration: state-definition"
+    },
+    {
+      "field": "displacement-operation",
+      "value": "Recorded change: supersede."
+    },
+    {
+      "field": "displacement-grounds",
+      "value": "The provisional wording “What an implementation owns between calls” is directionally useful but too broad. CircuitBreakerPolicy and BulkheadPolicy demonstrate the narrower organizing distinction: policy-instance memory spanning or coordinating calls."
+    },
+    {
+      "field": "qualification-kind",
+      "value": "Change qualification: interpretation; method postcode/contribution-dialog@33 postcode/organizing-focus@1 definition:4ed50dde03bf0615f71e8f7576f7227bcc7ecc09c01c9b81a58e6e77feeeea72."
+    },
+    {
+      "field": "qualification-limitations/0",
+      "value": "This definition characterizes examined policy implementations, not every module or every possible instance lifetime."
+    },
+    {
+      "field": "reference",
+      "value": "investigram: session:fe8020fc-419a-446c-a751-df7faad5a98d:investigram:e198d69d8d4e39ccd3c99594f976873a5ebf443b93e59a8f80b3024aaade146a; declaration: calls-definition"
+    },
+    {
+      "field": "displacement-operation",
+      "value": "Recorded change: supersede."
+    },
+    {
+      "field": "displacement-grounds",
+      "value": "“How participants coordinate while handling one call” is ambiguous about participants and about retries. The source demonstrates a more precise unit: one logical execution carrying context, signals, attempts, classification, events, and nested composition."
+    },
+    {
+      "field": "qualification-kind",
+      "value": "Change qualification: interpretation; method postcode/contribution-dialog@33 postcode/organizing-focus@1 definition:4ed50dde03bf0615f71e8f7576f7227bcc7ecc09c01c9b81a58e6e77feeeea72."
+    },
+    {
+      "field": "qualification-limitations/0",
+      "value": "The definition is an editorial synthesis of examined source, not a historical name recovered from maintainers."
+    },
+    {
+      "field": "reference",
+      "value": "investigram: session:fe8020fc-419a-446c-a751-df7faad5a98d:investigram:e198d69d8d4e39ccd3c99594f976873a5ebf443b93e59a8f80b3024aaade146a; declaration: withdraw-hierarchy"
+    },
+    {
+      "field": "displacement-operation",
+      "value": "Recorded change: withdraw."
+    },
+    {
+      "field": "displacement-grounds",
+      "value": "The source demonstrates complementary lifetimes, not semantic containment: per-call context flows through policies, while circuit and capacity state can outlive or coordinate those calls. The prior relationship was explicitly provisional and unsupported by source."
+    },
+    {
+      "field": "qualification-kind",
+      "value": "Change qualification: interpretation; method postcode/contribution-dialog@33 postcode/organizing-focus@1 definition:4ed50dde03bf0615f71e8f7576f7227bcc7ecc09c01c9b81a58e6e77feeeea72."
+    },
+    {
+      "field": "qualification-limitations/0",
+      "value": "Withdrawal does not assert that the pages are unrelated; it removes only the unsupported broader-than claim."
+    },
+    {
+      "field": "answer-title",
+      "value": "node-characterization: retained answer"
+    },
+    {
+      "field": "reference",
+      "value": "session:fe8020fc-419a-446c-a751-df7faad5a98d:contribution-projection:a4b478e87d040c6f3f42aa02c64ad1525be5612a4c26b58c31fab4451206de7a"
+    },
+    {
+      "field": "answer-status",
+      "value": "1 equally standing answer alternative(s); order implies no preference. Mechanical fulfillment: fulfilled. This does not certify truth or usefulness."
+    },
+    {
+      "field": "reference",
+      "value": "investigram: session:fe8020fc-419a-446c-a751-df7faad5a98d:investigram:981dcac79984a20ce167b3631a314707ffc21930afc282de847240fb2a637dcf; declaration: node-answer"
+    },
+    {
+      "field": "qualification-kind",
+      "value": "Answer qualification: interpretation; method postcode/contribution-dialog@33 postcode/node-characterization@1 definition:6394d7768c353d751945657f67e39619032605a8a7c48eef860ad9aed13fb2e7."
+    },
+    {
+      "field": "qualification-limitations/0",
+      "value": "This is an editorial organization of a prospective page inquiry, not a validation of page content that does not yet exist."
+    },
+    {
+      "field": "shared-qualification-reference",
+      "value": "Shared producing-account qualification 3"
+    },
+    {
+      "field": "answer-grounds",
+      "value": "The earlier answer was deliberately provisional, relied on an ambiguous displaced tag definition, and did not assess the node's responsibilities, source-demonstrated mechanisms, full tag selection, vocabulary, neighbors, or uncertainty. This replacement preserves its useful intuition that Calls was relevant while updating the assignment to the standing Per-call control flow definition and adding a qualified description, label, and scoped neighbor relationship."
+    },
+    {
+      "field": "reference",
+      "value": "investigram: session:fe8020fc-419a-446c-a751-df7faad5a98d:investigram:981dcac79984a20ce167b3631a314707ffc21930afc282de847240fb2a637dcf; item: assessment"
+    },
+    {
+      "field": "aspect",
+      "value": "summary"
+    },
+    {
+      "field": "node-characterization/summary",
+      "value": "This page node is a focused architectural question about cancellation and signal ownership as one logical policy execution crosses composed policy boundaries. It should be described as explaining who supplies, forwards, derives, observes, and cleans up abort signals, and how cancellation changes retries, timeout behavior, and queued admission. Its demonstrated center of gravity is per-call control flow, not durable policy-instance state: Policy.wrap forwards the current signal through nested executions; TimeoutPolicy derives a child controller and owns its timer/listener cleanup; RetryPolicy consults the supplied signal before another attempt; and BulkheadPolicy carries a signal with queued work and rejects cancelled work when dequeued. The page is therefore a narrower companion to the broad interactions question, while its boundary with the responsibilities question is the contrast between call-lifetime signal ownership and cross-call policy memory."
+    },
+    {
+      "field": "aspect",
+      "value": "grounds"
+    },
+    {
+      "field": "node-characterization/grounds/0",
+      "value": "The node's own inquiry explicitly asks for the perspective “cancellation and signal ownership across policy boundaries”; this supports a focused question, but not any claim that the page already contains an answer."
+    },
+    {
+      "field": "node-characterization/grounds/1",
+      "value": "Policy.ts establishes a common execute boundary and nested composition: wrap passes the current context signal into each policy layer and merges the contexts presented to the eventual operation."
+    },
+    {
+      "field": "node-characterization/grounds/2",
+      "value": "TimeoutPolicy creates a derived AbortController from an optional parent signal, uses the derived signal for the inner operation, and finally disposes listeners, optionally aborts on return, clears its timer, and detaches parent propagation. This is the clearest demonstrated ownership and cleanup boundary."
+    },
+    {
+      "field": "node-characterization/grounds/3",
+      "value": "The abort helper propagates an already-aborted parent immediately or subscribes a child controller to a live parent, returning a disposer for that subscription."
+    },
+    {
+      "field": "node-characterization/grounds/4",
+      "value": "RetryPolicy preserves the supplied signal across attempts and suppresses further retries once it is aborted. BulkheadPolicy retains a signal with queued work and checks it at dequeue, where cancellation turns into TaskCancelledError rather than admission."
+    },
+    {
+      "field": "node-characterization/grounds/5",
+      "value": "The retained organizing-focus account distinguishes per-call control flow from shared policy state and specifically places cancellation under the former. That rationale is consistent with the examined mechanisms and gives the current tag vocabulary a more precise basis than the displaced provisional “Calls” definition."
+    },
+    {
+      "field": "aspect",
+      "value": "uncertainties"
+    },
+    {
+      "field": "node-characterization/uncertainties/0",
+      "value": "No retained answer, description, or page content exists for this node's underlying architecture inquiry. The characterization and relationship therefore organize the question to be answered, not a completed explanation."
+    },
+    {
+      "field": "node-characterization/uncertainties/1",
+      "value": "The source sample does not establish all cancellation semantics: in particular, RetryPolicy's backoff delay itself is not shown to race the signal, and queued BulkheadPolicy work is checked when dequeued rather than visibly removed at the moment of abortion."
+    },
+    {
+      "field": "node-characterization/uncertainties/2",
+      "value": "Cancellation meets shared admission state in BulkheadPolicy, but the available evidence does not make shared policy state a co-equal subject of this page. Adding that tag now would blur the page's stated focus."
+    },
+    {
+      "field": "node-characterization/uncertainties/3",
+      "value": "The interactions neighbor is also unanswered. The broader-than relationship records the relative scope of the two inquiry perspectives—general interactions versus a concrete cancellation case—not semantic containment of future page content."
+    },
+    {
+      "field": "node-characterization/uncertainties/4",
+      "value": "Historical design intent, behavior under every policy ordering, tests, and application-level signal lifetimes remain unknown."
+    },
+    {
+      "field": "aspect",
+      "value": "recommendations"
+    },
+    {
+      "field": "node-characterization/recommendations/0",
+      "value": "Keep the single Per-call control flow tag and update its dependency to the standing definition; do not add Shared policy state unless the eventual page substantially explains retained circuit, capacity, or queue state rather than merely where cancellation encounters it."
+    },
+    {
+      "field": "node-characterization/recommendations/1",
+      "value": "Use the concise label “Cancellation and signal ownership” and the fuller description supplied here so readers can distinguish this focused boundary case from the general interactions overview."
+    },
+    {
+      "field": "node-characterization/recommendations/2",
+      "value": "When the destination inquiry is answered, verify composition-order examples, cleanup guarantees, retry backoff cancellation, aggressive versus cooperative timeout behavior, and queued-work cancellation; then revise this characterization if the produced scope differs."
+    },
+    {
+      "field": "node-characterization/recommendations/3",
+      "value": "Retain the interactions-to-cancellation broader-than edge only while the interactions page remains a general overview and this page remains the focused case. Reassess it against both pages' eventual content."
+    },
+    {
+      "field": "node-characterization/recommendations/4",
+      "value": "Do not add a separate cancellation tag yet: with only one prospective cancellation page, the existing Per-call control flow tag plus the focused label provides adequate discoverability without fragmenting the vocabulary."
+    },
+    {
+      "field": "qualification-kind",
+      "value": "Selected item qualification: interpretation; method postcode/contribution-dialog@33 postcode/node-characterization@1 definition:6394d7768c353d751945657f67e39619032605a8a7c48eef860ad9aed13fb2e7."
+    },
+    {
+      "field": "qualification-limitations/0",
+      "value": "The node has no retained destination answer or page content; conclusions about scope and placement characterize its inquiry and demonstrated candidate mechanisms, not completed page coverage."
+    },
+    {
+      "field": "qualification-limitations/1",
+      "value": "Source files are first-observed captures rather than an atomic repository snapshot, and the sampled files are not an exhaustive cancellation audit."
+    },
+    {
+      "field": "shared-qualification-reference",
+      "value": "Shared producing-account qualification 3"
+    },
+    {
+      "field": "reference",
+      "value": "investigram: session:fe8020fc-419a-446c-a751-df7faad5a98d:investigram:981dcac79984a20ce167b3631a314707ffc21930afc282de847240fb2a637dcf; item: description"
+    },
+    {
+      "field": "tag-or-node-name",
+      "value": "Cancellation and signal ownership"
+    },
+    {
+      "field": "tag-or-node-description",
+      "value": "A focused explanation of how abort signals cross composed resilience-policy boundaries: which layer supplies or derives a signal, how nested execution, retries, timeouts, and queued work react to it, and which layer owns propagation cleanup."
+    },
+    {
+      "field": "qualification-kind",
+      "value": "Selected item qualification: interpretation; method postcode/contribution-dialog@33 postcode/node-characterization@1 definition:6394d7768c353d751945657f67e39619032605a8a7c48eef860ad9aed13fb2e7."
+    },
+    {
+      "field": "qualification-limitations/0",
+      "value": "This describes the intended scope inferred from the unanswered inquiry and examined mechanisms; it does not assert that destination content has already been written or that every cancellation mechanism was examined."
+    },
+    {
+      "field": "shared-qualification-reference",
+      "value": "Shared producing-account qualification 3"
+    },
+    {
+      "field": "reference",
+      "value": "investigram: session:fe8020fc-419a-446c-a751-df7faad5a98d:investigram:981dcac79984a20ce167b3631a314707ffc21930afc282de847240fb2a637dcf; item: label"
+    },
+    {
+      "field": "account-prose",
+      "value": "Cancellation and signal ownership"
+    },
+    {
+      "field": "qualification-kind",
+      "value": "Selected item qualification: interpretation; method postcode/contribution-dialog@33 postcode/node-characterization@1 definition:6394d7768c353d751945657f67e39619032605a8a7c48eef860ad9aed13fb2e7."
+    },
+    {
+      "field": "qualification-limitations/0",
+      "value": "Assigned editorial label derived from the inquiry perspective, not a recovered source title."
+    },
+    {
+      "field": "shared-qualification-reference",
+      "value": "Shared producing-account qualification 3"
+    },
+    {
+      "field": "reference",
+      "value": "investigram: session:fe8020fc-419a-446c-a751-df7faad5a98d:investigram:981dcac79984a20ce167b3631a314707ffc21930afc282de847240fb2a637dcf; item: assignment"
+    },
+    {
+      "field": "tag-assignment",
+      "value": "Assigned tag: session:fe8020fc-419a-446c-a751-df7faad5a98d:book-tag:0331244c2b47b599dfbd48dc6389c9b6dfb8b9f4f18832e7fa495ab49c4106ef."
+    },
+    {
+      "field": "qualification-kind",
+      "value": "Selected item qualification: interpretation; method postcode/contribution-dialog@33 postcode/node-characterization@1 definition:6394d7768c353d751945657f67e39619032605a8a7c48eef860ad9aed13fb2e7."
+    },
+    {
+      "field": "qualification-limitations/0",
+      "value": "The assignment classifies the prospective inquiry rather than produced page content. One logical execution may contain retries and nested executions, and cancellation can meet shared admission state without making Shared policy state the page's principal perspective."
+    },
+    {
+      "field": "shared-qualification-reference",
+      "value": "Shared producing-account qualification 3"
+    },
+    {
+      "field": "reference",
+      "value": "investigram: session:fe8020fc-419a-446c-a751-df7faad5a98d:investigram:981dcac79984a20ce167b3631a314707ffc21930afc282de847240fb2a637dcf; item: relationship"
+    },
+    {
+      "field": "relationship",
+      "value": "session:fe8020fc-419a-446c-a751-df7faad5a98d:book-node:44629e349d270eed611ae781fc2692973fde5e996923b58c436e91d05d631d78 is broader than session:fe8020fc-419a-446c-a751-df7faad5a98d:book-node:2c03887fa06e3de08b6cb23877884890862302690475db96753e4070e4c39770 for the stated perspective(s)."
+    },
+    {
+      "field": "relationship-perspective/0",
+      "value": "session:fe8020fc-419a-446c-a751-df7faad5a98d:book-tag:0331244c2b47b599dfbd48dc6389c9b6dfb8b9f4f18832e7fa495ab49c4106ef"
+    },
+    {
+      "field": "relationship-grounds",
+      "value": "Under the Per-call control flow perspective, the general interactions inquiry is broader than this node's concrete question about one interaction mechanism: cancellation and signal ownership across policy boundaries. The edge expresses relative inquiry scope only; neither destination page has retained content."
+    },
+    {
+      "field": "qualification-kind",
+      "value": "Selected item qualification: interpretation; method postcode/contribution-dialog@33 postcode/node-characterization@1 definition:6394d7768c353d751945657f67e39619032605a8a7c48eef860ad9aed13fb2e7."
+    },
+    {
+      "field": "qualification-limitations/0",
+      "value": "Both endpoint pages are unanswered. This relationship is justified by the relative breadth of their declared inquiry perspectives and should be reassessed if their eventual content does not preserve that scope relation."
+    },
+    {
+      "field": "qualification-limitations/1",
+      "value": "Only the supported broader-than relationship type is asserted; this does not claim that the pages are otherwise hierarchically dependent."
+    },
+    {
+      "field": "shared-qualification-reference",
+      "value": "Shared producing-account qualification 3"
+    },
+    {
+      "field": "unmet-result",
+      "value": "None reported."
+    },
+    {
+      "field": "shared-qualification-reference",
+      "value": "Shared producing-account qualification 3"
+    },
+    {
+      "field": "shared-qualification-reference",
+      "value": "Shared producing-account qualification 2"
+    },
+    {
+      "field": "shared-qualification-reference",
+      "value": "Shared producing-account qualification 1"
+    },
+    {
+      "field": "status",
+      "value": "Producing account at this capture: 4 received-information change(s) require reconsideration. This is not a finding of error and no automatic reassessment is implied."
+    },
+    {
+      "field": "status-reference/0",
+      "value": "register: registration: session:fe8020fc-419a-446c-a751-df7faad5a98d:registration:c763c4b4cdeee9b646f164c0352f66e668612e227b13db109219b7cff1b2d98d"
+    },
+    {
+      "field": "status-reference/1",
+      "value": "add: investigram: session:fe8020fc-419a-446c-a751-df7faad5a98d:investigram:981dcac79984a20ce167b3631a314707ffc21930afc282de847240fb2a637dcf; declaration: description-use"
+    },
+    {
+      "field": "status-reference/2",
+      "value": "add: investigram: session:fe8020fc-419a-446c-a751-df7faad5a98d:investigram:981dcac79984a20ce167b3631a314707ffc21930afc282de847240fb2a637dcf; declaration: label-use"
+    },
+    {
+      "field": "status-reference/3",
+      "value": "supersede: investigram: session:fe8020fc-419a-446c-a751-df7faad5a98d:investigram:981dcac79984a20ce167b3631a314707ffc21930afc282de847240fb2a637dcf; declaration: assignment-use"
+    },
+    {
+      "field": "reference",
+      "value": "investigram: session:fe8020fc-419a-446c-a751-df7faad5a98d:investigram:981dcac79984a20ce167b3631a314707ffc21930afc282de847240fb2a637dcf; declaration: description-use"
+    },
+    {
+      "field": "displacement-operation",
+      "value": "Recorded change: add."
+    },
+    {
+      "field": "qualification-kind",
+      "value": "Change qualification: interpretation; method postcode/contribution-dialog@33 postcode/node-characterization@1 definition:6394d7768c353d751945657f67e39619032605a8a7c48eef860ad9aed13fb2e7."
+    },
+    {
+      "field": "qualification-limitations/0",
+      "value": "The description characterizes an unanswered prospective page from its inquiry and examined source mechanisms."
+    },
+    {
+      "field": "reference",
+      "value": "investigram: session:fe8020fc-419a-446c-a751-df7faad5a98d:investigram:981dcac79984a20ce167b3631a314707ffc21930afc282de847240fb2a637dcf; declaration: label-use"
+    },
+    {
+      "field": "displacement-operation",
+      "value": "Recorded change: add."
+    },
+    {
+      "field": "qualification-kind",
+      "value": "Change qualification: interpretation; method postcode/contribution-dialog@33 postcode/node-characterization@1 definition:6394d7768c353d751945657f67e39619032605a8a7c48eef860ad9aed13fb2e7."
+    },
+    {
+      "field": "qualification-limitations/0",
+      "value": "The label is editorial and may need revision when the page receives an answer."
+    },
+    {
+      "field": "reference",
+      "value": "investigram: session:fe8020fc-419a-446c-a751-df7faad5a98d:investigram:981dcac79984a20ce167b3631a314707ffc21930afc282de847240fb2a637dcf; declaration: assignment-use"
+    },
+    {
+      "field": "displacement-operation",
+      "value": "Recorded change: supersede."
+    },
+    {
+      "field": "displacement-grounds",
+      "value": "The prior assignment selected the same tag through a displaced provisional definition. The standing definition, Per-call control flow, precisely matches the demonstrated signal propagation, derived timeout ownership, retry checks, and queued cancellation behavior, so the assignment is retained with its dependency updated rather than omitted."
+    },
+    {
+      "field": "qualification-kind",
+      "value": "Change qualification: interpretation; method postcode/contribution-dialog@33 postcode/node-characterization@1 definition:6394d7768c353d751945657f67e39619032605a8a7c48eef860ad9aed13fb2e7."
+    },
+    {
+      "field": "qualification-limitations/0",
+      "value": "This classifies the inquiry before destination content exists; it does not establish exhaustive page coverage."
+    },
+    {
+      "field": "reference",
+      "value": "investigram: session:fe8020fc-419a-446c-a751-df7faad5a98d:investigram:981dcac79984a20ce167b3631a314707ffc21930afc282de847240fb2a637dcf; declaration: node-answer"
+    },
+    {
+      "field": "displacement-operation",
+      "value": "Recorded change: supersede."
+    },
+    {
+      "field": "displacement-grounds",
+      "value": "The earlier answer was deliberately provisional, relied on an ambiguous displaced tag definition, and did not assess the node's responsibilities, source-demonstrated mechanisms, full tag selection, vocabulary, neighbors, or uncertainty. This replacement preserves its useful intuition that Calls was relevant while updating the assignment to the standing Per-call control flow definition and adding a qualified description, label, and scoped neighbor relationship."
+    },
+    {
+      "field": "qualification-kind",
+      "value": "Change qualification: interpretation; method postcode/contribution-dialog@33 postcode/node-characterization@1 definition:6394d7768c353d751945657f67e39619032605a8a7c48eef860ad9aed13fb2e7."
+    },
+    {
+      "field": "qualification-limitations/0",
+      "value": "This is an editorial organization of a prospective page inquiry, not a validation of page content that does not yet exist."
+    },
+    {
+      "field": "reference",
+      "value": "investigram: session:fe8020fc-419a-446c-a751-df7faad5a98d:investigram:e198d69d8d4e39ccd3c99594f976873a5ebf443b93e59a8f80b3024aaade146a; declaration: calls-definition"
+    },
+    {
+      "field": "displacement-operation",
+      "value": "Recorded change: supersede."
+    },
+    {
+      "field": "displacement-grounds",
+      "value": "“How participants coordinate while handling one call” is ambiguous about participants and about retries. The source demonstrates a more precise unit: one logical execution carrying context, signals, attempts, classification, events, and nested composition."
+    },
+    {
+      "field": "qualification-kind",
+      "value": "Change qualification: interpretation; method postcode/contribution-dialog@33 postcode/organizing-focus@1 definition:4ed50dde03bf0615f71e8f7576f7227bcc7ecc09c01c9b81a58e6e77feeeea72."
+    },
+    {
+      "field": "qualification-limitations/0",
+      "value": "The definition is an editorial synthesis of examined source, not a historical name recovered from maintainers."
+    },
+    {
+      "field": "shared-qualification-scope",
+      "value": "These retained qualifications describe whole producing accounts, which may mix architectural findings and organizing judgments. They are not separate explanations of each organizing assertion. Their stated scope may concern only architectural sampling; item and declaration qualifications and grounds remain beside the assertions. No qualification has been rewritten or removed. Reconsideration status remains at each capture rather than being shared here."
+    },
+    {
+      "field": "reference",
+      "value": "session:fe8020fc-419a-446c-a751-df7faad5a98d:investigram:e198d69d8d4e39ccd3c99594f976873a5ebf443b93e59a8f80b3024aaade146a"
+    },
+    {
+      "field": "qualification-kind",
+      "value": "Whole producing-account qualification: interpretation; method postcode/contribution-dialog@33 postcode/organizing-focus@1 definition:4ed50dde03bf0615f71e8f7576f7227bcc7ecc09c01c9b81a58e6e77feeeea72."
+    },
+    {
+      "field": "qualification-limitations/0",
+      "value": "This organization is an interpretation of first-observed TypeScript source and three prospective, presently unanswered page questions; it does not establish historical design intent, runtime behavior under every composition, or page content that has not yet been produced."
+    },
+    {
+      "field": "qualification-limitations/1",
+      "value": "The source sample covers the public policy facade, retry, timeout, circuit-breaker, bulkhead, abort derivation, and shared execution wrapper; fallback, breaker algorithms, backoff variants, tests, and deployment-level usage were not examined in depth."
+    },
+    {
+      "field": "producer",
+      "value": "Producer: agentic; postcode/contribution-dialog@33 postcode/organizing-focus@1 definition:4ed50dde03bf0615f71e8f7576f7227bcc7ecc09c01c9b81a58e6e77feeeea72."
+    },
+    {
+      "field": "reference",
+      "value": "session:fe8020fc-419a-446c-a751-df7faad5a98d:investigram:5ac92c863d882a60c147efda885d63470620d3e494c6179e3f1d4bd8b6832c1c"
+    },
+    {
+      "field": "qualification-kind",
+      "value": "Whole producing-account qualification: interpretation; method trial/controlled-organization@1."
+    },
+    {
+      "field": "qualification-limitations/0",
+      "value": "Controlled trial setup: prospective questions and an editorial tag, not architectural findings or historical motives."
+    },
+    {
+      "field": "producer",
+      "value": "Producer: agentic; trial/controlled-organization@1."
+    },
+    {
+      "field": "reference",
+      "value": "session:fe8020fc-419a-446c-a751-df7faad5a98d:investigram:981dcac79984a20ce167b3631a314707ffc21930afc282de847240fb2a637dcf"
+    },
+    {
+      "field": "qualification-kind",
+      "value": "Whole producing-account qualification: interpretation; method postcode/contribution-dialog@33 postcode/node-characterization@1 definition:6394d7768c353d751945657f67e39619032605a8a7c48eef860ad9aed13fb2e7."
+    },
+    {
+      "field": "qualification-limitations/0",
+      "value": "This is an editorial characterization of an unanswered prospective page. It is grounded in the page inquiry, first-observed TypeScript source, and the retained organizing-focus account; it does not describe page content that has already been produced or establish historical maintainer intent."
+    },
+    {
+      "field": "qualification-limitations/1",
+      "value": "The examined source covers policy composition, retry, timeout, abort derivation, execution classification, and bulkhead queueing. Tests, application-level usage, fallback behavior, and all cancellation edge cases were not examined."
+    },
+    {
+      "field": "producer",
+      "value": "Producer: agentic; postcode/contribution-dialog@33 postcode/node-characterization@1 definition:6394d7768c353d751945657f67e39619032605a8a7c48eef860ad9aed13fb2e7."
+    },
+    {
+      "field": "document-title",
+      "value": "m4-placement"
+    },
+    {
+      "field": "presentation-method",
+      "value": "trial/book-organization-html@2"
+    },
+    {
+      "field": "representation-notice",
+      "value": "Research trial presentation of supplied retained captures. Architectural interpretations and organizing judgments remain qualified. Traceability identifiers are references, not explanations. Source bodies and machine evidence records are not rendered. Unsupported content has an explicit representation-limit notice; this is not a replacement research feedback facility."
+    }
+  ]
+}

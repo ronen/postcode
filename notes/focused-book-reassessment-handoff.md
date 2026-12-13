@@ -1,6 +1,6 @@
 # RECONSIDER handoff from focused book organization
 
-This note hands off the focused-book contracts, remaining integration decisions and concrete validation cases to RECONSIDER. The [focused-book plan](../docs/plans/focused-book-organization.md) and its decisions are adopted; implementation remains pending. This note supports RECONSIDER design and validation and does not adopt its eventual maintenance, advisory or execution policies.
+The [focused-book plan](../docs/plans/focused-book-organization.md) is implemented. The [integrated implementation and validation report](../records/validation/focused-book-organization/m6-integrated.md) describes the delivered inquiry and answer contracts, direct focused executions, qualified map captures and trial limits. This note carries the remaining maintenance, advisory and execution questions into RECONSIDER design and evaluation.
 
 The authoritative starting points are:
 
@@ -16,8 +16,8 @@ Retain this handoff through RECONSIDER design and integrated validation. Revisit
 Maintenance responsibility, cross-investigation revision policy, review targets,
 successful omission handling and operational invocation are deferred to RECONSIDER.
 The following describes anticipated integration rather than requirements on its
-eventual design. ORG-ROLES must be complete and useful through supplied answers and
-independently validated execution without relying on those mechanisms.
+eventual design. Broad organizers now supply focused answers in their own
+productions, and the focused investigations also execute independently.
 
 One anticipated approach is contract-defined maintenance scopes corresponding to
 these inquiries, with advisories for external additions, revisions and withdrawals.
@@ -25,6 +25,20 @@ Such a policy would need to cover additions to an established characterization,
 not merely modifications of existing assignments. Since the title and brief are
 part of the Organizing Focus answer, responsibility for that designated answer
 could cover them without a separate metadata responsibility rule.
+
+### Authority to revise inquiry answers
+
+Generalize or replace the [interim focused answer restriction](../docs/decisions/focused-answer-revision-authority.md)
+when introducing inquiry-level revision authority. M4 binds direct focus and
+characterization answer changes to the executing inquiry’s exact result. A
+candidate broader policy would allow producers to revise their own inquiry’s
+answers and to supply a first answer to another inquiry when expressly permitted.
+Decide separately who can subsequently revise or withdraw that supplied answer.
+
+Exercise two inquiries of the same operation, an organizer-supplied first answer,
+and a withdrawal that names designations from several inquiries. Check map
+association authority separately, including permitted revisions of associations
+established by another producer.
 
 ### Overlapping assessment coverage
 
@@ -184,7 +198,12 @@ the responsibility and dependency interfaces above:
   apply it to unaddressed maintained review targets, not merely associations absent
   from the new answer. An inquiry may explicitly confirm a maintained association
   outside its answer membership; an independently maintained association is not
-  its withdrawal target.
+  its withdrawal target. Controlled regression verified that a revised answer can
+  omit a still-standing assignment. The live trials did not demonstrate that
+  deliberate choice. The human accepted this limitation for the completed
+  implementation. For reassessment evaluation, compare the investigator’s
+  grounds, its answer membership and the placement’s standing as described in
+  the [watchlist entry on excluded standing placements](evaluation-watchlist.md#excluded-standing-placement).
 - **Discovery uses and integration evidence:** specify the maintenance scope and
   access for Architectural Survey discovery associations discussed above. Validate
   shared-exposure and refresh behavior with the operational reassessment mechanism;

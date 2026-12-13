@@ -3,7 +3,7 @@ import type { RecordId, ProgramRecordStore } from '../records.js';
 import { answerSupport } from '../contributions/answer-support.js';
 import type { AnswerSupport, AnswerUse } from '../contributions/answer-support.js';
 import type { ContributionLedger } from '../contributions/ledger.js';
-import type { BookObject, BookObjectId, BookNodeId, BookTagId, Invocation, InvocationRequest, ItemAddress, AssociationAddress, SelectionScope } from '../contributions/model.js';
+import type { BookObject, BookObjectId, BookNodeId, BookTagId, Invocation, InvocationRequest, QueryResultId, ItemAddress, AssociationAddress, SelectionScope } from '../contributions/model.js';
 import type { DiscoveryPage, DiscoveryScope } from '../contributions/discovery.js';
 
 export const bookMapLens = Object.freeze({ id: 'book-map', question: 'What is the current qualified organization of this book’s pages?', subject: 'configured-project', parameters: {} });
@@ -17,7 +17,7 @@ export interface BookMapProjection {
   readonly kind: 'book-map-projection';
   readonly id: RecordId;
   readonly session: ContributionLedger['session'];
-  readonly method: 'postcode/book-map@1';
+  readonly method: 'postcode/book-map@2';
   readonly lens: 'book-map';
   readonly subject: 'configured-project';
   readonly parameters: Readonly<Record<string, never>>;
@@ -26,13 +26,13 @@ export interface BookMapProjection {
     readonly answers: readonly AssociationAddress[];
     readonly assignments: readonly AssociationAddress[];
   }[];
-  readonly tags: readonly BookObjectInspection[];
+  readonly tags: readonly (BookObjectInspection & { readonly hasCurrentDefinition: boolean })[];
   readonly relationships: readonly BookObjectInspection[];
   readonly coverage: { readonly complete: true; readonly population: 'all-page-nodes'; readonly omitted: readonly string[] };
 }
 export interface BookAccess {
   /** Mechanical identity operations. Neither performs inference nor contributes an organizing assertion. */
-  registerPage(request: InvocationRequest): Promise<BookObject>;
+  registerPage(request: InvocationRequest, selected?: QueryResultId): Promise<BookObject>;
   establishRelationship(endpoints: readonly [BookNodeId, BookNodeId]): Promise<BookObject>;
   /** Explicit current lookup. Returned data and support are immutable captures. */
   inspect(object: BookObjectId, history?: boolean): Promise<BookObjectInspection>;
@@ -56,7 +56,7 @@ export function bookAccess(store: ProgramRecordStore, ledger: ContributionLedger
       associations: associations.map(entry => captured.uses.find(use => canonical(use.address) === canonical(entry.address))!), support: captured });
   };
   return {
-    registerPage: (request: InvocationRequest) => ledger.registerPage(request),
+    registerPage: (request: InvocationRequest, selected?: QueryResultId) => ledger.registerPage(request, undefined, selected),
     establishRelationship: (endpoints: readonly [BookNodeId, BookNodeId]) => ledger.establishRelationship(endpoints),
     inspect,
     inventory: (scope: Extract<SelectionScope, { kind: 'book-object' }>, history = false) => {
@@ -83,12 +83,17 @@ export function bookAccess(store: ProgramRecordStore, ledger: ContributionLedger
       const relationships = objects.filter(object => object.kind === 'book-relationship' && object.endpoints.every(endpoint => pageIds.has(endpoint)))
         .map(object => {
           for (const entry of ledger.associations({ kind: 'book-object', object: object.id, role: 'relationship' }, 'current')) {
-            for (const member of entry.declaration.members) if (member.kind === 'item') (ledger.item(member.item).body as { perspectives: readonly BookTagId[] }).perspectives.forEach(tag => tags.add(tag));
+            for (const member of entry.declaration.members) if (member.kind === 'item') (ledger.item(member.item).body as { perspectives: readonly { tag: BookTagId }[] }).perspectives.forEach(entry => tags.add(entry.tag));
           }
           return inspect(object.id);
         });
-      const payload = { kind: 'book-map-projection' as const, session: ledger.session, method: 'postcode/book-map@1' as const, lens: 'book-map' as const,
-        subject: 'configured-project' as const, parameters: {}, pages, tags: objects.filter(object => tags.has(object.id as BookTagId)).map(object => inspect(object.id)), relationships,
+      const referencedTags = objects.filter(object => object.kind === 'book-tag' && tags.has(object.id)).map(object => {
+        const tag = inspect(object.id);
+        const hasCurrentDefinition = tag.associations.some(({ declaration }) => declaration.target.kind === 'book-object' && declaration.target.role === 'description');
+        return { ...tag, hasCurrentDefinition };
+      });
+      const payload = { kind: 'book-map-projection' as const, session: ledger.session, method: 'postcode/book-map@2' as const, lens: 'book-map' as const,
+        subject: 'configured-project' as const, parameters: {}, pages, tags: referencedTags, relationships,
         coverage: { complete: true as const, population: 'all-page-nodes' as const, omitted: ['AccountNodes and relationships involving them; tags unused by included assignments and relationship perspectives. No omitted path is interpreted as an edge.'] } };
       const captured = ledger.capture({ ...payload, id: recordId(ledger.session, 'book-map-projection', [payload]) });
       maps.set(captured.id, captured); return captured;

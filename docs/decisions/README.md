@@ -63,6 +63,7 @@ This directory's `README.md` is also the entry point for decisions. Once decisio
 
 - [Inquiry establishment and contract-conforming answers](inquiry-establishment-and-answer-acceptance.md)
 - [Declared association dependencies and answer membership](declared-association-dependencies.md)
+- [Answer revision authority for direct focused investigations](focused-answer-revision-authority.md)
 - [Focused book organization investigations](focused-book-organization.md)
 
 - [Book map objects and qualified access](book-map-and-qualified-access.md) — partially superseded for focused account eligibility, authority and explicit tag-definition dependencies.

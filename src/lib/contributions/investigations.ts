@@ -1,17 +1,22 @@
+import { list, record, text } from './catalog.js';
 import { capturePageAnswers, pageAnswerContext } from './book-organizing.js';
 import { canonical } from '../identity.js';
 import { freezeOwned } from '../immutable.js';
 import type { ContributionLedger } from './ledger.js';
 import { InvalidContribution } from './model.js';
-import type { InvestigationAudience, InvestigationDomain, InvocationRequest, SubjectRef } from './model.js';
+import type { BookObjectId, InvestigationAudience, InvestigationDomain, InvocationRequest, SubjectRef } from './model.js';
 
 /** Host-captured inquiry declarations. Authority belongs to the registered contract, never to a submitted domain label. */
 export interface InvestigationContract {
   readonly id: string;
   readonly audience: InvestigationAudience;
   readonly domain: InvestigationDomain | 'subjects';
-  readonly subjects: readonly ('entity' | 'module' | 'scope' | 'content' | 'designation' | 'investigram' | 'book-object')[];
-  readonly cardinality: 'one' | 'unordered-nonempty';
+  readonly subjects: readonly ('entity' | 'module' | 'scope' | 'content' | 'designation' | 'investigram' | 'book-object' | 'book-node')[];
+  readonly cardinality: 'none' | 'one' | 'unordered-nonempty';
+  readonly identity?: 'explicit';
+  readonly firstAnswer?: 'required';
+  /** Restricts this producer's additions and displacements of result designations. */
+  readonly answerDesignationScope?: 'own-inquiry';
   readonly parameters: Readonly<Record<string, { readonly meaning: string; readonly kind?: 'page-answers'; readonly choices?: readonly string[] }>>;
   readonly resultContracts: readonly (string | null)[];
   readonly authority?: 'book-organizer' | 'book-account';
@@ -26,12 +31,15 @@ export function captureInvestigations(catalog: InvestigationCatalog): Investigat
   for (const [id, entry] of Object.entries(captured)) {
     if (id !== entry.id || !id || !['human-facing', 'agent-facing'].includes(entry.audience)
       || !['architecture', 'book', 'subjects'].includes(entry.domain)
-      || !['one', 'unordered-nonempty'].includes(entry.cardinality) || !entry.subjects.length
-      || entry.subjects.some(kind => !['entity', 'module', 'scope', 'content', 'designation', 'investigram', 'book-object'].includes(kind))
+      || !['none', 'one', 'unordered-nonempty'].includes(entry.cardinality) || (entry.cardinality === 'none') !== (entry.subjects.length === 0)
+      || entry.cardinality === 'none' && (entry.domain === 'subjects' || entry.identity !== 'explicit')
+      || entry.identity !== undefined && entry.identity !== 'explicit' || entry.firstAnswer !== undefined && entry.firstAnswer !== 'required'
+      || entry.answerDesignationScope !== undefined && entry.answerDesignationScope !== 'own-inquiry'
+      || entry.subjects.some(kind => !['entity', 'module', 'scope', 'content', 'designation', 'investigram', 'book-object', 'book-node'].includes(kind))
       || !entry.resultContracts.length) throw new Error('Invalid investigation contract');
     if (entry.authority && (entry.audience !== 'agent-facing' || !['book-organizer', 'book-account'].includes(entry.authority))) throw new Error('Invalid book investigation authority');
     if (entry.authority === 'book-organizer' && entry.domain !== 'book') throw new Error('Organizing authority requires a book-domain inquiry');
-    if (entry.domain === 'architecture' && entry.subjects.includes('book-object')) throw new Error('Architecture investigations cannot declare book-object subjects');
+    if (entry.domain === 'architecture' && entry.subjects.some(kind => kind === 'book-object' || kind === 'book-node')) throw new Error('Architecture investigations cannot declare book-object subjects');
     for (const [key, parameter] of Object.entries(entry.parameters)) {
       if (!key || !parameter.meaning.trim() || parameter.choices && (!parameter.choices.length || new Set(parameter.choices).size !== parameter.choices.length
         || parameter.choices.some(choice => typeof choice !== 'string' || !choice.trim()))) throw new Error('Invalid investigation parameter guidance');
@@ -47,7 +55,9 @@ export function captureInvestigations(catalog: InvestigationCatalog): Investigat
   return captured;
 }
 
-export function subjectDomain(ledger: ContributionLedger, subject: SubjectRef): InvestigationDomain {
+export type InquiryBasis = Pick<ContributionLedger, 'bookObject' | 'entity' | 'item' | 'association' | 'investigram' | 'memberAssociations'>;
+
+export function subjectDomain(ledger: InquiryBasis, subject: SubjectRef): InvestigationDomain {
   switch (subject.kind) {
     case 'book-object': ledger.bookObject(subject.object); return 'book';
     case 'content': return ledger.item(subject.item).domain;
@@ -61,17 +71,20 @@ export function subjectDomain(ledger: ContributionLedger, subject: SubjectRef): 
 }
 
 /** Context cannot promote an architectural subject inquiry into the book domain. */
-export function inquiryDomain(ledger: ContributionLedger, request: InvocationRequest, domain: InvestigationContract['domain']): InvestigationDomain {
+export function inquiryDomain(ledger: InquiryBasis, request: InvocationRequest, domain: InvestigationContract['domain']): InvestigationDomain {
   return domain === 'subjects' ? request.subjects.some(entry => subjectDomain(ledger, entry.subject) === 'book') ? 'book' : 'architecture' : domain;
 }
 
 /** Validate and normalize before inquiry identity allocation; failed registration leaves no identities behind. */
-export function normalizeInquiry(ledger: ContributionLedger, request: InvocationRequest, contract: InvestigationContract): InvocationRequest {
+export function normalizeInquiry(ledger: InquiryBasis, request: InvocationRequest, contract: InvestigationContract): InvocationRequest {
   const fail = (message: string): never => { throw new InvalidContribution(message); };
-  if (request.operation !== contract.id || !request.subjects.length || contract.cardinality === 'one' && request.subjects.length !== 1) fail('Investigation subject cardinality does not match its contract');
+  if (request.operation !== contract.id || (contract.cardinality === 'none') !== (request.subjects.length === 0) || contract.cardinality === 'one' && request.subjects.length !== 1) fail('Investigation subject cardinality does not match its contract');
   for (const { subject, role } of request.subjects) {
     const module = subject.kind === 'entity' && ledger.entity(subject.entity).entityKind === 'module' && ledger.entity(subject.entity).native !== null;
-    if (!contract.subjects.includes(subject.kind) && !(module && contract.subjects.includes('module'))) fail('Unsupported investigation subject');
+    const node = contract.subjects.includes('book-node') && subject.kind === 'book-object' && ['page-node', 'account-node'].includes(ledger.bookObject(subject.object).kind);
+    if (!contract.subjects.includes(subject.kind) && !node && !(module && contract.subjects.includes('module'))) {
+      fail(contract.subjects.includes('book-node') ? 'Expected a map node subject' : 'Unsupported investigation subject');
+    }
     if (contract.cardinality === 'unordered-nonempty' && role !== null) fail('Unordered subject sets do not accept subject roles');
     if (subject.kind === 'scope' && subject.scope !== 'configured-project') fail('Only the configured project scope is supported');
   }
@@ -83,6 +96,10 @@ export function normalizeInquiry(ledger: ContributionLedger, request: Invocation
     if (typeof value !== 'string' || !value.trim() || rule.choices && !rule.choices.includes(value)) fail('Unsupported investigation parameter value');
   }
   if (contract.id === 'book-survey' && (request.context.length || request.subjects[0]?.role !== null)) fail('Book survey has only the configured project subject, without additional selected context or roles');
+  if (contract.id === 'node-characterization') {
+    if (request.subjects[0]?.role !== null || request.context.length) fail('Node Characterization takes only the identified map node');
+  }
+  if (contract.id === 'organizing-focus' && request.context.length) fail('An Organizing Focus is identified by its established inquiry');
   if (contract.id === 'page-situation') {
     const subject = request.subjects[0]?.subject;
     if (request.subjects.length !== 1 || request.subjects[0]?.role !== null || subject?.kind !== 'book-object') fail('Page situation requires one PageNode');
@@ -93,4 +110,30 @@ export function normalizeInquiry(ledger: ContributionLedger, request: Invocation
   const subjects = [...new Map(request.subjects.map(subject => [canonical(subject), subject])).entries()]
     .sort(([a], [b]) => a < b ? -1 : a > b ? 1 : 0).map(([, subject]) => subject);
   return { ...request, subjects };
+}
+
+/** Decode the registration wire format before applying the captured operation signature. */
+export function parseInquiry(ledger: ContributionLedger, input: unknown, resolveBook?: (value: unknown) => BookObjectId): InvocationRequest {
+  const value = record(input, ['operation', 'subjects', 'parameters', 'resultContract'], 'inquiry registration');
+  const operation = text(value.operation, 'registered operation'), contract = ledger.investigation(operation);
+  if (!contract) throw new InvalidContribution('Unknown investigation declaration');
+  const parameters = record(value.parameters ?? {}, Object.keys(contract.parameters), 'inquiry parameters');
+  const subjects = list(value.subjects, 'inquiry subjects').map(value => {
+    const subject = record(value, ['kind', 'entity', 'object', 'scope', 'investigram', 'item', 'component', 'association'], 'inquiry subject');
+    if (!['entity', 'book-object', 'scope', 'investigram', 'content', 'designation'].includes(String(subject.kind))) throw new InvalidContribution('Invalid inquiry subject kind');
+    const field = subject.kind === 'entity' ? 'entity' : subject.kind === 'book-object' ? 'object' : subject.kind === 'scope' ? 'scope'
+      : subject.kind === 'investigram' ? 'investigram' : subject.kind === 'content' ? 'item' : 'association';
+    record(subject, ['kind', field, ...(subject.kind === 'content' ? ['component'] : [])], 'inquiry subject');
+    if (field === 'object' && resolveBook) {
+      return { role: null, subject: { kind: 'book-object' as const, object: resolveBook(subject.object) } };
+    }
+    if (field === 'item' || field === 'association') {
+      const key = field === 'item' ? 'item' : 'declaration', address = record(subject[field], ['investigram', key], 'subject address');
+      text(address.investigram, 'subject owner'); text(address[key], 'subject key');
+    } else text(subject[field], 'subject reference');
+    if (subject.component !== undefined && subject.component !== null) text(subject.component, 'component');
+    return { role: null, subject: { ...subject, ...(subject.kind === 'content' ? { component: subject.component ?? null } : {}) } as unknown as SubjectRef };
+  });
+  return { operation, subjects, parameters, context: [],
+    resultContract: value.resultContract === undefined ? contract.resultContracts[0]! : value.resultContract === null ? null : text(value.resultContract, 'result contract') };
 }

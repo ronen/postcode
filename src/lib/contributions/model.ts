@@ -108,6 +108,9 @@ export interface Invocation {
 }
 export interface QueryResult { readonly kind: 'query-result'; readonly id: QueryResultId; readonly session: SessionId; readonly origin: InvocationId }
 
+/** A content contract's explicit reason to reconsider uses when this exact association changes. */
+export interface AssociationDependency { readonly association: AssociationAddress; readonly meaning: string }
+
 export interface ContentItem {
   readonly domain: InvestigationDomain;
   readonly acceptanceContract: string | null;
@@ -121,6 +124,7 @@ export interface ContentItem {
   readonly support: readonly ItemAddress[];
   /** Content dependencies declared once by the content-type contract. */
   readonly dependencies: readonly ItemAddress[];
+  readonly associationDependencies: readonly AssociationDependency[];
   /** Locally addressable components of the body; these are not Entities. */
   readonly components: readonly string[];
   readonly qualification: Qualification | null;
@@ -269,10 +273,31 @@ export interface ProducerReport {
   readonly statement: string | null;
 }
 
+export interface SubmissionProblem {
+  readonly kind: 'coverage' | 'fulfillment';
+  readonly result: QueryResultId;
+  readonly designation?: DeclarationAddress;
+  readonly reason: string;
+}
+
+export interface PartialRetention {
+  /** One-based within this execution, with the ledger position and actual inputs at submission. */
+  readonly submission: number;
+  readonly submittedAt: number;
+  readonly deliveries: number;
+  readonly evidence: readonly RecordId[];
+  readonly retained: readonly ItemAddress[];
+  readonly excluded: readonly { readonly address: ItemAddress; readonly reason: string }[];
+  readonly unapplied: readonly DeclarationAddress[];
+  readonly problems: readonly SubmissionProblem[];
+  readonly reportedInability: string | null;
+}
+
 /** A retained terminal failure, independent of an evaluator's disposable reporting cache. */
 export type ProductionFailure =
+  | { readonly kind: 'contract-shortfall'; readonly problems: readonly SubmissionProblem[] }
   | { readonly kind: 'limit-stop' | 'investigation-failure'; readonly reason: string }
-  | { readonly kind: 'invalid-submission'; readonly problems: readonly string[] }
+  | { readonly kind: 'invalid-submission'; readonly problems: readonly string[]; readonly category?: 'authority' }
   | { readonly kind: 'communication-failure' | 'configuration-unavailable'; readonly code: string; readonly diagnostic: string };
 
 /** Execution stopped outside the investigation-outcome contract; never reusable as completed work. */
@@ -296,6 +321,7 @@ export interface Production {
   readonly evidence: readonly RecordId[];
   readonly report: ProducerReport | null;
   readonly investigrams: readonly InvestigramId[];
+  readonly partial?: PartialRetention;
   /** Accepted organizer submissions and their knowledge boundaries (delivery counts), independent of terminal outcome. */
   readonly submissions?: readonly { readonly position: number; readonly deliveries: number; readonly investigrams: readonly InvestigramId[]; readonly report: ProducerReport | null }[];
 }
@@ -320,7 +346,7 @@ export type SubmittedTarget =
   | { readonly kind: 'book-object'; readonly object: BookObjectId | { readonly local: string }; readonly role: BookRole }
   | { readonly kind: 'entity'; readonly entity: EntityRef; readonly role: 'identification' }
   | { readonly kind: 'entity'; readonly entity: EntityRef; readonly role: 'topic'; readonly topic: string }
-  | { readonly kind: 'result'; readonly result: QueryResultId };
+  | { readonly kind: 'result'; readonly result: QueryResultId | { readonly local: string } };
 export type SubmittedDeclaration = { readonly acceptanceContract?: string } & (
   | { readonly key: string; readonly operation: 'add'; readonly target: SubmittedTarget; readonly members: readonly SubmittedMember[];
     readonly grounds?: SubmittedGrounds | null; readonly qualification?: SubmittedQualification | null }
@@ -348,7 +374,7 @@ export interface SubmittedInvestigram {
   readonly entities?: readonly SubmittedEntity[];
   readonly bookObjects?: readonly (
     | { readonly key: string; readonly kind: 'book-tag' }
-    | { readonly key: string; readonly kind: 'page-node' | 'account-node'; readonly result: QueryResultId }
+    | { readonly key: string; readonly kind: 'page-node' | 'account-node'; readonly result: QueryResultId | { readonly local: string } }
     | { readonly key: string; readonly kind: 'book-relationship'; readonly endpoints: readonly [BookObjectId | { readonly local: string }, BookObjectId | { readonly local: string }] }
   )[];
   readonly referents?: readonly EntityRef[];
@@ -374,11 +400,15 @@ export interface SubmittedReport {
   readonly statement?: string | null;
 }
 export interface SubmittedContribution {
+  readonly inquiries?: readonly { readonly key: string; readonly request: {
+    readonly operation: string; readonly subjects: readonly (SubjectRef | { readonly kind: 'book-object'; readonly object: { readonly local: string } })[]; readonly parameters?: Readonly<Record<string, unknown>>; readonly resultContract?: string | null;
+  } }[];
   readonly investigrams: readonly SubmittedInvestigram[];
   readonly report?: SubmittedReport | null;
 }
 
 export class InvalidContribution extends Error {}
+export class UnauthorizedContribution extends InvalidContribution {}
 /** A reference to an identity or address this ledger does not retain, or of the wrong kind. */
 export class UnknownReference extends Error {}
 /** A malformed acquisition request. Nothing is delivered or recorded for it. */

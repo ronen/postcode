@@ -78,7 +78,9 @@ if (existsSync(path.join(raw, 'retained.json'))) {
     archiveCoverage: { notice: 'Direct account and controlled setup productions/contributions are retained exactly. Unrelated mechanical ledger records are omitted; exact selected answer support remains in answers. This is review evidence, not a restorable Session.', omittedMechanicalProductions: retained.productions.length - productions.length, omittedMechanicalContributions: retained.contributions.length - contributions.length },
   };
 }
-save('retained.json', { artifactFormat: 'Result answers reference exact projections in answers; map nodes/tags/relationships reference exact inspections; accepted result declarations reference exact supports. Artifact keys are deduplication only. Map reconstruction is checked. Other map declarations are captured in map inspections and operational reports.', results, answers, maps, inspections, accepted, supports, ...directAccounts, ...(existsSync(questionsFile) ? { questions: read(questionsFile) } : {}) });
+const artifactFormat = Object.keys(maps).length ? 'Result answers reference exact projections in answers; map nodes/tags/relationships reference exact inspections; accepted result declarations reference exact supports. Artifact keys are deduplication only. Map reconstruction is checked. Other map declarations are captured in map inspections and operational reports.'
+  : 'The answers table contains the captured projections. Where available, controlledInitial and internalRetained contain the setup and subsequent contributions. This archive contains no map snapshots.';
+save('retained.json', { artifactFormat, results, answers, maps, inspections, accepted, supports, ...directAccounts, ...(existsSync(questionsFile) ? { questions: read(questionsFile) } : {}) });
 const labels = {};
 // Labels come from the very same delivered mechanical records, never a later source read.
 const records = new Map(), entities = new Map(), labelEvidence = [];
@@ -117,7 +119,7 @@ const renderedAccounts = new Set();
 for (const values of Object.values(accepted)) for (const value of values) {
   const support = supports[value.support];
   const accountUses = support.uses.filter(use => canonical(use.address) === canonical({ investigram: value.change.investigram, declaration: value.change.declaration }));
-  if (!accountUses.some(use => use.declaration.members.some(member => member.kind === 'item' && ['architectural-survey', 'organizing-rationale'].includes(support.items.find(value => canonical(value.address) === canonical(member.item))?.item.type)))) continue;
+  if (!accountUses.some(use => use.declaration.members.some(member => member.kind === 'item' && ['architectural-survey', 'organizing-rationale', 'organizing-focus', 'node-characterization'].includes(support.items.find(value => canonical(value.address) === canonical(member.item))?.item.type)))) continue;
   if (renderedAccounts.has(value.support)) continue; renderedAccounts.add(value.support);
   sections.push(view.account({ ...support, uses: accountUses }, 'Survey-retained account', presentationNames));
 }

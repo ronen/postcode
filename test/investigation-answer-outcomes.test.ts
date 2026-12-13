@@ -34,7 +34,13 @@ for (const lens of ['summarize', 'state-behavior']) test(`${lens}: attempts, par
       case 0: return { kind: 'communication-failure', code: 'timeout-a', diagnostic: 'TIMEOUT_ONLY_SENTINEL' };
       case 1: return { kind: 'configuration-unavailable', code: 'auth-b', diagnostic: 'AUTH_ONLY_SENTINEL' };
       case 2: return { kind: 'submit', contribution: { investigrams: [], report: { inability: 'UNDESIGNATED_INABILITY_SENTINEL' } } };
-      case 3: return { kind: 'submit', contribution: { ...proseContribution(input, 'Partial qualified information.'), report: { inability: 'SELECTED_SCOPE_LIMIT_SENTINEL', statement: 'Only one scenario was established.' } } };
+      case 3: {
+        const contribution = proseContribution(input, 'Partial qualified information.');
+        const investigrams = lens === 'state-behavior' ? contribution.investigrams.map(owner => ({ ...owner,
+          items: [{ key: 'prose', type: 'state-model', body: { bearer: { role: 'Entry' }, states: [{ key: 'idle', label: 'Idle' }],
+            transitions: [], initial: { kind: 'unknown' }, coverage: { states: 'some', transitions: 'unknown' } } }] })) : contribution.investigrams;
+        return { kind: 'submit', contribution: { investigrams, report: { inability: 'SELECTED_SCOPE_LIMIT_SENTINEL', statement: 'Only one scenario was established.' } } };
+      }
       case 4: return { kind: 'communication-failure', code: 'timeout-fresh', diagnostic: 'FRESH_FAILURE_SENTINEL' };
       default: return { kind: 'submit', contribution: { investigrams: [{ key: 'withdraw', qualification: { limitations: ['Qualified withdrawal.'] }, declarations: [
         { key: 'withdraw', operation: 'withdraw', displaces: [designation], grounds: { text: 'WITHDRAWAL_GROUNDS_SENTINEL' } }] }] } };
@@ -55,7 +61,7 @@ for (const lens of ['summarize', 'state-behavior']) test(`${lens}: attempts, par
   assert.equal(undesignated.result.reporting!.contribution!.report!.inability, 'UNDESIGNATED_INABILITY_SENTINEL');
   assert.equal(answer(await session.execute(request)).result.reporting!.reused, true); assert.equal(phase, 3);
   const partial = answer(await session.execute({ ...request, fresh: true })); designation = partial.projection.alternatives[0]!.designation;
-  assert.equal(partial.projection.fulfillment, lens === 'state-behavior' ? 'unfulfilled' : null);
+  assert.equal(partial.projection.fulfillment, lens === 'state-behavior' ? 'fulfilled' : null);
   assert.ok(JSON.stringify(partial.projection.support).includes('SELECTED_SCOPE_LIMIT_SENTINEL'));
   const failedFresh = answer(await session.execute({ ...request, fresh: true }));
   assert.equal(failedFresh.result.failed, true); assert.equal(failedFresh.result.reporting!.unavailable!.diagnostic, 'FRESH_FAILURE_SENTINEL');

@@ -9,6 +9,7 @@ test('book trial presentation preserves alternatives, grounds and qualifications
   const support = { owners: [{ investigram: 'owner', producer: { mechanism: 'agentic', method: 'test/agent' }, qualification, producing: [] }],
     items: [
       { address: { investigram: 'owner', item: 'description' }, item: { type: 'book-description', body: { name: 'Tag <script>', description: 'Description <unsafe>' }, qualification } },
+      { address: { investigram: 'owner', item: 'label' }, item: { type: 'prose', body: { text: 'Cross-page index' }, qualification } },
       { address: { investigram: 'owner', item: 'relationship' }, item: { type: 'book-relationship-assertion', body: { broader: 'one', narrower: 'two', perspectives: ['tag'], grounds: 'Relationship grounds <unsafe>' }, qualification } },
     ], uses: [], changes: [{ address: { investigram: 'owner', declaration: 'old' }, declaration: { operation: 'withdraw', grounds: { text: 'Withdrawal grounds <unsafe>' }, qualification } }],
     metadata: [{ address: { investigram: 'owner', metadata: 'inconsistency', key: 'conflict' }, value: { grounds: { text: 'Unresolved disagreement <unsafe>' }, qualification } }],
@@ -23,6 +24,12 @@ test('book trial presentation preserves alternatives, grounds and qualifications
   const rendered = view.map(map, { repertoire: [{ operation: 'context', implementation: 'stub' }], stubAnswerResults: ['result-two'] });
   const html = view.document('Controlled <map>', [rendered.html]);
   for (const expected of ['Tag &lt;script&gt;', 'Description &lt;unsafe&gt;', 'Relationship grounds &lt;unsafe&gt;', 'Declaration grounds &lt;unsafe&gt;', 'Qualification &lt;limit&gt;\\u001b', 'Withdrawal grounds &lt;unsafe&gt;', 'Unresolved disagreement &lt;unsafe&gt;', 'name-a', 'name-b', 'require reconsideration', 'Prospective question', 'STUB answer available', 'Account paths omitted']) assert.ok(html.includes(expected), expected);
+  const label = use('remaining-label', 'label');
+  const missing = view.map({ ...map, tags: [{ ...map.tags[0], hasCurrentDefinition: false,
+    associations: [{ ...label, declaration: { ...label.declaration, target: { kind: 'book-object', object: 'tag', role: 'label' } } }] }] });
+  assert.equal(missing.names.get('tag'), 'Tag 1 (no current definition)');
+  assert.ok(missing.html.includes('Tag 1 (no current definition)'));
+  assert.ok(missing.html.includes('Cross-page index'), 'the standing label remains visible alongside the missing-definition disclosure');
   assert.ok(!html.includes('PRIVATE_SOURCE_SENTINEL'));
   assert.ok(!html.includes('<script>'));
   assert.ok(!html.includes('\u001b'));

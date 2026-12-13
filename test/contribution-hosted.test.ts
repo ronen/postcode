@@ -278,8 +278,8 @@ test('book registration, discovery, receipts and typed bodies translate exact re
   const values = [
     { kind: 'page-node', id: page, result, position: 2 },
     { kind: 'book-relationship', id: relationship, endpoints: [page, id('book-node', '6')], position: 3 },
-    { key: 'assignment', type: 'book-tag-assignment', body: { tag } },
-    { key: 'edge', type: 'book-relationship-assertion', body: { type: 'broader-than', broader: page, narrower: id('book-node', '6'), perspectives: [tag], grounds: literal } },
+    { key: 'assignment', type: 'book-tag-assignment', body: { tag, definitions: [{ investigram, declaration: 'meaning' }] } },
+    { key: 'edge', type: 'book-relationship-assertion', body: { type: 'broader-than', broader: page, narrower: id('book-node', '6'), perspectives: [{ tag, definitions: [{ investigram, declaration: 'meaning' }] }], grounds: literal } },
   ];
   const message = codec.message({ ...input, responses: [
     { tool: 'accepted-submission', acceptance: receipt as never },
@@ -292,6 +292,7 @@ test('book registration, discovery, receipts and typed bodies translate exact re
   assert.notEqual(responses[0].acceptance.productions[0].investigrams.key, investigram);
   assert.notEqual(responses[1].value.entries[0].question.id, input.request.invocation);
   assert.equal(encoded[3].body.grounds, literal);
+  assert.equal(encoded[3].body.perspectives[0].definitions[0].investigram, responses[0].acceptance.productions[0].investigrams.key);
   assert.deepEqual(codec.tools({ requests: [{ kind: 'discovery', scope: { kind: 'relationships', endpoint: encoded[0].id, other: encoded[1].endpoints[1] }, continuation: responses[1].value.next }] }),
     { kind: 'tools', requests: [{ kind: 'discovery', scope: { kind: 'relationships', endpoint: page, other: id('book-node', '6') }, continuation: id('continuation', '7') }] });
   const contribution = { investigrams: [{ key: 'literal-key', qualification: { limitations: [literal] }, bookObjects: [{ key: 'new', kind: 'account-node', result: responses[1].value.entries[0].identity }], items: encoded.slice(2) }] };

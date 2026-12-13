@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { ContentCatalog, identificationContract, proseContract, record, text } from '../src/lib/contributions/catalog.js';
 import type { ContentTypeContract } from '../src/lib/contributions/catalog.js';
 import { ContributionLedger } from '../src/lib/contributions/ledger.js';
+import type { ResultContract } from '../src/lib/contributions/outcomes.js';
 import type { Acceptance } from '../src/lib/contributions/ledger.js';
 import { InvalidContribution } from '../src/lib/contributions/model.js';
 import type { AssociationAddress, EntityId, InvestigramId, InvocationId, ItemAddress, Producer, QueryResultId, SubmittedContribution,
@@ -28,8 +29,8 @@ export const tableContract: ContentTypeContract = {
 };
 
 export const fixtureIdentityAuthority = Symbol('Controlled fixture provider');
-export function createLedger(): ContributionLedger {
-  return new ContributionLedger({ session, authorizesNativeIdentity: (authority, native) => authority === fixtureIdentityAuthority && native.provider === 'typescript' && native.rule === 'source-file' && ['project-1', 'project-2'].includes(native.scope), catalog: new ContentCatalog([proseContract, identificationContract, tableContract]),
+export function createLedger(resultContract?: ResultContract): ContributionLedger {
+  return new ContributionLedger({ session, resultContract: id => resultContract?.id === id ? resultContract : undefined, authorizesNativeIdentity: (authority, native) => authority === fixtureIdentityAuthority && native.provider === 'typescript' && native.rule === 'source-file' && ['project-1', 'project-2'].includes(native.scope), catalog: new ContentCatalog([proseContract, identificationContract, tableContract]),
     resolvesRecord: id => id === evidenceRecord || id === contextRecord });
 }
 export const mechanical = (method = 'test/module-discovery@1'): Producer => ({ mechanism: 'mechanical', method, agent: null });

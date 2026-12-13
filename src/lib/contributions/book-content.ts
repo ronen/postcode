@@ -1,6 +1,16 @@
-import { InvalidContribution } from './model.js';
+import { addressKey, InvalidContribution } from './model.js';
 import { list, record, text } from './catalog.js';
-import type { ContentTypeContract } from './catalog.js';
+import type { ContentTypeContract, ReferenceResolver } from './catalog.js';
+
+function tagSelection(raw: unknown, resolve: ReferenceResolver) {
+  const value = record(raw, ['tag', 'definitions'], 'tag selection'), tag = resolve.bookObject(value.tag);
+  if (tag.kind !== 'book-tag') throw new InvalidContribution('A tag selection requires a BookMapTag');
+  const definitions = list(value.definitions, 'selected tag definitions').map(ref => resolve.dependency(ref,
+    { kind: 'book-object', object: tag.id, role: 'description' }, 'Reconsider this use when a selected tag definition changes.'));
+  if (!definitions.length) throw new InvalidContribution('Select at least one exact definition for each tag');
+  if (new Set(definitions.map(addressKey)).size !== definitions.length) throw new InvalidContribution('Duplicate selected tag definition');
+  return { tag: tag.id, definitions };
+}
 
 /** Atomic organizing values. Qualification and support remain in the common item/use contracts. */
 export const bookContentContracts: readonly ContentTypeContract[] = [
@@ -10,25 +20,19 @@ export const bookContentContracts: readonly ContentTypeContract[] = [
       const value = record(body, ['name', 'description'], 'book description');
       return { body: { name: text(value.name, 'name'), description: text(value.description, 'description') }, entities: [], content: [], components: [] };
     } },
-  { type: 'book-tag-assignment', method: 'postcode/book-tag-assignment@1', domain: 'book',
+  { type: 'book-tag-assignment', method: 'postcode/book-tag-assignment@2', domain: 'book',
     meaning: 'One independently revisable assignment of an existing tag to a map node.',
     accept(body, resolve) {
-      const value = record(body, ['tag'], 'tag assignment'), tag = resolve.bookObject(value.tag);
-      if (tag.kind !== 'book-tag') throw new InvalidContribution('An assignment must reference a BookMapTag');
-      return { body: { tag: tag.id }, entities: [], content: [], components: [] };
+      return { body: tagSelection(body, resolve), entities: [], content: [], components: [] };
     } },
-  { type: 'book-relationship-assertion', method: 'postcode/book-relationship-assertion@1', domain: 'book',
+  { type: 'book-relationship-assertion', method: 'postcode/book-relationship-assertion@2', domain: 'book',
     meaning: 'A complete broader-than assertion: direction, perspectives and grounds revised as one unit.',
     accept(body, resolve) {
       const value = record(body, ['type', 'broader', 'narrower', 'perspectives', 'grounds'], 'relationship assertion');
       const broader = resolve.bookObject(value.broader), narrower = resolve.bookObject(value.narrower);
       if (value.type !== 'broader-than' || !['page-node', 'account-node'].includes(broader.kind) || !['page-node', 'account-node'].includes(narrower.kind) || broader.id === narrower.id) throw new InvalidContribution('A broader-than assertion requires two distinct nodes');
-      const perspectives = list(value.perspectives, 'perspective').map(reference => {
-        const tag = resolve.bookObject(reference);
-        if (tag.kind !== 'book-tag') throw new InvalidContribution('A relationship perspective must reference a BookMapTag');
-        return tag.id;
-      });
-      if (new Set(perspectives).size !== perspectives.length) throw new InvalidContribution('Duplicate relationship perspective');
+      const perspectives = list(value.perspectives, 'perspective').map(reference => tagSelection(reference, resolve));
+      if (new Set(perspectives.map(entry => entry.tag)).size !== perspectives.length) throw new InvalidContribution('Duplicate relationship perspective');
       return { body: { type: 'broader-than', broader: broader.id, narrower: narrower.id, perspectives,
         grounds: text(value.grounds, 'relationship grounds') }, entities: [], content: [], components: [] };
     } },
