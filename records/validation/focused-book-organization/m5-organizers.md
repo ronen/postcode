@@ -174,9 +174,9 @@ competing answers. It did not demonstrate a fresh investigator deliberately
 leaving an excluded competing placement standing. [Bounded attempt](m5/original-alternatives/execution.json)
 · [Both standing answers at the stop](m5/original-alternatives/retained.json)
 
-## Cost, exposure and verification
+## Initial cost, exposure and verification
 
-All five sequences shared a 100-request ceiling and used the hosted
+The five original sequences shared a 100-request ceiling and used the hosted
 `gpt-5.6-sol` model. Cached tokens are included in the input column.
 
 | Sequence | Requests | Input tokens | Cached input | Output tokens |
@@ -219,3 +219,81 @@ Each execution archive includes the input manifest, investigator instructions,
 methods, accepted submissions and provider usage. The rendered projections use
 the same retained material. [Controlled integration checks](../../../test/book-organizing.test.ts)
 · [Trial guide](../../../docs/book-organization-validation.md) · [Fixture license](m5/Cockatiel-LICENSE)
+
+## Round 1 follow-up on the original placements
+
+The node-first rerun started from the same controlled alternatives as the
+capped comparison. Both characterizations and their separate State and Calls
+assignments stood when the investigator began. The investigator used 7 of
+12 authorized requests and needed no repair.
+
+It chose Calls because the sampled cancellation behavior concerns coordination
+within one execution. It rejected State because the original definition
+concerns ownership *between* calls. It explicitly withdrew that assignment and
+superseded both earlier characterizations. Its new characterization selects
+the unchanged Calls assignment, a description, a label, and two relationships
+to the broader questions. The State assignment and both original answer
+designations remain in history as displaced. Its suggestion for a dedicated
+cancellation tag remained unapplied.
+
+This is a different judgment from consolidating both placements after the
+definitions had changed. It demonstrates deliberate exclusion by withdrawal.
+The particular live case of keeping an excluded competing placement standing
+was not observed. [Original definitions, submissions and usage](m5/review-1/node-first/execution.json)
+· [Exact memberships and standing](m5/review-1/node-first/retained.json)
+· [Rendered characterization](m5/review-1/node-first/results.html)
+
+**Outstanding M6 live verification.** The human accepted the observed
+withdrawal and retention as M5 evidence and carried the distinct case into M6.
+Use one bounded scenario in which preserving a competing placement serves a
+substantive editorial purpose. Inspect the new designation's exact membership
+and the separate standing of the omitted map association. Record the actual
+judgment, including a choice to withdraw or supersede. The M5 review gate
+remains separate. This direction grants no additional provider allowance.
+[Task follow-ups](../../tasks/2026-12-09-focused-book-organization.md)
+
+## Round 1 follow-up on the empty map
+
+The survey used the revised placement and reading-route guidance in
+`f913f99`, the same repertoire as the earlier hierarchy trial, and a fresh
+Session with zero pages, tags or relationships. It used 10 of its separate
+16 authorized requests with no submission repairs. Three continuing
+submissions and a final answer established an architectural account, a broad
+Organizing Focus, a vocabulary focus, and three characterized PageNodes.
+
+The survey chose Responsibilities, Interactions and State as peer perspectives
+on the same project. Each page has a description and a primary tag. All nine
+new map uses (three definitions, three descriptions and three assignments)
+are exact members of eligible focused answers. The broad focus explains why
+the perspectives belong together. The vocabulary focus separately explains
+what each tag means. This puts the grouping and its rationale on an initially
+empty map without pre-registering its questions.
+
+The reader's map exposes three tagged pages and no edges. The survey judged
+that a broader/narrower edge would misrepresent the peer questions. Both the
+broad focus and the final coverage identify the suggested order as reading
+advice and disclose that the order cannot be followed as a map edge. All three
+pages remained unanswered. The live evidence establishes a useful index to
+prospective questions, with a rationale an organizer can revisit. The survey
+placed no AccountNode, so the revised instruction to characterize an account
+when placing it was not exercised here. The earlier hierarchy survey and the
+controlled fixture remain the evidence for that capability.
+[Requests, guidance and usage](m5/review-1/empty-survey/execution.json) ·
+[Page map and qualified answers](m5/review-1/empty-survey/retained.json) ·
+[Rendered accounts](m5/review-1/empty-survey/results.html)
+
+## Round 1 cost and verification
+
+| Sequence | Requests / separate cap | Input tokens | Cached input | Output tokens |
+| --- | ---: | ---: | ---: | ---: |
+| Node first | 7 / 12 | 251,957 | 90,624 | 5,748 |
+| Empty-map survey | 10 / 16 | 659,845 | 269,568 | 9,477 |
+
+The two follow-up trials used 17 requests, bringing observed M5 usage to 117
+including the original 100. The type check, build and all 618 tests passed at
+the corrected implementation. The survey integration test now tries to cover
+a tag definition using the survey result alone, then using a node
+characterization. It also tries to cover a node assignment using an organizing
+focus. Each intermediate submission is rejected and the ledger position stays
+unchanged. The fixture's correctly covered submission then succeeds.
+[Controlled integration checks](../../../test/book-organizing.test.ts)
