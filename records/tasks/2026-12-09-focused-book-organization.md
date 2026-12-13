@@ -64,6 +64,10 @@ Context: resolving the standing-placement evidence requirement after M6 integrat
 >
 > Include these note updates in the implementation’s remaining documentation work. This does not approve the overall final review gate.
 
+> I accept the final review gate, including the clean M6 re-review and Copilot review, and authorize task closure.
+> Before closing, confirm that the agreed RECONSIDER handoff and evaluation-watchlist updates are committed. The handoff should reflect completed implementation and link the implementation report and interim answer-authority decision. Preserve the distinction between mechanically verified exclusion of a still-standing placement and the unobserved live choice; that limitation is accepted and carried forward for evaluation, not outstanding implementation work.
+> Complete the task and plan lifecycle updates under the task protocol, recording the delivered scope, verification and accepted limitations.
+
 ## Outcome
 
 ## Verification
