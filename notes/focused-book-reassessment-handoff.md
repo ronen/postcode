@@ -198,7 +198,9 @@ the responsibility and dependency interfaces above:
   apply it to unaddressed maintained review targets, not merely associations absent
   from the new answer. An inquiry may explicitly confirm a maintained association
   outside its answer membership; an independently maintained association is not
-  its withdrawal target.
+  its withdrawal target. For reassessment evaluation, compare the investigator’s
+  grounds, its answer membership and the placement’s standing as described in
+  the [watchlist entry on excluded standing placements](evaluation-watchlist.md#excluded-standing-placement).
 - **Discovery uses and integration evidence:** specify the maintenance scope and
   access for Architectural Survey discovery associations discussed above. Validate
   shared-exposure and refresh behavior with the operational reassessment mechanism;
