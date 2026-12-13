@@ -56,6 +56,14 @@ Context: resolving the standing-placement evidence requirement after M6 integrat
 
 > Accept the limitation and carry the live question into reassessment evaluation, with no further run.
 
+> If you haven't already...   Add the excluded-but-still-standing placement case to `notes/evaluation-watchlist.md`, with a pointer from `notes/focused-book-reassessment-handoff.md` and a link to the relevant validation report.
+>
+> Record that controlled regression verifies that an answer can omit an assignment while leaving it standing, but the live trials did not demonstrate that deliberate choice. I have accepted this evidence limitation with no further run for this implementation.
+>
+> Carry it forward as a question for reassessment evaluation, not an unresolved completion requirement or a claim of live verification. Describe what to observe: whether an investigator deliberately excludes a still-standing placement from its answer, and whether its reasoning and retained membership distinguish that choice from withdrawing the placement.
+>
+> Include these note updates in the implementation’s remaining documentation work. This does not approve the overall final review gate.
+
 ## Outcome
 
 ## Verification
