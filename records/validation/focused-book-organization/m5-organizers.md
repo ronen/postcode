@@ -8,6 +8,13 @@ investigation ran the real state-behavior Lens. Each operation opened a new
 hosted conversation. The organizer could register inquiries and supply focused
 answers within its own production, without executing separate investigators.
 
+The first two empty-map surveys used earlier guidance. The first preceded the
+cross-page guidance in `40da71b`. The second included that change and preceded
+the revised survey objective in `9c40187` and the recommendation guidance in
+`568ff00`. Of the original three broad-organizer sequences, only the four-question
+sequence used both revisions. The two direct sequences used the reviewed
+focused-investigator guidance. Each execution record preserves its instructions.
+
 ## First survey and requester restriction
 
 On an empty map, the first survey supplied one architectural account, three
@@ -73,7 +80,7 @@ map change. The four stages used 35 provider requests.
 
 ## Four existing reading questions
 
-The final survey check began with four mechanically registered, unanswered
+The survey at the round 1 review target began with four mechanically registered, unanswered
 questions about shared policy state, retry schedules, nested cancellation and
 timeouts. These questions deliberately give an organizer material that crosses
 page boundaries. Their initial registration supplied no accounts, vocabulary,
@@ -88,8 +95,11 @@ narrower focus selected definitions of “Retained policy-instance state,”
 question can now be revisited independently of the decision to organize these
 four questions together. The organizer placed both focuses and the architectural
 account. Here the four characterizations selected the pages’ tag assignments.
-The preceding empty-map trial separately demonstrated characterization of an
-AccountNode. The controlled survey fixture combines both cases.
+The survey supplied no characterization, description or label for any of its
+three AccountNodes, despite the instruction to characterize each placement.
+A reader inspecting the account can recover its content, but the placement
+has no node-specific explanation. Only the earlier hierarchy trial produced a
+live characterization of a placed account in these three sequences.
 
 The first assignment submission tried to select two assignment items in one
 declaration on each of two pages. Rejection preserved the previous complete
@@ -98,7 +108,10 @@ the relevant uses together in the page’s characterization. An independent
 comparison of the accepted addresses and designation members found all 13 new
 map declarations in their covering answers. The page map showed four PageNodes
 and three tags. The four relationships incident to the focus AccountNode were
-retained and omitted from the PageNode-only map.
+retained and omitted from the PageNode-only map. They share one parent and
+encode no sequence among the four pages. A reader can find the pages by tag
+but cannot follow the proposed route or see a hierarchy on that map. The
+ordering survives only as editorial advice in the account.
 
 The subsequent situation selected a relationship to a broader question, kept
 the requester’s empty assignment inventory, and recommended the existing
@@ -106,9 +119,10 @@ retained-state tag. Its characterization gave exactly one outstanding change.
 The typed situation data identified the tag, although the prose also included
 a conversation-local handle for its definition, which has limited value to a
 reader outside the trial. The situation corrected a rejected evidence reference.
-These three stages used 19 requests. This trial demonstrates coherent grouping
-under a directed starting population. The two empty-map surveys provide the
-comparison for spontaneous grouping.
+These three stages used 19 requests. This trial demonstrates a useful vocabulary on a directed starting population.
+Both the starting questions and the guidance changed between these runs.
+Their differences cannot establish how the reviewed guidance performs on an
+empty map or which change accounts for the cross-page focus.
 [Requests and repairs](m5/reading-paths/execution.json) · [Designations, membership and provenance](m5/reading-paths/retained.json) · [Readable accounts](m5/reading-paths/results.html)
 
 ## Direct reassessment of the same cancellation question
@@ -194,9 +208,9 @@ an old use selected on supersession, and an unauthorized requester assignment.
 They inspect the ledger after rejection and after interruption following an
 accepted submission. The live archives preserve what each organizer actually
 selected and the reader-facing account fields. Neither a fulfilled contract
-nor a count of rendered fields measures editorial quality. The uneven grouping
-on the empty maps and the stronger results on directed questions bound the
-qualitative finding.
+nor a count of rendered fields measures editorial quality. At the review target, the retained focus explained how the four seeded
+questions fit together, while the page map exposed only their tags. Spontaneous
+grouping under that guidance had not been tested.
 
 All 64 tracked files in the separate Cockatiel checkout matched the captured
 SHA-256 manifest after the trials. The checkout was clean at the recorded

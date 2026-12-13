@@ -840,13 +840,14 @@ test('a survey publishes focused vocabulary, placed accounts and their character
     body: { summary: 'State persists across calls.', responsibilities: ['Own state.'], interactions: ['Accept calls.'], structuralContext: ['Project scope.'], uncertainties: ['Controlled fixture.'] } }],
     declarations: [{ key: 'answer', operation: 'add', target: { kind: 'result', result: ref('architecture') },
       acceptanceContract: 'architectural-survey', qualification: caveat, members: [local('architecture')] }] };
-  const submit = (omit?: string, wrongEndpoint = false) => {
+  const submit = (omit?: string, wrongEndpoint = false, otherAnswers: unknown[] = []) => {
     const select = (keys: string[]) => keys.filter(key => key !== omit).map(key => use('map', key));
     return ledger.accept([{ production, contribution: { inquiries, investigrams: [map, architecture,
       suppliedAssessment('broad', 'organizing-focus', ref('focus'), []),
       suppliedAssessment('tags', 'organizing-focus', ref('vocabulary'), select(tagUses)),
       suppliedAssessment('placement', 'node-characterization', ref('placement'), select(wrongEndpoint ? nodeUses : [...nodeUses, ...edgeUses])),
       suppliedAssessment('arch-placement', 'node-characterization', ref('arch-placement'), select(wrongEndpoint ? ['arch-label', ...edgeUses] : ['arch-label'])),
+      ...otherAnswers,
     ] } }], { intermediate: true }).productions[0]!;
   };
   const before = ledger.position;
@@ -857,6 +858,15 @@ test('a survey publishes focused vocabulary, placed accounts and their character
     assert.equal(ledger.bookObjects().length, 1);
   }
   assert.throws(() => submit(undefined, true), /eligible map associations/);
+  const surveyAnswer = { key: 'coverage', qualification: caveat, items: [{ key: 'answer', type: 'book-survey-coverage', body: coverage }],
+    declarations: [{ key: 'answer', operation: 'add', target: { kind: 'result', result: survey.result },
+      members: [local('coverage'), use('map', 'definition')] }] };
+  assert.throws(() => submit('definition', false, [surveyAnswer]), /Select the description declaration "definition"/);
+  const nodeAssessingTag = suppliedAssessment('other', 'node-characterization', ref('placement'), [use('map', 'definition')]);
+  assert.throws(() => submit('definition', false, [nodeAssessingTag]), /eligible map associations/);
+  const focusAssessingNode = suppliedAssessment('other', 'organizing-focus', ref('focus'), [use('map', 'assignment')]);
+  assert.throws(() => submit('assignment', false, [focusAssessingNode]), /eligible map associations/);
+  assert.equal(ledger.position, before);
   const accepted = submit(), previous = { investigram: accepted.investigrams.map!, declaration: 'definition' };
   for (const [key, inquiry] of [['broad', 'focus'], ['tags', 'vocabulary'], ['placement', 'placement'], ['arch-placement', 'arch-placement'], ['architecture', 'architecture']] as const) {
     const owner = ledger.investigram(accepted.investigrams[key]!);
