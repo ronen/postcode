@@ -343,6 +343,33 @@ test('rollback cannot remove accepted exposure or shift later knowledge into a s
   assert.deepEqual(ledger.production(handle.id).evidence, [evidenceRecord]);
 });
 
+test('a revised characterization may omit a still-standing tag assignment', () => {
+  const { ledger } = setup(), organizer = ledger.invoke(question('organizer')).invocation;
+  const page = ledger.registerPage(question('destination', [project], { perspective: 'interactions' }));
+  const node = ledger.invoke(question('node-characterization', [{ kind: 'book-object', object: page.id }])).invocation;
+  const assignments = ['Calls', 'State'].map(name => {
+    const placement = submit(ledger, agentic(), [{ key: 'map', qualification: caveat,
+      bookObjects: [{ key: 'tag', kind: 'book-tag' }],
+      items: [{ key: 'definition', type: 'book-description', body: { name, description: name + ' perspective.' } },
+        { key: 'placement', type: 'book-tag-assignment', body: { tag: { local: 'tag' }, definitions: [{ investigram: { local: 'map' }, declaration: 'definition' }] } }],
+      declarations: [{ key: 'definition', operation: 'add', target: { kind: 'book-object', object: { local: 'tag' }, role: 'description' }, members: [local('map', 'definition')] },
+        { key: 'placement', operation: 'add', target: { kind: 'book-object', object: page.id, role: 'tag-assignment' }, members: [local('map', 'placement')] }] }], { invocation: organizer.id });
+    return { kind: 'association' as const, association: placement.use('map', 'placement') };
+  });
+  const assessment = account('review', 'node-characterization', node.result);
+  const designation = { key: 'answer', target: { kind: 'result' as const, result: node.result } };
+  const prior = submit(ledger, agentic(), [{ ...assessment, declarations: [{ ...designation, operation: 'add',
+    members: [local('review'), ...assignments] }] }], { invocation: organizer.id }).use('review', 'answer');
+  const current = submit(ledger, agentic(), [{ ...assessment, declarations: [{ ...designation, operation: 'supersede',
+    displaces: [prior], grounds: { text: 'Assess the integrator route. The independent maintenance index remains useful.' },
+    members: [local('review'), assignments[0]!] }] }], { invocation: node.id });
+  const [standing] = ledger.designations(node.result);
+  assert.deepEqual(standing!.address, current.use('review', 'answer'));
+  assert.deepEqual(standing!.declaration.members.filter(m => m.kind === 'association'), [assignments[0]]);
+  assert.equal(ledger.standing(prior).state, 'displaced');
+  for (const member of assignments) assert.equal(ledger.standing(member.association).state, 'standing');
+});
+
 test('focused permissions apply to each new and displaced use and to every answer’s exact membership', () => {
   const { ledger } = setup();
   const focusId = supplyFocus(ledger, 'placed').inquiries!.placed!;
