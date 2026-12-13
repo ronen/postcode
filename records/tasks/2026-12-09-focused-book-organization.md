@@ -48,6 +48,10 @@ Context: one M6 live node assessment with two independently useful placements.
 
 > Run is authorized; estimate how many requests are needed and add some headroom -- the allowance is as a backstop for runaway execution, not as a testing/assessment/verification budget
 
+Context: the bounded M6 investigator chose to keep both assignments standing and include both in its answer.
+
+> Leave the evidence requirement open for the final reviewer and reserve my acceptance decision.
+
 ## Outcome
 
 ## Verification
