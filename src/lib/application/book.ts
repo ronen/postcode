@@ -17,7 +17,7 @@ export interface BookMapProjection {
   readonly kind: 'book-map-projection';
   readonly id: RecordId;
   readonly session: ContributionLedger['session'];
-  readonly method: 'postcode/book-map@1';
+  readonly method: 'postcode/book-map@2';
   readonly lens: 'book-map';
   readonly subject: 'configured-project';
   readonly parameters: Readonly<Record<string, never>>;
@@ -26,7 +26,7 @@ export interface BookMapProjection {
     readonly answers: readonly AssociationAddress[];
     readonly assignments: readonly AssociationAddress[];
   }[];
-  readonly tags: readonly BookObjectInspection[];
+  readonly tags: readonly (BookObjectInspection & { readonly hasCurrentDefinition: boolean })[];
   readonly relationships: readonly BookObjectInspection[];
   readonly coverage: { readonly complete: true; readonly population: 'all-page-nodes'; readonly omitted: readonly string[] };
 }
@@ -87,8 +87,13 @@ export function bookAccess(store: ProgramRecordStore, ledger: ContributionLedger
           }
           return inspect(object.id);
         });
-      const payload = { kind: 'book-map-projection' as const, session: ledger.session, method: 'postcode/book-map@1' as const, lens: 'book-map' as const,
-        subject: 'configured-project' as const, parameters: {}, pages, tags: objects.filter(object => tags.has(object.id as BookTagId)).map(object => inspect(object.id)), relationships,
+      const referencedTags = objects.filter(object => object.kind === 'book-tag' && tags.has(object.id)).map(object => {
+        const tag = inspect(object.id);
+        const hasCurrentDefinition = tag.associations.some(({ declaration }) => declaration.target.kind === 'book-object' && declaration.target.role === 'description');
+        return { ...tag, hasCurrentDefinition };
+      });
+      const payload = { kind: 'book-map-projection' as const, session: ledger.session, method: 'postcode/book-map@2' as const, lens: 'book-map' as const,
+        subject: 'configured-project' as const, parameters: {}, pages, tags: referencedTags, relationships,
         coverage: { complete: true as const, population: 'all-page-nodes' as const, omitted: ['AccountNodes and relationships involving them; tags unused by included assignments and relationship perspectives. No omitted path is interpreted as an edge.'] } };
       const captured = ledger.capture({ ...payload, id: recordId(ledger.session, 'book-map-projection', [payload]) });
       maps.set(captured.id, captured); return captured;

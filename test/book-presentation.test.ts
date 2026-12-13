@@ -23,6 +23,10 @@ test('book trial presentation preserves alternatives, grounds and qualifications
   const rendered = view.map(map, { repertoire: [{ operation: 'context', implementation: 'stub' }], stubAnswerResults: ['result-two'] });
   const html = view.document('Controlled <map>', [rendered.html]);
   for (const expected of ['Tag &lt;script&gt;', 'Description &lt;unsafe&gt;', 'Relationship grounds &lt;unsafe&gt;', 'Declaration grounds &lt;unsafe&gt;', 'Qualification &lt;limit&gt;\\u001b', 'Withdrawal grounds &lt;unsafe&gt;', 'Unresolved disagreement &lt;unsafe&gt;', 'name-a', 'name-b', 'require reconsideration', 'Prospective question', 'STUB answer available', 'Account paths omitted']) assert.ok(html.includes(expected), expected);
+  const missing = view.map({ ...map, tags: [{ identity: { id: 'tag' }, hasCurrentDefinition: false, associations: [], support }] });
+  assert.equal(missing.names.get('tag'), 'Tag 1 (no current definition)');
+  assert.ok(missing.html.includes('Tag 1 (no current definition)'));
+  assert.ok(!missing.html.includes('Tag &lt;script&gt;'), 'historical support is not a current definition');
   assert.ok(!html.includes('PRIVATE_SOURCE_SENTINEL'));
   assert.ok(!html.includes('<script>'));
   assert.ok(!html.includes('\u001b'));

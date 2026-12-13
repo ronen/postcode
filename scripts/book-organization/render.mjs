@@ -1,5 +1,5 @@
 /** Human-facing trial Presentation over supplied captures only; no ledger or source access. */
-export const presentationMethod = 'trial/book-organization-html@2';
+export const presentationMethod = 'trial/book-organization-html@3';
 const controls = text => String(text).replace(/[\u0000-\u0008\u000b-\u001f\u007f-\u009f\u202a-\u202e\u2066-\u2069]/g, c => `\\u${c.charCodeAt(0).toString(16).padStart(4, '0')}`);
 const escape = text => controls(text).replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;').replaceAll('"', '&quot;').replaceAll("'", '&#39;');
 const address = value => typeof value === 'string' ? value : Object.entries(value).map(([key, val]) => `${key}: ${val}`).join('; ');
@@ -76,7 +76,7 @@ export function bookPresentation() {
       }));
       return descriptions.length ? `${fallback}: ${[...new Set(descriptions)].join(' / ')}` : fallback;
     };
-    const names = new Map([...map.pages.map((page, i) => [page.node.identity.id, label(page.node, `Page ${i + 1}`)]), ...map.tags.map((tag, i) => [tag.identity.id, label(tag, `Tag ${i + 1}`)]), ...map.relationships.map((edge, i) => [edge.identity.id, `Relationship ${i + 1}`])]);
+    const names = new Map([...map.pages.map((page, i) => [page.node.identity.id, label(page.node, `Page ${i + 1}`)]), ...map.tags.map((tag, i) => [tag.identity.id, tag.hasCurrentDefinition === false ? `Tag ${i + 1} (no current definition)` : label(tag, `Tag ${i + 1}`)]), ...map.relationships.map((edge, i) => [edge.identity.id, `Relationship ${i + 1}`])]);
     for (const [id, label] of Object.entries(entityLabels)) names.set(id, `Captured navigation name: ${label} (${id}); the name alone does not establish an architectural role`);
     let html = `<h2>${text('map-title', title)}</h2>${reference(map.id)}${p('map-coverage', 'All PageNodes at this capture are included. Prospective questions do not establish that an explanation exists. Equally standing descriptions, assignments and relationship assertions remain separate; order implies no preference.')}${list('map-omission', map.coverage.omitted)}`;
     for (const page of map.pages) {

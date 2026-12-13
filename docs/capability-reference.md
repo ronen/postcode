@@ -36,7 +36,7 @@ closure; further calls require a live valid Session.
 | `inventory(scope, history?)` | Exact book association addresses in the requested object/role scope, without acquiring their content. |
 | `acquire({ item })` / `acquire({ association })` | Immutable exact content/use and qualified support, with standing captured at acquisition. |
 | `discover(scope, options?)` | Questions by investigation, node/tag identities, relationship endpoints/pairs, or nodes by tag. Pages retain their population, domain, bounds, exact references and continuation. |
-| `map()` / `exactMap(id)` | Apply the `book-map` Lens to the configured project, or retrieve that exact earlier capture. Includes all PageNodes and eligible tags/relationships; omits AccountNode paths without inventing edges. |
+| `map()` / `exactMap(id)` | Apply the `book-map` Lens to the configured project, or retrieve that exact earlier capture. Includes all PageNodes and eligible tags and relationships. Each referenced tag reports `hasCurrentDefinition` from its standing descriptions. Dependent assignments and relationship uses keep their own status. AccountNode paths are omitted. |
 
 Discovery defaults to 100 entries and accepts limits from 1 to 1000. A continuation
 reads the same captured population even after additions or withdrawals. Inventories,

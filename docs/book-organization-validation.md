@@ -62,7 +62,11 @@ cancellation and signal ownership. The node trial characterizes that page. An op
 initial organizing concern when testing a specific editorial objective.
 With `alternativePlacement: true`, a second standing characterization selects a
 State assignment for the same node. Compare the exact membership of later answers
-with both alternatives and check any explicit displacements.
+with both alternatives and check any explicit displacements. For a controlled
+two-audience comparison, `placementContext` may supply `stateDefinition`
+and the initial `primary` and `alternative` Node Characterization bodies.
+The archived spec preserves these editorial inputs separately from the hosted
+investigator’s actual submission.
 Other existing stages exercise a controlled organizer and legacy functionality.
 
 The account runner retains questions, exact contributions, outcomes, fulfillments

@@ -305,6 +305,45 @@ test('page-map Lens captures qualified alternatives and omits AccountNode paths 
   assert.equal(ledger.productions().length, 2, 'read-only map and client acquisition produced no work or exposure');
 });
 
+test('page-map keeps a referenced tag without a current definition and preserves its qualified uses', async () => {
+  const { bookAccess } = await import('../src/lib/application/book.js');
+  const { MemoryProgramRecordStore } = await import('../src/lib/memory-store.js');
+  const ledger = create(), { one, survey, objects, result } = smallMap(ledger);
+  const access = bookAccess(new MemoryProgramRecordStore(), ledger);
+  const target = { kind: 'book-object' as const, object: objects.tag!, role: 'description' as const };
+  const extra = submit(ledger, agentic(), [{ key: 'extra', qualification: caveat,
+    items: [{ key: 'name', type: 'book-description', body: { name: 'Concurrency', description: 'Another perspective.' } },
+      { key: 'label', type: 'prose', body: { text: 'Review vocabulary' } }],
+    declarations: [{ key: 'meaning', operation: 'add', target, members: [localItem('extra', 'name')] },
+      { key: 'label', operation: 'add', target: { ...target, role: 'label' }, members: [localItem('extra', 'label')] }] }],
+  { invocation: survey.invocation.id });
+  const before = access.map(), original = JSON.stringify(before);
+  const retire = (use: ReturnType<typeof result.use>) => submit(ledger, agentic(), [{ key: 'retire', qualification: caveat,
+    declarations: [{ key: 'remove', operation: 'withdraw', displaces: [use], grounds: { text: 'Retire this use.' } }] }],
+  { invocation: survey.invocation.id }).use('retire', 'remove');
+  const cause = retire(result.use('map', 'tag'));
+  assert.equal(access.map().tags[0]!.hasCurrentDefinition, true, 'an independent definition still stands');
+  retire(extra.use('extra', 'meaning'));
+  const position = ledger.position, current = access.map(), tag = current.tags[0]!;
+  assert.equal(tag.identity.id, objects.tag);
+  assert.equal(tag.hasCurrentDefinition, false);
+  assert.deepEqual(tag.associations.map(entry => entry.address), [extra.use('extra', 'label')]);
+  assert.equal(current.tags.length, 1);
+  const page = current.pages.find(page => page.node.identity.id === one.id)!;
+  assert.deepEqual(page.assignments, [result.use('map', 'assignment')]);
+  for (const use of [page.node.associations[0]!, current.relationships[0]!.associations[0]!]) {
+    assert.equal(use.status.standing.state, 'standing');
+    assert.deepEqual(use.status.membership.map(c => c.change), [cause]);
+  }
+  assert.equal(JSON.stringify(access.exactMap(before.id)), original);
+  assert.ok(Object.isFrozen(tag));
+  assert.equal(ledger.position, position);
+  retire(result.use('map', 'assignment'));
+  assert.equal(access.map().tags[0]!.identity.id, objects.tag, 'the included relationship still references the tag');
+  retire(result.use('map', 'edge'));
+  assert.deepEqual(access.map().tags, []);
+});
+
 test('registration concerns propagate through actual producer input and captured answer support', async () => {
   const { bookAccess } = await import('../src/lib/application/book.js');
   const { MemoryProgramRecordStore } = await import('../src/lib/memory-store.js');

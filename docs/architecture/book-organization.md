@@ -293,7 +293,13 @@ The `book-map` Lens is packaged as `session.book.map()` with fixed
 `configured-project` subject and empty parameters. It selects every PageNode,
 current assignments and answer references, tags referenced by those assignments or
 included relationship perspectives, and fixed relationship targets whose endpoints
-are both PageNodes. Qualified assertions/alternatives remain separate. AccountNode
+are both PageNodes. Each included tag inspection carries `hasCurrentDefinition`,
+computed from its standing description associations at capture time. A tag can
+retain a label and remain referenced after its last definition is withdrawn.
+Its current inspection keeps the other qualified associations. The uses that
+selected the withdrawn definition retain their exact dependency and any
+membership concerns. An earlier exact map preserves its own definition status.
+Qualified assertions/alternatives remain separate. AccountNode
 paths are omitted without contraction into edges. Each projection records explicit
 coverage, version, Session and a content-derived identity; `exactMap` retrieves the
 same frozen capture after later mutations. Projection support contains captured

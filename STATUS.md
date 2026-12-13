@@ -13,8 +13,11 @@ there is no current human investigation interface. See the
 - **Book organization and internal accounts.** Direct bounded book surveys and
   targeted page-situation requests retain qualified accounts, tags, destinations
   and relationships. Exact page inputs, survey prerequisites and injected destination
-  repertoires constrain organizing work. Architectural Survey and Organizing Rationale
-  also execute independently. Immutable maps and exact/current access preserve
+  repertoires constrain organizing work. Architectural Survey, Organizing Focus
+  and Node Characterization execute independently. Organizing Focus replaces
+  the earlier Organizing Rationale contract. A referenced tag whose definitions
+  have all been withdrawn stays visible on the page map. Immutable maps and
+  exact/current access preserve
   alternatives and reconsideration causes; accepted interim work survives later
   attempt failure without implying successful completion.
   [Book organization architecture](docs/architecture/book-organization.md)
