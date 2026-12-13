@@ -44,6 +44,10 @@ Context: M5 round 1 identified missing live evidence for standing alternatives a
 
 > github copilot review is in. it's clean, so handle it as usual then proceed to M6
 
+Context: one M6 live node assessment with two independently useful placements.
+
+> Run is authorized; estimate how many requests are needed and add some headroom -- the allowance is as a backstop for runaway execution, not as a testing/assessment/verification budget
+
 ## Outcome
 
 ## Verification
