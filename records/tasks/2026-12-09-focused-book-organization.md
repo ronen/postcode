@@ -52,6 +52,10 @@ Context: the bounded M6 investigator chose to keep both assignments standing and
 
 > Leave the evidence requirement open for the final reviewer and reserve my acceptance decision.
 
+Context: resolving the standing-placement evidence requirement after M6 integrated review, separately from the final review gate.
+
+> Accept the limitation and carry the live question into reassessment evaluation, with no further run.
+
 ## Outcome
 
 ## Verification
