@@ -1,8 +1,8 @@
 # Focused book organization
 
-Status: active
+Status: completed
 Opened: 2026-12-09
-Closed:
+Closed: 2026-12-13
 
 ## Task
 
@@ -70,4 +70,14 @@ Context: resolving the standing-placement evidence requirement after M6 integrat
 
 ## Outcome
 
+Completed all six milestones of the [focused book organization plan](../../docs/plans/focused-book-organization.md). Explicitly established inquiries retain their identities across fresh executions. Contract-conforming answers can be supplied atomically with new inquiries. Eligible content from an unsuccessful terminal submission can be retained with its qualification and exposure. Declared association dependencies carry displacement concerns through exact answer membership.
+
+Organizing Focus and Node Characterization can independently revisit an organizing judgment. Book Survey and Page Situation can supply focused answers while organizing, with each added or superseded map association covered in the same submission. Page Situation preserves its requester's tag assignments. Direct focused executions can revise answer designations for their own identified inquiry. The page-map Lens keeps referenced tags visible when their last definition is withdrawn, preserves exact earlier captures and exposes concerns on dependent uses.
+
+The human accepted the final integrated gate, including the clean M6 re-review and Copilot review. A controlled regression verifies that an assessment can omit a tag assignment while it remains standing. The live trials did not demonstrate that deliberate choice. The human accepted this evidence limitation with no further implementation run. The reassessment handoff and evaluation watchlist carry forward what to observe in later work. Reconsidering revision authority, maintenance ownership and operational refresh belongs to RECONSIDER. [Interim answer-authority decision](../../docs/decisions/focused-answer-revision-authority.md)
+
 ## Verification
+
+- Type checking, the build and the complete regression suite passed. The M6 re-review reproduced 620 passes with zero failures, skips or cancellations. Copilot reported no open issues. [Final review disposition](../reviews/focused-book-organization/2026-12-13-m6-integrated-disposition.md)
+- Bounded Cockatiel trials exercised direct focused assessments, survey-supplied answers and page-situation recommendations over a real local investigation. The M6 run used 12 requests and selected both standing assignments. Destination stubs established prospective questions, and the presentation checks exercised rendered captures without browser-layout testing. [Integrated implementation and validation report](../validation/focused-book-organization/m6-integrated.md)
+- Before closure, verified the committed watchlist entry and RECONSIDER handoff, including its links to the implementation report, interim authority decision and watchlist anchor. The plan and its index entry were marked completed in `6fff129`.
