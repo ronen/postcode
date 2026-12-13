@@ -58,8 +58,12 @@ recorded hashes and the clean checkout remained at
 passed. [Requests, repair and usage](m6/independent-placements/execution.json)
 · [Fixture license](m6/Cockatiel-LICENSE)
 
-**Open for final review.** The M6 investigator deliberately retained two
-complementary routes. The M5 node-first investigator deliberately withdrew an
+**Open for final review.** The supplied focus brief asked the investigator to make
+the page discoverable from both perspectives, and the revised State definition covered the
+per-execution cleanup that the source demonstrated. Including both assignments
+was the expected whole-selection judgment. The investigator endorsed both
+routes and gave no grounds for leaving one standing outside its answer, so this
+scenario tells us little about when an investigator would make that choice. The M5 node-first investigator deliberately withdrew an
 assignment under a narrower definition. Neither live run demonstrated a
 deliberately excluded association remaining standing. In the controlled
 regression a revised characterization selects just one of two former members,
