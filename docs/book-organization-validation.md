@@ -109,3 +109,7 @@ includes the initial semantic failure, corrected run, costs, maps and direct acc
 
 See the [capability reference](capability-reference.md#direct-book-organizing) and
 [implemented architecture](architecture/book-organization.md) for runtime boundaries.
+
+The [focused integration report](../records/validation/focused-book-organization/m6-integrated.md)
+links the subsequent survey, situation and direct reassessment archives, along
+with their request counts, limitations and client checks.

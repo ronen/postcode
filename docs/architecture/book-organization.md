@@ -355,3 +355,7 @@ retained and applied choices in its grounds and reserves recommendations for
 unapplied organizing changes. Discovery is paged;
 association inventories, exact support and maps are eager. Retention and continuation
 are Session-local; persistence and automatic reconsideration execution are absent.
+
+The [focused integration report](../../records/validation/focused-book-organization/m6-integrated.md)
+covers direct reassessment and broad organizer judgments, the missing-definition
+page-map capture, and the handoff to reassessment and page composition.
