@@ -1,0 +1,72 @@
+States of Each CircuitBreakerPolicy instance, represented by its innerState field
+  [Closed]  Normal operation. Calls execute; classified successes and failures are reported to the configured IBreaker, and a failure opens the circuit only when that breaker says to open.
+  [Open]  Automatically opened. Calls are rejected with BrokenCircuitError until the selected backoff duration has elapsed; the first later execute request starts recovery.
+  [HalfOpen]  Recovery sampling. Up to the configured number of calls execute, additional calls wait for the sampling decision, and classified outcomes decide whether to reopen or close.
+  [Isolated]  Manually held open. Calls are rejected with IsolatedCircuitError; a reference count of isolation handles keeps this condition in force.
+Transitions
+T1  Closed → Open
+      trigger: An executed call produces a classified failure.
+      guard: The configured IBreaker.failure(Closed) call returns true.
+      effect: Records the failure, creates the first backoff using that failure and abort signal, records the opening time and attempt number 1, then emits onBreak and onStateChange(Open).
+T2  Open → HalfOpen
+      trigger: execute() is requested.
+      guard: The elapsed time since opening is at least the current backoff duration.
+      effect: Creates a fresh half-open sample with incremented attempt number and zeroed in-flight/success/failure counts, emits onHalfOpen and onStateChange(HalfOpen), and runs the triggering call as part of the sample.
+T3  HalfOpen → Open
+      trigger: A classified half-open failure is recorded.
+      guard: Recorded failures exceed threshold multiplied by configured sample-call count.
+      effect: Reports failure(HalfOpen) to the delegated breaker, advances the backoff, records a new opening time while retaining the half-open attempt number, resolves the half-open decision so waiting calls can continue under the new state, and emits onBreak and onStateChange(Open).
+T4  HalfOpen → Closed
+      trigger: A half-open sample outcome completes.
+      guard: The configured number of sample outcomes has been recorded, no sampled call remains in flight, and the failure guard for reopening has not fired.
+      effect: Reports success(HalfOpen) to the delegated breaker, resolves the half-open decision so waiting calls can continue, and emits onReset and onStateChange(Closed).
+T5  Closed → Isolated
+      trigger: isolate() is called.
+      effect: Creates isolated state with one live handle, emits onBreak with an isolated marker, and emits onStateChange(Isolated).
+T6  Open → Isolated
+      trigger: isolate() is called.
+      effect: Replaces the automatic open state with isolated state holding one live handle, emits onBreak with an isolated marker, and emits onStateChange(Isolated).
+T7  HalfOpen → Isolated
+      trigger: isolate() is called.
+      effect: Resolves the pending half-open decision, replaces the sample with isolated state holding one live handle, emits onBreak with an isolated marker, and emits onStateChange(Isolated).
+T8  Isolated → Closed
+      trigger: An isolation handle is disposed for the first time.
+      guard: Decrementing the isolation reference count leaves zero live handles.
+      effect: Resets to Closed and emits onReset and onStateChange(Closed).
+State bearer: Each CircuitBreakerPolicy instance, represented by its innerState field.
+Entry: Closed, Used when construction receives no initialState; when initialState is supplied, construction restores its serialized ownState instead and also restores the delegated breaker's state..
+States shown: the account claims these are all the states.
+Transitions shown: the account claims these are all the transitions.
+Applies to: Applies to the state-changing behavior implemented by CircuitBreakerPolicy. Construction-time restoration is an alternate entry mechanism, not a runtime transition.
+Not representable in this diagram: Concurrent half-open calls and waiting callers are summarized by guards and effects rather than modelled as parallel regions.
+Not representable in this diagram: Construction-time hydration can restore serialized state and delegated-breaker state; the flat transition graph does not represent hydration as an ordinary state transition.
+Not representable in this diagram: Non-transitioning updates are omitted from the edge set: successful Closed calls, Closed failures for which the delegated breaker returns false, rejected Open/Isolated calls, half-open sample count updates before a decision, and additional isolate()/dispose() operations that only change the isolation reference count.
+The diagram arranges the supplied account. It adds no state, transition or completeness claim, and the absence of an arrow is not a claim that no transition exists unless stated above.
+Trial record
+Trial answer: session:d6dbd3a3-edc3-468e-8500-0425fd27417e:contribution-projection:903f6f44647ab46737c3a6ffc45717f04a2cff6ec42949eaf24f049ddeb7f213
+Alternative 1 of 1.
+Alternative designation: {"investigram":"session:d6dbd3a3-edc3-468e-8500-0425fd27417e:investigram:17b2c564140665bae19568557a8f6b8fc99f6cbf0c3395d981d8385d6b6239da","declaration":"answer"}
+Account item: {"investigram":"session:d6dbd3a3-edc3-468e-8500-0425fd27417e:investigram:17b2c564140665bae19568557a8f6b8fc99f6cbf0c3395d981d8385d6b6239da","item":"model"}
+Qualifications of this alternative
+Selected content: model: Interpretation (postcode/contribution-dialog@34 postcode/state-behavior@1 definition:d91cd7f6fb0a09c16542914155901b5e39fe6a61904edba1b522a07782ac0caa).
+Selected content: model: This is a flat model of externally significant CircuitState changes. It does not claim a full concurrency protocol or model the mutable internal state of concrete IBreaker implementations.
+Selected content: model: The transition list is complete for assignments that change CircuitBreakerPolicy.innerState.value in the captured file, excluding constructor hydration as stated in applicability.
+Selected content: model: Invalid or externally fabricated initialState values are outside the intended toJSON-based restoration path and are not modelled.
+Selected content: model — owner: Interpretation (postcode/contribution-dialog@34 postcode/state-behavior@1 definition:d91cd7f6fb0a09c16542914155901b5e39fe6a61904edba1b522a07782ac0caa).
+Selected content: model — owner: The account is derived from the captured TypeScript source of CircuitBreakerPolicy and the IBreaker contract; it is not validated by runtime execution or tests.
+Selected content: model — owner: Concrete IBreaker implementations can choose different closed-state opening criteria. The model therefore treats the delegated boolean result of IBreaker.failure() as the guard rather than claiming one universal failure threshold.
+Selected content: model — owner: The captured source is first-observed rather than an atomic repository snapshot.
+Selected content: explanation: Interpretation (postcode/contribution-dialog@34 postcode/state-behavior@1 definition:d91cd7f6fb0a09c16542914155901b5e39fe6a61904edba1b522a07782ac0caa).
+Selected content: explanation: The explanation describes the captured implementation and IBreaker interface, not observed timing under a live scheduler.
+Selected content: explanation: The precise closed-state opening algorithm depends on the configured IBreaker implementation and is intentionally left delegated.
+Selected content: explanation: Concurrent completion ordering can affect which half-open result first causes a decision; stale completions are ignored after innerState identity changes, but no exhaustive interleaving proof was performed.
+Selected content: explanation — owner: Interpretation (postcode/contribution-dialog@34 postcode/state-behavior@1 definition:d91cd7f6fb0a09c16542914155901b5e39fe6a61904edba1b522a07782ac0caa).
+Selected content: explanation — owner: The account is derived from the captured TypeScript source of CircuitBreakerPolicy and the IBreaker contract; it is not validated by runtime execution or tests.
+Selected content: explanation — owner: Concrete IBreaker implementations can choose different closed-state opening criteria. The model therefore treats the delegated boolean result of IBreaker.failure() as the guard rather than claiming one universal failure threshold.
+Selected content: explanation — owner: The captured source is first-observed rather than an atomic repository snapshot.
+Selected use: answer: Interpretation (postcode/contribution-dialog@34 postcode/state-behavior@1 definition:d91cd7f6fb0a09c16542914155901b5e39fe6a61904edba1b522a07782ac0caa).
+Selected use: answer: Completeness is claimed for state-value changes in the captured CircuitBreakerPolicy source, not for all mutable data in the policy, its executor, or concrete breaker strategies.
+Selected use: answer — owner: Interpretation (postcode/contribution-dialog@34 postcode/state-behavior@1 definition:d91cd7f6fb0a09c16542914155901b5e39fe6a61904edba1b522a07782ac0caa).
+Selected use: answer — owner: The account is derived from the captured TypeScript source of CircuitBreakerPolicy and the IBreaker contract; it is not validated by runtime execution or tests.
+Selected use: answer — owner: Concrete IBreaker implementations can choose different closed-state opening criteria. The model therefore treats the delegated boolean result of IBreaker.failure() as the guard rather than claiming one universal failure threshold.
+Selected use: answer — owner: The captured source is first-observed rather than an atomic repository snapshot.
