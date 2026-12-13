@@ -58,7 +58,7 @@ recorded hashes and the clean checkout remained at
 passed. [Requests, repair and usage](m6/independent-placements/execution.json)
 · [Fixture license](m6/Cockatiel-LICENSE)
 
-**Open for final review.** The supplied focus brief asked the investigator to make
+**Accepted evidence limitation.** The supplied focus brief asked the investigator to make
 the page discoverable from both perspectives, and the revised State definition covered the
 per-execution cleanup that the source demonstrated. Including both assignments
 was the expected whole-selection judgment. The investigator endorsed both
@@ -68,8 +68,8 @@ assignment under a narrower definition. Neither live run demonstrated a
 deliberately excluded association remaining standing. In the controlled
 regression a revised characterization selects just one of two former members,
 both assignments still stand, and the earlier designation is displaced. That
-verifies the runtime distinction. The human reserved acceptance of the live
-evidence requirement for final review. [Controlled execution regression](../../../test/book-execution.test.ts)
+verifies the runtime distinction. After round 1 review, the human accepted this limitation and carried the live
+question into reassessment evaluation. [Controlled execution regression](../../../test/book-execution.test.ts)
 · [Task follow-ups](../../tasks/2026-12-09-focused-book-organization.md)
 
 ## Missing definitions and exact captures
@@ -113,6 +113,12 @@ the actual usage by stage. [M4 costs](m4-direct-accounts.md) · [M5 costs](m5-or
   design. Generalize or replace the interim identified-inquiry rule when
   introducing inquiry-level revision authority. Test first-answer supply as a
   distinct authority. [Interim decision](../../../docs/decisions/focused-answer-revision-authority.md)
+- **Deliberate omission.** In reassessment evaluation, examine when an
+  investigator explains that another placement should remain operative while
+  excluding it from its own answer. Inspect the new designation's exact members,
+  the omitted association's standing, any earlier answers that still select it,
+  and the investigator's stated grounds. Those observations distinguish an
+  intentional editorial choice from an overlooked use. [M6 review](../../reviews/focused-book-organization/2026-12-13-m6-integrated-round-1-findings.md)
 - **Changed support.** Preserve dependency addresses and their membership paths,
   including paths where the change was already known at submission. A new use
   selecting an old definition keeps its historical basis. Evaluate whether a
