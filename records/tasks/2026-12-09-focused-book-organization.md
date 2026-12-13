@@ -39,6 +39,9 @@ Context: M5 round 1 identified missing live evidence for standing alternatives a
 
 > Clarify the placement and reading-route guidance in M5, then run one empty-map survey capped at 16 additional provider requests.
 
+> Choose option 1. Record the rerun’s deliberate withdrawal of State and retention of Calls as valid M5 evidence. Carry the distinct case—excluding an association from the new assessment’s answer membership while deliberately leaving it standing in the map—as an explicit outstanding M6 live-validation requirement.
+> Keep the M5 review gate separate; this defers the evidence requirement rather than waiving it. For M6, use a bounded scenario where preserving an alternative is substantively reasonable, report the agent’s actual judgment, and do not rerun repeatedly just to obtain the expected choice. This direction does not authorize additional provider requests beyond the agreed allowances.
+
 ## Outcome
 
 ## Verification
