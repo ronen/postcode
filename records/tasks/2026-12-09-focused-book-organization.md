@@ -33,6 +33,12 @@ Context: M4 round 1 found that a direct focus or characterization could change a
 
 > Copilot has a clean review; handle it as usual then you can proceed to M5
 
+Context: M5 round 1 identified missing live evidence for standing alternatives and empty-map survey guidance, and a reading route absent from the reader's map.
+
+> Authorize one node-first M5 rerun, capped at 12 additional provider requests. Report the investigator’s actual choice.
+
+> Clarify the placement and reading-route guidance in M5, then run one empty-map survey capped at 16 additional provider requests.
+
 ## Outcome
 
 ## Verification
