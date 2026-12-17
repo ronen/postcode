@@ -60,7 +60,9 @@ export function validateFinding(store: ProgramRecordStore, use: MethodUse): void
     const subject = value.kind === 'claim' ? value.subject
       : value.kind === 'dependency-occurrence' || value.kind === 'dependency-coverage' ? value.owner : null;
     const family = value.kind === 'claim' ? value.information.type : value.kind;
-    if (subject !== source.id || owner.providerKey !== 'use ' + finding.providerKey
+    const policyMatches = value.kind === 'dependency-coverage' ? owner.providerKey.startsWith('coverage ') && value.method === finder.method
+      : owner.providerKey === 'use ' + finding.providerKey;
+    if (subject !== source.id || !policyMatches
       || attribute.key !== (family === 'symbol' || family === 'group' ? 'name' : family)
       || !('context' in value) || item.qualification.contexts[0] !== value.context) deny();
   }

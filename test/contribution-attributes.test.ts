@@ -1,3 +1,5 @@
+import { evaluateDependencies } from '../src/lib/dependencies/evaluate.js';
+import { nativeItem } from '../src/lib/contributions/native.js';
 import assert from 'node:assert/strict';
 import path from 'node:path';
 import test from 'node:test';
@@ -136,4 +138,28 @@ test('a controlled compatible pair still checks add and displace rights separate
     move(entries);
     assert.equal(ledger.standing(source.address).state, 'displaced');
   }
+});
+
+test('recognition coverage is one qualified entry for all requests of each module and method', async () => {
+  const { store, evaluation, analysis } = await discover(path.resolve('fixtures/dependency-contract/tsconfig.json'), [], controlledHost);
+  const ledger = sessionLedger(store, evaluation.session), dependencies = evaluateDependencies(store, analysis);
+  const records = dependencies.coverage.map(id => store.get(id)).filter(r => r.kind === 'dependency-coverage');
+  let multiple = false;
+  for (const id of evaluation.modules) {
+    const entity = moduleEntity(store, id)!;
+    const expected = records.filter(record => record.owner === id);
+    const entries = ledger.entries(entity, 'dependency-coverage');
+    assert.equal(entries.length, expected.length ? 1 : 0);
+    if (expected.length < 2) continue;
+    multiple = true;
+    const entry = entries[0]!;
+    assert.deepEqual(entry.declaration.members, expected.map(record => ({ kind: 'item', item: nativeItem(store, record.id) })));
+    assert.equal(new Set(expected.map(record => record.method)).size, 1);
+    ledger.accept([{ production: revision(ledger, [entry.address]), contribution: { investigrams: [{ key: 'remove', qualification: organizing,
+      declarations: [{ key: 'withdraw', operation: 'withdraw', displaces: [entry.address], grounds }] }] } }]);
+    evaluateDependencies(store, analysis);
+    assert.deepEqual(ledger.entries(entity, 'dependency-coverage'), []);
+    assert.deepEqual(ledger.entries(entity, 'dependency-coverage', 'all'), [entry]);
+  }
+  assert.ok(multiple);
 });

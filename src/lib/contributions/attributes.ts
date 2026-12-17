@@ -12,7 +12,7 @@ export interface Attribute {
   readonly label: string;
   readonly meaning: string;
   /** A content type requires a single item. Answers use the inquiry's result contract. */
-  readonly data: { readonly kind: 'items' } | { readonly kind: 'item'; readonly type: string }
+  readonly data: { readonly kind: 'items'; readonly type?: string } | { readonly kind: 'item'; readonly type: string }
     | { readonly kind: 'answer'; readonly contract: string | null };
   readonly domain: InvestigationDomain;
   readonly position: number;
@@ -57,7 +57,8 @@ export function providerSchema(entity: Entity): MethodSchema[] {
       native('module-placement', 'Placement of the module in the captured repository', 'concern'),
       native('dependency', 'Dependencies from this module'),
       native('dependency-occurrence', 'Individual dependency requests owned by this module'),
-      native('dependency-coverage', 'Dependency recognition coverage for this module', 'concern')];
+      { ...native('dependency-coverage', 'All recognition coverage records for this module on the dependency evaluation basis', 'concern'),
+        data: { kind: 'items', type: 'native-finding' } }];
     case 'group': return [name, native('group-properties', 'Group properties on the evaluated population', 'concern'),
       native('group-containment', 'Directly contained groups'), native('artifact-placement', 'Direct artifact placements'),
       native('group-documentation', 'Direct repository documentation associations')];

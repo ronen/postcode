@@ -1025,25 +1025,29 @@ export class ContributionLedger {
       const use = declared(address);
       if (use.operation === 'withdraw' || targetKey(use.target) !== targetKey(target)) fail('Association dependency must identify the required target and role');
     }
-    const checkMethod = (handle: ProductionHandle, owner: Investigram, entry: AssociationDeclaration, displacement: boolean) => {
+    const checkEntityEntry = (handle: ProductionHandle, owner: Investigram, entry: AssociationDeclaration, displacement: boolean) => {
       if (entry.target.kind !== 'entity') return;
       const { entity, attribute: key } = entry.target;
       const attribute = attributes.resolve(entity, key);
       if (attribute.domain !== entry.domain) deny('Entry must use the attribute Domain');
-      const member = entry.members[0]!;
-      const selected = member.kind === 'item' ? member.item : fail('Expected an item');
-      const item = stagedItems.get(itemKey(selected)) ?? this.item(selected);
-      if (attribute.data.kind === 'item' && (entry.members.length !== 1 || item.type !== attribute.data.type)) {
-        fail('Entry must supply one item of the attribute data type');
+      const data = attribute.data;
+      if (data.kind === 'item' && entry.members.length !== 1) fail('Entry must supply one item of the attribute data type');
+      const method = attribute.origin.kind === 'predefined' && !permitsRevision(this.#methods?.revisions, handle, entry, displacement);
+      if (method && (displacement || entry.operation !== 'add' || attribute.origin.kind !== 'predefined'
+        || handle.producer.method !== attribute.origin.policy || !this.#methods?.owns(handle, stagedById.get(owner.id)!.raw))) {
+        deny('Method attribute requires designated production authority');
       }
-      if (attribute.origin.kind !== 'predefined') return;
-      if (permitsRevision(this.#methods?.revisions, handle, entry, displacement)) return;
-      if (displacement || entry.operation !== 'add' || handle.producer.method !== attribute.origin.policy
-        || !this.#methods?.owns(handle, stagedById.get(owner.id)!.raw)) deny('Method attribute requires designated production authority');
-      const source = stagedById.get(selected.investigram);
-      if (!source || !this.#methods?.owns(source.handle, source.raw)) return deny('Expected the designated method finding in this pool');
-      this.#methods!.validate({ attribute, entry, owner, entity: created.get(entity) ?? this.entity(entity),
-        item, finding: retained[source.ordinal]!, finder: source.handle.producer });
+      for (const member of entry.members) {
+        const selected = member.kind === 'item' ? member.item : fail('Expected an item');
+        const item = stagedItems.get(itemKey(selected)) ?? this.item(selected);
+        if (data.kind !== 'answer' && data.type && item.type !== data.type) fail('Entry must supply the attribute data type');
+        if (!method) continue;
+        const source = stagedById.get(selected.investigram);
+        const finding = source ? retained[source.ordinal]! : this.investigram(selected.investigram);
+        if (source && !this.#methods?.owns(source.handle, source.raw)) deny('Expected a designated method finding');
+        const finder = source ? source.handle.producer : this.production(finding.production).producer;
+        this.#methods!.validate({ attribute, entry, owner, entity: created.get(entity) ?? this.entity(entity), item, finding, finder });
+      }
     };
     const answered = new Set<QueryResultId>();
     for (const owner of retained) {
@@ -1060,10 +1064,10 @@ export class ContributionLedger {
       }
       for (const declaration of owner.declarations) {
         if (declaration.operation !== 'add' && declaration.displaces.some(address => this.association(address).declaration.domain !== declaration.domain)) deny('Displacement must be accepted under the domain of every displaced use');
-        if (declaration.operation !== 'withdraw') checkMethod(production, owner, declaration, false);
+        if (declaration.operation !== 'withdraw') checkEntityEntry(production, owner, declaration, false);
         if (declaration.operation !== 'add') for (const address of declaration.displaces) {
           const old = this.association(address);
-          checkMethod(production, old.owner, old.declaration, true);
+          checkEntityEntry(production, old.owner, old.declaration, true);
           if (declaration.operation === 'withdraw') continue;
           const next = declaration.target, prior = old.declaration.target;
           if (targetKey(next) === targetKey(prior)) continue;
