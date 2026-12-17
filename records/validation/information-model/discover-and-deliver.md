@@ -20,7 +20,7 @@ selected after repair.
 | `state-behavior` | Same module startup. A repeated question supplies its earlier designations for review. A state model's bearer can remain unnamed. | [Application](../../../test/contribution-application.test.ts) checks the fresh run and follow-up. [Support capture](../../../src/lib/contributions/answer-support.ts) keeps the Entity even with no identifying entries. |
 | `architectural-survey` | Each subject Entity supplies its Architecture catalogue. Project scope alone supplies no retained account. An answer supplied by another inquiry uses the producing inquiry's inputs. | [Direct and supplied comparisons](../../../test/book-execution.test.ts) below. |
 | `clarification` | Selected component in its enclosing item is fixed. | [Bounded recovery](../../../test/attribute-acquisition.test.ts) exercises the component against a large controlled table. |
-| `decomposition` | The selected whole contribution is fixed, including the parts supplied with it. | The same comparison recovers a sibling in the selected owner. [Exposure](../../../test/contribution-exposure.test.ts) checks per-part delivery. |
+| `decomposition` | The selected whole contribution is fixed, including the parts supplied with it. | [Whole and partial delivery](../../../test/attribute-acquisition.test.ts) compare the effects of changing a supporting input of the selected owner. [Exposure](../../../test/contribution-exposure.test.ts) checks per-part delivery. |
 | `examination` and `examine-content` | Exact designation or selected content is fixed. An invoked option is separate supporting metadata. | Bounded recovery follows the designation to a member. Application and dialog tests check the item, option and selected context. |
 | `page-situation` | Page identity, originating inquiry and need specify the task. The exact answers, including intermediate entries on selected paths, are fixed. Survey coverage, vocabulary and map discovery supply support. | [Page comparisons](../../../test/book-organizing.test.ts) inspect requests, work reports and receipts for whole, selected, mixed and oversized inputs. |
 | `book-survey` | Project scope identifies the task. Orientation and vocabulary, question discovery and separately opened map information supply support. Prior coverage of the same inquiry is historical review. | [Organizing](../../../test/book-organizing.test.ts) checks compact startup and exact current-answer checks. [Execution](../../../test/book-execution.test.ts) checks actual catalogue visibility. |
@@ -46,10 +46,33 @@ paths and checks direct membership for excerpts. A whole response over
 60,000 serialized characters is rolled back before issuing an unavailable
 response. Separate excerpt retrieval has its own receipt.
 
+For an oversized whole contribution the participant learns the part
+addresses from the unavailable response. The controlled decomposition
+opens both items, the entry, withdrawal, definition, option, illustration
+and inconsistency report. Those eight receipts all carry
+`fixed-examination`. Superseding an input of the selected owner gives the
+owner one cause. Both the compact whole delivery and recovery by parts
+leave the decomposition answer unaffected. An additional ordinary read
+of the inconsistency report gives the answer one inherited cause.
+
+The hosted codec comparison follows a continuation to a definition
+through private handles. The listing creates no content receipt.
+A definition of the same Entity established elsewhere and requests
+outside the fixed owner are refused. A separate comparison omits an
+individually oversized address and recovers the next item. The
+[Domain checks](../../../test/book-foundation.test.ts) also refuse a
+parts listing for a mixed owner unavailable as a whole.
+
 [Catalogue and inventory comparisons](../../../test/attribute-acquisition.test.ts)
 exercise empty scope, establishment, pages across ledger positions,
-withdrawal outside the first page and historical membership. A request
-defaults to 32 entries with a maximum of 256. Page packing targets 48,000
+withdrawal outside the first page and historical membership. Cursors
+from another production fail even at the same position, scope and Domain.
+The original production can repeat a continuation until it closes. Closing
+releases the pages and retains the receipts used by status. Paged totals
+count visible entries only. The unpaged `withheld` count reports Domain
+exclusions.
+
+A request defaults to 32 entries with a maximum of 256. Page packing targets 48,000
 serialized characters for the entries. A larger definition leaves an
 explicitly marked locator with a label prefix. Exact definition access
 still obeys the response bound. A definition too large even alone can be
@@ -77,7 +100,10 @@ The producing inquiry stays distinct from the question designated.
 The same [execution suite](../../../test/book-execution.test.ts) tests
 later inputs and notices after an intermediate publication. The
 [partial-retention comparisons](../../../test/answer-acceptance.test.ts)
-exercise a rejected repair after a valid candidate.
+exercise a rejected repair after a valid candidate. The same ledger
+operation, `publicationInputs`, supplies the audited publication boundary
+and the receipts used for status. The comparisons check the earlier
+delivery and evidence captures after later acquisitions.
 
 ## Transport and application
 
@@ -125,8 +151,8 @@ establish those results.
 
 ## Offline verification
 
-`npm run check` and `npm run build` passed with Node 26.11.0. The final
-run of `node --test --test-concurrency=2 _build/test/*.test.js` passed
+`npm run check` and `npm run build` passed with Node 26.11.0. Before
+review, `node --test --test-concurrency=2 _build/test/*.test.js` passed
 644 tests with no skips. Loopback access was available to authentication
 fixtures. An earlier run exposed a stale withdrawal diagnostic assertion
 and the old state-behavior startup expectation. The assertions now check
@@ -139,3 +165,18 @@ new empty output directory.
 node --expose-gc scripts/measure-contribution-session.mjs \
   fixtures/exports/tsconfig.json _build _verification/m2-measure/results.json 3
 ```
+
+After [round 1](../../reviews/information-model/2026-12-17-discover-and-deliver-round-1-findings.md),
+the first correction run exposed two issues. The [timeout test](../../../test/contribution-dialog.test.ts)
+caught a change in population identity across productions. Only the
+continuation now depends on the production. The [work report test](../../../test/work-attribution.test.ts)
+expected a total omission for both the whole contribution and the full
+item. It now checks the distinct reasons, uses the supplied part address
+and verifies that only the later ordinary excerpt has a support receipt.
+The three-dialog measurement reproduced the initial sizes and receipt
+counts above.
+
+After correction, `npm run check`, `npm run build` and `git diff --check`
+passed. All 159 tests in the handoff's focused reproduction and all 13
+work attribution tests passed. The full offline suite passed 648 tests
+with no failures, skips or cancellations. No live provider was called.

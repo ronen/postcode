@@ -1,6 +1,6 @@
 import type { Informand } from './attributes.js';
 import type { DeliveryPurpose } from './model.js';
-import type { PageRequest } from './acquisition.js';
+import type { PageRequest, PartRequest } from './acquisition.js';
 import { addressKey, itemKey } from './model.js';
 import type { ProductionHandle } from './production.js';
 import { isFocusedInvestigation } from './book-assessment.js';
@@ -53,17 +53,21 @@ export type ContributionTool =
   | ({ readonly kind: 'entity-context'; readonly entity: EntityId } & PageRequest)
   | ({ readonly kind: 'inventory'; readonly scope: SelectionScope; readonly inventory: 'current-only' | 'all-history' } & PageRequest)
   | { readonly kind: 'review-inventory'; readonly continuation: string; readonly limit?: number }
-  | { readonly kind: 'entry' | 'review-entry' | 'examine-entry'; readonly entry: AssociationAddress; readonly content?: boolean }
+  | PartRequest
+  | ({ readonly kind: 'examine-parts'; readonly investigram: InvestigramId } & PageRequest)
+  | { readonly kind: 'entry' | 'review-entry'; readonly entry: AssociationAddress; readonly content?: boolean }
   | { readonly kind: 'declaration'; readonly declaration: DeclarationAddress }
-  | { readonly kind: 'item' | 'examine-item'; readonly item: ItemAddress; readonly excerptCharacters?: number }
+  | { readonly kind: 'item'; readonly item: ItemAddress; readonly excerptCharacters?: number }
   | { readonly kind: 'member' | 'review-member' | 'examine-member'; readonly entry: AssociationAddress; readonly item: ItemAddress; readonly excerptCharacters?: number }
   | { readonly kind: 'contribution'; readonly investigram: InvestigramId }
   | { readonly kind: 'designations'; readonly result: QueryResultId; readonly content?: boolean }
   | { readonly kind: 'metadata'; readonly address: MetadataAddress }
   | { readonly kind: 'referents'; readonly entity: EntityId };
 export type DialogTool = EvidenceQuery | ContributionTool;
-const contributionTools = ['discovery', 'register-inquiry', 'book-object', 'entity-context', 'attribute-catalogue', 'definition', 'inventory', 'review-inventory', 'entry', 'review-entry', 'review-member', 'examine-entry', 'examine-member', 'examine-item', 'declaration', 'item', 'member', 'contribution', 'designations', 'metadata', 'referents'];
+const contributionTools = ['discovery', 'register-inquiry', 'book-object', 'entity-context', 'attribute-catalogue', 'definition', 'inventory', 'review-inventory', 'entry', 'review-entry', 'review-member', 'examine-entry', 'examine-member', 'examine-item', 'examine-parts', 'examine-definition', 'examine-declaration', 'examine-metadata', 'declaration', 'item', 'member', 'contribution', 'designations', 'metadata', 'referents'];
 const evidenceTools = ['orientation', 'modules', 'organization', 'group', 'inspect', 'exports', 'dependencies', 'dependents', 'membership', 'source'];
+
+type PartPage = ReturnType<ProductionHandle['parts']> & { readonly omitted?: string };
 
 export type DialogResponse =
   | { readonly tool: 'prior-partial-content'; readonly items: readonly ItemAddress[]; readonly total: number }
@@ -76,7 +80,7 @@ export type DialogResponse =
     /** Retained uses that did not fit in this response: addresses only, not delivered. */
     readonly retainedOmitted: readonly AssociationAddress[] }
   | { readonly tool: 'contribution'; readonly purposes?: readonly DeliveryPurpose[]; readonly kind: ContributionTool['kind']; readonly value: unknown }
-  | { readonly tool: 'unavailable'; readonly limitations: readonly string[] }
+  | { readonly tool: 'unavailable'; readonly limitations: readonly string[]; readonly recovery?: PartPage }
   /** A rejected submission returned for bounded repair. */
   | { readonly tool: 'invalid-submission'; readonly problem: string };
 
@@ -166,7 +170,7 @@ export function dialogInstructions(operation: DialogOperation, operations?: Cont
     'HONOR THE REQUESTED RESULT. Use only supported content types and supply the structured information the request requires. If you cannot, say so in report.inability and submit what you did establish; prose placed under a key does not fulfill a required specialized form.',
     'MAINTAIN IDENTITY DELIBERATELY. Refer to a known thing by the exact Entity reference supplied for it. Introduce a new thing in entities with a local key and a structural kind. An Entity may have no name. A matching name alone never establishes that two things are the same; when identity is uncertain, say so in the qualification instead of reusing a reference.',
     'DISCOVER BEFORE ADDING. Entity context includes a visible attribute catalogue, without values. Inspect definitions and acquire relevant entries and qualifications. Follow next with continuation and the same scope. Reuse an existing attribute key for the same question. Describe genuinely new attributes with a clear label and meaning. A concern groups alternative judgments. A collection groups independent entries. Only the authorized provider changes predefined method attributes. For a searchable name use label "name" with itemType "identification". A label alone gives no special authority.',
-    'READ DELIVERY PURPOSES. Ordinary requests supply support. A fixed-examination selection is the object being examined. Recover its omitted information with examine-entry, examine-member or examine-item, using the same addresses as ordinary requests. A selected part does not authorize other members. Prior answers and their selected arrangements are historical-review. Use review-inventory to continue their history and review-entry or review-member to recover omitted selections. References outside that membership are separate acquisitions. Historical material describes previous reasoning only. To rely on a finding or cite it as support, acquire it separately with ordinary tools.',
+    'READ DELIVERY PURPOSES. Ordinary requests supply support. A fixed-examination selection is the object being examined. Recover its omitted information with examine-entry, examine-member or examine-item, using the same addresses as ordinary requests. For an omitted whole contribution, recovery.entries lists requests for its parts, including definitions, withdrawals and metadata. Use examine-parts with the same investigram and next as continuation. A selected part does not authorize other members. Prior answers and their selected arrangements are historical-review. Use review-inventory to continue their history and review-entry or review-member to recover omitted selections. References outside that membership are separate acquisitions. Historical material describes previous reasoning only. To rely on a finding or cite it as support, acquire it separately with ordinary tools.',
     'GROUND AND QUALIFY CLAIMS. Distinguish source evidence, mechanical findings and earlier interpretations. Cite only program evidence actually supplied to you. Every item and declaration needs limitations that state its basis and scope. A retained interpretation is not a mechanically verified fact because it was retained, and your confidence does not strengthen a claim.',
     'ACQUIRE WHAT THE ACTION NEEDS. Before superseding or withdrawing a use, acquire its complete content, qualifications and required support, and for a result designation its members. An address, a listing or a change notice is not that content.',
     'EXPRESS ORGANIZING CHANGES EXPLICITLY. Use add for a new use, supersede to replace exact earlier uses of the same target, and withdraw to remove a use without replacement. Name the exact entries and give qualified grounds. Fuller prose alone warrants an addition alongside a valid finding, not its displacement. Omission never withdraws anything, and accounts that conflict are not thereby in agreement.',
@@ -236,8 +240,15 @@ export async function conductDialog(options: DialogOptions): Promise<DialogExecu
     characters += encoded.length;
     if (characters > bounds.characters) throw new LimitStop('Dialog character guard reached.');
   };
+  // A single long key can exceed the page budget. Keep the continuation
+  // without truncating the key into a different, potentially valid address.
+  const partResponse = (page: PartPage, wrap: (value: PartPage) => DialogResponse) => {
+    const response = wrap(page);
+    return JSON.stringify(response).length <= responseCharacters ? response
+      : wrap({ ...page, entries: [], complete: false, omitted: 'One part address exceeds the response bound.' });
+  };
   /** Run an acquisition; if its response cannot be delivered within the response bound, record nothing for it. */
-  const bounded = (acquire: () => DialogResponse): DialogResponse => {
+  const bounded = (acquire: () => DialogResponse, fixedWhole?: InvestigramId): DialogResponse => {
     const mark = handle.checkpoint();
     let response: DialogResponse;
     try { response = acquire(); } catch (error) {
@@ -250,6 +261,8 @@ export async function conductDialog(options: DialogOptions): Promise<DialogExecu
     const size = JSON.stringify(response).length;
     if (size <= responseCharacters) return response;
     handle.discard(mark);
+    if (fixedWhole) return partResponse(handle.parts(fixedWhole), recovery => ({ tool: 'unavailable', recovery,
+      limitations: [`Whole contribution exceeds the ${responseCharacters}-character bound. Only recovery addresses are supplied. Request individual parts or item excerpts within the bound.`] }));
     return { tool: 'unavailable', limitations: [`Response omitted: ${size} serialized characters exceed the ${responseCharacters}-character bound. Nothing was delivered. Request a narrower item, an excerpt or a single entry.`] };
   };
   let deliveryWork: EvidenceWorkHandle[] = [];
@@ -261,6 +274,7 @@ export async function conductDialog(options: DialogOptions): Promise<DialogExecu
   // Fix the review population before startup paging or interim publication.
   // Only answer membership extends it. A citation or a later answer never does.
   const reviewable = new Set<string>();
+  const fixedOwners = new Set<InvestigramId>();
   const fixedEntries = new Set<string>(), fixedRoutes = new Set<string>(), fixedItems = new Set<string>();
   const fixedMembers = new Set<string>();
   const memberKey = (entry: AssociationAddress, item: ItemAddress) => canonical([addressKey(entry), itemKey(item)]);
@@ -273,9 +287,15 @@ export async function conductDialog(options: DialogOptions): Promise<DialogExecu
     startupAcquisition();
     const work = options.work?.evidence({ kind: 'contribution', request: tool }, attempt), start = handle.checkpoint();
     const purposes: readonly DeliveryPurpose[] = tool.kind === 'review-inventory' || tool.kind === 'review-entry' || tool.kind === 'review-member' ? ['historical-review']
-      : tool.kind === 'examine-entry' || tool.kind === 'examine-item' || tool.kind === 'examine-member' ? ['fixed-examination'] : roles;
+      : tool.kind.startsWith('examine-') ? ['fixed-examination'] : roles;
+    const fixedWhole = tool.kind === 'contribution' && purposes.includes('fixed-examination') ? tool.investigram : undefined;
     const response = bounded(() => handle.forPurposes(purposes, (): DialogResponse => {
-      if (tool.kind === 'examine-entry' && !fixedEntries.has(addressKey(tool.entry)) && (tool.content || !fixedRoutes.has(addressKey(tool.entry)))
+      const origin = tool.kind === 'examine-definition' ? ledger.visibleAttribute(tool.informand, tool.attribute, handle.domain)?.origin : undefined;
+      if (tool.kind === 'examine-parts' && !fixedOwners.has(tool.investigram)
+        || tool.kind === 'examine-metadata' && !fixedOwners.has(tool.address.investigram)
+        || tool.kind === 'examine-declaration' && !fixedOwners.has(tool.declaration.investigram)
+        || tool.kind === 'examine-definition' && (origin?.kind !== 'dynamic' || !fixedOwners.has(origin.owner))
+        || tool.kind === 'examine-entry' && !fixedEntries.has(addressKey(tool.entry)) && (tool.content || !fixedRoutes.has(addressKey(tool.entry)))
         || tool.kind === 'examine-member' && !fixedEntries.has(addressKey(tool.entry)) && !fixedMembers.has(memberKey(tool.entry, tool.item))
         || tool.kind === 'examine-item' && !fixedItems.has(itemKey(tool.item))) {
         throw new InvalidAcquisition('The selection is outside the fixed object of examination');
@@ -286,6 +306,8 @@ export async function conductDialog(options: DialogOptions): Promise<DialogExecu
       if (tool.kind === 'review-inventory' && !reviewCursors.has(tool.continuation)) {
         throw new InvalidAcquisition('Only a prior-answer history continuation is available for review');
       }
+      if (tool.kind === 'examine-parts') return partResponse(handle.parts(tool.investigram, tool),
+        value => ({ tool: 'contribution', kind: tool.kind, purposes, value }));
       const selection = { ...(component ? { component } : {}),
         ...('excerptCharacters' in tool && tool.excerptCharacters !== undefined ? { excerptCharacters: tool.excerptCharacters } : {}) };
       const value = tool.kind === 'discovery' ? handle.discoverScope(tool.scope, { ...(tool.limit === undefined ? {} : { limit: tool.limit }), ...(tool.continuation === undefined ? {} : { continuation: tool.continuation }) })
@@ -293,20 +315,26 @@ export async function conductDialog(options: DialogOptions): Promise<DialogExecu
         : tool.kind === 'book-object' ? handle.bookObject(tool.object)
         : tool.kind === 'entity-context' ? handle.entityContext(tool.entity, tool)
         : tool.kind === 'attribute-catalogue' ? handle.catalogue(tool.informand, tool)
-        : tool.kind === 'definition' ? handle.definition(tool.informand, tool.attribute)
+        : tool.kind === 'definition' || tool.kind === 'examine-definition' ? handle.definition(tool.informand, tool.attribute)
         : tool.kind === 'review-inventory' ? handle.inventory({ kind: 'result', result: invocation.result }, 'all-history', tool)
         : tool.kind === 'inventory' ? handle.inventory(tool.scope, tool.inventory, tool)
         : tool.kind === 'entry' || tool.kind === 'review-entry' || tool.kind === 'examine-entry' ? handle.association(tool.entry, { content: tool.content === true })
-        : tool.kind === 'declaration' ? handle.declaration(tool.declaration)
+        : tool.kind === 'declaration' || tool.kind === 'examine-declaration' ? handle.declaration(tool.declaration)
         : tool.kind === 'item' || tool.kind === 'examine-item' ? handle.item(tool.item, selection)
         : tool.kind === 'member' || tool.kind === 'review-member' || tool.kind === 'examine-member' ? handle.member(tool.entry, tool.item, selection)
         : tool.kind === 'contribution' ? handle.investigram(tool.investigram)
         : tool.kind === 'designations' ? handle.designations(tool.result, { content: tool.content === true })
-        : tool.kind === 'metadata' ? handle.metadata(tool.address)
+        : tool.kind === 'metadata' || tool.kind === 'examine-metadata' ? handle.metadata(tool.address)
         : tool.kind === 'referents' ? { ...handle.discover(tool.entity), limitation: 'Discovery handles only. No content was delivered.' }
         : undefined;
       return { tool: 'contribution', kind: tool.kind, purposes, value };
-    }));
+    }), fixedWhole);
+    if (fixedWhole && (response.tool === 'contribution' || response.tool === 'unavailable' && response.recovery)) {
+      const owner = ledger.investigram(fixedWhole);
+      fixedOwners.add(owner.id);
+      for (const item of owner.items) fixedItems.add(itemKey({ investigram: owner.id, item: item.key }));
+      for (const declaration of owner.declarations) if (declaration.operation !== 'withdraw') examine({ investigram: owner.id, declaration: declaration.key });
+    }
     if (response.tool === 'contribution' && purposes.includes('historical-review') && (tool.kind === 'inventory' || tool.kind === 'review-inventory')) {
       const next = (response.value as import('./production.js').DeliveredInventory).coverage?.next;
       if (next) reviewCursors.add(next);
@@ -377,7 +405,7 @@ export async function conductDialog(options: DialogOptions): Promise<DialogExecu
         && (tool.limit === undefined || typeof tool.limit === 'number' && Number.isSafeInteger(tool.limit))
         && (tool.continuation === undefined || text(tool.continuation)); break;
       case 'book-object': valid = text(tool.object); break;
-      case 'definition': valid = text(tool.informand) && text(tool.attribute); break;
+      case 'definition': case 'examine-definition': valid = text(tool.informand) && text(tool.attribute); break;
       case 'attribute-catalogue': valid = text(tool.informand); break;
       case 'entity-context': case 'referents': valid = text(tool.entity); break;
       // The production boundary validates the exact inventory scope and mode before recording anything.
@@ -390,12 +418,12 @@ export async function conductDialog(options: DialogOptions): Promise<DialogExecu
       }
       case 'review-inventory': valid = text(tool.continuation); break;
       case 'entry': case 'review-entry': case 'examine-entry': valid = address(tool.entry, 'declaration') && content; break;
-      case 'declaration': valid = address(tool.declaration, 'declaration'); break;
+      case 'declaration': case 'examine-declaration': valid = address(tool.declaration, 'declaration'); break;
       case 'item': case 'examine-item': valid = address(tool.item, 'item') && excerpt; break;
       case 'member': case 'review-member': case 'examine-member': valid = address(tool.entry, 'declaration') && address(tool.item, 'item') && excerpt; break;
-      case 'contribution': valid = text(tool.investigram); break;
+      case 'contribution': case 'examine-parts': valid = text(tool.investigram); break;
       case 'designations': valid = text(tool.result) && content; break;
-      case 'metadata': valid = address(tool.address, 'key') && ['option', 'illustration', 'inconsistency'].includes((tool.address as MetadataAddress).metadata); break;
+      case 'metadata': case 'examine-metadata': valid = address(tool.address, 'key') && ['option', 'illustration', 'inconsistency'].includes((tool.address as MetadataAddress).metadata); break;
       default: valid = typeof kind === 'string' && evidenceTools.includes(kind)
         && (kind === 'modules' || kind === 'organization' || kind === 'orientation' && (tool.subject === undefined || text(tool.subject)) || text(tool.subject))
         && (tool.cursor === undefined || text(tool.cursor));
@@ -447,11 +475,6 @@ export async function conductDialog(options: DialogOptions): Promise<DialogExecu
     for (const { subject } of invocation.request.subjects) {
       if (subject.kind === 'content') fixedItems.add(itemKey(subject.item));
       if (subject.kind === 'designation') examine(subject.association);
-      if (subject.kind === 'investigram') {
-        const owner = ledger.investigram(subject.investigram);
-        for (const item of owner.items) fixedItems.add(itemKey({ investigram: owner.id, item: item.key }));
-        for (const declaration of owner.declarations) if (declaration.operation !== 'withdraw') examine({ investigram: owner.id, declaration: declaration.key });
-      }
       include(subject, subject.kind === 'content' || subject.kind === 'designation' || subject.kind === 'investigram'
         ? 'fixed-examination' : 'support');
     }

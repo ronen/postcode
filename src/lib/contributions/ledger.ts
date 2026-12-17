@@ -1,4 +1,3 @@
-import { AcquisitionPages } from './acquisition.js';
 import { answersSchema, attributeTarget, AttributePool, bookSchema, compatibleAttributes, dynamic, predefined } from './attributes.js';
 import type { Attribute, Informand, MethodSchema } from './attributes.js';
 import { permitsRevision } from './method-authority.js';
@@ -118,8 +117,6 @@ export class ContributionLedger {
   readonly catalog: ContentCatalog;
   readonly investigations: InvestigationCatalog;
   readonly discovery: DiscoveryIndex;
-  readonly catalogues: AcquisitionPages<'catalogue'>;
-  readonly inventories: AcquisitionPages<'inventory'>;
   readonly #registrations: RegistrationEvent[] = [];
   readonly #registrationById = new Map<RecordId, RegistrationEvent>();
   readonly #bookObjects = new Map<BookObjectId, BookObject>();
@@ -174,8 +171,6 @@ export class ContributionLedger {
     this.#authorizesNativeIdentity = options.authorizesNativeIdentity ?? (() => false);
     this.status = new ContributionStatus(this);
     this.discovery = new DiscoveryIndex(this);
-    this.catalogues = new AcquisitionPages(this.session, 'catalogue');
-    this.inventories = new AcquisitionPages(this.session, 'inventory');
   }
 
   /** Accepted state events, including identity registrations. A position identifies retained state, not claim precedence. */
@@ -286,7 +281,7 @@ export class ContributionLedger {
     const boundary = production.submissions?.find(value => value.investigrams.includes(id))
       ?? (production.partial?.retained.some(item => item.investigram === id) ? production.partial : undefined);
     return { position: owner.position, production: production.id, evidence: boundary?.evidence ?? production.evidence,
-      deliveries: production.deliveries.slice(0, boundary?.deliveries ?? production.deliveries.length) };
+      deliveries: boundary ? production.deliveries.slice(0, boundary.deliveries) : production.deliveries };
   }
   productions(): readonly Production[] { return [...this.#productions.values(), ...[...this.#continuing.keys()].map(id => this.production(id))]; }
   invocation(id: InvocationId): Invocation { return this.#invocations.get(id) ?? this.#missing('invocation', id); }

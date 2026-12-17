@@ -185,21 +185,19 @@ export class ContributionStatus {
 
   /** Causes for the production's latest knowledge; earlier submissions have their own knowledge boundary. */
   production(id: ProductionId): readonly Cause[] {
-    return this.#causes(id);
+    return this.#causes(id, this.#ledger.production(id).deliveries);
   }
 
   #producing(id: InvestigramId): readonly Cause[] {
-    const owner = this.#ledger.investigram(id), production = this.#ledger.production(owner.production);
-    const submission = production.submissions?.find(submission => submission.investigrams.includes(id));
-    const partial = production.partial?.retained.some(item => item.investigram === id) ? production.partial : undefined;
-    return this.#causes(production.id, partial?.deliveries ?? submission?.deliveries, owner.position);
+    const inputs = this.#ledger.publicationInputs(id);
+    return this.#causes(inputs.production, inputs.deliveries, inputs.position);
   }
 
-  #causes(id: ProductionId, knownThrough?: number, publishedAt = Infinity): readonly Cause[] {
+  #causes(id: ProductionId, deliveries: readonly Delivery[], publishedAt = Infinity): readonly Cause[] {
     if (this.#memoPosition !== this.#ledger.position) { this.#memo.clear(); this.#memoPosition = this.#ledger.position; }
-    const key = `${id}:${knownThrough ?? 'current'}:${publishedAt}`;
+    const key = `${id}:${deliveries.length}:${publishedAt}`;
     let causes = this.#memo.get(key);
-    if (!causes) { causes = this.#derive(id, this.#ledger.production(id).deliveries.slice(0, knownThrough), publishedAt); this.#memo.set(key, causes); }
+    if (!causes) { causes = this.#derive(id, deliveries, publishedAt); this.#memo.set(key, causes); }
     return causes;
   }
 

@@ -8,7 +8,7 @@ import { hostedAgent } from './adapter.js';
 import type { OpenAIExchange, WireProtocol } from './adapter.js';
 import { InvestigatorReferences } from './references.js';
 
-export const contributionWireProtocol = 'postcode/contribution-dialog-wire@16';
+export const contributionWireProtocol = 'postcode/contribution-dialog-wire@17';
 
 /**
  * Reference positions of the contribution dialog. A string at one of these keys is an exact
@@ -128,6 +128,7 @@ export const contributionFunctions: FunctionTool[] = [
       'Request { kind: "inventory", scope, inventory: "current-only" | "all-history" } for addresses only. Scope is { kind: "entity", entity, role: "any" }, { kind: "entity", entity, attribute } or { kind: "result", result }. For inventories and attribute catalogues set limit (1–256, default 32) and use next as continuation on the same scope for the frozen remainder.',
       'Use { kind: "entry", entry: { investigram, declaration }, content?: true } for one exact use with its grounds, standing and optionally direct content. Use { kind: "declaration", declaration: { investigram, declaration } } for a declaration, { kind: "item", item: { investigram, item }, excerptCharacters? } for content alone or { kind: "member", entry, item, excerptCharacters? } for content through an entry.',
       'For historical review only, follow a prior-answer history page with { kind: "review-inventory", continuation, limit? }. Use review-entry and review-member with the same arguments as entry and member for that inquiry’s earlier answers and their membership. Ordinary requests acquire support. For the exact object of examination use examine-entry, examine-member or examine-item to recover omitted material or an excerpt.',
+      'For a fixed whole contribution, recovery.entries gives requests including examine-definition, examine-declaration and examine-metadata. Use { kind: "examine-parts", investigram, continuation?, limit? } with recovery.next as continuation. Addresses alone deliver no content. Follow continuations within this dialog.',
       '{ kind: "contribution", investigram } for a whole contribution; { kind: "designations", result, content?: true } for the current answers of a question; { kind: "metadata", address: { investigram, metadata: "option" | "illustration" | "inconsistency", key } }; { kind: "referents", entity } for handles of content that names a thing.',
       'An inventory, a handle or a notice is not the content it refers to. Unavailable or omitted information is not evidence of absence.',
       'Book/account capabilities, when authorized by the inquiry: { kind: "book-object", object }; { kind: "discovery", scope, limit?, continuation? }; { kind: "register-inquiry", request: { operation, subjects, parameters?, resultContract? } }. Follow the operation guidance and captured declarations. Registration retains identity only; it never executes the registered question.',

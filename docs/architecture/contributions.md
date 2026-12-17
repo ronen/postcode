@@ -184,11 +184,14 @@ One dialog is one producing execution with a fresh agent conversation. The outer
 For a subject Entity or additional Entity context, the initial response
 gives its structural identity and the first page of its visible attribute
 catalogue. This includes empty definitions. A new listing captures a
-population at the current ledger position. A continuation must match its
-scope and Domain and reads that population even after later changes.
-The receipt records both capture and delivery positions. The producer can
-inspect one definition, list current or historical entries for an attribute,
-or list all visible values. Bare referents and program record mappings
+population at the current ledger position. A given scope, Domain and
+position identify the same population across productions. A continuation
+belongs to the production that opened the listing and reads that population
+even after later changes. The production keeps a frozen population only
+when there is a continuation and releases it on close. The receipt retains
+both capture and delivery positions. The producer can inspect one
+definition, list current or historical entries for an attribute, or list
+all visible values. Bare referents and program record mappings
 supply no catalogue or value.
 
 The host assigns purposes. A selected item, component in its enclosing
@@ -199,6 +202,16 @@ their membership are historical review. The host fixes those populations
 before startup paging. The review and examination tools check eligibility
 even when a response was too large to deliver. Ordinary acquisitions,
 additional context and invoked option metadata supply support.
+
+When a selected whole contribution exceeds the response bound, the
+dialog rolls back its deliveries. The unavailable response supplies
+`recovery.entries`, a page of exact requests for the owner's items,
+entries, withdrawals, dynamic definitions, options, illustrations and
+inconsistency reports. `examine-parts` continues the listing. An individual
+address too large to send is marked omitted and the next page remains
+accessible. Addresses alone create no content receipt. Opening a part
+through its examination request preserves the fixed role. Access refusal
+does not supply recovery addresses.
 
 Identical initial subject and context selections share a response with
 all their purposes. Distinct components and membership routes stay
@@ -319,7 +332,12 @@ Fulfillment has two distinct subjects. An attempt's fulfillment is assessed over
 
 ## Deliberate limits at this stage
 
-Association inventories are delivered whole, with explicit domain omissions. Book discovery has bounded continuation over captured populations; ranked listings are not implemented. See the [book foundation](book-organization.md) for classification, registration and object access. Selected-content baselines and fixed Projection support are implemented for the new application route. Precise retained contribution IDs and fixed inspection content are available through the application; persistence is outside this delivery. Status derivation invalidates its memoization after each acceptance. The M2 measurement records a bounded accumulating Session exercise; it is not a statistical performance assessment.
+Dialog inventories page the visible population. Coverage gives its total,
+the page offset and a continuation when more entries remain. Direct
+unpaged inventories also disclose how many entries the Domain excluded
+in `withheld`.
+
+Book discovery has bounded continuation over captured populations; ranked listings are not implemented. See the [book foundation](book-organization.md) for classification, registration and object access. Selected-content baselines and fixed Projection support are implemented for the new application route. Precise retained contribution IDs and fixed inspection content are available through the application; persistence is outside this delivery. Status derivation invalidates its memoization after each acceptance. The M2 measurement records a bounded accumulating Session exercise; it is not a statistical performance assessment.
 
 <a id="application-route"></a>
 ## Application route
@@ -344,7 +362,7 @@ Application reporting carries the producing attempt’s outcome, its own fulfill
 <a id="hosted-transport"></a>
 ## Hosted transport
 
-The contribution wire protocol at version 16 names exact qualified uses
+The contribution wire protocol at version 17 names exact qualified uses
 `entry` and their creating addresses `{ investigram, declaration }`.
 Qualified owners disclose `causes`. A `restricted-warning` withholds
 change identity. Attribute keys are literal within the informand. The

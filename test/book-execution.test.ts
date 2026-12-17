@@ -149,7 +149,8 @@ test('continuing submissions retain one actual evolving input history and reject
   const ended = ledger.abandon(handle, 'controlled-failure');
   assert.equal(ended.outcome.kind, 'incomplete'); assert.equal(ended.investigrams.length, 1);
   const first = ended.investigrams[0]!;
-  assert.deepEqual(ledger.publicationInputs(first).deliveries, []);
+  const inputs = ledger.publicationInputs(first);
+  assert.deepEqual([inputs.deliveries, inputs.evidence], [captured.deliveries, captured.evidence]);
   assert.deepEqual(ledger.status.investigram(first).producing, [], 'later acquisition is outside the first publication');
   assert.equal(ledger.status.production(handle.id).length, 1);
   assert.equal(JSON.stringify(captured), frozen, 'earlier captured production remains exact');

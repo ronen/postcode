@@ -77,6 +77,7 @@ test('mixed producer outputs preserve contract domains and every direct retained
     () => consumer.member(result.use('mixed', 'coverage'), result.item('mixed', 'architecture')),
     () => consumer.declaration(result.use('mixed', 'coverage')),
     () => consumer.investigram(result.investigram('mixed')),
+    () => consumer.parts(result.investigram('mixed')),
     () => consumer.metadata({ investigram: result.investigram('mixed'), metadata: 'option', key: 'next' }),
     () => consumer.inventory({ kind: 'result', result: survey.result.id }, 'all-history'),
     () => consumer.notify(result.use('mixed', 'coverage')),
@@ -408,6 +409,11 @@ test('architecture inventories exclude book additions while preserving removal o
   const consumer = ledger.begin({ producer: agentic(), invocation: architecture.invocation.id });
   const listing = consumer.inventory({ kind: 'entity', entity: module, role: 'topic', topic: null }, 'current-only');
   assert.equal(listing.withheld, 1); assert.equal(listing.complete, false);
+  const visible = consumer.inventory(listing.scope, 'current-only', {});
+  assert.deepEqual(visible.listed, listing.listed);
+  assert.equal(visible.coverage?.total, listing.listed.length);
+  assert.equal(visible.complete, true);
+  assert.equal('withheld' in visible, false);
   submit(ledger, agentic(), [{ key: 'withdraw', qualification: caveat, declarations: [{ key: 'remove', operation: 'withdraw', acceptanceContract: 'architectural-survey', qualification: caveat, displaces: [result.use('mixed', 'entity-account')], grounds: { text: 'The architectural account omitted relevant failure cases.' } }] }], { invocation: survey.invocation.id });
   assert.equal(ledger.status.investigram(observer.investigram('observer')).producing.length, 1);
   assert.equal(consumer.pending().length, 1, 'architectural revision is a permitted exact concern');

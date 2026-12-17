@@ -70,6 +70,9 @@ test('an invalid or unauthorized last repair retains the most recent eligible su
     assert.deepEqual([partial.submission, partial.deliveries, partial.evidence, partial.retained.length], [2, 0, [], 1]);
     assert.ok(failed.production.deliveries.length > 0);
     assert.deepEqual(failed.production.evidence, [evidenceRecord]);
+    const retained = partial.retained[0]!.investigram;
+    const inputs = ledger.publicationInputs(retained);
+    assert.deepEqual([inputs.deliveries, inputs.evidence, ledger.status.investigram(retained).producing], [[], [], []]);
     assert.deepEqual(ledger.investigrams().map(owner => owner.key), ['seed', 'eligible-2']);
     assert.deepEqual(ledger.item(partial.retained[0]!).body, { text: 'eligible-2' });
   }

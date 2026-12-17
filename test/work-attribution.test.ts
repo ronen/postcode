@@ -194,9 +194,15 @@ test('continuations consume an established page without claiming another acquisi
 test('over-bound common content is withheld while a subsequent bounded excerpt is actually delivered', async t => {
   let item!: import('../src/lib/contributions/model.js').ItemAddress;
   const agent = new ScriptedContributionAgent([
-    input => input.request.operation === 'functionality'
-      ? { kind: 'submit', contribution: proseContribution(input, 'x'.repeat(70_000)) }
-      : { kind: 'tools', requests: [{ kind: 'item', item }] },
+    input => {
+      if (input.request.operation === 'functionality') return { kind: 'submit', contribution: proseContribution(input, 'x'.repeat(70_000)) };
+      const first = input.responses[0];
+      assert.ok(first?.tool === 'unavailable' && first.recovery);
+      const part = first.recovery.entries.find(entry => entry.kind === 'examine-item');
+      assert.ok(part);
+      item = part.item;
+      return { kind: 'tools', requests: [{ kind: 'item', item }] };
+    },
     input => {
       assert.equal(input.responses[0]!.tool, 'unavailable');
       return { kind: 'tools', requests: [{ kind: 'item', item, excerptCharacters: 200 }] };
@@ -208,18 +214,22 @@ test('over-bound common content is withheld while a subsequent bounded excerpt i
   ]);
   const opened = await openSession({ configPath: fixture(t).configPath }, { investigation: { agent } });
   assert.equal(opened.status, 'opened'); t.after(() => opened.session.close());
-  const first = contribution(await opened.session.execute(summary)); item = first.projection.alternatives[0]!.items[0]!.address;
-  const follow = await opened.session.execute({ ...summary, lens: 'explain', designation: { kind: 'reference', value: item.investigram } });
+  const first = contribution(await opened.session.execute(summary));
+  const selected = first.projection.alternatives[0]!.items[0]!.address;
+  const follow = await opened.session.execute({ ...summary, lens: 'explain', designation: { kind: 'reference', value: selected.investigram } });
+  assert.deepEqual(item, selected);
   const common = follow.attribution.evidence.filter(entry => entry.query.kind === 'contribution');
   assert.equal(common.length, 3, 'initial whole subject, explicit full item, then excerpt');
   for (const entry of common.slice(0, 2)) {
     assert.equal(entry.delivery, 'withheld'); assert.equal(entry.outcome!.status, 'unavailable');
     assert.deepEqual(entry.outcome!.records, []); assert.deepEqual(entry.outcome!.contributions, []);
-    assert.match(entry.reason!, /Response omitted.*Nothing was delivered/);
   }
+  assert.match(common[0]!.reason!, /Whole contribution exceeds.*Only recovery addresses/);
+  assert.match(common[1]!.reason!, /Response omitted.*Nothing was delivered/);
   assert.equal(common[2]!.delivery, 'delivered'); assert.equal(common[2]!.outcome!.status, 'available');
   const supplied = contribution(follow).usage.attempts.at(-1)!.contributionDeliveries!.filter(delivery => delivery.kind === 'item');
   assert.equal(supplied.length, 1); assert.deepEqual(supplied[0]!.item, item); assert.equal(supplied[0]!.coverage, 'excerpt');
+  assert.deepEqual(supplied[0]!.purposes, ['support']);
 });
 
 

@@ -2,7 +2,8 @@ import { conductDialog } from '../src/lib/contributions/dialog.js';
 import { contributionOperations } from '../src/lib/contributions/operations.js';
 import type { AssociationAddress, SubjectRef } from '../src/lib/contributions/model.js';
 import { MemoryProgramRecordStore } from '../src/lib/memory-store.js';
-import { ScriptedContributionAgent } from './contribution-agent.js';
+import { contributionProtocol } from '../src/lib/investigation/openai/contribution-protocol.js';
+import { proseContribution, ScriptedContributionAgent } from './contribution-agent.js';
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { InvalidAcquisition } from '../src/lib/contributions/model.js';
@@ -29,12 +30,19 @@ test('catalogue support starts empty and tracks only establishments, with frozen
   assert.equal(page.entries[0]!.key, a);
   assert.equal(page.total, 2);
   assert.ok(page.next);
+  const other = reader();
+  const separate = other.catalogue(entity, { limit: 1 });
+  assert.equal(separate.population, page.population);
+  assert.notEqual(separate.next, page.next);
+  assert.throws(() => other.catalogue(entity, { continuation: page.next! }), InvalidAcquisition);
+  assert.equal(other.deliveries.length, 1);
   const c = define('three');
   publish(a, 'entry');
   const continuation = producer.catalogue(entity, { continuation: page.next });
   assert.deepEqual(continuation.entries.map(value => value.key), [b]);
   assert.equal(continuation.capturedAt, page.capturedAt);
   assert.equal(continuation.next, null);
+  assert.deepEqual(producer.catalogue(entity, { continuation: page.next }), continuation);
   const continued = producer.deliveries.at(-1)!;
   assert.ok(continued.kind === 'attribute-catalogue');
   assert.equal(continued.position, ledger.position);
@@ -64,6 +72,13 @@ test('bounded inventory records its whole requested population and preserves unr
   assert.deepEqual(early.pending().map(value => value.change), [a, b]);
   const current = reader(), history = reader();
   const first = current.inventory(scope, 'current-only', { limit: 1 });
+  assert.equal(first.domain, 'architecture');
+  assert.equal('withheld' in first, false);
+  assert.equal(first.coverage?.total, 2);
+  const other = reader();
+  other.inventory(scope, 'current-only', { limit: 1 });
+  assert.throws(() => other.inventory(scope, 'current-only', { continuation: first.coverage!.next! }), InvalidAcquisition);
+  assert.equal(other.deliveries.length, 1);
   history.inventory(scope, 'all-history', { limit: 1 });
   assert.deepEqual(first.listed, [a]);
   const remove = submit(ledger, agentic(), [{ key: 'remove', qualification: caveat, declarations: [
@@ -73,9 +88,17 @@ test('bounded inventory records its whole requested population and preserves unr
   assert.deepEqual(history.pending(), []);
   const continuation = first.coverage!.next!;
   assert.throws(() => history.inventory(scope, 'all-history', { continuation }), InvalidAcquisition);
-  assert.deepEqual(current.inventory(scope, 'current-only', { continuation }).listed, [b]);
+  const last = current.inventory(scope, 'current-only', { continuation });
+  assert.deepEqual(last.listed, [b]);
+  assert.equal('withheld' in last, false);
+  assert.deepEqual([last.coverage?.offset, last.coverage?.next, last.coverage?.total], [1, null, 2]);
   assert.deepEqual(current.inventory(scope, 'current-only', {}).listed, [a]);
   assert.deepEqual(history.inventory(scope, 'all-history', {}).listed, [a, b]);
+  const receipts = current.deliveries;
+  ledger.abandon(current, 'Done');
+  assert.throws(() => current.inventory(scope, 'current-only', { continuation }), /concluded/);
+  assert.deepEqual(ledger.production(current.id).deliveries, receipts);
+  assert.deepEqual(ledger.status.production(current.id).map(value => value.change), [remove]);
 });
 
 test('oversized definitions preserve catalogue access, coverage and later entries', () => {
@@ -98,7 +121,7 @@ test('oversized definitions preserve catalogue access, coverage and later entrie
 const offline = { store: new MemoryProgramRecordStore(), evidence: { lookup: () => undefined, query(): never { throw Error('Unexpected source acquisition'); } },
   check: async () => {} };
 
-for (const id of ['clarification', 'decomposition', 'examination', 'examine-content']) {
+for (const id of ['clarification', 'examination', 'examine-content']) {
   test(id + ' preserves fixed selections and restricts recovery to the actual selection', async () => {
     const { ledger, entity } = fixture(), origin = summaryInvocation(ledger, entity);
     const source = submit(ledger, agentic(), [{ key: 'account', qualification: caveat, items: [
@@ -108,17 +131,18 @@ for (const id of ['clarification', 'decomposition', 'examination', 'examine-cont
         members: [{ kind: 'item', item: { investigram: { local: 'account' }, item: 'table' } }] }] }]);
     const item = source.item('account', 'table'), entry = source.use('account', 'answer');
     const subject: SubjectRef = id === 'clarification' ? { kind: 'content', item, component: 'row' }
-      : id === 'decomposition' ? { kind: 'investigram', investigram: item.investigram }
       : { kind: 'designation', association: entry };
     const invocation = ledger.invoke({ operation: id, subjects: [{ role: null, subject }], context: [], parameters: {}, resultContract: null }).invocation;
     const recover = subject.kind === 'designation' ? { kind: 'examine-member', entry, item } : { kind: 'examine-item', item };
     const agent = new ScriptedContributionAgent([input => {
-      assert.equal(input.responses[0]?.tool, 'unavailable');
+      const first = input.responses[0];
+      assert.ok(first?.tool === 'unavailable' && !first.recovery);
       return { kind: 'tools', requests: [{ ...recover, excerptCharacters: 42 },
-        { kind: 'examine-item', item: { ...item, item: 'sibling' } }, { kind: 'item', item, excerptCharacters: 42 }] };
+        { kind: 'examine-item', item: { ...item, item: 'sibling' } }, { kind: 'item', item, excerptCharacters: 42 },
+        { kind: 'examine-parts', investigram: item.investigram }] };
     }, input => {
       assert.deepEqual(input.responses.map(value => value.tool === 'contribution' ? value.purposes : value.tool),
-        [['fixed-examination'], id === 'decomposition' ? ['fixed-examination'] : 'unavailable', ['support']]);
+        [['fixed-examination'], 'unavailable', ['support'], 'unavailable']);
       return { kind: 'ended' };
     }]);
     const { production } = await conductDialog({ ...offline, ledger, invocation: invocation.id, operation: contributionOperations[id]!, agent });
@@ -127,6 +151,138 @@ for (const id of ['clarification', 'decomposition', 'examination', 'examine-cont
     assert.ok(production.deliveries.every(value => value.kind !== 'item' || value.item.item === 'sibling' || value.coverage === 'excerpt'));
   });
 }
+
+for (const mode of ['whole', 'parts', 'separate support']) {
+  test('decomposition preserves dependencies when acquiring ' + mode, async () => {
+    const { ledger, entity, define, publish } = fixture();
+    const attribute = define('existing'), inputEntry = publish(attribute, 'input'), old = publish(attribute, 'old');
+    const local = (item: string) => ({ investigram: { local: 'source' }, item });
+    const member = (item: string) => ({ kind: 'item' as const, item: local(item) });
+    const owner = submit(ledger, agentic(), handle => {
+      handle.association(inputEntry);
+      return [{ key: 'source', qualification: caveat,
+        items: [{ key: 'table', type: 'test-table', body: { rows: ['row', 'large'.repeat(mode === 'whole' ? 1 : 13000)] } },
+          { key: 'sibling', type: 'prose', body: { text: 'Sibling' } }],
+        attributes: [{ key: 'extra', entity, type: 'concern', label: 'Extra', meaning: 'An independent question.' }],
+        declarations: [
+          { key: 'use', operation: 'add', target: { kind: 'entity', entity, attribute }, members: [member('sibling')] },
+          { key: 'remove', operation: 'withdraw', displaces: [old], grounds: { text: 'No longer applies.' } }],
+        options: [{ key: 'follow', meaning: 'Follow up', request: { operation: 'summarize', subjects: [{ subject: { kind: 'entity', entity } }] } }],
+        illustrations: [{ key: 'picture', diagramType: 'test', inputs: [local('table')] }],
+        inconsistencies: [{ key: 'conflict', endpoints: [member('table'), member('sibling')], grounds: { text: 'Disagreement.' } }] }];
+    }).investigram('source');
+    const invocation = ledger.invoke({ operation: 'decomposition', subjects: [{ role: null, subject: { kind: 'investigram', investigram: owner } }],
+      context: [], parameters: {}, resultContract: null }).invocation;
+    const agent = new ScriptedContributionAgent([input => {
+      const first = input.responses[0];
+      if (mode === 'whole') {
+        assert.ok(first?.tool === 'contribution' && first.kind === 'contribution');
+        return { kind: 'submit', contribution: proseContribution(input) };
+      }
+      assert.ok(first?.tool === 'unavailable' && first.recovery);
+      assert.equal(first.recovery.complete, true);
+      assert.equal(first.recovery.entries.length, 8);
+      const requests = first.recovery.entries.map(part => part.kind === 'examine-item' ? { ...part, excerptCharacters: 42 } : part);
+      const report = requests.find(part => part.kind === 'examine-metadata' && part.address.metadata === 'inconsistency');
+      assert.ok(report?.kind === 'examine-metadata');
+      return { kind: 'tools', requests: [...requests,
+        ...(mode === 'separate support' ? [{ kind: 'metadata', address: report.address }] : [])] };
+    }, input => {
+      assert.ok(input.responses.every(response => response.tool === 'contribution'));
+      assert.deepEqual(input.responses.slice(0, 8).map(response => response.purposes), Array(8).fill(['fixed-examination']));
+      return { kind: 'submit', contribution: proseContribution(input) };
+    }]);
+    const { production } = await conductDialog({ ...offline, ledger, invocation: invocation.id, operation: contributionOperations.decomposition!, agent });
+    const answer = production.investigrams[0]!;
+    const receipts = ledger.publicationInputs(answer).deliveries;
+    const fixed = receipts.filter(receipt => receipt.purposes.includes('fixed-examination'));
+    assert.deepEqual(fixed.map(receipt => receipt.kind).sort(), ['association', 'declaration', 'definition', 'item', 'item', 'metadata', 'metadata', 'metadata']);
+    assert.deepEqual(fixed.flatMap(receipt => receipt.kind === 'metadata' ? [receipt.address.metadata] : []), ['option', 'illustration', 'inconsistency']);
+    assert.deepEqual(receipts.filter(receipt => receipt.purposes.includes('support')).map(receipt => receipt.kind),
+      mode === 'separate support' ? ['metadata'] : []);
+    const change = submit(ledger, agentic(), [{ key: 'revision', qualification: caveat,
+      items: [{ key: 'new', type: 'prose', body: { text: 'New input.' } }],
+      declarations: [{ key: 'replace', operation: 'supersede', target: { kind: 'entity', entity, attribute }, displaces: [inputEntry],
+        grounds: { text: 'Revised input.' }, members: [{ kind: 'item', item: { investigram: { local: 'revision' }, item: 'new' } }] }] }]).use('revision', 'replace');
+    assert.deepEqual(ledger.status.investigram(owner).producing.map(cause => cause.change), [change]);
+    const causes = ledger.status.investigram(answer).producing;
+    assert.deepEqual(causes.map(cause => cause.change), mode === 'separate support' ? [change] : []);
+    if (mode === 'separate support') assert.deepEqual(causes[0]!.routes, [{ kind: 'inherited', from: owner }]);
+  });
+}
+
+test('whole examination pages expose only authorized addresses through private hosted handles', async () => {
+  const { ledger, entity, define, publish } = fixture(), other = define('outside'), outside = publish(other, 'outside');
+  const owner = submit(ledger, agentic(), [{ key: 'large', qualification: caveat,
+    items: Array.from({ length: 32 }, (_, i) => ({ key: 'item-' + i, type: 'prose', body: { text: 'x'.repeat(2100) } })),
+    attributes: [{ key: 'inside', entity, type: 'concern', label: 'Inside', meaning: 'Established here.' }] }]).investigram('large');
+  const invocation = ledger.invoke({ operation: 'decomposition', subjects: [{ role: null, subject: { kind: 'investigram', investigram: owner } }],
+    context: [], parameters: {}, resultContract: null }).invocation;
+  const codec = contributionProtocol.codec();
+  const agent = new ScriptedContributionAgent([input => {
+    const first = input.responses[0];
+    assert.ok(first?.tool === 'unavailable' && first.recovery?.next);
+    assert.ok(JSON.stringify(first).length <= 60_000);
+    const wire = (codec.message(input).responses as typeof input.responses)[0];
+    assert.ok(wire?.tool === 'unavailable' && wire.recovery?.next);
+    assert.equal(wire.recovery.entries.length, 32);
+    assert.notEqual(wire.recovery.investigram, owner);
+    assert.notEqual(wire.recovery.next, first.recovery.next);
+    const reply = codec.tools({ requests: [{ kind: 'examine-parts', investigram: wire.recovery.investigram, continuation: wire.recovery.next }] });
+    assert.ok(reply);
+    return reply;
+  }, input => {
+    const wire = (codec.message(input).responses as typeof input.responses)[0];
+    assert.ok(wire?.tool === 'contribution' && wire.kind === 'examine-parts');
+    const page = wire.value as { entries: { informand: string }[]; next: string | null };
+    assert.equal(page.next, null);
+    assert.equal(page.entries.length, 1);
+    assert.notEqual(page.entries[0]!.informand, entity);
+    const reply = codec.tools({ requests: page.entries });
+    assert.ok(reply);
+    return reply;
+  }, input => {
+    assert.equal(input.responses[0]?.tool, 'contribution');
+    return { kind: 'tools', requests: [{ kind: 'examine-definition', informand: entity, attribute: other },
+      { kind: 'examine-declaration', declaration: outside }, { kind: 'examine-parts', investigram: outside.investigram },
+      { kind: 'examine-metadata', address: { investigram: outside.investigram, metadata: 'option', key: 'absent' } }] };
+  }, input => {
+    assert.equal(input.responses.length, 4);
+    for (const response of input.responses) {
+      assert.ok(response.tool === 'unavailable' && !response.recovery);
+      assert.match(response.limitations.join(' '), /outside the fixed object/);
+    }
+    return { kind: 'ended' };
+  }]);
+  const { production } = await conductDialog({ ...offline, ledger, invocation: invocation.id, operation: contributionOperations.decomposition!, agent });
+  codec.close();
+  assert.deepEqual(production.deliveries.map(receipt => [receipt.kind, ...receipt.purposes]), [['definition', 'fixed-examination']]);
+});
+
+test('an oversized locator leaves the remaining fixed parts accessible without inventing a shorter key', async () => {
+  const { ledger } = fixture();
+  const owner = submit(ledger, agentic(), [{ key: 'source', qualification: caveat, items: [
+    { key: 'x'.repeat(61000), type: 'prose', body: { text: 'Too large to address.' } },
+    { key: 'x', type: 'prose', body: { text: 'Still accessible.' } }] }]).investigram('source');
+  const invocation = ledger.invoke({ operation: 'decomposition', subjects: [{ role: null, subject: { kind: 'investigram', investigram: owner } }],
+    context: [], parameters: {}, resultContract: null }).invocation;
+  const agent = new ScriptedContributionAgent([input => {
+    const first = input.responses[0];
+    assert.ok(first?.tool === 'unavailable' && first.recovery?.next && first.recovery.omitted);
+    assert.deepEqual(first.recovery.entries, []);
+    assert.ok(JSON.stringify(first).length <= 60_000);
+    return { kind: 'tools', requests: [{ kind: 'examine-parts', investigram: first.recovery.investigram, continuation: first.recovery.next }] };
+  }, input => {
+    const next = input.responses[0];
+    assert.ok(next?.tool === 'contribution' && next.kind === 'examine-parts');
+    return { kind: 'tools', requests: (next.value as { entries: unknown[] }).entries };
+  }, input => {
+    assert.equal(input.responses[0]?.tool, 'contribution');
+    return { kind: 'ended' };
+  }]);
+  const { production } = await conductDialog({ ...offline, ledger, invocation: invocation.id, operation: contributionOperations.decomposition!, agent });
+  assert.deepEqual(production.deliveries.map(receipt => receipt.kind === 'item' && receipt.item.item), ['x']);
+});
 
 test('a review continuation recovers omitted answers from opening history without admitting later publications', async () => {
   const { ledger, entity } = fixture(), origin = summaryInvocation(ledger, entity);
