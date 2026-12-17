@@ -104,17 +104,19 @@ Book-domain alternative under an Architecture-domain key and the converse.
 Check initial entries and later changes alike. Reject definitions whose
 required metadata cannot be shown to permitted readers of their entries.
 
-This gives each concern a stable population of alternatives. Allowing hidden
-Book alternatives within an Architecture concern would either make that
-concern mean different things to different readers or let a hidden addition
-alone prompt architectural work. Separate keys preserve both accounts on
-one Entity, even with the same label. A Book producer may still supply an
-Architecture definition and entries under a permitted Architectural Survey
-output contract. Preserve actual authorship, qualifications, input history
-and the exclusion of organizing judgments from those grounds. A Book entry
-may select permitted Architecture content without reclassifying it.
-A restricted cause reaching an accessible entry through its producer is
-a [separate disclosure case](publication-dependencies.md#status-and-disclosure).
+A single Domain gives every permitted reader the same population of
+alternatives for a concern. Filtering a mixed attribute by reader would
+make its value and the scope of its dependencies vary with the caller.
+Separate keys preserve both accounts on one Entity, even with the same
+label.
+
+A Book producer may supply an Architecture definition and entries under
+a permitted Architectural Survey output contract. Preserve actual
+authorship, qualifications and input history while excluding organizing
+judgments from architectural grounds. A Book entry may select permitted
+Architecture content without reclassifying it. A change to the organizer's
+Book inputs can still reach readers through an Architecture entry's
+[producing context](publication-dependencies.md#status-and-disclosure).
 
 ### Entries and declarations
 

@@ -269,6 +269,15 @@ Withheld changes are neither known by exact notice nor acquired through
 the warning. Preserve [Domain restrictions](investigation-audience-and-domain.md#investigation-designations)
 on every delivery route.
 
+Suppose a Book Survey supplies Architecture entry A and an Architecture
+investigation acquires only alternative B on the same concern. A later
+change to the survey's supporting Book inputs can reach the reader through
+A even though the reader never received A. The change can leave B itself
+unaffected.
+Suppressing the warning would hide a change to the basis of a competing
+judgment. Preserve the route and restrict disclosure. A Book entry on
+a separate key has no effect through concern membership alone.
+
 A warning neither establishes error nor invalidates a Session, prevents
 reuse, initiates execution or clears an earlier cause. A missing path
 cannot rule out semantic dependence. Preserve explicit fresh execution

@@ -110,7 +110,13 @@ repair and terminal retention. Preserve owner access and stable designation
 addresses. Exercise an unnamed Entity through a qualified answer.
 
 Map every current target and declared reference, including book roles,
-answers and agent-created uses. Audit [module](../../src/lib/contributions/modules.ts)
+answers and agent-created uses. Check which producers publish Book-domain
+Entity topics. Distinguish supported workflows from the [controlled Book
+annotation](../../test/book-foundation.test.ts) and identify any that now
+need a separate Book key. Verify that the annotation remains possible
+without affecting Architecture attribute catalogue membership.
+
+Audit [module](../../src/lib/contributions/modules.ts)
 and [native](../../src/lib/contributions/native.ts) producers against the
 [method table](../decisions/attributes-and-entries.md#method-authority).
 Record each family's actual target, basis, scope, grouping, designated
@@ -322,8 +328,11 @@ before treating verification as sufficient.
   directly with retained context. Revisit a brief after withdrawal, compare
   review and supporting acquisitions, and assess a node with bounded startup.
   Check that Architectural Survey can reuse architectural findings from
-  mixed work without editorial evidence. Inspect qualifications and failures
-  alongside successful answers.
+  mixed work without editorial evidence. Count restricted warnings reaching
+  Architecture readers through organizer-supplied alternatives, distinguishing
+  those the reader acquired from those it never received. Record whether
+  the trial exercised this path and what the reader could usefully do with
+  the warning. Inspect qualifications and failures alongside successes.
 
 Record versions, starting populations, accepted and rejected operations,
 delivery sizes, rounds, provider requests, input, cached and output tokens,
@@ -341,6 +350,7 @@ judging usefulness. A later affirmation can follow a worthwhile review.
 | Unrelated visible establishments repeatedly flag subject readers, or important name changes escape them | Automatic attribute catalogue scope and which values investigators actually acquired |
 | Alternatives repeatedly concern materially different questions, or duplicates hide a relevant change | Definition quality, grouping and discovery before changing concern sensitivity |
 | One survey input repeatedly flags independent assessments | Shared supporting exposure at publication and usefulness of the route to each output |
+| Restricted Book causes repeatedly flag Architecture readers through organizer-supplied alternatives | Which survey inputs mattered to the architectural account, how concern membership spread the warnings and whether the permitted disclosure helped readers decide what to review |
 
 For a missed change identify the absent route and whether discovery,
 selection or the dependency rule explains it. Distinguish implementation
