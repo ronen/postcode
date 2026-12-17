@@ -132,8 +132,8 @@ export interface ContentItem {
 
 export type AssociationTarget =
   | { readonly kind: 'book-object'; readonly object: BookObjectId; readonly role: BookRole }
-  | { readonly kind: 'entity'; readonly entity: EntityId; readonly role: 'identification' }
-  | { readonly kind: 'entity'; readonly entity: EntityId; readonly role: 'topic'; readonly topic: string }
+  | { readonly kind: 'entity'; readonly entity: EntityId; readonly attribute: string; readonly role: 'identification' }
+  | { readonly kind: 'entity'; readonly entity: EntityId; readonly attribute: string; readonly role: 'topic'; readonly topic: string }
   | { readonly kind: 'result'; readonly result: QueryResultId };
 export type Member =
   | { readonly kind: 'item'; readonly item: ItemAddress }
@@ -343,6 +343,7 @@ export interface SubmittedQualification {
 }
 export interface SubmittedGrounds { readonly text: string; readonly evidence?: readonly RecordId[]; readonly support?: readonly SubmittedItemRef[] }
 export type SubmittedTarget =
+  | { readonly kind: 'entity'; readonly entity: EntityRef; readonly attribute: string | { readonly local: string } }
   | { readonly kind: 'book-object'; readonly object: BookObjectId | { readonly local: string }; readonly role: BookRole }
   | { readonly kind: 'entity'; readonly entity: EntityRef; readonly role: 'identification' }
   | { readonly kind: 'entity'; readonly entity: EntityRef; readonly role: 'topic'; readonly topic: string }
@@ -372,6 +373,10 @@ export interface SubmittedInvestigram {
   readonly providerKey?: string | null;
   readonly qualification?: SubmittedQualification | null;
   readonly entities?: readonly SubmittedEntity[];
+  readonly attributes?: readonly {
+    readonly key: string; readonly entity: EntityRef; readonly type: 'concern' | 'collection';
+    readonly label: string; readonly meaning: string; readonly itemType?: string; readonly acceptanceContract?: string;
+  }[];
   readonly bookObjects?: readonly (
     | { readonly key: string; readonly kind: 'book-tag' }
     | { readonly key: string; readonly kind: 'page-node' | 'account-node'; readonly result: QueryResultId | { readonly local: string } }
@@ -418,7 +423,7 @@ export const addressKey = (address: ChangeAddress): string => 'registration' in 
 export const itemKey = (address: ItemAddress): string => `${address.investigram}#${address.item}`;
 export function targetKey(target: AssociationTarget): string {
   return target.kind === 'book-object' ? `book ${target.object} ${target.role}` : target.kind === 'result' ? `result ${target.result}`
-    : target.role === 'identification' ? `entity ${target.entity} identification` : `entity ${target.entity} topic ${JSON.stringify(target.topic)}`;
+    : `entity ${target.entity} attribute ${JSON.stringify(target.attribute)}`;
 }
 export function inScope(scope: SelectionScope, target: AssociationTarget): boolean {
   if (scope.kind === 'book-object') return target.kind === 'book-object' && target.object === scope.object && (scope.role === 'any' || target.role === scope.role);

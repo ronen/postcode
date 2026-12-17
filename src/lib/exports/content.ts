@@ -60,12 +60,12 @@ function selectContributions(store: ProgramRecordStore, module: RecordId, discov
   if (!entity) throw new Error('Expected a contributed module identification');
   const support = answerSupport(store, ledger);
   const members = (entry: AssociationEntry) => entry.declaration.members.flatMap(member => member.kind === 'item' ? [member.item] : []);
-  const naming = ledger.identifications(entity, { method: discoveryMethod }).flatMap(entry =>
+  const naming = ledger.entries(entity, 'name', 'all').flatMap(entry =>
     members(entry).filter(item => ledger.production(ledger.investigram(item.investigram).production).producer.method === discoveryMethod).map(item => useSnapshot(ledger, support, entry, item)));
   const finding = exportsOutcome ? ledger.established(moduleExportsKey(store, module, exportsOutcome)) : undefined;
   if (exportsOutcome && !finding) throw new Error('Expected a contributed export finding');
   const item = finding ? { investigram: finding, item: 'exports' } : null;
-  const surface = item ? { item, uses: ledger.associations({ kind: 'entity', entity, role: 'topic', topic: 'exports' }, 'all')
+  const surface = item ? { item, uses: ledger.entries(entity, 'exports', 'all')
     .filter(entry => members(entry).some(member => member.investigram === item.investigram && member.item === item.item)).map(entry => useSnapshot(ledger, support, entry, item)) } : null;
   return { entity, naming, surface, support: support.finish() };
 }

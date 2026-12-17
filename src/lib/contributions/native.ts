@@ -1,3 +1,4 @@
+import { publishFindings } from './method-authority.js';
 import { nativeIdentity, nativeRecordEntity, programProviderIdentityAuthority } from './native-identity.js';
 import { digest, identityReference, methods, recordId } from '../identity.js';
 import type { ClaimContextRecord, ProgramRecord, ProgramRecordStore, RecordId, SessionId } from '../records.js';
@@ -161,11 +162,11 @@ export function contributeNativeFindings(store: ProgramRecordStore, session: Ses
     if (entity) organizing.push({ key: `use ${key(value.id)}`, providerKey: `use ${key(value.id)}`,
       qualification: { status: 'organizing-policy', limitations: ['Deterministic wrapper use of a provider finding about its explicit subject; this organizing use adds no provider guarantee.'] },
       declarations: [{ key: 'use', operation: 'add', target: { kind: 'entity', entity,
-        ...(identification ? { role: 'identification' as const } : { role: 'topic' as const, topic: value.kind === 'claim' ? value.information.type : value.kind }) },
+        attribute: identification ? 'name' : value.kind === 'claim' ? value.information.type : value.kind },
       members: [{ kind: 'item', item: { investigram: { local: key(value.id) }, item: 'finding' } }] }] });
   }
   const policy = organizing.length ? ledger.begin({ producer: { mechanism: 'mechanical', method: methods.nativeFindingPolicy, agent: null },
     id: recordId(session, 'production', [methods.nativeFindingPolicy, pending.map(value => identityReference(session, value.id))]) }) : null;
-  ledger.accept([...productions.values()].map(value => ({ production: value.production, contribution: { investigrams: value.investigrams } }))
+  publishFindings(ledger, [...productions.values()].map(value => ({ production: value.production, contribution: { investigrams: value.investigrams } }))
     .concat(policy ? [{ production: policy, contribution: { investigrams: organizing } }] : []));
 }

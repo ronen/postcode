@@ -37,6 +37,8 @@ export function selectNativeContributions(store: ProgramRecordStore, session: Se
     if (!byItem) {
       byItem = new Map(); indexed.set(entity, byItem);
       for (const entry of ledger.associations({ kind: 'entity', entity, role: 'any' }, 'all')) {
+        const target = entry.declaration.target;
+        if (target.kind !== 'entity' || ledger.attribute(entity, target.attribute).origin.kind !== 'predefined') continue;
         for (const member of entry.declaration.members) if (member.kind === 'item') {
           const key = itemKey(member.item), uses = byItem.get(key) ?? [];
           uses.push(entry.address); byItem.set(key, uses);

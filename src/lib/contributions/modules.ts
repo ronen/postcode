@@ -1,3 +1,5 @@
+import { providerSchema } from './attributes.js';
+import { publishFindings, validateFinding } from './method-authority.js';
 import type { LedgerOptions } from './ledger.js';
 import { operationContracts, resultContract } from './operations.js';
 import type { ContributionOperationCatalog } from './operations.js';
@@ -49,7 +51,7 @@ export function sessionLedger(store: ProgramRecordStore, session: SessionId, ope
   let entry = bySession.get(session);
   if (!entry) {
     const resolver = resolveContract ?? resultContract;
-    const ledger = new ContributionLedger({ session, resultContract: resolver, investigations: operations ? operationContracts(operations) : {}, capture: value => store.capture(value), catalog: new ContentCatalog([proseContract, identificationContract, moduleIdentificationContract, moduleExportsContract, nativeFindingContract(store, session), stateModelContract, ...bookContentContracts, ...bookAccountContent, ...organizingContent]),
+    const ledger = new ContributionLedger({ session, methods: { schema: providerSchema, validate: use => validateFinding(store, use) }, resultContract: resolver, investigations: operations ? operationContracts(operations) : {}, capture: value => store.capture(value), catalog: new ContentCatalog([proseContract, identificationContract, moduleIdentificationContract, moduleExportsContract, nativeFindingContract(store, session), stateModelContract, ...bookContentContracts, ...bookAccountContent, ...organizingContent]),
       authorizesNativeIdentity: (authority, native) => authorizesNativeIdentity(store, session, authority, native),
       resolvesRecord: id => store.lookup(id)?.session === session,
       qualifiesContext: (id, producer) => { const context = store.lookup(id); return context?.kind === 'claim-context' && context.session === session && context.method === producer.method; } });
@@ -99,7 +101,7 @@ interface Finding {
   readonly policyKey: string;
   readonly policyMethod: string;
   readonly policyStatement: string;
-  readonly target: { readonly role: 'identification' } | { readonly role: 'topic'; readonly topic: string };
+  readonly attribute: 'name' | 'exports';
   readonly item: { readonly key: string; readonly type: string; readonly body: unknown; readonly evidence: readonly RecordId[];
     readonly qualification: { readonly status: 'mechanically-derived'; readonly scope: string | null; readonly guarantee: string | null; readonly limitations: readonly string[]; readonly contexts: readonly RecordId[] } };
 }
@@ -122,13 +124,13 @@ function contribute(store: ProgramRecordStore, session: SessionId, purpose: stri
     finder.supplied(items.flatMap(item => [...item.item.evidence, ...item.item.qualification.contexts]));
     const policy = ledger.begin({ producer: { mechanism: 'mechanical', method: policyMethod, agent: null }, id: production(policyMethod) });
     const entity = (module: ModuleRecord) => `module ${reference(module.id)}`;
-    ledger.accept([
+    publishFindings(ledger, [
       { production: finder, contribution: { investigrams: items.map((item): SubmittedInvestigram => ({ key: item.providerKey, providerKey: item.providerKey,
         entities: [{ key: entity(item.module), entityKind: 'module', native: moduleNativeIdentity(item.module) }],
         items: [{ ...item.item, referents: [{ local: entity(item.module) }] }] })) } },
       { production: policy, contribution: { investigrams: items.map((item): SubmittedInvestigram => ({ key: item.policyKey, providerKey: item.policyKey,
         qualification: { status: 'organizing-policy', limitations: [item.policyStatement] },
-        declarations: [{ key: 'use', operation: 'add', target: { kind: 'entity', entity: { local: entity(item.module) }, ...item.target },
+        declarations: [{ key: 'use', operation: 'add', target: { kind: 'entity', entity: { local: entity(item.module) }, attribute: item.attribute },
           members: [{ kind: 'item', item: { investigram: { local: item.providerKey }, item: item.item.key } }] }] })) } },
     ]);
   }
@@ -158,7 +160,7 @@ export function contributeModuleFindings(store: ProgramRecordStore, evaluation: 
   contribute(store, session, 'module-identification', evaluation.modules.map((id): Finding => {
     const module = moduleRecord(id), claim = store.get(module.claim) as ModuleClaim, context = store.get(claim.context) as ClaimContextRecord;
     return { module, method: module.method, providerKey: `module-identification ${reference(claim.id)}`, policyKey: `module-identification-policy ${reference(claim.id)}`,
-      policyMethod: methods.moduleIdentificationPolicy, target: { role: 'identification' },
+      policyMethod: methods.moduleIdentificationPolicy, attribute: 'name',
       policyStatement: 'Deterministic wrapper policy: a module discovery finding is used as the identification of the module it was discovered as. This is an organizing use, not a further finding about the module.',
       item: { key: 'identification', type: moduleIdentificationContract.type, evidence: [claim.id],
         body: { claim: claim.id, name: claim.information.name, handle: claim.information.handle, handleProvenance: claim.information.handleProvenance },
@@ -173,7 +175,7 @@ export function contributeModuleFindings(store: ProgramRecordStore, evaluation: 
       const method = claims[0]?.method ?? contexts[0]?.method ?? methods.expansions;
       const own = contexts.filter(context => context.method === method && (context.scope === id || context.scope === 'configured-project'));
       const key = moduleExportsKey(store, id, outcome);
-      return { module, method, providerKey: key, policyKey: `module-exports-policy ${key}`, policyMethod: methods.moduleExportsPolicy, target: { role: 'topic', topic: 'exports' },
+      return { module, method, providerKey: key, policyKey: `module-exports-policy ${key}`, policyMethod: methods.moduleExportsPolicy, attribute: 'exports',
         policyStatement: 'Deterministic wrapper policy: an export finding is used as information about the exports of the module it was established for. This is an organizing use, not a further finding about the module.',
         item: { key: 'exports', type: moduleExportsContract.type, evidence: claims.map(claim => claim.id),
           body: { exports: claims.map(claim => claim.id), applicability: outcome.applicability, availability: outcome.availability, execution: outcome.execution,
