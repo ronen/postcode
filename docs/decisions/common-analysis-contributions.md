@@ -11,6 +11,7 @@ Superseded in part:
 - [Access and outcomes](#access-and-outcomes), only acceptance of nonfulfilling designations, whole-pool retention and reusable-outcome classification for terminal coverage/fulfillment shortfalls; actual attribution, qualification and substantive-correctness distinctions remain binding, by [Answer acceptance and partial retention](inquiry-establishment-and-answer-acceptance.md#answer-acceptance-and-partial-retention).
 
 - [Production and execution](#production-and-execution), only the exclusion of intermediate agentic submission for book organizing investigations, by [Organizing execution and accepted submissions](book-organizing-investigations.md#organizing-execution). The fresh-dialog rule and deferral of multi-operation dialog grouping remain in force. All other producer, acquisition, readiness, retention and execution obligations remain applicable; unaffected operation families retain their execution contract.
+- [Identified things and inquiry results](#identified-things-and-inquiry-results), only the identifying-description requirement, organization of identification and general name population, by [Informands and definitions](attributes-and-entries.md#informands-and-definitions) and [Name lookup](attribute-acquisition.md#name-lookup). Preserve identity, correspondence, scope and historical lookup.
 
 Supersedes:
 

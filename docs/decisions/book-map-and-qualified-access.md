@@ -12,6 +12,8 @@ Superseded in part:
 - [Book objects as association targets and subjects](#book-objects-as-targets-and-subjects), only the Organizing Rationale subject contract and blanket unordered-subject-set rule, by [Investigation contracts](focused-book-organization.md#investigation-contracts).
 - [Integration surface](#integration-surface), only the two-account repertoire and its creation permissions, by [Independent execution and access](focused-book-organization.md#independent-execution-and-access).
 - [Reconsideration across relationships and tags](#reconsideration-across-relationships-and-tags), only the absence of acquisition-independent tag-definition dependencies, by [Tag definitions and qualified uses](declared-association-dependencies.md#tag-definitions-and-qualified-uses).
+- [Book objects as association targets and subjects](#book-objects-as-targets-and-subjects) and [Book objects and identity](#architecture-overview), only the organization of role-specific uses, by [Inquiry and book attributes](attributes-and-entries.md#inquiry-and-book-attributes). The object repertoire, identity and role restrictions continue.
+- [Reconsideration across relationships and tags](#reconsideration-across-relationships-and-tags), only the inherited timing and propagation rules, by [Selection and change](publication-dependencies.md#selection-and-change) and [Timing by route](publication-dependencies.md#timing-by-route). Preserve endpoint, assignment and discovery scopes.
 
 Supersedes:
 

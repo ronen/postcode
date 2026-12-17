@@ -4,6 +4,13 @@ This note collects questions to explore and behaviors to watch for in actual use
 
 For each entry, describe what to look for and, when apparent, the first useful occasion to look. If existing observations or logs would leave a gap, identify the missing information and how it could be captured. An entry may later inform a backlog item or a plan, for example when answering a question requires new logging.
 
+## Information model and dependency tracking
+
+Start with the [information model trials](../docs/plans/information-model.md#learning-and-handoff) and revisit these questions as direct investigations and Book Surveys accumulate judgments about the same Entities.
+
+- **Catalogue discovery.** Do investigators find relevant accounts, including later challenges to mechanical findings? For a missed change, compare the visible definitions at the time with the values actually acquired. Check whether the account was hidden, hard to recognize, or outside the selected scope. Record the cost of finding it.
+- **Warning usefulness.** Which changes warranted another look? Sample unflagged judgments alongside broad, immediate and restricted warnings. Trace each case through acquisition receipts and publication boundaries. For restricted warnings, compare what readers could act on with the cause visible under authorized access. If the history cannot show why a change mattered or was missed, capture the reviewer's assessment alongside the before and after results.
+
 ## Focused book organization
 
 The [focused-book plan](../docs/plans/focused-book-organization.md#risks-and-evaluation-follow-ups) identifies these learning questions. They are not extra completion thresholds or requirements to build monitoring infrastructure.
