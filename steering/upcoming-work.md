@@ -1,6 +1,6 @@
 # Upcoming work
 
-Last considered: 2026-12-07
+Last considered: 2026-12-17
 
 A living document for keeping track of upcoming work and deciding what order to
 do it in. Major checkpoints are useful occasions to reconsider it in strategy
@@ -74,7 +74,7 @@ Codes identify items independently of ordering.
 
 ```mermaid
 flowchart TD
-    ORG_ROLES["✦ ORG-ROLES — Refine organizing responsibilities"] -->|Implementation| RECONSIDER["✦ RECONSIDER — Reassess a flagged judgment"]
+    MODEL["✦ MODEL — Information model and dependency tracking"] -->|Implementation| RECONSIDER["✦ RECONSIDER — Reassess a flagged judgment"]
     RECONSIDER -->|Implementation| PAGE["✦ PAGE — Page composition"]
     PAGE --> BOOK["✦ BOOK — Initial book capability"]
     BOOK --> MINIGUI["✦ MINIGUI — Minimal graphical investigation"]
@@ -95,8 +95,8 @@ in either order.
 
 | Position | Item | Why here / what could change it |
 | --- | --- | --- |
-| Next for implementation | [ORG-ROLES — Refine organizing responsibilities](#org-roles) | Give each organizing judgment an identifiable inquiry that can maintain it independently. |
-| Continue planning, implement after ORG-ROLES | [RECONSIDER — Reassess a flagged judgment](#reconsider) | Apply bounded reassessment to the responsible inquiries and verify the results PAGE will need when requested detail calls the main treatment into question. |
+| Next for implementation | [MODEL — Information model and dependency tracking](#model) | Establish which judgments a change affects while the existing rules for reading and revising information still apply. |
+| Resume after MODEL | [RECONSIDER — Reassess a flagged judgment](#reconsider) | Use the dependencies observed in MODEL to revisit the remaining work. Verify who handles a flagged judgment and what resolves its cause using Organizing Focus and Node Characterization. |
 | Plan in parallel, implement after RECONSIDER | [PAGE — Page composition](#page) | Use fixtures to exercise composition choices, then check a detail request end to end with the implemented reassessor. |
 | Resume after PAGE | [BOOK — Initial book capability](#book) | Follow the composed pages from the Cockatiel breaker case to assess what the reader learns and what needs work. |
 | During BOOK if a needed explanation calls for a new or adapted investigation | [INVEST — Human-facing investigation repertoire](#invest) | Select a repertoire that supplies the needed explanations and return real answers for BOOK to assess. |
@@ -234,6 +234,23 @@ Alphabetical by code.
   [backlog: navigation origins](../docs/backlog.md#assess-and-preserve-navigation-origin-lineage),
   [backlog: coordinated-View conformance](../docs/backlog.md#assess-conformance-when-extending-coordinated-views-and-state-scope).
 
+<a id="model"></a>
+### MODEL — Information model and dependency tracking
+
+- **Kind:** ✦
+- **Outcome:** investigations can discover available attributes and acquire their
+  values. PostCode preserves exactly what each investigation received and tracks
+  which later changes affect its judgments.
+- **Scope:** give attributes stable addresses and retain standing entries, their
+  producers and their history. Preserve existing access and revision permissions.
+  Leave maintenance authority and reassessment to RECONSIDER.
+- **Validation:** adding another opinion on the same concern matters even to an
+  investigation that read just one opinion. Adding an unrelated collection member
+  leaves a judgment based only on a different member unaffected.
+- **Sources:** `notes/reconsider-information-model-handoff.md` in the
+  `reconsider-planning` worktree,
+  [current exposure and reconsideration](../docs/architecture/contributions.md#exposure-and-reconsideration).
+
 <a id="notes"></a>
 ### NOTES — Notes cleanup pass
 
@@ -250,20 +267,6 @@ Alphabetical by code.
 - **Sequencing:** independent housekeeping. Complete a bounded pass, remove the item,
   and bring it back at later checkpoints when accumulated changes warrant another review.
 - **Source:** [notes inventory](../notes/README.md).
-
-<a id="org-roles"></a>
-### ORG-ROLES — Refine organizing responsibilities
-
-- **Kind:** ✦
-- **Outcome:** surveys and page-situation investigations still produce useful,
-  qualified book maps. Each organizing judgment has a focused inquiry responsible
-  for maintaining it, even when a single survey supplied several initial judgments.
-  Preserve who actually produced each judgment and what that execution received.
-- **Validation:** check the organizing results through the existing application
-  API. Invoke each responsible inquiry directly in trials. For example, revise a
-  node’s placement and verify that unrelated judgments from the same survey stand.
-  RECONSIDER will use these inquiries when it implements reassessment.
-- **Source:** [implemented book organization](../docs/architecture/book-organization.md).
 
 <a id="page"></a>
 ### PAGE — Page composition
@@ -328,9 +331,13 @@ Alphabetical by code.
   in doubt, then use those findings to reassess the requested judgment. Record
   the causes addressed, the grounds and any unresolved dependencies. Preserve
   exact earlier judgments and independent concerns.
+- **Book integration:** when two focused answers include the same relationship,
+  establish which inquiry maintains it. When a tag definition changes, distinguish
+  acknowledging the change from assessing whether the placement still holds.
 - **Deferred:** extending the request to other judgments that depend on the
   reassessed work, and automatically scheduling reassessment.
-- **Sources:** [planning handoff: bounded reassessment](../notes/reconsideration.md),
+- **Sources:** [implementation handoff: focused book reassessment](../notes/focused-book-reassessment-handoff.md),
+  [planning handoff: bounded reassessment](../notes/reconsideration.md),
   [backlog: reassessment and cause clearing](../docs/backlog.md#reconsider-investigrams-after-context-corrections),
   [backlog: reassessment of book organization](../docs/backlog.md#reconsider-book-organization).
 
