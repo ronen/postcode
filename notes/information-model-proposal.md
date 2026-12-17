@@ -376,20 +376,34 @@ keys for dynamic ones. In shared agent instructions, encourage recognizable
 labels and descriptions and consultation of existing definitions before
 adding another attribute. An unknown label is no reason to reject an entry.
 
-Use the conventional label `name` for exact name lookup. Match text from
-entries of all visible attributes with that label. A structured naming
-contract identifies the name text and its origin. Never search arbitrary
-body fields or treat a definition's prose as a name. Preserve distinct
-language names, assigned names, generated navigation handles and explicit
-anonymity. Keep mechanical module and group resolution and exact Session
-references available independently of the new convention.
+The definition determines the concern. The label enables discovery.
+`name` is the only recognized label convention with mechanical lookup
+semantics in MODEL. Match the label exactly, including case. For every
+visible attribute labelled `name`, index only entries whose data contract
+supplies structured name text and its origin. Producers remain free to use
+the label with other data allowed by the schema. Such entries contribute
+no searchable name. Never search arbitrary body fields or a definition's
+prose for names.
 
-For example, a protected discovery attribute can supply a module name
-while two dynamic attributes supply “Circuit Breaker” and “Recovery
-Controller”. All three can have label `name`. The label grants no authority.
+For example, one module can have three attributes labelled `name`.
+
+| Key | Label | Definition | Standing entries |
+| --- | --- | --- | --- |
+| Reserved discovery key | `name` | Name established by module discovery | `breaker` |
+| Dynamic A | `name` | Architectural name describing the module's responsibility | “Circuit Breaker” and “Recovery Controller” |
+| Dynamic B | `name` | Name used by operations staff | “Request Guard” |
+
+All four names participate in lookup. The two architectural names are
+alternatives on one concern. A reader acquiring only “Circuit Breaker” as
+support is sensitive to another architectural name added to A. A change
+within B alone has no effect through A. The label grants no authority.
 Changing an assigned name cannot displace the discovery finding. A qualified
 replacement in a compatible dynamic attribute with another label removes
 the old standing match without asserting a rename.
+
+Preserve distinct language names, assigned names, generated navigation
+handles and explicit anonymity. Keep mechanical module and group resolution
+and exact Session references available independently of the convention.
 
 Offer standing-only and historical matching. Keep every match's Entity,
 source entry, qualifications and standing, including multiple matches on
@@ -763,6 +777,7 @@ judgment.
 | Literal and fixed selections | Read H directly, through U and both ways. Include embedded current and historical references. Examine a displaced exact selection, then acquire it separately for support. |
 | Catalogue and visibility | Compare a new request with a frozen continuation. Add an attribute, then change only its value. Include an empty visible definition and restricted metadata and grounds from mixed-domain work. No restricted delivery or invented empty result. |
 | Names and identity | Establish an unnamed Entity. Supply several names and reuse a withdrawn name on another Entity. Check ambiguity, origin, current and historical matches, anonymous providers, generated handles and exact access after withdrawal. |
+| Name convention | Find all four names in the example. Verify that `Name` and otherwise valid prose under `name` supply no match through this convention. Compare the effects on the reader of A when adding an alternative to A and when revising B. |
 | Compatible replacement | Move admission to probe scheduling. Check both consumer populations, the old selection, explicit link and grounds. Reject incompatible roles and a mixed withdrawal with one unauthorized target atomically. |
 | Mechanical limits | Deny unauthorized changes by an agent, a different method and an unrelated producer sharing the acceptance pool. Permit a dynamic interpretation with the same label. Verify access by reserved key. |
 | Independent accounts | Trace the four readers in [Challenging a mechanical account](#mechanical-challenges). Repeat with an explicit inconsistency report. Check its exact endpoints and applicable disclosures separately from catalogue causes, standing and earlier captures. |
