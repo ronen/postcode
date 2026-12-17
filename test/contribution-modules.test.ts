@@ -3,8 +3,8 @@ import assert from 'node:assert/strict';
 import path from 'node:path';
 import { test } from 'node:test';
 import { entityModule, moduleEntity, sessionLedger } from '../src/lib/contributions/modules.js';
-import { InvalidContribution } from '../src/lib/contributions/model.js';
-import { evaluateModules } from '../src/lib/evaluation.js';
+import { InvalidContribution, UnauthorizedContribution } from '../src/lib/contributions/model.js';
+import { evaluateModules, recordModuleEvaluation } from '../src/lib/evaluation.js';
 import { methods, recordId } from '../src/lib/identity.js';
 import type { ClaimContextRecord, ModuleClaim, ModuleRecord, RecordId } from '../src/lib/records.js';
 import { moduleExports, resolveModuleExports } from '../src/lib/exports/content.js';
@@ -245,22 +245,46 @@ test('equivalent exports answers are identical when findings arrive in a differe
 
 test('export displacement snapshots retain separately qualified evidence and support through later changes', async () => {
   const run = async () => {
-    const { store, ledger, entity, answer } = await exportsSession();
-    const before = answer(), naming = before.contributions.naming[0]!.association, surface = before.contributions.surface!.uses[0]!.association;
-    const producer = revision(ledger, [naming, surface], recordId(ledger.session, 'production', 'qualified-export-displacement'));
+    const { store, ledger, analysis, barrel, entity, answer } = await exportsSession();
+    const before = answer(), original = structuredClone(before);
+    const naming = before.contributions.naming[0]!.association, surface = before.contributions.surface!.uses[0]!.association;
+    // A controlled partial evaluation uses one real claim. The normal adapter must
+    // have established both findings before the organizing policy gets its grant.
+    const discovery = analysis.discover(store, ['exports']);
+    const expansion = discovery.expansions!.find(value => value.requirement === 'exports' && value.modules.includes(barrel))!;
+    assert.ok(before.exports.length > 1 && expansion.claims.includes(before.exports[0]!));
+    const limited = { ...discovery, expansions: [{ ...expansion, modules: [barrel], claims: [before.exports[0]!],
+      materialization: 'partial' as const, reason: 'Controlled single-claim surface.' }] };
+    const basis = recordModuleEvaluation(store, limited);
+    const partial = () => moduleExports(store, basis, [barrel], 'exports');
+    const replacement = partial().contributions.surface!;
+    const prior = replacement.uses[0]!.association;
+    assert.notDeepEqual(replacement.item, before.contributions.surface!.item);
+    assert.deepEqual(partial().exports, before.exports.slice(0, 1));
+    assert.equal(resolveModuleExports(store, partial()).complete, false);
+    assert.equal(answer().id, before.id);
+    const producer = revision(ledger, [naming, surface, prior], recordId(ledger.session, 'production', 'qualified-export-displacement'));
+    // Even a byte-for-byte copy in this production is outside the grant.
+    assert.throws(() => ledger.accept([{ production: producer, contribution: { investigrams: [{
+      key: 'copy', qualification: organizing,
+      items: [{ key: 'new', type: 'module-exports', body: ledger.item(replacement.item).body }],
+      declarations: [{ key: 'replace', operation: 'supersede', target: { kind: 'entity', entity, attribute: 'exports' },
+        displaces: [surface], members: [{ kind: 'item', item: { investigram: { local: 'copy' }, item: 'new' } }],
+        grounds: { text: 'Attempt to publish a newly supplied replacement.' } }],
+    }] } }]), UnauthorizedContribution);
+    assert.equal(ledger.standing(surface).state, 'standing');
     // The controlled producer is supplied the actual retained export claim before citing it.
     producer.supplied([store.get(before.exports[0]!).id]);
     const accepted = ledger.accept([{ production: producer, contribution: { investigrams: [{ key: 'change',
       qualification: { ...organizing, scope: 'hypothetical comparison only', limitations: ['OWNER_LIMIT: this organizing judgment is hypothetical.'] },
       items: [{ key: 'grounds', type: 'prose', body: { text: 'SUPPORT_BODY: the comparison uses one hypothetical scenario.' },
-        qualification: { ...organizing, limitations: ['SUPPORT_LIMIT: not a mechanically established fact.'] }, evidence: [before.exports[0]!] },
-        { key: 'replacement', type: 'prose', body: { text: 'REPLACEMENT_CONTENT_NOT_SELECTED' } }],
+        qualification: { ...organizing, limitations: ['SUPPORT_LIMIT: not a mechanically established fact.'] }, evidence: [before.exports[0]!] }],
       declarations: [
         { key: 'withdraw-name', operation: 'withdraw', displaces: [naming],
           qualification: { ...organizing, scope: 'naming only', limitations: ['DECLARATION_LIMIT: applies only to the hypothetical naming use.'] },
           grounds: { text: 'Compare the name in the hypothetical scenario.', evidence: [before.exports[0]!], support: [{ investigram: { local: 'change' }, item: 'grounds' }] } },
         { key: 'replace-exports', operation: 'supersede', target: { kind: 'entity', entity, attribute: 'exports' }, displaces: [surface],
-          members: [{ kind: 'item', item: before.contributions.surface!.item }],
+          members: [{ kind: 'item', item: replacement.item }],
           qualification: { ...organizing, limitations: ['EXPORT_LIMIT: replacement use is conditional.'] },
           grounds: { text: 'Compare another export account.', support: [{ investigram: { local: 'change' }, item: 'grounds' }] } },
       ] }] } }]);
@@ -272,7 +296,17 @@ test('export displacement snapshots retain separately qualified evidence and sup
     assert.ok(support.evidence.some(record => record.id === before.exports[0]));
     assert.ok(support.evidence.some(record => record.kind === 'claim-context'));
     assert.ok(support.items.some(item => item.address.item === 'grounds' && item.item.qualification?.limitations.includes('SUPPORT_LIMIT: not a mechanically established fact.')));
-    assert.ok(!support.items.some(item => item.address.item === 'replacement'), 'displacement context does not select replacement content');
+    const change = support.changes.find(item => item.address.declaration === 'replace-exports')!;
+    assert.ok(change.declaration.operation === 'supersede');
+    assert.deepEqual(change.declaration.members, [{ kind: 'item', item: replacement.item }]);
+    assert.deepEqual(change.declaration.qualification?.limitations, ['EXPORT_LIMIT: replacement use is conditional.']);
+    assert.deepEqual(partial().contributions.surface!.uses.map(use => use.association), [prior, change.address]);
+    assert.ok(ledger.item(replacement.item).qualification?.limitations.some(text => text.includes(limited.expansions[0]!.reason)));
+    for (const capture of [support, selected.native.support]) {
+      assert.ok(!capture.items.some(item => item.address.investigram === replacement.item.investigram));
+      assert.ok(!capture.owners.some(value => value.investigram === replacement.item.investigram));
+    }
+    assert.ok(selected.native.support.items.some(item => item.address.investigram === before.contributions.surface!.item.investigram));
     const displacement = support.changes.find(item => item.address.declaration === 'withdraw-name')!.declaration.grounds!;
     assert.deepEqual(displacement.evidence, [before.exports[0]]);
     assert.deepEqual(displacement.support, [{ investigram: owner, item: 'grounds' }]);
@@ -280,6 +314,13 @@ test('export displacement snapshots retain separately qualified evidence and sup
     ledger.accept([{ production: later, contribution: { investigrams: [{ key: 'later', qualification: organizing, declarations: [{ key: 'w', operation: 'withdraw',
       displaces: [{ investigram: owner, declaration: 'replace-exports' }], grounds: { text: 'Later withdrawal of the replacement use.' } }] }] } }]);
     assert.deepEqual(resolveModuleExports(store, selected).projection, fixed);
+    assert.deepEqual(resolveModuleExports(store, before).projection, original);
+    const position = ledger.position;
+    recordModuleEvaluation(store, limited);
+    evaluateModules(store, analysis, ['exports']);
+    assert.equal(ledger.position, position);
+    assert.equal(ledger.standing(surface).state, 'displaced');
+    assert.deepEqual(ledger.entries(entity, 'exports').map(entry => entry.address), [prior]);
     assert.equal(before.contributions.support.changes.length, 0);
     const fresh = answer();
     assert.notEqual(fresh.id, selected.id);

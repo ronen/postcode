@@ -15,8 +15,9 @@ import { evaluateOrganization } from '../src/lib/organization/evaluate.js';
 import { inspectOrganization, organization } from '../src/lib/organization/projections.js';
 import { modules } from '../src/lib/projections.js';
 import { contributeNativeFindings, nativeEntity, nativeFindingRecords, nativeItem } from '../src/lib/contributions/native.js';
+import { selectNativeContributions } from '../src/lib/contributions/native-selection.js';
 import { sessionLedger } from '../src/lib/contributions/modules.js';
-import { addressKey, InvalidContribution, itemKey } from '../src/lib/contributions/model.js';
+import { addressKey, InvalidContribution, itemKey, UnauthorizedContribution } from '../src/lib/contributions/model.js';
 import type { AssociationAddress } from '../src/lib/contributions/model.js';
 import type { EvaluationRecord, RecordId } from '../src/lib/records.js';
 import { discover } from './helpers.js';
@@ -194,6 +195,62 @@ test('mechanical selections expose exact displacement without changing earlier c
   evaluateModules(store, analysis, ['composition']);
   assert.equal(ledger.position, count, 'Equivalent native computation does not reassert a withdrawn use');
   assert.equal(modules(store, complete).id, after.id);
+});
+
+test('competing revisions of an individual export require both grants and preserve the exact original claim', async () => {
+  const { store, analysis, evaluation, claims } = await discover(path.resolve('fixtures/exports/tsconfig.json'), [], controlledHost);
+  const complete = evaluateModules(store, analysis, ['exports', 'documentation']);
+  const ledger = sessionLedger(store, evaluation.session);
+  const barrel = claims.find(claim => claim.information.handle === 'barrel')!.subject;
+  const entity = nativeEntity(store, barrel)!;
+  const initial = ledger.entries(entity, 'export');
+  const [old, left, right] = initial;
+  assert.ok(old && left && right);
+  const findings = [old, left, right].map(entry => {
+    const [member] = entry.declaration.members;
+    assert.ok(member?.kind === 'item');
+    return member.item;
+  });
+  assert.equal(new Set(findings.map(itemKey)).size, 3);
+  const claim = ledger.item(findings[0]!).evidence[0]!;
+  const select = () => selectNativeContributions(store, evaluation.session, [claim]);
+  const before = modules(store, complete), fixed = structuredClone(before);
+  const replace = (key: string, next: typeof left, grants: AssociationAddress[]) => {
+    const production = revision(ledger, grants);
+    const accepted = ledger.accept([{ production, contribution: { investigrams: [{ key, qualification: organizing,
+      declarations: [{ key: 'revise', operation: 'supersede', target: old.declaration.target, members: next.declaration.members,
+        displaces: [old.address], grounds: { text: `Prefer the ${key} claim for this comparison.` } }] }] } }]);
+    return { investigram: accepted.productions[0]!.investigrams[key]!, declaration: 'revise' };
+  };
+  assert.throws(() => replace('source-only', left, [old.address]), UnauthorizedContribution);
+  assert.throws(() => replace('destination-only', left, [left.address]), UnauthorizedContribution);
+  assert.deepEqual(ledger.entries(entity, 'export'), initial);
+  const a = replace('left', left, [old.address, left.address]);
+  const b = replace('right', right, [old.address, right.address]);
+  const competing = modules(store, complete), captured = structuredClone(competing);
+  assert.notEqual(competing.id, before.id);
+  assert.deepEqual(ledger.standing(old.address).displacedBy, [a, b]);
+  const narrow = select();
+  assert.deepEqual(narrow.findings.find(value => value.record === claim)?.uses, [old.address]);
+  assert.deepEqual(narrow.support.changes.map(change => change.address), [a, b]);
+  for (const [index, replacement] of [a, b].entries()) {
+    const item = findings[index + 1]!;
+    assert.ok(!narrow.support.items.some(value => itemKey(value.address) === itemKey(item)));
+    const entry = competing.contributions.findings.find(value => itemKey(value.item) === itemKey(item));
+    assert.ok(entry?.uses.some(use => addressKey(use) === addressKey(replacement)));
+    assert.equal(ledger.standing(replacement).state, 'standing');
+  }
+  ledger.accept([{ production: revision(ledger, [a, b]), contribution: { investigrams: [{ key: 'retire', qualification: organizing,
+    declarations: [{ key: 'both', operation: 'withdraw', displaces: [a, b], grounds: { text: 'End both controlled comparisons.' } }] }] } }]);
+  const position = ledger.position, after = modules(store, complete);
+  assert.notEqual(after.id, competing.id);
+  evaluateModules(store, analysis, ['exports']);
+  assert.equal(ledger.standing(old.address).state, 'displaced');
+  assert.deepEqual(ledger.entries(entity, 'export'), initial.slice(1));
+  assert.deepEqual(store.get(before.id), fixed);
+  assert.deepEqual(store.get(competing.id), captured);
+  assert.equal(modules(store, complete).id, after.id);
+  assert.equal(ledger.position, position);
 });
 
 test('organization and dependency families preserve qualified findings and actual retained-input exposure', async t => {

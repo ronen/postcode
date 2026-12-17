@@ -98,6 +98,35 @@ module population. An empty attribute alone makes no coverage claim.
   withdraws the entry under a grant, then recomputes and checks history
   and absence of a standing use.
 
+## Controlled revision after round 1
+
+Under the [task clarification](../../tasks/2026-12-17-information-model.md#follow-ups)
+the controlled policy can withdraw an exact use or select the exact members
+of a previously authorized use at its original target. A grant to displace
+one use does not permit selection of another finding. Reconsider authority
+to supply new replacement findings if a provider requires that operation.
+
+- The [native comparison](../../../test/contribution-native.test.ts)
+  uses three distinct compiler export claims on the same module's export
+  collection. Two controlled revisions of the first use each select a
+  different retained claim. Each needs grants for both uses. Selecting
+  just the first claim shows both changes without selecting the other
+  items. Selecting the whole module includes the competing uses. Withdrawing
+  both leaves the first use displaced, including after recomputation.
+- The [surface comparison](../../../test/contribution-modules.test.ts)
+  supplies a controlled partial evaluation containing one real claim
+  alongside the full evaluation. Both findings pass through the existing
+  module adapter and ledger before revision. The replacement selects the
+  retained partial surface. A newly submitted copy of its body fails.
+  The full answer retains the replacement reference, qualifications and
+  grounds without including the partial item or its owner as support.
+  Earlier captures remain exact and the comparison repeats across Sessions.
+- The partial evaluation is test input. It does not demonstrate that the
+  compiler changes its coverage on unchanged inputs. Module naming has
+  one finding on this fixture and exercises authorized withdrawal. No
+  built-in policy revises findings. These checks concern organizing uses
+  and leave the authority boundary unchanged.
+
 ## Transition
 
 The existing dialog, hosted schema, inventory and startup selectors,
