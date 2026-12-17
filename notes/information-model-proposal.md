@@ -18,8 +18,8 @@ worktree. It proposes one adoption boundary with two passes for review.
 1. [What information can be retained and revised?](#structure) [How can it be found?](#discovery)
 2. [Which changes affect which judgments?](#dependencies)
 
-[Integration and trials](#integration) test the two together. The [questions
-for review](#review) identify choices made in extracting this proposal.
+[Integration and trials](#integration) test the two together. The [review
+outcome](#review) summarizes the choices to carry into drafting.
 This note has no governing force and does not authorize implementation.
 
 <a id="boundary"></a>
@@ -614,9 +614,7 @@ Use the following timing proposal for MODEL.
 
 This narrows the [current known-change and self-production rules](../src/lib/contributions/status.ts)
 and extends the [exact displacement traversal](../src/lib/contributions/association-causes.ts).
-The distinction between a direct notice and an indirect cause needs particular
-review. It avoids treating “B heard about K” as evidence that C reconsidered
-its judgment.
+Knowing that B heard about K gives no evidence that C reconsidered its judgment.
 
 #### A continuing production replaces its own input
 
@@ -799,19 +797,38 @@ conflicting opinions and sparse or crowded catalogues. Include a dynamic
 without naming the dynamic attribute. Check whether its description helps
 agents find it and distinguish its claims from the mechanical findings.
 Inspect which definitions and values they actually consulted, which they
-missed, and whether they extended
-an existing attribute or created an avoidable duplicate. Record coverage,
+missed, and whether they extended an existing attribute or created an
+avoidable duplicate. Record coverage,
 delivery sizes, acquisition rounds, token use, repairs and stops. Compare
 against representative prior startup behavior where populations permit.
 Use the [organizer trials](../records/validation/focused-book-organization/m5-organizers.md)
 as a reference for the cost of shared production.
 
-For each representative edit, identify affected judgments, causes and
-surviving routes. Sample unaffected judgments too. Have a reviewer judge
-which warnings suggest plausible work and which arise from broad shared
-support, incidental alternatives or a repeated delivery. Report limitations
-and counterexamples. Counts alone cannot establish usefulness. These trials
-cannot estimate the cost of recursively executing the affected inquiries.
+<a id="warning-breadth"></a>
+### When to revisit warning breadth
+
+For each representative edit, trace the causes and surviving routes to
+affected judgments. Ask a reviewer whether the change warranted another
+look at each judgment given the information available when the warning
+arose. A later confirmation can be the outcome of a worthwhile review.
+
+| Design choice | Observation that warrants revisiting it |
+| --- | --- |
+| Automatic acquisition of the subject Entity's attribute catalogue as support | Newly visible attributes repeatedly flag judgments even though knowing about them could not plausibly have changed what the investigator consulted or concluded. |
+| Sensitivity to the whole concern | Alternatives repeatedly affect readers while answering materially different questions. Check the attribute definitions and how producers grouped the entries before considering narrower dependencies. |
+| Shared supporting exposure | An exploratory input used for one judgment repeatedly flags otherwise independent judgments published in the same submission. Check which outputs shared the input and whether the route explains a plausible need for review. |
+
+Sample judgments that received no warning as well. For example, a producer
+might put a new opinion in a separate attribute when readers depend on the
+original one. A reader might discover a relevant attribute but never acquire
+its value. For each missed change, identify where the expected route was
+lost and whether better discovery, grouping or acquisition would have helped.
+
+Report representative cases, counterexamples, costs and limitations for
+each choice. Distinguish an implementation error from a rule that behaved
+as specified but produced an unhelpful result. Bring the latter back for
+design review. There is no target warning count. These trials cannot
+estimate the cost of recursively executing the affected inquiries.
 
 <a id="adoption"></a>
 ## 5. Scope of the eventual planning package
@@ -846,26 +863,24 @@ method's own naming finding and exact export finding when moving to reserved
 keys, including historical standing and support.
 
 <a id="review"></a>
-## 6. Questions for proposal review
+## 6. Proposal review outcome
 
-The planning discussion settled retention of compatible cross-attribute
-supersession, the mechanical production restriction, the `name` convention,
-the historical evidence boundary and publication-time inputs. The following
-specific choices are proposed for review before drafting.
+Carry the following choices into the draft package.
 
-1. Does direct catalogue acquisition with tracked establishment events meet
-   the discovery need without introducing maintained inventory inquiries?
-   Check mixed visibility, partial delivery and catalogue size.
-2. Are the proposed mechanical groupings and compatibility defaults right?
-   In particular, check individual claims against aggregate accounts and
-   whether any actual workflow needs cross-collection supersession.
-3. Are the startup and on-demand roles sufficiently precise to keep review
-   material out of evidence without losing genuine support? Check the
-   page-situation selection, prior focus answers and their members.
-4. Does direct notice handling preserve enough of today's timing contract?
-   Challenge the distinction between a change already present at acquisition
-   and an intervening judgment affected after acquisition, especially when
-   a revision displaces both the judgment and its member.
+1. Compute the [attribute catalogue](#discovery) on demand and track
+   visible establishment events. Evaluate the [breadth of warnings](#warning-breadth)
+   and the cost of discovery before planning recursive execution.
+2. Retain [compatible cross-attribute supersession](#amendment) with
+   authority checked on both sides. No reviewed workflow required a
+   general permission to supersede across collections. Protect the
+   [mechanical method's account](#mechanical) and allow separate
+   interpretations with independently discoverable definitions.
+3. Let the contract determine [delivery roles](#dependencies) throughout
+   the investigation. Keep actual receipt, exact selection and sensitivity
+   to change distinct, including when an answer assesses an arrangement.
+4. Fix supporting inputs at [publication](#basis). Apply [knowledge of
+   accepted changes](#timing) prospectively on direct routes. Preserve
+   indirect causes through affected judgments.
 
 Return consequential changes to the broader RECONSIDER discussion. After
 implementation, use the observed discovery and warning behavior to revisit
