@@ -74,9 +74,13 @@ These structural facts survive changes to attribute values.
 | Value data | The data of those entries with correspondence and multiplicity preserved. Equal data can occur in distinct entries. |
 | Informand schema | The predefined attributes, permitted dynamic extensions, required definition fields, permitted data shapes and structural compatibility rules for that kind of object. |
 
-The concern or collection type determines change sensitivity. The data type
-determines what an entry can contain. An answer describing a list can be one
-opinion about the answer to a question. Its attribute is still a concern.
+The attribute type determines which changes matter. The data type determines
+what an entry can contain. An inquiry's answers form a concern attribute
+even when an answer describes a list.
+
+The queue's threading assumptions are the **concern** that the opinions
+address. Adding a third opinion can be a **cause** for reconsidering a
+judgment based on the first. A **warning** discloses that cause.
 
 An entry can select separately retained Analysis content, including exact item
 components where supported. Keep item ownership, qualification, evidence,
@@ -124,7 +128,7 @@ claims in entries, where they can be qualified and challenged.
 
 | Location | Concern attributes | Collection attributes |
 | --- | --- | --- |
-| Entity | Dynamic concerns such as an architectural account or threading assumptions, conventional names and applicable method-specific accounts | Dynamic groupings allowed by the schema and individually addressable provider findings |
+| Entity | Dynamic attributes for architectural accounts or threading assumptions, conventional names and applicable method-specific accounts | Dynamic groupings allowed by the schema and individually addressable provider findings |
 | Inquiry | Predefined answers | None required here |
 | PageNode or AccountNode | Organizing description and map label | Tag assignments |
 | Book tag | Qualified definition including name and description, and separate map label | None required here |
@@ -212,9 +216,9 @@ and [native producers](../src/lib/contributions/native.ts).
 
 | Method-specific information | Proposed structure |
 | --- | --- |
-| Module, symbol and group identification | Concern giving the method's qualified naming finding, including explicit anonymity and applicable navigation provenance |
-| Effective module exports | Concern with the method's account of the surface for the evaluation basis |
-| Module composition, module placement, group properties and recognition coverage | Separate concerns for each applicable method and scope |
+| Module, symbol and group identification | Concern attribute giving the method's qualified naming finding, including explicit anonymity and applicable navigation provenance |
+| Effective module exports | Concern attribute with the method's account of the surface for the evaluation basis |
+| Module composition, module placement, group properties and recognition coverage | Separate concern attributes for each applicable method and scope |
 | Individual export claims, dependency relationships and occurrences, containment, artifact placements and documentation associations | Separate collections by finding family where the method associates individual findings with an Entity |
 
 Preserve the distinction between the aggregate exports account and an
@@ -440,10 +444,10 @@ references and bare handles do not acquire this meaning by implication.
 
 | Supporting selection or current reference | Which changes matter |
 | --- | --- |
-| Concern, one entry or part of it | Changes to standing membership and applicable causes reaching any standing alternative, including one never delivered |
+| Concern attribute, one entry or part of it | Changes to standing membership and applicable causes reaching any standing alternative, including one never delivered |
 | Individual collection member | Displacement of that member and applicable causes reaching it |
 | Whole collection | Standing membership and applicable causes reaching its members |
-| Empty concern or collection | The first addition and subsequent applicable changes |
+| Empty attribute of either type | The first addition and subsequent applicable changes |
 | Catalogue | Visible attribute establishment, independent of value changes |
 
 Keep exact entry references and their displacement history when a selection
@@ -454,9 +458,9 @@ empty. There is no assessment of a maintainer's currentness here.
 
 Apply these rules to supporting delivery of grounds or excerpts as well as
 complete entries. Make alternatives and omitted material accessible with
-appropriate bounds. An answer selecting a concern entry depends on that
-concern. An answer selecting one assignment in a collection depends on
-that assignment. An assertion about completeness needs a whole-collection
+appropriate bounds. An answer selecting one entry of a concern attribute
+depends on the whole concern. An answer selecting one assignment in a
+collection depends on that assignment. An assertion about completeness needs a whole-collection
 or appropriate inventory acquisition. Selecting all the members individually
 does not express a continuing dependency on the set.
 
@@ -473,7 +477,7 @@ separately from collection membership.
 Suppose two entries U and V select the same immutable text H. Reading or
 reusing H directly preserves the text's owner, provenance, qualifications
 and actual delivery. A change to an input of H's original producer alone
-does not create a concern for the reader or for U or V merely by ownership.
+gives neither the reader nor U or V a cause for reconsideration.
 Keep the producer's own history inspectable. Remove this inherited cause
 from new notices, disclosures and captures as well as from status derivation.
 
@@ -489,9 +493,10 @@ the data actually supplied and the contract for the selected component.
 
 Use the original accepted change as the cause. Preserve its identity,
 position, operation, applicable current standing and inspectable immediate
-routes. Keep standing, producing-context concerns, membership and reference
-concerns, and inconsistency reports distinguishable. A designation's own
-displacement is a fact about its standing. It can affect consumers without
+routes. Distinguish causes arising from production inputs, membership or
+current references. Keep standing and inconsistency reports separate from
+those causes. A designation's own displacement is a fact about its
+standing. It can affect consumers without
 itself being a warning on that designation.
 
 Use the following timing proposal for MODEL.
@@ -551,8 +556,8 @@ catalogue consumers even if B's producer made it.
 Now let a third producer establish the attribute after B acquired c and
 before B publishes. Give B exact notice of K. Again the direct route is
 accounted for and the route through c survives. If B first acquired c
-after K, disclose c's existing concern. K predates that acquisition and
-creates no new later-change warning through it. This last case illustrates
+after K, disclose K as an existing cause for reconsidering c. K predates
+that acquisition and creates no new warning for B through it. This illustrates
 the limit of tracking changes without checking support for currentness.
 
 #### Revising an answer and its member together
@@ -604,7 +609,7 @@ stays exact. No automatic retagging occurs.
 | Change | Consequence to assess |
 | --- | --- |
 | Catalogue replaces standing identification startup | A changed name within an existing attribute can escape a catalogue-only reader. A new attribute can affect every subject reader. Additional acquisitions may be needed to recognize the subject. |
-| Stable keys replace guessed topic names | Similar labels can lead to a wrong selection or duplicate concerns that split dependencies. Keep reserved lookups precise and dynamic discovery practical. |
+| Stable keys replace guessed topic names | Similar labels can lead to a wrong selection or duplicate attributes that split dependencies for one concern. Keep reserved lookups precise and dynamic discovery practical. |
 | Mechanical accounts have restricted production | An agent's objection remains separate and may require discovery. Demonstrate that both accounts can be found without contaminating method-specific selection. |
 | Broader propagation and narrower exemptions | Shared surveys and ordinary revisions may produce more warnings, including immediate ones. Preserve reuse and judge usefulness from the actual paths. |
 | Publication cutoff, historical review and literal data | Some previous warnings disappear. Show exactly which missing path explains each change and which independent supporting paths remain. |
@@ -626,8 +631,8 @@ confirmation or renewal to bridge this interval.
    receipt roles and publication boundaries across the host, agent protocol,
    guidance, inspection and mechanical integrations. Show that new and
    earlier captures can be inspected independently.
-3. **Derive and disclose changes.** Integrate change events, concern and
-   collection dependencies, typed references, timing and literal data.
+3. **Derive and disclose changes.** Integrate change events, dependencies
+   for both attribute types, typed references, timing and literal data.
    Verify paired traces before relying on warnings in integrated trials.
 4. **Exercise the complete system.** Check organizer behavior, agent choices,
    cost and qualified application access. Reconcile descriptive documentation,
@@ -661,8 +666,8 @@ Adapt the existing displacement tests in two parts. Retain the original
 agent attempts as rejection cases. Use controlled authorized productions
 for withdrawal and supersession, including method-specific names, the
 exports account and individual export uses. Verify attributable grounds,
-separately qualified supporting material, later concerns about the
-displacing production, recomputation without reinstatement and repeatable
+separately qualified supporting material, later causes for reconsidering
+the displacement, recomputation without reinstatement and repeatable
 capture identities. Compare a fresh result with exact access to the earlier
 result. Include partial, unavailable and established empty exports. No new
 user-facing mechanical revision operation is needed to exercise these rules.
@@ -671,7 +676,7 @@ For live trials, give agents realistic questions with overlapping labels,
 conflicting opinions and sparse or crowded catalogues. Include a dynamic
 “Exports” alongside the predefined account. Inspect which definitions and
 values they actually consulted, which they missed, and whether they extended
-an existing concern or created an avoidable duplicate. Record coverage,
+an existing attribute or created an avoidable duplicate. Record coverage,
 delivery sizes, acquisition rounds, token use, repairs and stops. Compare
 against representative prior startup behavior where populations permit.
 Use the [organizer trials](../records/validation/focused-book-organization/m5-organizers.md)
