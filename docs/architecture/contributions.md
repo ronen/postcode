@@ -5,9 +5,12 @@ This describes the implemented common contribution mechanism under `src/lib/cont
 ## Current integration status
 
 The [attributes and entries decision](../decisions/attributes-and-entries.md)
-now governs establishment and amendment. Existing dialogs still use role
-and topic selectors while the [information model plan](../plans/information-model.md)
-is in progress.
+governs establishment and amendment. The dialog implements
+[attribute acquisition](../decisions/attribute-acquisition.md). See the
+[delivery audit](../../records/validation/information-model/discover-and-deliver.md)
+for exercised paths and limits. Work on the remaining
+[publication dependencies](../decisions/publication-dependencies.md) is in
+progress. The status behavior described below is transitional.
 
 Module discovery is the first real producer. Each Session's record store has one contribution ledger paired with it and released with it. When a module evaluation is first recorded, each module's identifying finding is contributed once, under the discovery method, and a separately attributed deterministic policy uses that finding as the module's identification. A module record and its common Entity resolve to each other; equivalent recomputation recognizes the established finding and adds nothing, so a withdrawn identification is not renewed. A mechanical qualification can name only a Claim context of its own producing method.
 
@@ -178,9 +181,34 @@ An explicit state-diagram request has a result contract requiring a designated a
 
 One dialog is one producing execution with a fresh agent conversation. The outer boundary opens a production for the invocation, supplies initial context, dispatches tool requests, delivers exact change notices, validates the submission with bounded submission repair, and returns one outcome. The agent-communication participant only exchanges messages; provider protocol and credentials stay behind it.
 
-Initial context is acquired through the production like anything requested later: the baseline identifications of a subject Entity, or the exact selected designation, item or contribution. Each delivery includes the owner’s recorded originating invocation, question, subjects, parameters and result contract, separately from the current selection route. A result designation also carries the exact question it designates, even when different from its producer’s question. Whole-owner acquisition provides the same originating context without selecting a current replacement. Explicit `InvocationRequest.context`, including context retained in an invoked option, uses these same acquisitions after the subject responses. Exact duplicate initial subject/context selections are acquired and delivered once, in first-occurrence order (subjects first). All original subject roles and context entries remain in the request. Deduplication uses the complete selected reference, including component and route: item, component, designation, whole-contribution and Entity-baseline selections are not collapsed merely because they reach the same content. Later explicit tool acquisitions remain separate deliveries. Its exact addresses and any selected component remain separate in the dialog request; a component is supplied within its enclosing item. Scope-only selections produce an explicit unavailable response rather than implied content. Context obeys the same response and total-dialog bounds and enters exposure only at dispatch. The hosted option-authoring schema accepts optional `request.context` as a list of direct subject references, distinct from the wrapped investigation subjects. Guidance describes its additional-input purpose and permits omission; it does not require context on every option. A fresh investigation of a repeated question is also supplied the answers currently designated for it.
+For a subject Entity or additional Entity context, the initial response
+gives its structural identity and the first page of its visible attribute
+catalogue. This includes empty definitions. A new listing captures a
+population at the current ledger position. A continuation must match its
+scope and Domain and reads that population even after later changes.
+The receipt records both capture and delivery positions. The producer can
+inspect one definition, list current or historical entries for an attribute,
+or list all visible values. Bare referents and program record mappings
+supply no catalogue or value.
 
-Tool requests are either program-evidence queries, answered by the existing evidence boundary with exact record references, or acquisitions of retained contributions. Evidence responses carry the host's mapping from module records to common Entities, which is not content. When a requested evidence query obtains mechanical work, that work keeps its own producers, and what it retained reaches the dialog as a separate recorded delivery through the dialog's own production. Export evidence selects only current entries on the module's predefined `exports` key. A matching topic or a separate use of the same item cannot add an interpretation to this selection. The evidence page is always delivered when it fits. If the retained finding would push the response past the bound, it is named by address, not delivered, and the response states the omission.
+The host assigns purposes. A selected item, component in its enclosing
+item, designation or whole contribution is a fixed object of examination.
+Page Situation also receives the exact outer and intermediate entries on
+a route to its selected content. Earlier answers of the same inquiry and
+their membership are historical review. The host fixes those populations
+before startup paging. The review and examination tools check eligibility
+even when a response was too large to deliver. Ordinary acquisitions,
+additional context and invoked option metadata supply support.
+
+Identical initial subject and context selections share a response with
+all their purposes. Distinct components and membership routes stay
+separate. All original roles remain in the request. An acquisition carries
+the permitted owner context and a designation also carries the originating
+question it answers. Scope identifiers alone supply no retained judgment.
+Later requests always have separate receipts, including a deliberate
+supporting read of a previously reviewed entry.
+
+Tool requests are either program-evidence queries, answered by the existing evidence boundary with exact record references, or acquisitions of retained contributions. Evidence responses carry the host's mapping from module records to common Entities, which is not content. When a requested evidence query obtains mechanical work, that work keeps its own producers, and what it retained reaches the dialog as a separate recorded delivery through the dialog's own production. Export evidence selects current entries on the module's predefined `exports` key for findings established on the delivered evaluation basis. The host discloses omitted retained findings and provides addresses when they fit. If the evidence and necessary limitations cannot fit together, the host withholds the response and rolls back its receipts.
 
 Malformed tool shapes are refused before acquisition; internal defects still propagate. An acquisition is recorded only if its response is actually dispatched to the agent. Dispatch advances the delivery checkpoint before waiting for the response, so a timeout cannot erase context already received. A response withheld by the response bound, a refused request, and anything acquired after the last dispatched exchange are discarded from the recorded history. Before each exchange the dialog delivers an exact notice for each change that would otherwise be a cause, and records it with that exchange.
 
@@ -234,7 +262,7 @@ establishment event records the fixed definition, Domain, position and
 actual producer independently of entries. Events and entries commit
 together. Terminal partial retention installs neither. The [provider and
 reference inventory](../../records/validation/information-model/establish-and-amend.md)
-describes the mapping and the remaining dialog transition.
+describes the mapping at the establishment checkpoint.
 
 Additions and supersessions establish entries identified by the owning
 investigram and declaration key. A withdrawal has a declaration address
@@ -257,10 +285,18 @@ A production records deliveries of exact content items (complete, or as an excer
 
 The ledger enumerates associations within a scope in acceptance order. That is repeatable for the same retained information and independent of identifiers, but it depends on arrival order and is not a semantic order. Ordering the content of a mechanical answer belongs to the Lens method's own semantic keys.
 
-Each investigram inherits the deliveries of its own production. Its causes can arise from
+Each investigram has a publication boundary within its own production.
+The ledger preserves all earlier acquisitions, including those shared
+with previous submissions. A later read, notice or attempted repair
+cannot enlarge an earlier submission's inputs. Terminal partial retention
+uses the chosen candidate's evidence and delivery cutoff. Only support
+receipts contribute acquisition paths. The current causes can arise from
 
 - later displacement of an association use that was received;
-- a later addition within an acquired scope, or a later displacement that removes a listed association from a current-only inventory;
+- establishment of a visible attribute after catalogue acquisition,
+  including a definition with no entries,
+- a later addition within an acquired scope or removal from a current-only
+  inventory, including an entry omitted by paging,
 - a producing-context cause of the investigram that owns supplied content, declarations or metadata, when that cause was accepted after the delivery;
 - changes to a delivered discovery scope;
 - a later displacement reachable from a received use through fixed membership or a contract-declared association dependency.
@@ -269,7 +305,7 @@ For a published use, a displacement travels through direct association members a
 
 Answer and inspection support include each declared dependency's qualified use, standing and displacement grounds. Reading a dependent item through a production supplies the referenced standing and qualifications even with an excerpt. For a displaced dependency the reader also receives each distinct change declaration with its operation, grounds, and applicable qualifications. The host records those declaration deliveries alongside the item. A reference to a further change in a replacement’s standing can be followed to acquire its grounds. To track future changes through a particular use, acquire the association or read the item through that membership. Creating or selecting a reference alone records no delivery. Later changes from the same production still reach earlier published uses through membership and declared dependencies.
 
-A change accepted at or before a delivery is known context for that delivery. A change is known by every route once that particular change was actually delivered to the production before it submitted: as an exact notice, as a disclosed displacement, as the declaration's grounds, as the exact use it established, or as a concern disclosed with a delivery. Each item, use, declaration and metadata delivery records the exact changes disclosed with it as concerns: its owner's producing-context causes and, for a use, its membership and content-owner causes. The record kinds stay distinct, so a notice is never mistaken for content delivery. A listing that merely reflects a change does not make it known. A production never acquires a cause from its own declarations. Notices, bare references and discovery handles are not content exposure.
+A change accepted at or before a delivery is known context for that delivery. A change is known by every route once that particular change was actually delivered to the production before it submitted: as an exact notice, as a disclosed displacement, as the declaration's grounds, as the exact use it established, or as a concern disclosed with a delivery. Each item, use, declaration and metadata delivery records the exact changes disclosed with it as concerns: its owner's producing-context causes and, for a use, its membership and content-owner causes. The record kinds stay distinct, so a notice is never mistaken for content delivery. A listing that merely reflects a change does not make it known. The current calculation excludes the producer's own declarations up to publication. Notices, bare references and discovery handles are not content exposure.
 
 Status has separate bearers. An investigram has producing-context causes. An association has its standing, membership causes relative to its own acceptance, its declarer's producing-context causes, and the producing-context causes of other owners whose content it references. A cause reports the current standing of the association its change established.
 
@@ -307,6 +343,14 @@ Application reporting carries the producing attempt’s outcome, its own fulfill
 
 <a id="hosted-transport"></a>
 ## Hosted transport
+
+The contribution wire protocol at version 16 names exact qualified uses
+`entry` and their creating addresses `{ investigram, declaration }`.
+Qualified owners disclose `causes`. A `restricted-warning` withholds
+change identity. Attribute keys are literal within the informand. The
+informand, establishment owner and production, population and continuation
+use private handles. The codec keeps submission-local dictionary keys,
+opaque parameters and literal content separate from reference positions.
 
 The hosted OpenAI transport is generic over a typed dialog protocol: two functions, one to request information and one to submit, plus the structural translation of that protocol's reference fields. Credentials, routes, streaming, usage reporting, failure classification and exchange capture are shared and unchanged. The original investigator protocol and the contribution dialog protocol are two such protocols; an agent identity records the contribution protocol in its configuration.
 

@@ -31,8 +31,10 @@ there is no current human investigation interface. See the
   alternatives and actual-delivery reconsideration causes. Exact answers keep their
   independently captured historical content and status. The ledger now protects
   predefined method findings from agentic amendment and accepts independent
-  interpretations on the same Entity. [Attribute discovery, delivery and change
-  tracking](docs/plans/information-model.md) remain in progress.
+  interpretations on the same Entity. Investigators discover attributes
+  through visible catalogues and acquire qualified entries separately.
+  [Publication-specific change tracking](docs/plans/information-model.md)
+  remains in progress.
 - **Operational reporting.** Request work, reuse, attempt outcomes and known provider
   usage remain separate from answer meaning. Unknown usage is not zero.
 - **Terminal lifecycle.** Interruption, active close and detected invalidation preserve
