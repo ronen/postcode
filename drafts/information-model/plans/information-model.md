@@ -277,33 +277,29 @@ Sessions for independent scenarios and keep a Session for successive
 steps. Exercise every changed agent instruction family through its real
 path. Scripted cases establish causality, live cases assess judgment.
 
-| Scenario | Estimate in provider requests | Planning cap |
-| --- | ---: | ---: |
-| Sparse and crowded Entity discovery, interpretation and follow-up | 3 investigations at about 8 each | 36 |
-| Empty-map survey, real local investigation, Page Situation and fresh survey | 24–35 for comparable earlier sequences | 48 |
-| Direct Organizing Focus, Node Characterization and Architectural Survey with retained context | 5–8 each on the scale of earlier focused runs | 36 |
+Before running authorized trials, the implementation agent estimates
+requests for the concrete scenarios and sets a finite cap under the
+verification workflow, respecting any human-set limit. For sizing, the
+first Cockatiel sequence used 24 provider requests, the hierarchy sequence
+used 35, and the three executions in one direct sequence used 7, 5 and 5.
+A stopped trial supplies cost evidence only for the work done. If live
+verification is incomplete, obtain explicit human acceptance of the gap
+before treating verification as sufficient.
 
-Plan for at most **120 requests** across these scenarios, counting failed
-attempts, repairs and retries. The earlier first sequence used 24 requests,
-the hierarchy sequence 35, and one direct sequence 7, 5 and 5. These are
-sizing references. The discovery estimate is provisional. Respect any
-lower authorized limits. Stop when objectives are met. At a cap record
-what remains, assess the cause and obtain required authorization before
-extending. A stopped trial supplies cost evidence only for the work done.
-If live verification is incomplete obtain explicit human acceptance of
-the gap before treating verification as sufficient.
-
-- Ask about runtime availability without naming the dynamic attribute.
-  Include overlapping “Exports” labels, competing interpretations, sparse
-  definitions and plausible distractors. Inspect which definitions and
+- Exercise discovery, interpretation and follow-up with sparse and crowded
+  Entity attribute catalogues. Ask about runtime availability without naming
+  the dynamic attribute. Include overlapping “Exports” labels, competing
+  interpretations and plausible distractors. Inspect which definitions and
   values the agent actually acquired, whether it extended the right concern
   or created a duplicate, and whether it distinguished method guarantees.
-- Reproduce a recommendation on the requesting page, then a later survey
-  applying assignments to two pages with covering answers. Inspect unchanged
-  descriptions, retained relationships, tags, actual authorship and precise
-  selections. Verify requester restrictions, the survey prerequisite,
+- Start with an empty-map Book Survey and a real local investigation.
+  Have Page Situation recommend a tag for the requesting page, then run a
+  fresh Book Survey to apply assignments to two pages with covering answers.
+  Inspect unchanged descriptions, retained relationships, tags, actual
+  authorship and exact selections. Verify requester restrictions, the survey prerequisite,
   ordinary reuse without new inference and explicit fresh work.
-- Revisit an organizing brief including recovery after withdrawal, compare
+- Run Organizing Focus, Node Characterization and Architectural Survey
+  directly with retained context. Revisit a brief after withdrawal, compare
   review and supporting acquisitions, and assess a node with bounded startup.
   Check that Architectural Survey can reuse architectural findings from
   mixed work without editorial evidence. Inspect qualifications and failures

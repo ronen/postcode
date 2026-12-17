@@ -28,8 +28,9 @@ through the decisions.
 - The [characterization comparison](plans/information-model.md#supplied-and-direct-characterization)
   now includes direct execution with prior answers for review and a
   standing-address inventory for support.
-- The [live trials](plans/information-model.md#live-verification) include
-  provisional estimates and caps. They confer no spending authority.
+- The [live trials](plans/information-model.md#live-verification) retain
+  historical usage for comparison. The implementation agent estimates
+  requests and sets a finite cap under the verification workflow.
   The [handoff](plans/information-model.md#learning-and-handoff) separates
   later currentness and evidence questions from the scope of these trials.
 
