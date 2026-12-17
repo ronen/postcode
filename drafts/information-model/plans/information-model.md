@@ -143,10 +143,13 @@ Check every other method-specific consumer, application result contract,
 identity method and presentation affected by changed selections. Preserve
 private investigator handles, exact client access and source-output limits.
 
-**Exit.** Trace an actual protocol exchange through retention, subsequent
-acquisition and application inspection. Demonstrate both review and support
-for the same material, frozen continuations and independent access to earlier
-and current answers. Verify actual receipts before using them for causality.
+**Exit.** Audit each supported operation against the [delivery roles](../decisions/attribute-acquisition.md#delivery-roles).
+Check subjects, parameters, additional context, startup and subsequent
+acquisitions against recorded receipts. Include identical selections that
+share a response in different roles. Trace an actual protocol exchange
+through retention, subsequent acquisition and application inspection.
+Demonstrate frozen continuations and independent access to earlier and
+current answers. Verify actual receipts before using them for causality.
 
 ### Derive and disclose
 
@@ -236,6 +239,23 @@ removed. Compare cached and uncached reads and different acquisition orders.
 | References | Test same-submission and nested current references, cycles in dependency traversal, diamonds and duplicate immediate routes. Reject circular answer membership. Preserve cause identity and inspectable explanations without requiring all paths. |
 | Literal and fixed inputs | Read text H directly, through U and both ways. V independently uses H. Change H's producer input and U's support separately. Include component-specific current and historical references. Repeat for fixed examination of a displaced selection and a separate supporting lookup. |
 | Review scope | Vary startup size, recover a fifth prior answer and omitted member, try to opt out by labelling a request or following citations. Compare review, support and current selection without acquisition. Inspect withheld context and exact notices. |
+
+### Fixed selections and independent support
+
+Exercise all four selected-content operations. Include a state-model
+component delivered with its enclosing item, an exact answer and a whole
+investigram. For Page Situation supply A and B, then repeat with a component
+selected through nested entries of A. Inspect the exact route and the
+qualification and provenance supplied to interpret each selection.
+
+Vary packaging and recover omitted context on demand. Separately displace
+a selected entry and change its producer's support. Neither change alone
+should reach the result through examination, including through the enclosing
+item or intermediate entries. Repeat with the same entry also supplied as
+additional support, and with a separate current-answer lookup. Expect the
+applicable causes through those routes. Confirm that replacing A in the
+request with A₂ identifies a different question and leaves the earlier
+recommendation and its input selection intact.
 
 ### Supplied and direct characterization
 

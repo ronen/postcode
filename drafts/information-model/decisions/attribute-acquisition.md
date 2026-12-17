@@ -7,6 +7,8 @@ Scope: attribute catalogue, value and history selection, name resolution and del
 Supersedes:
 
 - [Acquisition, baseline context and discovery](association-organization-and-exposure.md#acquisition-baseline-context-and-discovery), the Entity baseline, identification and topic scopes, by [Attribute catalogue](#attribute-catalogue) and [Selecting values and history](#selecting-values-and-history).
+- [Exact prior information as a subject](qualified-answers-over-contributions.md#exact-prior-information-as-a-subject) and [Acquisition, baseline context and discovery](association-organization-and-exposure.md#acquisition-baseline-context-and-discovery), only the dependency effect of supplying the selected subject and its necessary context, by [Delivery roles](#delivery-roles). Preserve exact subject identity and substantive delivery.
+- [page-situation](book-organizing-investigations.md#page-situation), only the dependency effect of supplying the specified answer material, by [Delivery roles](#delivery-roles). Preserve the originating inquiry, organizing need and exact collection.
 - [Identified things and inquiry results](common-analysis-contributions.md#identified-things-and-inquiry-results) and [Lens answers and engine selection](qualified-answers-over-contributions.md#lens-answers-and-engine-selection), the general identification population, by [Name lookup](#name-lookup). Method selection and historical access remain.
 - [Architectural Survey](focused-book-organization.md#architectural-survey), only the existing Entity inventory forms, by [Selecting values and history](#selecting-values-and-history). The investigation need not locate every use of its account.
 - [Shared organizing guidance and startup context](book-organizing-investigations.md#shared-guidance-and-startup-context) and [Independent execution and access](focused-book-organization.md#independent-execution-and-access), only the dependency effect of startup material supplied for review or examination, by [Delivery roles](#delivery-roles).
@@ -141,16 +143,36 @@ may contain several roles. Never infer a role from later revision behavior.
 | Historical review | Records how the earlier judgment was made and guides review. Receipt alone creates no supporting dependency. |
 | Fixed object of examination | Preserves what the question examines. Its displacement or changed producing context alone does not change the question or flag the examination. |
 
-Supply previous answers presented for review of the same inquiry, including
-their review inventory and the arrangement under review, as historical
-review. Preserve conflicting briefs and recovery after all answers have
-been displaced. Supply the subject node's current standing-address inventory
-and current map information as support in direct Node Characterization.
-A repeated request for a current answer as evidence is support. An exact
-selected aspect in an examination or the specified answers delimiting a
-Page Situation request can be fixed objects. Apply the contract across
-subjects, parameters and selected context. An exact address or inclusion
-in request identity alone grants no exemption.
+Apply these rules to the supported investigations. A structural identity,
+scope identifier or task instruction alone supplies no retained judgment.
+The table classifies what the host delivers in each role.
+
+| Operation | Subject, parameters and startup material |
+| --- | --- |
+| `clarification`, `decomposition`, `examination`, `examine-content` | The exact selected content, component, designation or whole investigram is the fixed object of examination. |
+| `functionality`, `state-behavior`, `architectural-survey` | For each subject Entity supply structural information and acquire its attribute catalogue as support. A configured project identifies scope. Acquired project information is support. |
+| `page-situation` | The originating PageNode, its inquiry and the stated need identify the task. The exact answers or selections in `answers` are fixed objects of examination. Current survey coverage, vocabulary, map information and discovery scopes are support. |
+| `book-survey` | The configured project identifies scope. Orientation, current vocabulary, map information and discovery scopes are support. |
+| `organizing-focus` | The established inquiry identifies the task. Previous briefs, answers and their assessed arrangements are historical review. Separately acquired current map information is support. |
+| `node-characterization` | The subject node and its underlying inquiry identify the task. Previous assessments are historical review. The current standing-address inventory and current node entries supplied at startup are support. |
+| All operations | Prior answers of the inquiry being revisited, their review inventory and the arrangement under review are historical review. Preserve conflicting briefs and recovery after displacement. Additional input context, option metadata, ordinary evidence and separate current-answer acquisitions are support. Apply the Entity baseline to Entities supplied as additional context. |
+
+The fixed-object role extends to the information supplied specifically to
+identify and interpret the selection. For a component this includes its
+enclosing item. Preserve the originating question, owner context, provenance,
+qualifications, standing and displacement information. When Page Situation
+receives a selection within an answer, include the outer designation and
+intermediate entries that establish the route to it. Keep the selection
+exact. Delivering the necessary context separately or in a larger response
+must not change the dependencies of the examination.
+
+For example, a Page Situation recommendation about A and B still answers
+that question after A is superseded. A request about A₂ and B is a different
+question. If the organizer also acquired the inquiry's current answers as
+support, the replacement can reach the recommendation through that route.
+Preserve both roles even when the host shares one response for identical
+selections. An exact address or inclusion in request identity alone grants
+no exemption.
 
 The contract fixes the review or examination population independently of
 startup size. Retrieving a fifth prior answer omitted at startup or a
