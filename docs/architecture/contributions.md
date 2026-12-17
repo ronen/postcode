@@ -76,7 +76,7 @@ permission inferred from producer-declared metadata or the hosted submission sch
 Forward and reverse mapping both require the expected Entity kind and implemented
 modality. A host-authorized but incompatible mapping therefore cannot become a
 module-operation subject. Contribution acceptance uses
-`postcode/contributions@19`. The native tuple and common-ID formulas are unchanged.
+`postcode/contributions@20`. The native tuple and common-ID formulas are unchanged.
 
 
 Organization providers can emit new record IDs when a requested module requirement
@@ -120,7 +120,11 @@ associations for every selected item.
 
 The historical-name index includes structured names under the exact label
 `name` on modules, symbols, groups and interpreted Entities. Generated
-handles remain available for navigation. Architecture lookup excludes Book entries. General application subject resolution, agentic evidence delivery, associated inspection
+handles remain available for navigation. Architecture lookup excludes Book entries.
+Method-specific identification requires a use on the predefined `name`
+key and checks the producer of the selected finding. It includes displaced
+uses by default. General identification still includes independent accounts.
+Application subject resolution, agentic evidence delivery, associated inspection
 and hosted native-content reference translation use the common model.
 
 ## Immutable capture and ownership lifetime
@@ -176,7 +180,7 @@ One dialog is one producing execution with a fresh agent conversation. The outer
 
 Initial context is acquired through the production like anything requested later: the baseline identifications of a subject Entity, or the exact selected designation, item or contribution. Each delivery includes the owner’s recorded originating invocation, question, subjects, parameters and result contract, separately from the current selection route. A result designation also carries the exact question it designates, even when different from its producer’s question. Whole-owner acquisition provides the same originating context without selecting a current replacement. Explicit `InvocationRequest.context`, including context retained in an invoked option, uses these same acquisitions after the subject responses. Exact duplicate initial subject/context selections are acquired and delivered once, in first-occurrence order (subjects first). All original subject roles and context entries remain in the request. Deduplication uses the complete selected reference, including component and route: item, component, designation, whole-contribution and Entity-baseline selections are not collapsed merely because they reach the same content. Later explicit tool acquisitions remain separate deliveries. Its exact addresses and any selected component remain separate in the dialog request; a component is supplied within its enclosing item. Scope-only selections produce an explicit unavailable response rather than implied content. Context obeys the same response and total-dialog bounds and enters exposure only at dispatch. The hosted option-authoring schema accepts optional `request.context` as a list of direct subject references, distinct from the wrapped investigation subjects. Guidance describes its additional-input purpose and permits omission; it does not require context on every option. A fresh investigation of a repeated question is also supplied the answers currently designated for it.
 
-Tool requests are either program-evidence queries, answered by the existing evidence boundary with exact record references, or acquisitions of retained contributions. Evidence responses carry the host's mapping from module records to common Entities, which is not content. When a requested evidence query obtains mechanical work, that work keeps its own producers, and what it retained reaches the dialog as a separate recorded delivery through the dialog's own production. The evidence page is always delivered when it fits. If the retained finding would push the response past the bound, it is named by address, not delivered, and the response states the omission.
+Tool requests are either program-evidence queries, answered by the existing evidence boundary with exact record references, or acquisitions of retained contributions. Evidence responses carry the host's mapping from module records to common Entities, which is not content. When a requested evidence query obtains mechanical work, that work keeps its own producers, and what it retained reaches the dialog as a separate recorded delivery through the dialog's own production. Export evidence selects only current entries on the module's predefined `exports` key. A matching topic or a separate use of the same item cannot add an interpretation to this selection. The evidence page is always delivered when it fits. If the retained finding would push the response past the bound, it is named by address, not delivered, and the response states the omission.
 
 Malformed tool shapes are refused before acquisition; internal defects still propagate. An acquisition is recorded only if its response is actually dispatched to the agent. Dispatch advances the delivery checkpoint before waiting for the response, so a timeout cannot erase context already received. A response withheld by the response bound, a refused request, and anything acquired after the last dispatched exchange are discarded from the recorded history. Before each exchange the dialog delivers an exact notice for each change that would otherwise be a cause, and records it with that exchange.
 

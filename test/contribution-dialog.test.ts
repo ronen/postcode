@@ -15,6 +15,7 @@ import type { AssociationAddress, EntityId, InvestigramId, SubmittedInvestigram,
 import { moduleEntity, sessionLedger } from '../src/lib/contributions/modules.js';
 import type { ResultContract } from '../src/lib/contributions/outcomes.js';
 import type { DeliveredAssociation } from '../src/lib/contributions/production.js';
+import { evaluateModules } from '../src/lib/evaluation.js';
 import { evidenceAccess } from '../src/lib/evidence-access.js';
 import type { RecordId } from '../src/lib/records.js';
 import { discover } from './helpers.js';
@@ -50,7 +51,7 @@ async function setup(contracts: readonly ResultContract[] = []) {
     items: [{ key: 'p', type: 'prose', body: { text } }],
     declarations: [{ key: 'use', operation: 'add', target: { kind: 'entity', entity: subject, role: 'topic', topic: 'function' }, members: [{ kind: 'item', item: { investigram: { local: key }, item: 'p' } }] },
       { key: 'answer', operation: 'add', target: { kind: 'result', result: result as never }, members: [{ kind: 'association', association: { investigram: { local: key }, declaration: 'use' } }] }] });
-  return { store, ledger, record, entity, invoke, run, account };
+  return { store, analysis, ledger, record, entity, invoke, run, account };
 }
 const kinds = (deliveries: readonly { kind: string }[]) => deliveries.map(delivery => delivery.kind);
 const causes = (ledger: Awaited<ReturnType<typeof setup>>['ledger'], id: InvestigramId) => ledger.status.investigram(id).producing;
@@ -218,32 +219,54 @@ test('dialog outcomes separate repair, exhausted repair, limits, ended dialogs a
   assert.match(dialogInstructions(operation), /MAINTAIN IDENTITY DELIBERATELY/);
 });
 
-test('an evidence page is still delivered when the retained finding it obtained does not fit beside it', async () => {
-  const { ledger, record, entity, invoke, run, account } = await setup();
+for (const oversized of [false, true]) test(`export evidence selects only current method entries (${oversized ? 'omitted' : 'ordinary'} surface)`, async () => {
+  const { store, analysis, ledger, record, entity, invoke, run, account } = await setup();
   const barrel = entity('barrel'), main = invoke(barrel);
-  const { responseCharacters } = await import('../src/lib/contributions/dialog.js');
-  // Stand in for a module with a very large export surface by making the retained finding's qualification enormous.
-  const bulky = ledger.begin({ producer: { mechanism: 'mechanical', method: 'test/bulky-exports@1', agent: null } });
-  const big = 'x'.repeat(responseCharacters);
-  ledger.accept([{ production: bulky, contribution: { investigrams: [{ key: 'b', qualification: { status: 'mechanically-derived', limitations: [big] },
-    items: [{ key: 'p', type: 'prose', body: { text: 'A very large export listing.' } }],
-    declarations: [{ key: 'use', operation: 'add', target: { kind: 'entity', entity: barrel, role: 'topic', topic: 'exports' }, members: [{ kind: 'item', item: { investigram: { local: 'b' }, item: 'p' } }] }] }] } }]);
-  const bulkyUse = { investigram: ledger.investigrams().at(-1)!.id, declaration: 'use' };
+  evaluateModules(store, analysis, ['exports', 'documentation']);
+  const surface = ledger.entries(barrel, 'exports')[0]!;
+  const { members, target } = surface.declaration;
+  // Same topic, same label and even the same underlying item do not designate a method use.
+  const agent = ledger.begin({ producer: { mechanism: 'agentic', method: 'test/other@1', agent: null } });
+  const accepted = ledger.accept([{ production: agent, contribution: { investigrams: [{ key: 'other', qualification: caveat,
+    attributes: [{ key: 'dynamic', entity: barrel, type: 'concern', label: 'exports', meaning: 'Runtime interface' }],
+    declarations: [
+      { key: 'legacy', operation: 'add', target: { kind: 'entity', entity: barrel, role: 'topic', topic: 'exports' }, members },
+      { key: 'explicit', operation: 'add', target: { kind: 'entity', entity: barrel, attribute: { local: 'dynamic' } }, members },
+    ] }] } }]);
+  const dynamic = accepted.productions[0]!.attributes!.dynamic!;
+  assert.equal(ledger.entries(barrel, dynamic).length, 1);
+  if (oversized) {
+    const { responseCharacters } = await import('../src/lib/contributions/dialog.js');
+    const producer = revision(ledger, [surface.address]);
+    ledger.accept([{ production: producer, contribution: { investigrams: [{ key: 'large',
+      qualification: { ...organizing, limitations: ['x'.repeat(responseCharacters)] },
+      declarations: [{ key: 'replace', operation: 'supersede', target, members,
+        displaces: [surface.address], grounds: { text: 'Qualify the retained surface more fully.' } }] }] } }]);
+  }
+  const [current] = ledger.entries(barrel, 'exports');
+  assert.equal(current!.address.declaration === 'replace', oversized);
   const { execution } = await run([
     () => ({ kind: 'tools', requests: [{ kind: 'exports', subject: record('barrel') }] }),
     input => {
       const page = input.responses[0] as Extract<DialogResponse, { tool: 'evidence' }>;
-      // The evidence page arrives; the retained uses are named, not delivered, and the omission is stated.
       assert.equal(page.tool, 'evidence');
-      assert.equal(page.response.records.some(item => item.kind === 'claim' && item.information.type === 'export'), true);
-      assert.deepEqual(page.retained, []);
-      assert.equal(page.retainedOmitted.some(address => address.investigram === bulkyUse.investigram), true);
-      assert.match(page.response.limitations.at(-1)!, /did not fit in this response and was not delivered/);
+      assert.ok(page.response.records.some(item => item.kind === 'claim' && item.information.type === 'export'));
+      // Path length affects pagination. Both forms must name exactly the same current method use.
+      if (oversized || !page.retained.length) {
+        assert.deepEqual(page.retained, []);
+        assert.deepEqual(page.retainedOmitted, [current!.address]);
+        assert.match(page.response.limitations.at(-1)!, /1 use.*did not fit in this response and was not delivered/);
+      } else {
+        assert.deepEqual(page.retainedOmitted, []);
+        assert.deepEqual((page.retained as readonly DeliveredAssociation[]).map(entry => entry.address), [current!.address]);
+      }
       return { kind: 'submit', contribution: { investigrams: [account('a', barrel, main.result.id)] } };
     },
   ], main.invocation);
-  // Only the baseline was recorded as delivered; no retained use was.
-  assert.deepEqual(kinds(execution.production.deliveries), ['scope', 'association', 'item']);
+  assert.equal(execution.outcome.kind, 'accepted');
+  if (oversized) assert.deepEqual(kinds(execution.production.deliveries), ['scope', 'association', 'item']);
+  assert.deepEqual(ledger.associations({ kind: 'entity', entity: barrel, role: 'topic', topic: dynamic }, 'current'),
+    ledger.entries(barrel, dynamic));
 });
 
 test('the instructions state the exact submission shapes that live agents got wrong, and those shapes are rejected', async () => {

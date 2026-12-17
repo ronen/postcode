@@ -18,14 +18,14 @@ export const methods = {
   expansions: 'postcode/typescript-expansions@3',
   handles: 'postcode/module-handles@5',
   organization: 'postcode/organization@3',
-  contributions: 'postcode/contributions@19',
+  contributions: 'postcode/contributions@20',
   contributionStatus: 'postcode/contribution-status@7',
   moduleIdentificationPolicy: 'postcode/module-identification-policy@2',
   nativeFindingPolicy: 'postcode/native-finding-policy@2',
   moduleExportsPolicy: 'postcode/module-exports-policy@2',
   contributionProjection: 'postcode/contribution-projection@10',
   contributionInspection: 'postcode/contribution-inspection@6',
-  contributionDialog: 'postcode/contribution-dialog@34',
+  contributionDialog: 'postcode/contribution-dialog@35',
 } as const;
 
 /** Stable key order without locale, clock, random IDs, or storage identity. */

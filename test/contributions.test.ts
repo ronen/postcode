@@ -206,22 +206,20 @@ test('an organizing judgment accepted with an independent finding keeps separate
   assert.notEqual(ledger.investigram(found.investigram('finding')).production, ledger.investigram(organized.investigram('policy')).production);
 });
 
-test('exact identity and method-specific identification survive interpreted identification and withdrawal', () => {
+test('legacy identifications retain exact history without establishing a method name', () => {
   const ledger = createLedger(), discovery = discoverModule(ledger), module = discovery.entity('module');
   const mechanicalUse = discovery.use('discovery', 'identify');
   const interpreted = submit(ledger, agentic(), [{ key: 'i', qualification: caveat,
     items: [{ key: 'id', type: 'identification', body: { name: 'Recovery controller', nameOrigin: 'assigned', designation: 'Controls recovery after failures' } }],
     declarations: [{ key: 'identify', operation: 'add', target: { kind: 'entity', entity: module, role: 'identification' }, members: [local('i', 'id')] }] }]);
-  // General current identification returns every standing alternative; the method-specific answer keeps its own finding.
+  // This fixture has no predefined name key. A mechanical producer alone cannot establish a method name.
   assert.deepEqual(ledger.identifications(module).map(entry => entry.address), [mechanicalUse, interpreted.use('i', 'identify')]);
-  assert.deepEqual(ledger.identifications(module, { method: 'test/module-discovery@1' }).map(entry => entry.address), [mechanicalUse]);
+  assert.deepEqual(ledger.identifications(module, { method: 'test/module-discovery@1' }), []);
   submit(ledger, agentic('scripted-b'), [{ key: 'w', declarations: [{ key: 'w', operation: 'withdraw', qualification: caveat, displaces: [mechanicalUse],
     grounds: { text: 'The file name does not describe the responsibility.' } }] }]);
   assert.equal(ledger.entity(module).id, module);
   assert.deepEqual(ledger.identifications(module).map(entry => entry.address), [interpreted.use('i', 'identify')]);
-  // The method-specific request still returns that method's finding by default; standing is obtained separately.
-  const retained = ledger.identifications(module, { method: 'test/module-discovery@1' });
-  assert.deepEqual(retained.map(entry => entry.address), [mechanicalUse]);
+  assert.deepEqual(ledger.identifications(module, { method: 'test/module-discovery@1' }), []);
   assert.deepEqual(ledger.identifications(module, { method: 'test/module-discovery@1', standing: 'current' }), []);
   assert.deepEqual(ledger.identifications(module, { standing: 'all' }).map(entry => entry.address), [mechanicalUse, interpreted.use('i', 'identify')]);
   assert.equal((ledger.item(discovery.item('discovery', 'name')).body as { name: string }).name, 'breaker.ts');
@@ -387,7 +385,7 @@ test('exact access returns immutable values; a caller cannot alter standing or r
   assert.equal(ledger.association(use).declaration, ledger.investigram(use.investigram).declarations[0]);
 });
 
-test('method-specific identification follows the producer of the identifying finding, not of its organizing use', () => {
+test('separately produced and organized dynamic names remain outside method selection', () => {
   const ledger = createLedger();
   const finder = ledger.begin({ producer: mechanical('test/finder@1') }), policy = ledger.begin({ producer: mechanical('test/policy@1') });
   const acceptance = ledger.accept([
@@ -399,16 +397,18 @@ test('method-specific identification follows the producer of the identifying fin
   ]);
   const entity = submitted(acceptance, finder).entity('e'), use = submitted(acceptance, policy).use('organizer', 'identify');
   const of = (method: string, standing?: 'current' | 'all') => ledger.identifications(entity, { method, ...(standing ? { standing } : {}) }).map(entry => entry.address);
-  assert.deepEqual([ledger.identifications(entity).map(entry => entry.address), of('test/finder@1'), of('test/policy@1')], [[use], [use], []]);
+  assert.deepEqual([ledger.identifications(entity).map(entry => entry.address), of('test/finder@1'), of('test/policy@1')], [[use], [], []]);
   // The organizing use and its producer remain available separately from the finding's method.
   assert.equal(ledger.production(ledger.association(use).owner.production).producer.method, 'test/policy@1');
-  // A different method's identification of the same Entity is that method's finding only.
+  // Both independent interpretations can be discovered through general identification.
   const interpreted = submit(ledger, agentic(), [{ key: 'i', qualification: caveat,
     items: [{ key: 'id', type: 'identification', body: { name: 'Scheduler', nameOrigin: 'assigned', designation: 'Schedules probes' } }],
     declarations: [{ key: 'identify', operation: 'add', target: { kind: 'entity', entity, role: 'identification' }, members: [local('i', 'id')] }] }]).use('i', 'identify');
-  assert.deepEqual([of('test/finder@1'), of('test/investigation@1')], [[use], [interpreted]]);
-  // After the organizing use is withdrawn, the method's finding is still returned, with its standing available separately.
+  assert.deepEqual(ledger.identifications(entity).map(entry => entry.address), [use, interpreted]);
+  assert.deepEqual([of('test/finder@1'), of('test/investigation@1')], [[], []]);
+  // The original finding remains addressable through its owner after withdrawal.
   submit(ledger, agentic('w'), [{ key: 'w', declarations: [{ key: 'w', operation: 'withdraw', qualification: caveat, displaces: [use], grounds: { text: 'g' } }] }]);
   assert.deepEqual([of('test/finder@1'), of('test/finder@1', 'current'), ledger.standing(use).state, ledger.identifications(entity).map(entry => entry.address)],
-    [[use], [], 'displaced', [interpreted]]);
+    [[], [], 'displaced', [interpreted]]);
+  assert.equal(ledger.production(ledger.investigram(submitted(acceptance, finder).investigram('finding')).production).producer.method, 'test/finder@1');
 });

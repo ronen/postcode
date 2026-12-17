@@ -104,9 +104,15 @@ The existing dialog, hosted schema, inventory and startup selectors,
 scripted producers and measurement script still use identification and
 topic vocabulary. Each legacy Entity publication describes an independent
 dynamic concern. A repeated label alone never joins two definitions.
-Reserved keys require explicit targets. Existing selectors can still
-group results by the old role or topic. Remove these adapters during
-discovery and delivery. Exact entry addresses and result and book roles
+Reserved keys require explicit targets. General inventory still groups
+legacy publications by the supplied topic. For an explicitly defined
+dynamic topic the projection uses the allocated key. The
+[dialog evidence checks](../../../test/contribution-dialog.test.ts)
+exercise both forms reusing the exact mechanical data. Only current
+predefined export entries count towards delivery or omission. The
+[method identification check](../../../test/contribution-modules.test.ts)
+also excludes independent uses of the same discovery item. Remove the
+legacy adapters during discovery and delivery. Exact entry addresses and result and book roles
 remain stable. The current status calculation does not yet implement
 catalogue causes, alternative sensitivity or publication-specific inputs.
 No integrated conformance or hosted judgment is claimed here.

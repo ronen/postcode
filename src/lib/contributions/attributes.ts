@@ -17,7 +17,7 @@ export interface Attribute {
   readonly domain: InvestigationDomain;
   readonly position: number;
   readonly production: ProductionId | null;
-  readonly origin: { readonly kind: 'dynamic'; readonly owner: InvestigramId; readonly local: string; readonly acceptanceContract: string | null }
+  readonly origin: { readonly kind: 'dynamic'; readonly owner: InvestigramId; readonly local: string; readonly acceptanceContract: string | null; readonly legacyTopic?: true }
     | { readonly kind: 'predefined'; readonly contract: string; readonly policy: string | null };
 }
 
@@ -81,7 +81,8 @@ export function dynamic(session: SessionId, owner: InvestigramId, production: Pr
   return { informand: entity, key, type: raw.type, label: text(raw.label, 'attribute label'), meaning: text(raw.meaning, 'attribute meaning'),
     data: legacy === 'identification' ? { kind: 'items', requiresIdentification: true }
       : raw.itemType === undefined ? { kind: 'items' } : { kind: 'item', type: text(raw.itemType, 'attribute item type') },
-    domain: classification.domain, position, production, origin: { kind: 'dynamic', owner, local, acceptanceContract: classification.acceptanceContract } };
+    domain: classification.domain, position, production, origin: { kind: 'dynamic', owner, local, acceptanceContract: classification.acceptanceContract,
+      ...(legacy === 'topic' ? { legacyTopic: true } : {}) } };
 }
 
 /** Resolve against this submission and committed state without exposing staged events to readers. */
@@ -116,7 +117,7 @@ export function attributeTarget(entity: EntityId, definition: Attribute): Associ
   return definition.label === 'name' && (definition.origin.kind === 'predefined'
     || data.kind === 'item' && data.type === 'identification' || data.kind === 'items' && data.requiresIdentification)
     ? { kind: 'entity', entity, attribute: definition.key, role: 'identification' }
-    : { kind: 'entity', entity, attribute: definition.key, role: 'topic', topic: definition.origin.kind === 'predefined' ? definition.key : definition.label };
+    : { kind: 'entity', entity, attribute: definition.key, role: 'topic', topic: definition.origin.kind === 'dynamic' && definition.origin.legacyTopic ? definition.label : definition.key };
 }
 
 export function compatibleAttributes(next: Attribute, old: Attribute): boolean {

@@ -288,7 +288,7 @@ export async function conductDialog(options: DialogOptions): Promise<DialogExecu
     // Mechanical work this request obtained keeps its own producer; what it retained reaches this dialog as a separate,
     // recorded delivery. It is added only if the whole response still fits; otherwise the evidence page is delivered
     // and the retained uses are named by address, undelivered, for separate acquisition.
-    const addresses = ledger.associations({ kind: 'entity', entity: subject, role: 'topic', topic: 'exports' }, 'current').map(entry => entry.address);
+    const addresses = ledger.entries(subject, 'exports', 'current').map(entry => entry.address);
     const mark = handle.checkpoint();
     const enriched = { ...page, retained: addresses.map(address => handle.association(address, { content: true })) };
     if (JSON.stringify(enriched).length <= responseCharacters) return enriched;

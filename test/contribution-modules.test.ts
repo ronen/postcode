@@ -51,6 +51,24 @@ test('module discovery contributes one common Entity per module, resolving to an
   assert.deepEqual(ledger.productions().flatMap(production => production.deliveries), []);
 });
 
+test('only the predefined name use identifies a module for its discovery method', async () => {
+  const { store, evaluation } = await discover(fixture('exports'));
+  const ledger = sessionLedger(store, evaluation.session), id = evaluation.modules[0]!, entity = moduleEntity(store, id)!;
+  const method = (store.get(id) as ModuleRecord).method;
+  const [name] = ledger.entries(entity, 'name'), members = name!.declaration.members;
+  ledger.accept([{ production: ledger.begin({ producer: agent }), contribution: { investigrams: [{
+    key: 'interpretation', qualification: caveat,
+    attributes: [{ key: 'description', type: 'concern', label: 'name', meaning: 'Name used by downstream readers', entity, itemType: 'module-identification' }],
+    declarations: [
+      { key: 'also', operation: 'add', target: { kind: 'entity', entity, attribute: { local: 'description' } }, members },
+      { key: 'legacy', operation: 'add', target: { kind: 'entity', entity, role: 'identification' }, members },
+    ],
+  }] } }]);
+  assert.ok(ledger.identifications(entity).some(entry => entry.address.declaration === 'legacy'));
+  assert.deepEqual(ledger.identifications(entity, { method }), [name]);
+  assert.deepEqual(ledger.identifications(entity, { method, standing: 'current' }), [name]);
+});
+
 test('equivalent recomputation reuses the established findings and never renews a withdrawn identification', async () => {
   const { store, evaluation, analysis } = await discover(fixture('exports'), [], controlledHost);
   const ledger = sessionLedger(store, evaluation.session);

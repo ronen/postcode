@@ -283,19 +283,17 @@ export class ContributionLedger {
       : (this.#byEntity.get(scope.entity) ?? []).filter(entry => inScope(scope, entry.declaration.target));
     return standing === 'all' ? [...entries] : entries.filter(entry => this.displacements(entry.address).length === 0);
   }
-  /**
-   * Identification uses of an Entity. General access defaults to the standing uses. A
-   * method-specific request selects by the method that produced the identifying content,
-   * not by the producer of the organizing declaration that uses it: a finding and its
-   * organizing use can have different producers. It defaults to every use of that method's
-   * identifying findings regardless of standing, since later displacement does not remove a
-   * method's findings; the use and its standing are available separately. An explicit
-   * `standing` overrides either default.
-   */
+  /** General identification defaults to standing uses. Method selection includes
+   * historical entries on the predefined name key and follows the producer of
+   * the selected finding, independently of the organizing policy. */
   identifications(entity: EntityId, options: { readonly standing?: 'current' | 'all'; readonly method?: string } = {}): readonly AssociationEntry[] {
     this.entity(entity);
-    return this.associations({ kind: 'entity', entity, role: 'identification' }, options.standing ?? (options.method === undefined ? 'current' : 'all'))
-      .filter(entry => options.method === undefined || entry.declaration.members.some(member => member.kind === 'item'
+    if (options.method === undefined) {
+      return this.associations({ kind: 'entity', entity, role: 'identification' }, options.standing ?? 'current');
+    }
+    if (this.#attributes.get(entity)?.get('name')?.origin.kind !== 'predefined') return [];
+    return this.entries(entity, 'name', options.standing ?? 'all').filter(entry =>
+      entry.declaration.members.some(member => member.kind === 'item'
         && this.catalog.get(this.item(member.item).type)?.identifying !== undefined
         && this.production(this.investigram(member.item.investigram).production).producer.method === options.method));
   }
