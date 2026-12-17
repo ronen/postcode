@@ -236,6 +236,26 @@ removed. Compare cached and uncached reads and different acquisition orders.
    answered by another producer. Preserve the current-answer acquisition
    needed for destination choices.
 
+#### Direct and supplied Architectural Survey answers
+
+In separate histories publish an Architectural Survey answer about the
+same module. Start with identical visible definitions under Architecture
+and Book access. After publication have another producer establish two
+empty attributes on the module at separate acceptance positions. Trace
+only routes from these establishments through the module's attribute
+catalogue.
+
+| Execution and support | Architecture establishment | Book establishment |
+| --- | --- | --- |
+| Direct Architectural Survey acquires the subject module's catalogue at startup | Cause | No route |
+| Book Survey acquires the catalogue with Book visibility and supplies the answer | Cause | Cause through the survey's support. Architecture readers see only a restricted warning. |
+| Book Survey knows the module's identity and supplies the answer without acquiring the catalogue | No route | No route |
+
+In both supplied cases keep the module out of the Book Survey's subjects
+and additional Entity context. Inspect the actual producer's receipts,
+including visibility and captured position. Supplying an answer neither
+runs Architectural Survey nor creates a receipt for its startup inputs.
+
 <a id="exports-challenge"></a>
 #### Four readers of an exports challenge
 
@@ -392,11 +412,14 @@ and costs to the human for design review. There is no target warning count.
 Hand off already-flagged inputs separately. Absence of a new warning does
 not certify current support. Preserve actual receipts and publication
 boundaries for future evidence checks. Different answers can have different
-eligible support despite shared delivery. Unseen alternatives and current
-references to review material prove no evidential ancestry. Test whether
-a retained attribute catalogue inquiry adds value before replacing direct
-events. Any later authority model must check both ends of a move and retain
-method-specific proof. These observations cannot estimate recursive work.
+eligible support despite shared delivery. If a future contract requires the
+support of a direct execution, check catalogue visibility for each output.
+Identical listings can respond differently to the next Book establishment.
+Unseen alternatives and current references to review material prove no
+evidential ancestry. Test whether a retained attribute catalogue inquiry
+adds value before replacing direct events. Any later authority model must
+check both ends of a move and retain method-specific proof. These
+observations cannot estimate recursive work.
 
 ## Open questions
 
