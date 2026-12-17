@@ -1,6 +1,6 @@
 # Information model and dependency tracking
 
-Status: approved
+Status: active
 Created: 2026-12-17
 Updated: 2026-12-17
 Superseded by:
