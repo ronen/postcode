@@ -82,6 +82,10 @@ The queue's threading assumptions are the **concern** that the opinions
 address. Adding a third opinion can be a **cause** for reconsidering a
 judgment based on the first. A **warning** discloses that cause.
 
+Use **entry** as the canonical term for the qualified use previously called
+a content association. A declaration records the operation that establishes
+or displaces entries.
+
 An entry can select separately retained Analysis content, including exact item
 components where supported. Keep item ownership, qualification, evidence,
 references and limitations. The enclosing entry gives that data a qualified
@@ -509,9 +513,9 @@ Use the following timing proposal for MODEL.
    its own boundary.
 2. Keep actual notices and the delivery cutoff for each publication.
    Suppress a direct route when the producer received exact notice of that
-   change before publishing. Count equivalent exact disclosure with a
-   delivery, including qualified displacement grounds identifying the
-   change. A listing that happens to reflect it is insufficient. A notice
+   change before publishing. An equivalent disclosure with a delivery,
+   such as qualified displacement grounds identifying the change, counts
+   as exact notice. A listing that happens to reflect it is insufficient. A notice
    supplies no replacement content and cannot remove the same change
    arriving through a judgment affected since the recipient acquired it.
 3. When publication P establishes entry b and makes change K, account for
@@ -520,11 +524,19 @@ Use the following timing proposal for MODEL.
    covers a visible attribute established by P in a catalogue it acquired.
    Apply the rule to the producing submission's own effects, without sharing
    an exemption merely because independent productions were accepted together.
-4. Preserve paths through another affected judgment. This includes the
+4. For subsequent publications by the same continuing production, acceptance
+   establishes knowledge of the particular changes made by its own accepted
+   submission. Apply the same direct-route rule as for exact notice, whether
+   the producer is mechanical or agentic. Derive this knowledge from the
+   acceptance history. It creates no delivery record or acquisition of
+   replacement information. It covers neither another production's changes
+   in the same pool nor a separate execution of the same inquiry.
+5. Preserve paths through another affected judgment. This includes the
    effects of P itself on an earlier judgment that P used as support.
    A later publication by the same producer has no exemption for earlier
-   outputs. Never clear an earlier cause by subsequent delivery.
-5. Apply timing and exemptions per route before deduplicating. Retain a
+   outputs. Neither later acceptance nor later delivery can clear a cause
+   on an earlier publication.
+6. Apply timing and exemptions per route before deduplicating. Retain a
    cause if any qualifying route survives. Reach a finite result even with
    cycles and diamonds. Retain enough immediate routes to trace the cause
    without enumerating every path. Cached and uncached results must agree.
@@ -534,6 +546,23 @@ and extends the [exact displacement traversal](../src/lib/contributions/associat
 The distinction between a direct notice and an indirect cause needs particular
 review. It avoids treating “B heard about K” as evidence that C reconsidered
 its judgment.
+
+#### A continuing production replaces its own input
+
+A producer acquires E as support and publishes A. Its next publication F
+supersedes E with E₂. The producer continues and publishes N.
+
+| Output | Effect of the supersession through the direct acquisition of E |
+| --- | --- |
+| A | The change occurred after A was published. A retains the cause. |
+| F | F accounts for its own change. |
+| N | Acceptance of F made that change known before N was published. |
+
+Now suppose that between A and F the producer also acquired a judgment C
+that relied on E. The change affects C and reaches both F and N through C.
+The producer knows it replaced E. That tells it nothing about whether C
+still holds. MODEL records the outstanding cause. Reassessing C before N
+is published belongs to later work.
 
 #### The empty catalogue
 
@@ -654,7 +683,8 @@ judgment.
 | Controlled case | Evidence required |
 | --- | --- |
 | Queue opinions and assignments | Deliver only one of two alternatives. Add a third and separately change an unseen alternative's support. Both can reach the reader without invented delivery. Repeat with unrelated collection members, a whole collection, an empty value and shared support. |
-| Same change by several paths | Run the two worked traces, a direct notice with an indirect route, earlier and later submissions of one producer, independent producers in one pool, a cycle and a diamond. Check cause identity, termination and actionable route detail. |
+| Continuing production | Run the A, F and N example with and without C. Check prospective knowledge, no invented acquisition of E₂, preservation of A's cause and isolation from other producers in the same pool. |
+| Same change by several paths | Run the catalogue and joint revision examples, a direct notice with an indirect route, a cycle and a diamond. Check cause identity, termination and actionable route detail. |
 | Literal and fixed selections | Read H directly, through U and both ways. Include embedded current and historical references. Examine a displaced exact selection, then acquire it separately for support. |
 | Catalogue and visibility | Compare a new request with a frozen continuation. Add an attribute, then change only its value. Include an empty visible definition and restricted metadata and grounds from mixed-domain work. No restricted delivery or invented empty result. |
 | Names and identity | Establish an unnamed Entity. Supply several names and reuse a withdrawn name on another Entity. Check ambiguity, origin, current and historical matches, anonymous providers, generated handles and exact access after withdrawal. |
