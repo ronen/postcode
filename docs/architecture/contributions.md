@@ -4,6 +4,11 @@ This describes the implemented common contribution mechanism under `src/lib/cont
 
 ## Current integration status
 
+The [attributes and entries decision](../decisions/attributes-and-entries.md)
+now governs establishment and amendment. Existing dialogs still use role
+and topic selectors while the [information model plan](../plans/information-model.md)
+is in progress.
+
 Module discovery is the first real producer. Each Session's record store has one contribution ledger paired with it and released with it. When a module evaluation is first recorded, each module's identifying finding is contributed once, under the discovery method, and a separately attributed deterministic policy uses that finding as the module's identification. A module record and its common Entity resolve to each other; equivalent recomputation recognizes the established finding and adds nothing, so a withdrawn identification is not renewed. A mechanical qualification can name only a Claim context of its own producing method.
 
 Export evaluation is the second real producer. Each module's export finding is contributed once per distinct result, under the export method, and a separately attributed policy uses it as information about that module's exports. Provider contributions are identified by their provider key, so their identity does not depend on which evaluation happened to establish them first.
@@ -51,8 +56,11 @@ ledger's atomic acceptance boundary, including reassertions of an existing nativ
 tuple. Ordinary producers reuse the common Entity ID or introduce a separately
 identified Entity without a native tuple. Being mechanical, naming a provider's
 method, or submitting an object that resembles a credential grants no authority.
-This restriction does not limit another producer's qualified additions,
-identifications, challenges or withdrawals concerning that common Entity.
+The separate [method authority boundary](../decisions/attributes-and-entries.md#method-authority)
+protects predefined entries. Other producers can establish independent
+interpretations and report inconsistencies on the same Entity. A producer
+cannot revise a method entry merely by selecting that method's data or
+holding a native identity credential.
 
 The host installs a default-deny authorization policy when constructing a ledger and
 supplies an opaque credential only when opening an authorized provider production.
@@ -67,8 +75,8 @@ permission inferred from producer-declared metadata or the hosted submission sch
 
 Forward and reverse mapping both require the expected Entity kind and implemented
 modality. A host-authorized but incompatible mapping therefore cannot become a
-module-operation subject. Contribution acceptance advances to
-`postcode/contributions@2`; the native tuple and common-ID formulas are unchanged.
+module-operation subject. Contribution acceptance uses
+`postcode/contributions@19`. The native tuple and common-ID formulas are unchanged.
 
 
 Organization providers can emit new record IDs when a requested module requirement
@@ -110,8 +118,9 @@ provider's findings. Collection selection uses deterministic provider ordering, 
 native-use lookup indexes each selected Entity once rather than rescanning all its
 associations for every selected item.
 
-The historical-name index now includes native symbol and group identifications as well
-as modules. General application subject resolution, agentic evidence delivery, associated inspection
+The historical-name index includes structured names under the exact label
+`name` on modules, symbols, groups and interpreted Entities. Generated
+handles remain available for navigation. Architecture lookup excludes Book entries. General application subject resolution, agentic evidence delivery, associated inspection
 and hosted native-content reference translation use the common model.
 
 ## Immutable capture and ownership lifetime
@@ -192,9 +201,9 @@ Read access to the ledger — identity resolution, name lookup, association and 
 
 ## Identities
 
-An Entity record carries identity only: its kind, modality, optional provider-native identity and the investigram that introduced it. Names and descriptions are content selected by identification associations, so several can coexist and displacing one does not change what the Entity ID denotes.
+An Entity record carries identity only: its kind, modality, optional provider-native identity and the investigram that introduced it. Names and descriptions are content selected by entries, so several can coexist and displacing one does not change what the Entity ID denotes.
 
-A submitted Entity uses a submission-local key. One with a provider-native identity resolves through the combination of provider, identity rule, basis scope and native key; an existing mapping yields the retained Entity and no new identification is required. The same native key under another scope is a different Entity. One without a native identity is always new and must be identified in the same submission. Common IDs are Session-scoped digests, derived from the scoped native tuple or from the introducing investigram and local key. They never equal a native key and establish no equivalence across Sessions or scopes.
+A submitted Entity uses a submission-local key. One with a provider-native identity resolves through the combination of provider, identity rule, basis scope and native key; an existing mapping yields the retained Entity and no new identification is required. The same native key under another scope is a different Entity. One without a native identity is always new. Its introducing investigram supplies qualification and may leave it unnamed and without attributes. Common IDs are Session-scoped digests, derived from the scoped native tuple or from the introducing investigram and local key. They never equal a native key and establish no equivalence across Sessions or scopes.
 
 An ordinary inquiry uses its operation, effective subjects, parameters, selected context and result contract for identity. Operations can also declare explicit establishment. Each deliberate creation receives a Session-local Query result, even when two first answers contain identical prose. Internal evaluation can select that result for a fresh invocation. Selection checks the fixed request, and qualified changes to an answer preserve the inquiry.
 
@@ -210,9 +219,27 @@ A qualification can name provider Claim-context records. These are the qualified
 
 Content items have a type from a content catalogue. The type's contract validates shape, resolves any references in the body and reports locally addressable components and content dependencies. Prose and identification types are built in. A Session's catalogue adds the module identification, module exports, native findings and state-model types. A content subject's optional `component` names a locally addressable selector declared by that type's contract, not an arbitrary body field or an Entity. Retained items list valid selectors in `components`; for new submission-local items, production guidance supplies the contract's selector rules. State models declare `state:<key>` and `transition:<key>`, not `unsupported`. Production instructions and the hosted schema share the general explanation and direct agents to omit `component` when no supported selector is available. Domain validation still rejects undeclared selectors and uses the normal bounded repair path.
 
-A content contract can call `resolve.dependency(reference, target, meaning)` for a field whose interpretation depends on an exact association. The host resolves submission-local addresses and checks the assembled use against the expected target, including its role and topic where applicable. The retained item records the association and the contract's reason for reconsideration. Calling `resolve.association` alone resolves an ordinary reference. Both checks enforce domain access and the same partial-retention boundary for a withheld declaration.
+A content contract can call `resolve.dependency(reference, target, meaning)` for a field whose interpretation depends on an exact association. The host resolves submission-local addresses and checks the assembled use against the expected target, including its exact attribute key. The retained item records the association and the contract's reason for reconsideration. Calling `resolve.association` alone resolves an ordinary reference. Both checks enforce domain access and the same partial-retention boundary for a withheld declaration.
 
-Declarations are addressed through their owning investigram. An addition or supersession establishes an association at its own address, targeting an Entity with an identification or topical role, a Query result, or a book object with a declared role. A supersession or withdrawal names exact earlier associations and carries qualified grounds. A supersession's displaced uses must concern the same Entity and role class, the same Query result, or the same book object and role; topic keys may differ, and validation does not judge whether two topics mean the same thing. Members are exact content items, and for result designations also other associations, with circular membership rejected. Declarations may reference another owner's content; ownership and qualification stay with the source.
+Each Entity, inquiry and book object has an attribute catalogue. The
+[schemas](../../src/lib/contributions/attributes.ts) define the applicable
+predefined keys. Entity producers can describe new concerns and collections
+with their own data restrictions. The host allocates a key from the
+introducing owner and local reference in a separate namespace. An
+establishment event records the fixed definition, Domain, position and
+actual producer independently of entries. Events and entries commit
+together. Terminal partial retention installs neither. The [provider and
+reference inventory](../../records/validation/information-model/establish-and-amend.md)
+describes the mapping and the remaining dialog transition.
+
+Additions and supersessions establish entries identified by the owning
+investigram and declaration key. A withdrawal has a declaration address
+only. Members select exact content items. Inquiry answers can also select
+entries with finite nested membership. Supersession requires the same
+attribute or two dynamic concerns on one Entity. The host validates the
+destination, displacement authority, Domains and grounds for the whole pool.
+Withdrawals check every target. Withdrawing the last entry preserves its
+definition and all prior selections.
 
 ## Exposure and reconsideration
 

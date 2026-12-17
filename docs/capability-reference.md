@@ -15,6 +15,12 @@ inconsistency and reconsideration causes; exact retained answers preserve their
 captured support and status. Interpretations remain qualified accounts, not established
 program truth. Reconsideration identifies changes to received information, not error.
 
+Agents can add independent accounts of a module and report inconsistencies
+with mechanical findings. They cannot supersede or withdraw a method's
+predefined entry. Reusing its data in another account leaves the mechanical
+answer unchanged. The [host acceptance rules](architecture/contributions.md#identities)
+currently coexist with role and topic selection in the investigation dialog.
+
 The internal `inspect` Lens accepts a retained Query result as an exact reference or a
 typed `{ kind: 'result', result }` selection. The capture includes the defining
 question, its designation history and the invocations with concluded productions.

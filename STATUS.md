@@ -1,6 +1,6 @@
 # Project Status
 
-Last reviewed: 2026-11-29
+Last reviewed: 2026-12-17
 
 PostCode currently supplies an internal in-process application for investigating
 one configured TypeScript project. The CLI provides authentication/help only;
@@ -29,7 +29,10 @@ there is no current human investigation interface. See the
   qualified support. Ordinary/fresh investigations, exact item/designation subjects,
   state-dependent behavior and retained follow-up options preserve standing
   alternatives and actual-delivery reconsideration causes. Exact answers keep their
-  independently captured historical content and status.
+  independently captured historical content and status. The ledger now protects
+  predefined method findings from agentic amendment and accepts independent
+  interpretations on the same Entity. [Attribute discovery, delivery and change
+  tracking](docs/plans/information-model.md) remain in progress.
 - **Operational reporting.** Request work, reuse, attempt outcomes and known provider
   usage remain separate from answer meaning. Unknown usage is not zero.
 - **Terminal lifecycle.** Interruption, active close and detected invalidation preserve
