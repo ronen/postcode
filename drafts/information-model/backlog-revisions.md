@@ -1,6 +1,6 @@
 # Proposed revisions to docs/backlog.md
 
-Replace the three entries below in place. Preserve the existing anchors and dates.
+Replace the four entries below in place. Preserve the existing anchors and dates.
 
 ## Execute reconsideration and reassess book organization
 
@@ -33,3 +33,15 @@ Area: retained analysis and reconsideration
 Collect cases where meaningful dependence escapes acquisition scopes and contract-defined current references. A later waiting case can affect an earlier admission judgment even when published under a different attribute outside its supporting acquisitions. Compare improved discovery and grouping with additional declared dependencies, targeted suppression or producer-directed propagation. A producer inspecting earlier affected results would require a separately designed access and qualified-declaration contract. Fix defects in promised propagation independently.
 
 Keep truthful receipts. A new entry can reuse an old item without acquiring its earlier use. Displacement of that earlier use alone creates no dependency through the shared literal data. Assess the usefulness of auditing existing references and deliveries before introducing a dedicated record or additional propagation rule.
+
+## Investigate identity correspondence and organizing declaration challenge
+
+Added: 2026-11-15
+Origin: [Common identities](decisions/common-analysis-contributions.md#identified-things-and-inquiry-results), [qualified declarations](decisions/association-organization-and-exposure.md#qualified-declarations-and-exact-uses) and [method authority](decisions/attributes-and-entries.md#method-authority)
+Area: identity and retained information
+
+Investigate needs for explicit Entity supersession, merge or split correspondence and resulting lookup or reconsideration effects. Independently identified things remain distinct. Qualified correspondence does not redirect IDs or merge histories. New Entities and entries can describe a conflation while preserving earlier references.
+
+Assess the need to challenge or reverse a declaration itself. Present re-adoption uses an authorized addition and leaves earlier displacement intact. An agent can contest a predefined method finding in a separate account or report a qualified inconsistency. Neither grants authority to displace or reinstate a method's entry. Preserve the designated method's production contract when evaluating possible challenges.
+
+Specify authority, exact targets, causes and competing interpretations before introducing reversal. Consider any need to limit deliberate reassertion separately from equivalent recomputation, which never renews a displaced use. A minimum-guarantee or ranking selector remains deferred. Preserve explicit changes of method, scope and guarantee in supersession grounds without assuming a universal ordering.

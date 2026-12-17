@@ -1,6 +1,6 @@
 # Information model and dependency tracking
 
-Status: in preparation
+Status: in review
 Created: 2026-12-17
 Updated: 2026-12-17
 
@@ -21,14 +21,12 @@ the right information without forcing them to receive every account.
 
 ## Decisions and boundaries
 
-Read the package in two passes.
-
-1. [Attributes and entries](../decisions/attributes-and-entries.md) and
-   [attribute acquisition](../decisions/attribute-acquisition.md) define
-   structure, production authority, selection, access and delivery roles.
-2. [Publication dependencies](../decisions/publication-dependencies.md)
-   defines what changes can matter. Check the effects against the
-   [controlled comparisons](#controlled-comparisons) and the trials below.
+The [attributes and entries decision](../decisions/attributes-and-entries.md) defines
+how producers establish and revise qualified information. [Attribute
+acquisition](../decisions/attribute-acquisition.md) defines what investigators
+can discover and receive. [Publication dependencies](../decisions/publication-dependencies.md)
+specifies how later changes reach earlier work. The [controlled comparisons](#controlled-comparisons)
+exercise these rules together.
 
 Coordinate [application behavior](../app-specification.md#immutable-results-and-interpretation-history),
 [terminology](../core-concepts.md#informand-and-attribute) and
@@ -64,7 +62,7 @@ The Domain rule makes each attribute a single population. It excludes a
 Book entry on an Architecture key even when the reader could filter that
 entry out. Check that separate accounts and permitted cross-producer work
 remain practical. Assess the loss of agentic displacement of mechanical
-findings against the four-reader comparison.
+findings using the [four readers of an exports challenge](#exports-challenge).
 
 Implementation can choose representation, traversal strategy, retrieval of
 omitted review material and delivery sizes within the contracts. Escalate
@@ -157,13 +155,21 @@ through retention, subsequent acquisition and application inspection.
 Demonstrate frozen continuations and independent access to earlier and
 current answers. Verify actual receipts before using them for causality.
 
+Once these paths work, the implementation agent may run the [live discovery
+trial](#live-verification) early under separate authorization. Check whether
+agents can recognize an Entity and find a dynamic account from structural
+information and the attribute catalogue alone. Use the result to refine
+delivery and guidance. Include the trial in request estimates and limits.
+Verify the final production instructions in the integrated system.
+
 ### Derive and disclose
 
 Integrate [status](../../src/lib/contributions/status.ts) and
 [dependency traversal](../../src/lib/contributions/association-causes.ts)
 with attribute, declaration and discovery events. Derive from the actual
-publication boundary. Apply timing and knowledge of direct changes separately on each route. Preserve historical selections, producing-context routes, typed
-dependencies and exact cause identity. Replace inherited literal status
+publication boundary. Apply timing and knowledge of direct changes
+separately on each route. Preserve historical selections, producing-context
+routes, typed dependencies and exact cause identity. Replace inherited literal status
 throughout notices, acquisition, client snapshots, displays and reports.
 Review invalidation and cache keys against captured state and method versions.
 
@@ -205,7 +211,8 @@ removed. Compare cached and uncached reads and different acquisition orders.
 | Mechanical findings | Adapt [module displacement tests](../../test/contribution-modules.test.ts). Keep agent attempts as rejection cases. Include a different method, forged provenance, unrelated authorized peer, mixed withdrawal and both directions of a structurally eligible move in a controlled schema. Test permission separately from incompatibility. |
 | Authorized displacement | Use controlled authorized producers for naming findings, aggregate exports and individual claims. Check separate support and qualifications, attributable grounds, later causes affecting the displacement, competing revisions, no reinstatement, equivalent recomputation and repeatable capture identity. No new user-facing revision operation. |
 | Application selection | Compare empty attribute, complete zero exports, partial and unavailable findings. Inspect a fresh method-specific result and earlier exact capture after a challenge and after authorized displacement. Preserve historical standing, exact evidence and alternatives. |
-| Lookup | Exercise the [four names](../decisions/attribute-acquisition.md#name-lookup), `Name`, unstructured data labelled `name`, anonymous providers, generated handles, unnamed state-model bearers, cross-Entity ambiguity and reuse of a withdrawn name. Moving a name to a different label removes the standing match. An alternative in the same concern affects its readers, an independent operations name does not. |
+| Predefined names | Verify general lookup of method-supplied module, symbol and group names under `name` with their exact origin. Anonymity and generated handles alone yield no name match. Test separate navigation by handle. |
+| Other name cases | Exercise the [four names](../decisions/attribute-acquisition.md#name-lookup), `Name`, unstructured data labelled `name`, unfamiliar valid labels, unnamed state-model bearers, cross-Entity ambiguity and reuse of a withdrawn name. Moving a name to a different label removes the standing match. An alternative in the same concern affects its readers. An independent operations name does not. |
 
 ### Visibility and discovery
 
@@ -222,17 +229,28 @@ removed. Compare cached and uncached reads and different acquisition orders.
    counts. Repeat with a restricted Book cause reaching that Architecture
    entry through the organizer's inputs. Verify bounded warning, no hidden
    details or false exact knowledge and no cross-Domain reuse of listings.
-3. Add a dynamic account of runtime registrations alongside mechanical
-   exports. The earlier attribute catalogue consumer gets an establishment
-   cause. A later subject reader finds the definition. A reader of only
-   the reserved value may miss it. A reader of the new concern follows
-   its revisions. Repeat with an inconsistency report and inspect exact
-   endpoints, discovery, disclosure, unchanged standing and earlier captures.
-4. Separate registration from answering, relationship discovery from assertion
-   changes, and exact handles from acquisition. Exercise first matches, withdrawal of assignments and assertions,
-   stable endpoint and pair discovery after withdrawal, map access and
-   discovery of questions answered by another producer. Preserve the
-   current-answer acquisition needed for destination choices.
+3. Separate registration from answering, relationship discovery from
+   assertion changes, and exact handles from acquisition. Exercise first
+   matches, withdrawal of assignments and assertions, stable endpoint and
+   pair discovery after withdrawal, map access and discovery of questions
+   answered by another producer. Preserve the current-answer acquisition
+   needed for destination choices.
+
+<a id="exports-challenge"></a>
+#### Four readers of an exports challenge
+
+Add a dynamic account of runtime registrations alongside mechanical exports.
+Revise the dynamic account and compare four readers.
+
+| Reader | Expected observation |
+| --- | --- |
+| Acquired the module's attribute catalogue before establishment | Establishment raises a cause. Revision alone leaves the attribute catalogue unchanged. |
+| Starts with the module as subject after establishment | Can find the definition and acquire the value separately. |
+| Acquired only the reserved exports value | May miss the challenge. Neither establishment nor revision raises a cause through that value. |
+| Acquired the dynamic concern | Can receive a cause from its revision. |
+
+Repeat with an inconsistency report. Inspect its exact endpoints, discovery,
+disclosure, unchanged standing and earlier captures.
 
 ### Paths and timing
 
@@ -244,6 +262,7 @@ removed. Compare cached and uncached reads and different acquisition orders.
 | [Joint revision](../decisions/publication-dependencies.md#joint-revision) | Adapt [the designation test](../../test/contribution-exposure.test.ts). Ordinary acquisitions preserve the path through D1. Historical review alone omits it. Review followed by separate support restores the path. Verify the selected M1 remains exact on D1. |
 | References | Test same-submission and nested current references, cycles in dependency traversal, diamonds and duplicate immediate routes. Reject circular answer membership. Preserve cause identity and inspectable explanations without requiring all paths. |
 | Literal and fixed inputs | Read text H directly, through U and both ways. V independently uses H. Change H's producer input and U's support separately. Include component-specific current and historical references. Repeat for fixed examination of a displaced selection and a separate supporting lookup. |
+| Status bearers | Have one investigram publish two answers selecting another owner's literal text. Let only one also select an entry as a current member. Change the declaring producer's support, then displace that member. Check the shared producing-context cause and the separate membership cause. Verify that neither becomes status on the text or its independent uses. |
 | Review scope | Vary startup size, recover a fifth prior answer and omitted member, try to opt out by labelling a request or following citations. Compare review, support and current selection without acquisition. Inspect withheld context and exact notices. |
 
 ### Fixed selections and independent support
@@ -322,8 +341,15 @@ before treating verification as sufficient.
   Have Page Situation recommend a tag for the requesting page, then run a
   fresh Book Survey to apply assignments to two pages with covering answers.
   Inspect unchanged descriptions, retained relationships, tags, actual
-  authorship and exact selections. Verify requester restrictions, the survey prerequisite,
-  ordinary reuse without new inference and explicit fresh work.
+  authorship and exact selections. Verify requester restrictions, the survey
+  prerequisite, ordinary reuse without new inference and explicit fresh work.
+  Inspect each covering answer at acceptance. Look for revisions that
+  displace an assignment and the characterization that selected it.
+  Record whether the survey acquired that characterization as support.
+  Trace any immediate warning on the new answer and assess whether another
+  look would have helped. If the trial lacks such a revision, evaluate the
+  [controlled joint revision](../decisions/publication-dependencies.md#joint-revision)
+  separately and record the limit on live evidence.
 - Run Organizing Focus, Node Characterization and Architectural Survey
   directly with retained context. Revisit a brief after withdrawal, compare
   review and supporting acquisitions, and assess a node with bounded startup.
@@ -344,12 +370,18 @@ Compare exploration cost and status derivation work as populations grow.
 
 Sample both flagged and unflagged judgments. Trace the exact paths before
 judging usefulness. A later affirmation can follow a worthwhile review.
+Compare representative histories against the earlier derivation using
+the same changes and corresponding inputs. For each warning that disappears,
+identify the lost route, any surviving independent routes and whether a
+reviewer still considers the change relevant.
 
 | Observation | Revisit |
 | --- | --- |
 | Unrelated visible establishments repeatedly flag subject readers, or important name changes escape them | Automatic attribute catalogue scope and which values investigators actually acquired |
 | Alternatives repeatedly concern materially different questions, or duplicates hide a relevant change | Definition quality, grouping and discovery before changing concern sensitivity |
 | One survey input repeatedly flags independent assessments | Shared supporting exposure at publication and usefulness of the route to each output |
+| Ordinary revisions repeatedly flag new covering answers immediately through earlier work the producer displaced | Whether that earlier work was supporting input and whether the indirect route identifies anything still worth checking |
+| A warning that disappeared would have alerted a reader to a relevant change | Which rule removed the path, including the publication cutoff, historical review or literal data, and whether the resulting loss warrants changing that rule |
 | Restricted Book causes repeatedly flag Architecture readers through organizer-supplied alternatives | Which survey inputs mattered to the architectural account, how concern membership spread the warnings and whether the permitted disclosure helped readers decide what to review |
 
 For a missed change identify the absent route and whether discovery,
@@ -365,3 +397,19 @@ references to review material prove no evidential ancestry. Test whether
 a retained attribute catalogue inquiry adds value before replacing direct
 events. Any later authority model must check both ends of a move and retain
 method-specific proof. These observations cannot estimate recursive work.
+
+## Open questions
+
+Should startup continue to acquire the visible attribute catalogue as
+support for each subject Entity? Implement that baseline with the
+[specified roles](../decisions/attribute-acquisition.md#delivery-roles)
+for all supported operations. At plan closure the human reviews subject
+recognition, missed accounts, unnecessary warnings and acquisition cost
+and decides whether to retain the baseline or initiate a further decision.
+
+Use the same handoff to revisit single-inquiry maintenance authority,
+initial supply of assessments by other inquiries, Mechanism classification,
+Book function, evidence eligibility and advisory handling. The human
+chooses the next planning boundary and sequence in light of the results.
+Their order relative to recursive reassessment remains open. Implementing
+those capabilities is outside this plan.

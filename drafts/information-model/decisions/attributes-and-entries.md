@@ -1,6 +1,6 @@
 # Attributes and qualified entries
 
-Status: in preparation
+Status: in review
 Decided: pending
 Arising from: [Information model and dependency tracking](../plans/information-model.md)
 Scope: Session information structure, establishment, amendment, classification and method authority
@@ -79,7 +79,8 @@ declarations and their events together. Rejection installs none. Terminal
 establishes no proposed identity, definition or declaration. References
 requiring any of them cannot survive as dangling references.
 
-A label aids discovery. Several definitions can use “Dependencies” for
+A label aids discovery. An unfamiliar label alone is no reason to reject
+a valid definition or entry. Several definitions can use “Dependencies” for
 build prerequisites, runtime calls or a method's findings. To add another
 view of the same question use the existing key. A materially different
 meaning requires a new attribute. Never merge by label, retire a definition
@@ -228,10 +229,14 @@ structure. Enforce authority at host acceptance under the production contract.
 
 | Applicable method and scope | Predefined Entity information |
 | --- | --- |
-| Module, symbol and group identification | Separate naming concerns with explicit anonymity and navigation provenance as applicable |
+| Module, symbol and group identification | Separate naming concerns labelled `name` with structured name text and origin when named. Preserve explicit anonymity and navigation provenance where applicable |
 | Effective module exports | One concern for the method's surface account on its basis |
 | Module composition, module placement, group properties and recognition coverage | Distinct concerns by method and scope |
 | Individual export claims, dependency relationships and occurrences, containment, artifact placements and documentation associations | Collections by finding family where the method associates individual findings with an Entity |
+
+Require the same exact label and structured name contract for any other
+predefined naming attribute supplying names. [Name lookup](attribute-acquisition.md#name-lookup)
+excludes explicit anonymity and generated navigation handles.
 
 Preserve target, evaluation basis, population and completeness guarantees.
 An empty exports attribute supplies no finding. Distinguish a complete

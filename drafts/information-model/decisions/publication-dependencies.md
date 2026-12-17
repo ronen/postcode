@@ -1,12 +1,13 @@
 # Publication inputs and causes for reconsideration
 
-Status: in preparation
+Status: in review
 Decided: pending
 Arising from: [Information model and dependency tracking](../plans/information-model.md)
-Scope: dependencies of retained judgments, change timing, derived status and disclosure
+Scope: dependencies of investigrams and entries, change timing, derived status and disclosure
 Supersedes:
 
-- [Exposure and reconsideration](association-organization-and-exposure.md#exposure-and-reconsideration), its remaining provisions including the timing summary in [Inherited contract disposition](association-organization-and-exposure.md#inherited-contract-disposition), by [Publication inputs](#publication-inputs), [Selection and change](#selection-and-change), [Literal data](#literal-data) and [Timing by route](#timing-by-route).
+- [Inherited contract disposition](association-organization-and-exposure.md#inherited-contract-disposition), only the timing summary for citation exposure and the complete-correction-context exemption, by [Timing by route](#timing-by-route).
+- [Exposure and reconsideration](association-organization-and-exposure.md#exposure-and-reconsideration), its remaining provisions, by [Publication inputs](#publication-inputs), [Selection and change](#selection-and-change), [Literal data](#literal-data) and [Timing by route](#timing-by-route).
 - [Properties, facets and derived status](association-organization-and-exposure.md#properties-facets-and-derived-status), only the inheritance of producing-context status, by [Status and disclosure](#status-and-disclosure).
 - [Contract-declared dependencies](declared-association-dependencies.md#contract-declared-dependencies), only the limits of sensitivity and propagation, and [Tag definitions and qualified uses](declared-association-dependencies.md#tag-definitions-and-qualified-uses), only the exclusion of changes to other alternatives, by [Selection and change](#selection-and-change). [Cause categories and timing](declared-association-dependencies.md#cause-categories-and-timing) is replaced by [Timing by route](#timing-by-route) and [Status and disclosure](#status-and-disclosure).
 - [Title and organizing brief in the answer](focused-book-organization.md#title-and-organizing-brief-in-the-answer), only the exclusion of a historical-review exemption, by [Publication inputs](#publication-inputs).
@@ -34,7 +35,7 @@ neither reliance nor comprehension. Human browsing, claim-free assembly,
 presentation, host identity mapping, bare handles, equality reuse, citations
 and result membership create no delivery.
 
-For each accepted judgment record the boundary of its own publication.
+Record the publication boundary of each accepted investigram and its entries.
 Include all supporting acquisitions by the actual producer through that
 acceptance, including exploratory work and earlier acquisitions in a
 continuing execution. Share them among outputs of that producer in the
@@ -82,7 +83,7 @@ same-submission references. Do not infer a current reference from a
 structural locator, ordinary citation, historical reference, mention or
 bare item selection. Preserve any separate supporting acquisition.
 
-| Input | Changes that can reach the dependent judgment |
+| Input | Changes that can reach a dependent investigram or entry |
 | --- | --- |
 | Concern attribute, one entry or part of it | Standing membership changes and applicable causes reaching any standing alternative, even one never delivered |
 | Individual collection entry | Its displacement and applicable causes reaching it |
@@ -112,7 +113,7 @@ still have restricted causes.
 
 Propagate producing-context causes as well as displacement and other
 current-reference causes through these paths, including nested membership.
-The receiving end is an individual judgment. A cause on one alternative
+Derive status separately for each entry. A cause on one alternative
 can reach a reader of the concern without becoming a cause on the other
 alternatives themselves. Do not copy an invocation-wide union to each
 output. Real shared acquisitions can still affect all of them.
@@ -246,19 +247,26 @@ review and separately acquiring it for support has the latter effect.
 
 ### Status and disclosure
 
-**Needs reconsideration** is derived for the exact affected judgment.
-A **cause** identifies the original change. A **warning** discloses that
-a cause applies. Where earlier decisions use *concern* for reconsideration,
+**Needs reconsideration** is derived separately for each investigram and
+each entry. A **cause** identifies the original change. A **warning**
+discloses that a cause applies. Where earlier decisions use *concern* for reconsideration,
 read it as the applicable cause or its disclosure according to context.
 Reserve *concern* in the information model for what judgments address.
 
-Keep producing-context status on the relevant published contributions
-and distinguish each entry's standing, membership, current-reference and
-producing-context paths. A designation's own displacement is standing.
-That event alone gives it no warning about itself. Preserve inconsistency
-reports separately. Keep cause identity, position, operation, current
-standing where applicable, exact routes and derivation method and state
-inspectable. Preserve the [application's qualified access](qualified-answers-over-contributions.md#qualified-application-access).
+- An investigram bears producing-context causes from its actual producer's
+  supporting inputs through publication.
+- An entry, including an answer designation, has its own standing. Show the
+  producing-context causes of the investigram that declared it separately
+  from causes through its membership and other current references. Its own
+  displacement alone changes standing without flagging it for reconsideration.
+- A content item has no independent standing or reconsideration status.
+  Its owner's history remains inspectable. Reusing the item carries the
+  [applicable current references](#literal-data) without transferring
+  the content owner's producing-context causes to another use.
+
+Preserve inconsistency reports separately. Keep the cause's identity,
+position, operation and applicable standing inspectable along with its
+exact routes, derivation method and state. Preserve the [application's qualified access](qualified-answers-over-contributions.md#qualified-application-access).
 Fresh access can show later standing alongside history. Exact captured
 answers retain their selections and status snapshots.
 

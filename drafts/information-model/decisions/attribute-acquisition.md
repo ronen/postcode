@@ -1,6 +1,6 @@
 # Attribute discovery and qualified acquisition
 
-Status: in preparation
+Status: in review
 Decided: pending
 Arising from: [Information model and dependency tracking](../plans/information-model.md)
 Scope: attribute catalogue, value and history selection, name resolution and delivery roles
@@ -39,8 +39,10 @@ substantive baseline of exact selected-content investigations.
 Expose visible attribute locators, types and fixed definitions including
 label, description, data restrictions and establishment provenance. Allow
 compact metadata with exact access to the rest. Keep values, counts, standing
-and warnings out of fixed definitions. A catalogue-only reader can miss a
-change to a name or another existing value. Instruct investigators to inspect
+and warnings out of fixed definitions. Do not advertise a maintainer in
+the attribute catalogue. Establishment provenance conveys no maintenance
+authority. A reader of the attribute catalogue alone can miss a change
+to a name or another existing value. Instruct investigators to inspect
 definitions, acquire relevant values and qualifications, reuse a matching
 question and describe genuinely new attributes so others can find them.
 
@@ -119,7 +121,10 @@ a membership change even though every address is still there.
 
 Use `name` as a recognized label convention. Match exactly, including case.
 Across every visible attribute with this label, index only entries whose
-data contract supplies structured name text and its origin. Other valid
+data contract supplies structured name text and its origin. Require
+[predefined naming attributes](attributes-and-entries.md#method-authority)
+to use this label and supply that data for every actual name. Explicit
+anonymity and generated navigation handles yield no name match. Other valid
 data may use the label. Never extract searchable names from arbitrary
 prose or definition text. No other label has mechanical lookup semantics.
 The key and definition distinguish the questions. The label confers no

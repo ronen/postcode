@@ -34,6 +34,19 @@ through the decisions.
   The [handoff](plans/information-model.md#learning-and-handoff) separates
   later currentness and evidence questions from the scope of these trials.
 
+## Focus for re-review
+
+Check the [operation roles](decisions/attribute-acquisition.md#delivery-roles)
+and [fixed selections](plans/information-model.md#fixed-selections-and-independent-support),
+the rationale for [publication inputs](decisions/publication-dependencies.md#publication-inputs)
+and [propagation](decisions/publication-dependencies.md#selection-and-change),
+and the [status bearers](decisions/publication-dependencies.md#status-and-disclosure).
+Compare [predefined names](decisions/attributes-and-entries.md#method-authority)
+with [lookup](decisions/attribute-acquisition.md#name-lookup). The
+[learning criteria](plans/information-model.md#learning-and-handoff) cover
+restricted, immediate and disappearing warnings. The [open questions](plans/information-model.md#open-questions)
+identify decisions to revisit at closure.
+
 ## Reconciliation
 
 The three decisions identify the earlier provisions they replace. Seven
@@ -41,7 +54,7 @@ corresponding decision revision files change only lifecycle metadata.
 Review the continuing provisions alongside the new decisions. In particular,
 the existing acceptance and partial-retention rules, content-type contracts,
 Audience and Domain boundary and focused revision permissions continue.
-The [backlog revisions](backlog-revisions.md) retain three related candidates
+The [backlog revisions](backlog-revisions.md) retain four related candidates
 with updated premises. See the [documentation](README-revisions.md),
 [plan](plans/README-revisions.md) and [decision](decisions/README-revisions.md)
 index changes.
