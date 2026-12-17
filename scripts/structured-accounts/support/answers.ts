@@ -71,15 +71,12 @@ export function arrangeContributionAnswer(content: ContributionAnswerContent, ti
     };
     alternative.items.forEach(item => include(item.address));
     const selectedItems = [...selected.values()];
-    const ownerIds = new Set([...uses.map(use => use.address.investigram), ...selectedItems.map(item => item.address.investigram)]);
     const bearerUses = models.flatMap(model => model.bearer.kind === 'entity' ? bearerSupport.get(model.bearer.entity)?.identifications ?? [] : [])
       .map(address => useSupport.get(addressKey(address))!);
-    bearerUses.forEach(use => { ownerIds.add(use.address.investigram); use.declaration.members.forEach(member => { if (member.kind === 'item') ownerIds.add(member.item.investigram); }); });
-    const owners = projection.support.owners.filter(owner => ownerIds.has(owner.investigram));
-    const concerns = [...uses.flatMap(use => [...use.status.membership, ...use.status.producing]), ...owners.flatMap(owner => owner.producing)];
+    const concerns = [...uses, ...bearerUses].flatMap(use => [...use.status.membership, ...use.status.producing]);
     const conflicts = new Set([...uses.flatMap(use => use.status.inconsistencies), ...selectedItems.flatMap(item => item.inconsistencies)].map(address => JSON.stringify(address)));
     const displacements = uses.flatMap(use => use.status.standing.displacedBy.map(address => changeSupport.get(addressKey(address))!));
-    const changes = [...new Map([...displacements, ...concerns.flatMap(cause => cause.operation === 'register' ? [] : [changeSupport.get(addressKey(cause.change))!])].map(change => [addressKey(change.address), change])).values()];
+    const changes = [...new Map([...displacements, ...concerns.flatMap(cause => cause.operation === 'register' || cause.operation === 'establish' ? [] : [changeSupport.get(addressKey(cause.change))!])].map(change => [addressKey(change.address), change])).values()];
     const reports = projection.support.metadata.filter(meta => conflicts.has(JSON.stringify(meta.address)));
     const bearer = (model: StateModel): string => {
       if (model.bearer.kind === 'role') return model.bearer.role;
@@ -97,7 +94,7 @@ export function arrangeContributionAnswer(content: ContributionAnswerContent, ti
       statements: readonly string[]): ArrangedQualification => {
       const owner = projection.support.owners.find(owner => owner.investigram === source.address.investigram)!;
       return { kind, source, label, statements: [...new Set(statements)], owner: kind === 'result-contract' ? null : { investigram: owner.investigram,
-        statements: [...qualify(owner.qualification), ...concernText(owner.producing),
+        statements: [...qualify(owner.qualification),
           ...(owner.report?.inability ? [`Producer-reported inability: ${owner.report.inability}`] : []), ...(owner.report?.statement ? [owner.report.statement] : [])] } };
     };
     const selectedKeys = new Set(alternative.items.map(item => itemKey(item.address)));
@@ -109,9 +106,9 @@ export function arrangeContributionAnswer(content: ContributionAnswerContent, ti
       ...selectedItems.map(item => group(selectedKeys.has(itemKey(item.address)) ? 'selected-content' : 'supporting-item',
         { kind: 'item', address: item.address }, `${selectedKeys.has(itemKey(item.address)) ? 'Selected content' : 'Supporting item'}: ${item.item.key}`, qualify(item.item.qualification))),
       ...uses.map(use => group('selected-use', { kind: 'association', address: use.address }, `Selected use: ${use.address.declaration}`,
-        [...qualify(use.declaration.qualification), ...concernText(use.status.membership)])),
+        [...qualify(use.declaration.qualification), ...concernText([...use.status.membership, ...use.status.producing])])),
       ...bearerUses.flatMap(use => [group('bearer-identification', { kind: 'association', address: use.address }, 'Bearer identification use',
-        [...qualify(use.declaration.qualification), ...concernText(use.status.membership)]),
+        [...qualify(use.declaration.qualification), ...concernText([...use.status.membership, ...use.status.producing])]),
         ...use.declaration.members.flatMap(member => member.kind === 'item' ? [group('bearer-identification', { kind: 'item', address: member.item },
           'Bearer identification content', [...qualify(itemSupport.get(itemKey(member.item))!.item.qualification),
             ...itemSupport.get(itemKey(member.item))!.identifyingNames.map(name => `${name.origin === 'generated-handle' ? 'Generated handle' : name.origin === 'assigned' ? 'Assigned name' : 'Name in the system under study'}: ${name.text}.`)])] : [])]),

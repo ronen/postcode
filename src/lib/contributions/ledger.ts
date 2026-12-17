@@ -509,7 +509,6 @@ export class ContributionLedger {
     handle.close();
     this.#nativeAuthorities.delete(handle);
     this.#productions.set(production.id, production);
-    this.status.invalidate();
     if (production.invocation) this.#performed.add(production.invocation);
     return production;
   }
@@ -897,9 +896,9 @@ export class ContributionLedger {
             return object;
           },
           association,
-          dependency: (value, target, meaning) => {
+          dependency: (value, target, meaning, component) => {
             const ref = association(value);
-            associationDependencies.push({ association: ref, meaning: text(meaning, 'dependency meaning') });
+            associationDependencies.push({ association: ref, ...(component === undefined ? {} : { component: text(component, 'dependency component') }), meaning: text(meaning, 'dependency meaning') });
             dependencyTargets.push({ address: ref, target });
             return ref;
           },
@@ -910,6 +909,9 @@ export class ContributionLedger {
             return id;
           },
         });
+        for (const dependency of associationDependencies) if (dependency.component && !accepted.components.includes(dependency.component)) {
+          fail('A dependency component must be declared by the content type');
+        }
         if (references.length) contentReferences.set(address, references);
         stagedComponents.set(itemKey({ investigram: staged.id, item: key }), accepted.components);
         return { key, ...classification, type, body: accepted.body,
@@ -1307,7 +1309,6 @@ export class ContributionLedger {
         this.#continuing.set(handle.id, { handle, submissions: [...earlier, this.capture({ position, deliveries: handle.deliveries.length, evidence: handle.evidence, investigrams, report })] });
       }
       if (!options.intermediate) this.#conclude(handle, { kind: 'accepted' }, report, investigrams);
-      this.status.invalidate();
       const established = mine.flatMap(staged => [...keyed(staged.raw.attributes, 'attribute').keys()].map(local => [local, attributes.locals.get(local)!.key]));
       return { production: handle.id, ...(established.length ? { attributes: Object.fromEntries(established) } : {}), ...(inquiryKeys.has(handle) ? { inquiries: Object.fromEntries(inquiryKeys.get(handle)!.map(key => [key, localResults.get(key)!])) } : {}), bookObjects: Object.fromEntries(mine.flatMap(staged => optional(staged.raw.bookObjects, 'book object').map(entry => { const key = (entry as { key: string }).key; return [key, localBooks.get(key)!]; }))), investigrams: Object.fromEntries(mine.map(staged => [staged.key, staged.id])),
         entities: Object.fromEntries(mine.flatMap(staged => optional(staged.raw.entities, 'entity').map(entry => {

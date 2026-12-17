@@ -17,7 +17,7 @@ export interface BookMapProjection {
   readonly kind: 'book-map-projection';
   readonly id: RecordId;
   readonly session: ContributionLedger['session'];
-  readonly method: 'postcode/book-map@2';
+  readonly method: 'postcode/book-map@3';
   readonly lens: 'book-map';
   readonly subject: 'configured-project';
   readonly parameters: Readonly<Record<string, never>>;
@@ -92,7 +92,7 @@ export function bookAccess(store: ProgramRecordStore, ledger: ContributionLedger
         const hasCurrentDefinition = tag.associations.some(({ declaration }) => declaration.target.kind === 'book-object' && declaration.target.role === 'description');
         return { ...tag, hasCurrentDefinition };
       });
-      const payload = { kind: 'book-map-projection' as const, session: ledger.session, method: 'postcode/book-map@2' as const, lens: 'book-map' as const,
+      const payload = { kind: 'book-map-projection' as const, session: ledger.session, method: 'postcode/book-map@3' as const, lens: 'book-map' as const,
         subject: 'configured-project' as const, parameters: {}, pages, tags: referencedTags, relationships,
         coverage: { complete: true as const, population: 'all-page-nodes' as const, omitted: ['AccountNodes and relationships involving them; tags unused by included assignments and relationship perspectives. No omitted path is interpreted as an edge.'] } };
       const captured = ledger.capture({ ...payload, id: recordId(ledger.session, 'book-map-projection', [payload]) });

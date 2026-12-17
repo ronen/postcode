@@ -1,16 +1,23 @@
 import type { Informand } from './attributes.js';
 import type { EstablishmentAddress } from './model.js';
 import { AssociationCauses } from './association-causes.js';
-import type { AssociationRoute } from './association-causes.js';
+import type { CauseEdges, CauseNode, RoutedChange } from './association-causes.js';
 import type { DiscoveryScope, RegistrationAddress, RegistrationEvent } from './discovery.js';
 import { compare, methods } from '../identity.js';
 import { freezeOwned } from '../immutable.js';
-import type { ContributionLedger } from './ledger.js';
-import type { AssociationAddress, ChangeAddress, Declaration, DeclarationAddress, Delivery, InvestigramId, MetadataAddress, ProductionId, SelectionScope } from './model.js';
+import type { AssociationEntry, ContributionLedger } from './ledger.js';
+import type { ItemAddress, AssociationAddress, ChangeAddress, Declaration, DeclarationAddress, Delivery, InvestigramId, MetadataAddress, ProductionId, SelectionScope } from './model.js';
 import { addressKey } from './model.js';
 
 /** An association is displaced once an accepted supersession or withdrawal targets it; otherwise it is standing. */
 export interface Standing { readonly state: 'standing' | 'displaced'; readonly displacedBy: readonly DeclarationAddress[] }
+
+/** The exact selection remains visible even when an alternative supplied the cause. */
+type EntryRoute = (
+  | { readonly kind: 'membership'; readonly association: AssociationAddress }
+  | { readonly kind: 'declared-dependency'; readonly association: AssociationAddress; readonly item: ItemAddress; readonly meaning: string }
+  | { readonly kind: 'through-entry'; readonly association: AssociationAddress }
+) & { readonly via?: AssociationAddress };
 
 /** How a recorded change reached the status bearer. Proximal references; not an enumeration of every path. */
 export type CauseRoute =
@@ -22,7 +29,8 @@ export type CauseRoute =
   | { readonly kind: 'scope'; readonly scope: SelectionScope; readonly effect: 'addition' | 'removal'; readonly association: AssociationAddress }
   /** A producing-context concern of supplied information's generating investigram. */
   | { readonly kind: 'inherited'; readonly from: InvestigramId }
-  | AssociationRoute;
+  | { readonly kind: 'value'; readonly scope: SelectionScope; readonly association: AssociationAddress }
+  | EntryRoute;
 
 export type Cause = {
   readonly position: number;
@@ -52,35 +60,43 @@ export interface AssociationStatus {
   readonly method: string;
   readonly position: number;
   readonly standing: Standing;
-  /** Narrow causes carried by the use's fixed members and their declared dependencies. */
+  /** Causes carried by the use's fixed members and their declared dependencies. */
   readonly membership: readonly Cause[];
-  /** Concerns of the declaring investigram's production. */
+  /** Causes of the declaring investigram's production. */
   readonly producing: readonly Cause[];
-  /** Concerns of the producers of content referenced from other owners; not a global status on the item. */
-  readonly content: readonly { readonly investigram: InvestigramId; readonly producing: readonly Cause[] }[];
   readonly inconsistencies: readonly MetadataAddress[];
 }
 
-type Pending = Map<string, { change: ChangeAddress; routes: Map<string, CauseRoute> }>;
+/** Exact disclosures account for direct effects only. An address in a listing is insufficient. */
+export function disclosedChanges(deliveries: readonly Delivery[]): Set<string> {
+  return new Set(deliveries.flatMap(delivery => (delivery.kind === 'establishment-notice' || delivery.kind === 'notice' || delivery.kind === 'registration-notice' ? [delivery.change]
+    : delivery.kind === 'declaration' ? [delivery.declaration, ...delivery.causes]
+    : delivery.kind === 'association' ? [delivery.association, ...delivery.disclosed, ...delivery.causes]
+    : delivery.kind === 'item' || delivery.kind === 'metadata' ? delivery.causes : []).map(addressKey)));
+}
 
 export class ContributionStatus {
   readonly #ledger: ContributionLedger;
-  #memoPosition = -1;
-  readonly #memo = new Map<string, readonly Cause[]>();
-  readonly #associations: AssociationCauses;
-  constructor(ledger: ContributionLedger) {
-    this.#ledger = ledger;
-    this.#associations = new AssociationCauses(ledger);
-  }
-  /** Ongoing producers can gain or discard actual exposure without a new acceptance position. */
-  invalidate(): void { this.#memo.clear(); }
+  #graph?: AssociationCauses;
+  readonly #displacements = new Map<string, ReturnType<ContributionLedger['displacements']>>();
+  constructor(ledger: ContributionLedger) { this.#ledger = ledger; }
 
-  #finish(pending: Pending): readonly Cause[] {
+  #origin(change: ChangeAddress) {
     const ledger = this.#ledger;
-    const position = (change: ChangeAddress) => 'informand' in change ? ledger.attribute(change.informand, change.attribute).position
-      : 'registration' in change ? ledger.registration(change).position : ledger.declarationEntry(change).owner.position;
-    return freezeOwned([...pending.values()].sort((a, b) => position(a.change) - position(b.change)
-      || (!('investigram' in a.change) ? 'investigram' in b.change ? -1 : 0 : !('investigram' in b.change) ? 1 : ledger.declarationEntry(a.change).sequence - ledger.declarationEntry(b.change).sequence)).map(({ change, routes }): Cause => {
+    return 'informand' in change ? ledger.attribute(change.informand, change.attribute)
+      : 'registration' in change ? ledger.registration(change) : ledger.declarationEntry(change).owner;
+  }
+
+  #derive(node: CauseNode): readonly Cause[] {
+    const ledger = this.#ledger;
+    const position = (change: ChangeAddress) => this.#origin(change).position;
+    if (this.#graph?.position !== ledger.position) {
+      this.#displacements.clear();
+      this.#graph = new AssociationCauses(ledger.position, position);
+    }
+    const pending: Iterable<RoutedChange> = this.#graph.derive(node);
+    return freezeOwned([...pending].sort((a, b) => position(a.change) - position(b.change)
+      || (!('investigram' in a.change) ? 'investigram' in b.change ? -1 : compare(addressKey(a.change), addressKey(b.change)) : !('investigram' in b.change) ? 1 : ledger.declarationEntry(a.change).sequence - ledger.declarationEntry(b.change).sequence)).map(({ change, routes }): Cause => {
       const common = { position: position(change), routes: [...routes].sort(([a], [b]) => compare(a, b)).map(([, route]) => route) };
       if ('informand' in change) return { ...common, change, operation: 'establish', standing: null };
       if ('registration' in change) return { ...common, change, operation: 'register', event: ledger.registration(change), standing: null };
@@ -89,39 +105,83 @@ export class ContributionStatus {
     }));
   }
 
-  #membership(association: AssociationAddress, after: number, add: (change: DeclarationAddress, route: CauseRoute) => void): void {
-    for (const cause of this.#associations.forUse(association)) {
-      if (cause.position > after) for (const route of cause.routes.values()) add(cause.change, route);
+  #changes(address: AssociationAddress) {
+    const key = addressKey(address);
+    let changes = this.#displacements.get(key);
+    if (!changes) this.#displacements.set(key, changes = this.#ledger.displacements(address));
+    return changes;
+  }
+
+  #publication(id: InvestigramId): CauseNode {
+    const { production, position } = this.#ledger.investigram(id);
+    return { key: `publication:${production}:${position}`, expand: edges => {
+      const inputs = this.#ledger.publicationInputs(id);
+      this.#inputs(edges, inputs.production, inputs.deliveries, inputs.position);
+    } };
+  }
+
+  #membership(address: AssociationAddress): CauseNode {
+    return { key: 'membership:' + addressKey(address), expand: edges => {
+      const { declaration, owner } = this.#ledger.association(address);
+      for (const member of declaration.members) {
+        if (member.kind === 'association') this.#select(edges, { kind: 'membership', association: member.association }, owner.position);
+        else this.#item(edges, member.item, owner.position);
+      }
+    } };
+  }
+
+  #item(edges: CauseEdges, item: ItemAddress, after: number, component?: string) {
+    for (const dependency of this.#ledger.item(item).associationDependencies) {
+      if (component && dependency.component && dependency.component !== component) continue;
+      this.#select(edges, { kind: 'declared-dependency', item, association: dependency.association, meaning: dependency.meaning }, after);
     }
   }
 
-  #derive(self: ProductionId, deliveries: readonly Delivery[], publishedAt = Infinity): readonly Cause[] {
-    const ledger = this.#ledger, pending: Pending = new Map();
-    // Exact disclosures and the producer's own changes count through the
-    // publication boundary only. Later acquisitions cannot reach backwards.
-    const noticed = new Set(deliveries.flatMap(delivery => (delivery.kind === 'establishment-notice' || delivery.kind === 'notice' || delivery.kind === 'registration-notice' ? [delivery.change]
-      : delivery.kind === 'declaration' ? [delivery.declaration, ...delivery.causes]
-      : delivery.kind === 'association' ? [delivery.association, ...delivery.disclosed, ...delivery.causes]
-      : delivery.kind === 'item' || delivery.kind === 'metadata' ? delivery.causes : []).map(addressKey)));
+  #follow(edges: CauseEdges, entry: AssociationEntry, route: CauseRoute, after: number, through?: number) {
+    edges.follow(this.#membership(entry.address), route, after, through);
+    edges.follow(this.#publication(entry.owner.id), route, after, through);
+  }
+
+  #select(edges: CauseEdges, route: EntryRoute, after: number) {
+    const ledger = this.#ledger, entry = ledger.association(route.association);
+    const target = entry.declaration.target;
+    const definition = target.kind === 'result' ? ledger.attribute(target.result, 'answers')
+      : target.kind === 'book-object' ? ledger.attribute(target.object, target.role) : ledger.attribute(target.entity, target.attribute);
+    // The exact judgment stays selected even after displacement.
+    for (const displacement of this.#changes(entry.address)) if (displacement.position > after) {
+      edges.direct(displacement.change, route.kind === 'through-entry' ? { kind: 'exact', association: route.association } : route);
+    }
+    this.#follow(edges, entry, route, after);
+    if (definition.type !== 'concern') return;
+    const scope = target.kind === 'entity' ? { kind: 'entity' as const, entity: target.entity, attribute: target.attribute } : target;
+    for (const other of ledger.associations(scope, 'all')) {
+      if (addressKey(other.address) === addressKey(entry.address)) continue;
+      const via = { ...route, via: other.address };
+      this.#standing(edges, other, after, via, () => via);
+    }
+  }
+
+  /** A value follows unselected members only while standing. Preserve events already
+   * propagated before removal and account for the first removal just once. */
+  #standing(edges: CauseEdges, entry: AssociationEntry, after: number, route: CauseRoute,
+    effect: (kind: 'addition' | 'removal') => CauseRoute) {
+    const end = this.#changes(entry.address)[0];
+    if (end && end.position <= after) return;
+    if (entry.owner.position > after) edges.direct(entry.address, effect('addition'));
+    if (end) edges.direct(end.change, effect('removal'));
+    this.#follow(edges, entry, route, Math.max(after, entry.owner.position), end?.position);
+  }
+
+  #inputs(graph: CauseEdges, self: ProductionId, deliveries: readonly Delivery[], publishedAt = Infinity) {
+    const ledger = this.#ledger, noticed = disclosedChanges(deliveries);
     const add = (change: ChangeAddress, route: CauseRoute) => {
-      const key = addressKey(change);
-      const origin = 'registration' in change ? ledger.registration(change)
-        : 'informand' in change ? ledger.attribute(change.informand, change.attribute) : ledger.declarationEntry(change).owner;
-      if (noticed.has(key) || origin.production === self && origin.position <= publishedAt) return;
-      const entry = pending.get(key) ?? { change, routes: new Map() };
-      entry.routes.set(JSON.stringify(route), route); pending.set(key, entry);
+      const origin = this.#origin(change);
+      if (noticed.has(addressKey(change)) || origin.production === self && origin.position <= publishedAt) return;
+      graph.direct(change, route);
     };
-    const exact = (association: AssociationAddress, after: number) => {
-      for (const displacement of ledger.displacements(association)) {
-        if (displacement.position > after) add(displacement.change, { kind: 'exact', association });
-      }
-    };
-    // A cause already accepted at delivery is known context, and cannot re-enter by this route.
-    const inherit = (from: InvestigramId, after: number) => {
-      const source = ledger.investigram(from).production;
-      if (source === self) return;
-      for (const cause of this.#producing(from)) if (cause.position > after) add(cause.change, { kind: 'inherited', from });
-    };
+    // Notice and prospective knowledge affect only the direct event. A
+    // judgment acquired earlier can still need review because of that event.
+    const edges = { direct: add, follow: graph.follow };
     const catalogue = (informand: Informand, delivery: Extract<Delivery, {kind: 'scope' | 'attribute-catalogue'}>) => {
       for (const value of ledger.attributes(informand, delivery.domain)) if (value.position > (delivery.coverage?.capturedAt ?? delivery.position)) {
         add({ informand, attribute: value.key }, { kind: 'attribute-catalogue', informand });
@@ -140,39 +200,36 @@ export class ContributionStatus {
             for (const object of ledger.bookObjects()) {
               if (object.kind !== 'page-node' && object.kind !== 'account-node') continue;
               for (const entry of ledger.associations({ kind: 'book-object', object: object.id, role: 'tag-assignment' }, 'all')) {
-                if (entry.owner.position > delivery.coverage.capturedAt && entry.declaration.members.some(member => member.kind === 'item' && (ledger.item(member.item).body as { tag: string }).tag === tag)) add(entry.address, { kind: 'discovery-scope', scope: delivery.scope, effect: 'addition' });
+                if (!entry.declaration.members.some(member => member.kind === 'item' && (ledger.item(member.item).body as { tag: string }).tag === tag)) continue;
+                if (entry.owner.position > delivery.coverage.capturedAt) add(entry.address, { kind: 'discovery-scope', scope: delivery.scope, effect: 'addition' });
+                const removal = this.#changes(entry.address)[0];
+                if (removal && removal.position > delivery.coverage.capturedAt) add(removal.change, { kind: 'discovery-scope', scope: delivery.scope, effect: 'removal' });
               }
             }
-            for (const association of delivery.assignments) for (const displacement of ledger.displacements(association)) if (displacement.position > delivery.coverage.capturedAt) add(displacement.change, { kind: 'discovery-scope', scope: delivery.scope, effect: 'removal' });
           }
           break;
         }
         case 'association':
-          exact(delivery.association, delivery.position);
-          this.#membership(delivery.association, delivery.position, add);
-          inherit(delivery.association.investigram, delivery.position);
+          this.#select(edges, { kind: 'through-entry', association: delivery.association }, delivery.position);
           break;
         case 'item':
-          if (delivery.route) exact(delivery.route, delivery.position);
-          inherit(delivery.item.investigram, delivery.position);
+          this.#item(edges, delivery.item, delivery.position, delivery.component);
           break;
-        case 'declaration': inherit(delivery.declaration.investigram, delivery.position); break;
-        case 'metadata': inherit(delivery.address.investigram, delivery.position); break;
+        case 'declaration': case 'metadata': {
+          const from = delivery.kind === 'metadata' ? delivery.address.investigram : delivery.declaration.investigram;
+          edges.follow(this.#publication(from), { kind: 'inherited', from }, delivery.position);
+          break;
+        }
         case 'scope': {
           const capturedAt = delivery.coverage?.capturedAt ?? delivery.position;
-          if (delivery.inventory === 'current-only' && delivery.scope.kind === 'entity' && delivery.scope.role === 'any') catalogue(delivery.scope.entity, delivery);
-          for (const entry of ledger.associations(delivery.scope, 'all')) {
-            if (entry.owner.position > capturedAt && (delivery.domain === 'book' || entry.declaration.domain === 'architecture')) add(entry.address, { kind: 'scope', scope: delivery.scope, effect: 'addition', association: entry.address });
-          }
-          // Membership of an all-history address inventory is unchanged by withdrawal.
-          if (delivery.inventory === 'current-only') for (const selected of ledger.associations(delivery.scope, 'all')) {
-            if (selected.owner.position > capturedAt || delivery.domain !== 'book' && selected.declaration.domain !== 'architecture') continue;
-            const association = selected.address;
-            const displacements = ledger.displacements(association);
-            if (displacements.some(value => value.position <= capturedAt)) continue;
-            for (const displacement of displacements) {
-              if (displacement.position > capturedAt) add(displacement.change, { kind: 'scope', scope: delivery.scope, effect: 'removal', association });
-            }
+          const scope = delivery.scope;
+          if (delivery.inventory === 'current-only' && scope.kind === 'entity' && scope.role === 'any') catalogue(scope.entity, delivery);
+          for (const entry of ledger.associations(scope, 'all')) {
+            if (delivery.domain !== 'book' && entry.declaration.domain !== 'architecture') continue;
+            const association = entry.address;
+            const effect = (effect: 'addition' | 'removal') => ({ kind: 'scope' as const, scope, effect, association });
+            if (delivery.inventory === 'current-only') this.#standing(edges, entry, capturedAt, { kind: 'value', scope, association }, effect);
+            else if (entry.owner.position > capturedAt) add(association, effect('addition'));
           }
           break;
         }
@@ -180,49 +237,24 @@ export class ContributionStatus {
         case 'notice': case 'registration-notice': case 'restricted-concern-notice': case 'discovery': break;
       }
     }
-    return this.#finish(pending);
   }
 
-  /** Causes for the production's latest knowledge; earlier submissions have their own knowledge boundary. */
-  production(id: ProductionId): readonly Cause[] {
-    return this.#causes(id, this.#ledger.production(id).deliveries);
-  }
+  /** The evolving execution is never memoized. Only immutable published prefixes are shared. */
+  production(id: ProductionId): readonly Cause[] { return this.pending(this.#ledger.production(id)); }
 
-  #producing(id: InvestigramId): readonly Cause[] {
-    const inputs = this.#ledger.publicationInputs(id);
-    return this.#causes(inputs.production, inputs.deliveries, inputs.position);
-  }
-
-  #causes(id: ProductionId, deliveries: readonly Delivery[], publishedAt = Infinity): readonly Cause[] {
-    if (this.#memoPosition !== this.#ledger.position) { this.#memo.clear(); this.#memoPosition = this.#ledger.position; }
-    const key = `${id}:${deliveries.length}:${publishedAt}`;
-    let causes = this.#memo.get(key);
-    if (!causes) { causes = this.#derive(id, deliveries, publishedAt); this.#memo.set(key, causes); }
-    return causes;
-  }
-
-  /** For an open production: changes not yet known to it that would be causes if it submitted now. */
   pending(production: { readonly id: ProductionId; readonly deliveries: readonly Delivery[] }): readonly Cause[] {
-    return this.#derive(production.id, production.deliveries);
+    return this.#derive({ expand: edges => this.#inputs(edges, production.id, production.deliveries) });
   }
 
   investigram(id: InvestigramId): InvestigramStatus {
-    const owner = this.#ledger.investigram(id);
     return freezeOwned({ investigram: id, method: methods.contributionStatus, position: this.#ledger.position,
-      producing: this.#producing(owner.id), inconsistencies: [...this.#ledger.inconsistenciesWithin(id)] });
+      producing: this.#derive(this.#publication(id)), inconsistencies: [...this.#ledger.inconsistenciesWithin(id)] });
   }
 
   association(address: AssociationAddress): AssociationStatus {
-    const ledger = this.#ledger, entry = ledger.association(address), pending: Pending = new Map();
-    this.#membership(address, entry.owner.position, (change, route) => {
-      const item = pending.get(addressKey(change)) ?? { change, routes: new Map() };
-      item.routes.set(JSON.stringify(route), route); pending.set(addressKey(change), item);
-    });
-    const owners = [...new Set(entry.declaration.members.flatMap(member => member.kind === 'item' ? [member.item.investigram] : []))]
-      .filter(owner => owner !== address.investigram);
+    const ledger = this.#ledger;
     return freezeOwned({ address, method: methods.contributionStatus, position: ledger.position, standing: ledger.standing(address),
-      membership: this.#finish(pending), producing: this.#producing(entry.owner.id),
-      content: owners.map(investigram => ({ investigram, producing: this.#producing(investigram) })),
+      membership: this.#derive(this.#membership(address)), producing: this.#derive(this.#publication(address.investigram)),
       inconsistencies: [...ledger.inconsistencies({ kind: 'association', association: address })] });
   }
 }

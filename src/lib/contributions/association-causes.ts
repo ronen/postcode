@@ -1,81 +1,75 @@
-import type { ContributionLedger } from './ledger.js';
+import { canonical } from '../identity.js';
 import { addressKey } from './model.js';
-import type { AssociationAddress, DeclarationAddress, ItemAddress } from './model.js';
+import type { ChangeAddress } from './model.js';
+import type { CauseRoute } from './status.js';
 
-/** One immediate edge. Following its association's status reveals the next step of a nested cause. */
-export type AssociationRoute =
-  | { readonly kind: 'membership'; readonly association: AssociationAddress }
-  | { readonly kind: 'declared-dependency'; readonly association: AssociationAddress; readonly item: ItemAddress; readonly meaning: string };
-
-interface Displacement { readonly change: DeclarationAddress; readonly position: number }
-interface RoutedChange extends Displacement { readonly routes: Map<string, AssociationRoute> }
+export interface RoutedChange { readonly change: ChangeAddress; readonly routes: Map<string, CauseRoute> }
+export interface CauseNode {
+  /** Only immutable publication and entry boundaries can be reused across reads. */
+  readonly key?: string;
+  expand(edges: CauseEdges): void;
+}
+export interface CauseEdges {
+  direct(change: ChangeAddress, route: CauseRoute): void;
+  follow(source: CauseNode, route: CauseRoute, after: number, through?: number): void;
+}
 type Changes = Map<string, RoutedChange>;
+interface Parent { destination: Changes; route: CauseRoute; after: number; through: number }
 
-/** Only exact displacement events enter this graph. Actual producer exposure has its own derivation. */
+/** Least fixed point over publication inputs and current references at one ledger position. */
 export class AssociationCauses {
-  #position = -1;
   readonly #memo = new Map<string, Changes>();
-  constructor(private readonly ledger: ContributionLedger) {}
+  constructor(readonly position: number, private readonly positionOf: (change: ChangeAddress) => number) {}
 
-  forUse(address: AssociationAddress): Iterable<RoutedChange> {
-    if (this.#position !== this.ledger.position) {
-      this.#memo.clear();
-      this.#position = this.ledger.position;
-    }
-    const root = addressKey(address), cached = this.#memo.get(root);
+  derive(root: CauseNode): Iterable<RoutedChange> {
+    const cached = root.key && this.#memo.get(root.key);
     if (cached) return cached.values();
-
-    // Assemble uncached reachable uses once. A published use can lead to another use in
-    // the same acceptance, including back to itself through declared dependencies.
-    const nodes: AssociationAddress[] = [address], visited = new Set<string>();
-    const parents = new Map<string, { key: string; position: number; route: AssociationRoute }[]>();
-    const events: { key: string; displacement: Displacement }[] = [];
-    for (let index = 0; index < nodes.length; index++) {
-      const node = nodes[index]!, key = addressKey(node);
-      if (visited.has(key)) continue;
-      visited.add(key);
-      for (const displacement of this.ledger.displacements(node)) events.push({ key, displacement });
-      const known = this.#memo.get(key);
-      if (known) {
-        for (const displacement of known.values()) events.push({ key, displacement });
-        continue;
+    const nodes: { node: CauseNode; destination: Changes }[] = [];
+    const expanding = new Set<Changes>();
+    const parents = new Map<Changes, Parent[]>();
+    const events: { source: Changes; change: ChangeAddress; position: number }[] = [];
+    const visit = (node: CauseNode) => {
+      const known = node.key && this.#memo.get(node.key);
+      if (known) return known;
+      const destination: Changes = new Map();
+      if (node.key) this.#memo.set(node.key, destination);
+      expanding.add(destination);
+      nodes.push({ node, destination });
+      return destination;
+    };
+    const result = visit(root);
+    const add = (source: Changes, change: ChangeAddress, route: CauseRoute, position: number) => {
+      const key = addressKey(change);
+      let cause = source.get(key);
+      if (!cause) {
+        cause = { change, routes: new Map() };
+        source.set(key, cause);
+        events.push({ source, change, position });
       }
-      const { declaration, owner } = this.ledger.association(node);
-      this.#memo.set(key, new Map());
-      const edge = (route: AssociationRoute) => {
-        const target = addressKey(route.association);
-        let incoming = parents.get(target);
+      cause.routes.set(route.kind + ('effect' in route ? route.effect : '') + canonical(route), route);
+    };
+    // Expand the reachable graph without recursion. Completed subgraphs need
+    // only forward their original events, never their full route histories.
+    for (const { node, destination } of nodes) node.expand({
+      direct: (change, route) => add(destination, change, route, this.positionOf(change)),
+      follow: (node, route, after, through = Infinity) => {
+        const source = visit(node);
+        if (source === destination) return;
+        let incoming = parents.get(source);
         if (!incoming) {
-          incoming = [];
-          parents.set(target, incoming);
+          parents.set(source, incoming = []);
+          if (!expanding.has(source)) for (const { change } of source.values()) events.push({ source, change, position: this.positionOf(change) });
         }
-        incoming.push({ key, position: owner.position, route });
-        nodes.push(route.association);
-      };
-      for (const member of declaration.members) {
-        if (member.kind === 'association') edge({ kind: 'membership', association: member.association });
-        else for (const dependency of this.ledger.item(member.item).associationDependencies) {
-          edge({ kind: 'declared-dependency', item: member.item, ...dependency });
-        }
+        incoming.push({ destination, route, after, through });
+      },
+    });
+    // A cause crosses each edge at most once. Other paths preserve their
+    // immediate routes without re-enqueuing the cause around a cycle.
+    for (const { source, change, position } of events) {
+      for (const edge of parents.get(source) ?? []) {
+        if (position > edge.after && position <= edge.through) add(edge.destination, change, edge.route, position);
       }
     }
-
-    // Each newly affected use forwards a given change once, even around a cycle. Other
-    // incoming paths add their immediate routes without replaying downstream traversal.
-    for (let index = 0; index < events.length; index++) {
-      const { key, displacement } = events[index]!, causeKey = addressKey(displacement.change);
-      for (const parent of parents.get(key) ?? []) {
-        if (displacement.position <= parent.position) continue;
-        const changes = this.#memo.get(parent.key)!;
-        let cause = changes.get(causeKey);
-        if (!cause) {
-          cause = { change: displacement.change, position: displacement.position, routes: new Map() };
-          changes.set(causeKey, cause);
-          events.push({ key: parent.key, displacement });
-        }
-        cause.routes.set(JSON.stringify(parent.route), parent.route);
-      }
-    }
-    return this.#memo.get(root)!.values();
+    return result.values();
   }
 }

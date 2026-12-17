@@ -10,7 +10,7 @@ export interface IdentifyingName { readonly text: string; readonly origin: 'syst
 export interface ReferenceResolver {
   association(reference: unknown): AssociationAddress;
   /** Declare a change-sensitive reference. The host checks the exact qualified target after assembling the pool. */
-  dependency(reference: unknown, target: AssociationTarget, meaning: string): AssociationAddress;
+  dependency(reference: unknown, target: AssociationTarget, meaning: string, component?: string): AssociationAddress;
   result(reference: unknown): QueryResultId;
   bookObject(reference: unknown): BookObject;
   entity(reference: unknown): EntityId;

@@ -8,15 +8,16 @@ The [attributes and entries decision](../decisions/attributes-and-entries.md)
 governs establishment and amendment. The dialog implements
 [attribute acquisition](../decisions/attribute-acquisition.md). See the
 [delivery audit](../../records/validation/information-model/discover-and-deliver.md)
-for exercised paths and limits. Work on the remaining
-[publication dependencies](../decisions/publication-dependencies.md) is in
-progress. The status behavior described below is transitional.
+for exercised paths and limits. The status method implements
+[publication dependencies](../decisions/publication-dependencies.md).
+The [derivation audit](../../records/validation/information-model/derive-and-disclose.md)
+covers the controlled comparisons. Integrated trials remain outstanding.
 
 Module discovery is the first real producer. Each Session's record store has one contribution ledger paired with it and released with it. When a module evaluation is first recorded, each module's identifying finding is contributed once, under the discovery method, and a separately attributed deterministic policy uses that finding as the module's identification. A module record and its common Entity resolve to each other; equivalent recomputation recognizes the established finding and adds nothing, so a withdrawn identification is not renewed. A mechanical qualification can name only a Claim context of its own producing method.
 
 Export evaluation is the second real producer. Each module's export finding is contributed once per distinct result, under the export method, and a separately attributed policy uses it as information about that module's exports. Provider contributions are identified by their provider key, so their identity does not depend on which evaluation happened to establish them first.
 
-The internal exports answer is the first consumer. It selects the discovery method's own identifying finding and the export method's own finding from the ledger, and captures each use's standing and qualified displacement context in the retained answer. Fixed support retains each displacing declaration, its producer and owner/declaration qualifications, grounds evidence and supporting content. Export presentation labels these organizing judgments separately from the mechanical finding's qualification; raw evidence bodies stay in internal support, while optional source detail exposes declaration locations. Captured producing-context concerns are shown under the displacing production, with exact cause references, routes, grounds and qualifications in the structured View. The warning does not reverse the displacement, reinstate an earlier use or qualify the mechanical finding as erroneous. Earlier exact answers keep their captured concerns. This is read-only assembly and records no producer exposure. A finding stays selected after a use of it is displaced; a fresh answer then shows the displacement with its grounds, and an earlier answer keeps what it captured. The answer fails if a finding it needs was never contributed, so a producer that bypasses the ledger is detected.
+The internal exports answer is the first consumer. It selects the discovery method's own identifying finding and the export method's own finding from the ledger, and captures each selected use's standing, causes, inconsistency reports and qualified displacement context in the retained answer. Fixed support retains each displacing declaration, its producer and owner/declaration qualifications, grounds evidence and supporting content. Export presentation labels these organizing judgments separately from the mechanical finding's qualification; raw evidence bodies stay in internal support, while optional source detail exposes declaration locations. Captured producing-context causes are shown under the displacing production, with exact cause references, routes, grounds and qualifications in the structured View. The warning does not reverse the displacement, reinstate an earlier use or qualify the mechanical finding as erroneous. Earlier exact answers keep their captured causes. This is read-only assembly and records no producer exposure. A finding stays selected after a use of it is displaced; a fresh answer then shows the displacement with its grounds, and an earlier answer keeps what it captured. The answer fails if a finding it needs was never contributed, so a producer that bypasses the ledger is detected.
 
 The implementation routes `summarize`, `explain`, `decompose` and `examine`, together with the M2 contribution Lenses, through the common dialog. Application configuration select the common hosted protocol; verification of this migration is offline only. The earlier M2 live trials do not verify the revised M3 guidance.
 
@@ -223,7 +224,7 @@ supporting read of a previously reviewed entry.
 
 Tool requests are either program-evidence queries, answered by the existing evidence boundary with exact record references, or acquisitions of retained contributions. Evidence responses carry the host's mapping from module records to common Entities, which is not content. When a requested evidence query obtains mechanical work, that work keeps its own producers, and what it retained reaches the dialog as a separate recorded delivery through the dialog's own production. Export evidence selects current entries on the module's predefined `exports` key for findings established on the delivered evaluation basis. The host discloses omitted retained findings and provides addresses when they fit. If the evidence and necessary limitations cannot fit together, the host withholds the response and rolls back its receipts.
 
-Malformed tool shapes are refused before acquisition; internal defects still propagate. An acquisition is recorded only if its response is actually dispatched to the agent. Dispatch advances the delivery checkpoint before waiting for the response, so a timeout cannot erase context already received. A response withheld by the response bound, a refused request, and anything acquired after the last dispatched exchange are discarded from the recorded history. Before each exchange the dialog delivers an exact notice for each change that would otherwise be a cause, and records it with that exchange.
+Malformed tool shapes are refused before acquisition; internal defects still propagate. An acquisition is recorded only if its response is actually dispatched to the agent. Dispatch advances the delivery checkpoint before waiting for the response, so a timeout cannot erase context already received. A response withheld by the response bound, a refused request, and anything acquired after the last dispatched exchange are discarded from the recorded history. Before each exchange the dialog sends up to 24 previously undisclosed permitted changes, each with up to 24 immediate routes and a count of omitted routes. The notice receipt preserves that selection. A separate restricted warning can identify affected inputs already delivered to the producer.
 
 The dialog distinguishes an accepted contribution with its attempt fulfillment and any reported inability, a terminal coverage or fulfillment shortfall, an unrepaired invalid submission, a limit stop, a dialog that ended without submitting, and communication or configuration failure. Each concludes the production, so nothing can be submitted late. Interruption, invalidation and defects propagate, with final attributed usage reporting from the dialog’s terminal cleanup. These exits accept no late contribution. Supported agentic capabilities use common contributions, explicit organizing declarations and actual-delivery reconsideration. The legacy tree/correction route has been removed. The state-behavior investigation, diagram arrangement and follow-up-option invocation are available through the application route below.
 
@@ -264,7 +265,7 @@ A qualification can name provider Claim-context records. These are the qualified
 
 Content items have a type from a content catalogue. The type's contract validates shape, resolves any references in the body and reports locally addressable components and content dependencies. Prose and identification types are built in. A Session's catalogue adds the module identification, module exports, native findings and state-model types. A content subject's optional `component` names a locally addressable selector declared by that type's contract, not an arbitrary body field or an Entity. Retained items list valid selectors in `components`; for new submission-local items, production guidance supplies the contract's selector rules. State models declare `state:<key>` and `transition:<key>`, not `unsupported`. Production instructions and the hosted schema share the general explanation and direct agents to omit `component` when no supported selector is available. Domain validation still rejects undeclared selectors and uses the normal bounded repair path.
 
-A content contract can call `resolve.dependency(reference, target, meaning)` for a field whose interpretation depends on an exact association. The host resolves submission-local addresses and checks the assembled use against the expected target, including its exact attribute key. The retained item records the association and the contract's reason for reconsideration. Calling `resolve.association` alone resolves an ordinary reference. Both checks enforce domain access and the same partial-retention boundary for a withheld declaration.
+A content contract can call `resolve.dependency(reference, target, meaning, component?)` for a field whose interpretation depends on an exact association. The host resolves submission-local addresses and checks the assembled use against the expected target, including its exact attribute key. The retained item records the association and the contract's reason for reconsideration. Calling `resolve.association` alone resolves an ordinary reference. Both checks enforce domain access and the same partial-retention boundary for a withheld declaration.
 
 Each Entity, inquiry and book object has an attribute catalogue. The
 [schemas](../../src/lib/contributions/attributes.ts) define the applicable
@@ -290,11 +291,18 @@ definition and all prior selections.
 
 Every delivered item carries its own qualification, referents, evidence and support alongside its owner's qualification; a disclosed excerpt bounds only the body. Content delivered as a member of a particular use always arrives with that use: its grounds, qualification, standing and permitted displacement context; restricted book grounds are withheld with explicit limitations. A bare item can be acquired on its own and is then exposure to no use. A declaration acquired by its address is delivered as the exact use it establishes; only a withdrawal is delivered as bare grounds.
 
-Displacement context delivered with a displaced use is the exact change declaration: its operation, the uses it affects, its grounds and qualification, its owner's provenance and, for a supersession, a reference to the replacement use. It is recorded as delivery of that declaration's grounds. It is not acquisition of the replacement use or of its content. A recipient of A and that context therefore gains no cause when the replacement B is itself displaced later; acquiring B, B's content as a member of B, or a scope listing B does. The delivered explanation keeps its own provenance, so concerns of its producer still reach the recipient by the inherited route. The context also shows the replacement's current standing. If the replacement has itself been displaced, that appears as standing plus a reference to the further change, without its operation or grounds. That is not an exact notice of the further change and does not make it known. A production that receives another contribution's result, whole or as the exact use a declaration established, does receive that declaration with its operation and grounds, and the change is then known to it. Nothing yet invokes secondary work for an open production or returns its result automatically; a host delivers the result through the requesting production.
+Displacement context supplies the operation, affected uses, grounds,
+qualification and permitted provenance. A supersession identifies the
+replacement and shows its standing. Later displacement of that replacement
+can appear as a reference without disclosing the later operation and grounds.
+This history alone supplies neither the replacement as a judgment nor its
+content. A concern or a separately acquired inventory can independently
+make subsequent changes to the replacement relevant. Qualified declaration
+grounds have their own producing context.
 
 Malformed acquisition requests are refused whole, before any part is delivered or recorded: a scope must be well formed and name an existing Entity, Query result or book object, and an excerpt bound must be a non-negative whole number. Each recorded delivery is an owned immutable capture, so later changes to a caller's objects cannot rewrite the history.
 
-A production records deliveries of exact content items (complete, or as an excerpt with the delivered and omitted extent of the body, and with the association route when delivered as a particular use), exact associations with the displacements already known, declaration grounds, qualified metadata, acquired inventory scopes (current-only or all-history, with the addresses listed), exact change notices and discovery-only referent handles. Positions are counts of accepted submissions and serve only to order deliveries against changes.
+A production records deliveries of exact content items (complete, or as an excerpt with the delivered and omitted extent of the body, and with the association route when delivered as a particular use), exact associations with the displacements already known, declaration grounds, qualified metadata, acquired inventory scopes (current-only or all-history, with the addresses listed), exact change notices and discovery-only referent handles. Positions order the captured state against accepted declarations, registrations and establishments.
 
 The ledger enumerates associations within a scope in acceptance order. That is repeatable for the same retained information and independent of identifiers, but it depends on arrival order and is not a semantic order. Ordering the content of a mechanical answer belongs to the Lens method's own semantic keys.
 
@@ -303,24 +311,65 @@ The ledger preserves all earlier acquisitions, including those shared
 with previous submissions. A later read, notice or attempted repair
 cannot enlarge an earlier submission's inputs. Terminal partial retention
 uses the chosen candidate's evidence and delivery cutoff. Only support
-receipts contribute acquisition paths. The current causes can arise from
+receipts contribute acquisition paths. Historical review and fixed
+examination preserve what arrived. A separate supporting read of the same
+selection remains effective.
 
-- later displacement of an association use that was received;
-- establishment of a visible attribute after catalogue acquisition,
-  including a definition with no entries,
-- a later addition within an acquired scope or removal from a current-only
-  inventory, including an entry omitted by paging,
-- a producing-context cause of the investigram that owns supplied content, declarations or metadata, when that cause was accepted after the delivery;
-- changes to a delivered discovery scope;
-- a later displacement reachable from a received use through fixed membership or a contract-declared association dependency.
+The status method derives two kinds of causes separately. An investigram
+has producing-context causes through the inputs available at its publication.
+Each entry carries its declaring investigram's causes and has its own
+membership causes through exact entry members and contract-declared current
+references. A displacement changes the displaced entry's standing. That
+change alone creates no cause on the displaced entry.
 
-For a published use, a displacement travels through direct association members and the exact dependencies of item members. Each receiving use admits only changes accepted after its own publication. The cause retains the exact displacing declaration and every distinct immediate route. A dependency route identifies the item, the selected association and the contract's meaning. The next association's status supplies the next step of a nested route. The traversal shares results for each ledger position and terminates on cycles. Producer concerns remain visible on their respective owners and propagate through actual exposure. Standing and fixed membership continue to follow the accepted declarations.
+A supporting read starts at delivery, or at the captured state of a frozen
+population. A current reference in published data starts at publication.
+Both follow the selected judgment's later displacement, producing context
+and membership, even after displacement. The exact selection stays fixed.
 
-Answer and inspection support include each declared dependency's qualified use, standing and displacement grounds. Reading a dependent item through a production supplies the referenced standing and qualifications even with an excerpt. For a displaced dependency the reader also receives each distinct change declaration with its operation, grounds, and applicable qualifications. The host records those declaration deliveries alongside the item. A reference to a further change in a replacement’s standing can be followed to acquire its grounds. To track future changes through a particular use, acquire the association or read the item through that membership. Creating or selecting a reference alone records no delivery. Later changes from the same production still reach earlier published uses through membership and declared dependencies.
+- For a concern, follow the other alternatives while they stand. A change
+  reaching an alternative can affect a reader without affecting its siblings.
+  The route retains the selected entry and identifies the alternative in
+  `via`.
+- For a collection, selecting a member follows that member. A current
+  inventory follows the standing population, including omitted members.
+  Additions and first removals change that population. An all-history
+  inventory gains addresses and retains them through withdrawal.
+- A visible attribute establishment can affect a catalogue even before any
+  entries exist. Entry revisions alone leave that catalogue unchanged.
+  Discovery scopes track matching registrations and, for nodes by tag,
+  matching assignments and their removal.
 
-A change accepted at or before a delivery is known context for that delivery. A change is known by every route once that particular change was actually delivered to the production before it submitted: as an exact notice, as a disclosed displacement, as the declaration's grounds, as the exact use it established, or as a concern disclosed with a delivery. Each item, use, declaration and metadata delivery records the exact changes disclosed with it as concerns: its owner's producing-context causes and, for a use, its membership and content-owner causes. The record kinds stay distinct, so a notice is never mistaken for content delivery. A listing that merely reflects a change does not make it known. The current calculation excludes the producer's own declarations up to publication. Notices, bare references and discovery handles are not content exposure.
+A literal item retains its owner's qualification, source support and
+provenance. Acquiring or reusing the item alone imports no causes from
+the owner's production. Current references in its data still apply,
+limited to the relevant component when supplied. Through-entry delivery
+also records the selected use. An explicit investigram inspection can
+show its producing context separately.
 
-Status has separate bearers. An investigram has producing-context causes. An association has its standing, membership causes relative to its own acceptance, its declarer's producing-context causes, and the producing-context causes of other owners whose content it references. A cause reports the current standing of the association its change established.
+Exact disclosures before publication account for direct effects. The
+same applies to the producer's own changes accepted by that boundary,
+including previous submissions in a continuing execution. A peer's changes
+in the same pool have no such exemption. If the same event affects an
+earlier judgment acquired as support, that indirect route survives.
+Refreshing a listing, receiving a restricted warning or citing an address
+does not convey exact notice. Later notices leave earlier publications
+unchanged.
+
+At each ledger position the dependency traversal expands the reachable
+graph of publication inputs and entry memberships. It forwards each
+originating event once per node, applying each edge's timing before
+combining routes. A cycle cannot generate an unbounded route history.
+Completed results share the production and publication position or the
+exact entry address. An evolving input list is evaluated afresh. Advancing
+the ledger position replaces the graph and displacement cache.
+
+A cause identifies the original change, operation, position, applicable
+standing and distinct immediate routes. Qualified captures include the
+corresponding definitions, registrations or declarations. Module exports
+also capture the exact selected uses and their inconsistency reports.
+An inconsistency preserves both endpoints without deciding standing.
+Warnings confer no authority to replace a selection or trigger execution.
 
 ## Outcomes
 
@@ -362,7 +411,7 @@ Application reporting carries the producing attempt’s outcome, its own fulfill
 <a id="hosted-transport"></a>
 ## Hosted transport
 
-The contribution wire protocol at version 17 names exact qualified uses
+The contribution wire protocol at version 18 names exact qualified uses
 `entry` and their creating addresses `{ investigram, declaration }`.
 Qualified owners disclose `causes`. A `restricted-warning` withholds
 change identity. Attribute keys are literal within the informand. The

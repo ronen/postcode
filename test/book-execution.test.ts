@@ -276,16 +276,20 @@ for (const ending of ['accepted', 'abandoned'] as const) test(`later notices can
   const { ledger, store } = setup(), invocation = ledger.invoke(question('organizer')).invocation;
   const value = (key: string): SubmittedInvestigram => ({ key, qualification: caveat, items: [{ key: 'p', type: 'prose', body: { text: key } }],
     declarations: [{ key: 'answer', operation: 'add', target: { kind: 'result', result: invocation.result }, members: [local(key, 'p')] }] });
-  const source = submit(ledger, agentic(), [value('source')], { invocation: invocation.id });
+  // Use a distinct input concern so successive answers do not change the input population.
+  const page = ledger.registerPage(question('destination', [project], { perspective: 'responsibilities' }));
+  const source = submit(ledger, agentic(), [{ ...value('source'), declarations: [{ key: 'answer', operation: 'add',
+    target: { kind: 'book-object', object: page.id, role: 'label' }, members: [local('source', 'p')] }] }], { invocation: invocation.id });
   const handle = ledger.begin({ producer: agentic(), invocation: invocation.id });
   handle.association(source.use('source', 'answer'), { content: true });
   const first = ledger.accept([{ production: handle, contribution: { investigrams: [value('first')] } }], { intermediate: true }).productions[0]!.investigrams.first!;
   // A consumer acquires the earlier output before the source changes: later knowledge in its
   // producer must not clear this consumer's inherited concern either.
   const consumer = submit(ledger, agentic(), reader => {
-    reader.item({ investigram: first, item: 'p' });
+    reader.association({ investigram: first, declaration: 'answer' });
     const child = value('consumer');
-    return [{ ...child, declarations: [{ ...child.declarations![0]!, members: [local('consumer', 'p'), { kind: 'item', item: { investigram: first, item: 'p' } }] }] }];
+    return [{ ...child, declarations: [{ ...child.declarations![0]!,
+      members: [local('consumer', 'p'), { kind: 'item', item: { investigram: first, item: 'p' } }] }] }];
   }, { invocation: invocation.id });
   const removed = submit(ledger, agentic(), [{ key: 'withdraw', qualification: caveat, declarations: [{ key: 'remove', operation: 'withdraw',
     displaces: [source.use('source', 'answer')], grounds: { text: 'Controlled later change.' } }] }], { invocation: invocation.id });
@@ -306,8 +310,12 @@ for (const ending of ['accepted', 'abandoned'] as const) test(`later notices can
   } else ledger.abandon(handle, 'controlled-failure');
   assert.equal(ledger.status.production(handle.id).length, 0);
   assert.deepEqual(ledger.status.association({ investigram: first, declaration: 'answer' }).producing.map(cause => cause.change), [change]);
-  assert.deepEqual(ledger.status.investigram(consumer.investigram('consumer')).producing.map(cause => cause.change), [change]);
-  assert.deepEqual(ledger.status.association(consumer.use('consumer', 'answer')).content[0]!.producing.map(cause => cause.change), [change]);
+  const received = ledger.status.investigram(consumer.investigram('consumer')).producing;
+  assert.deepEqual(received[0]!.change, change);
+  assert.deepEqual(received[0]!.routes, [{ kind: 'through-entry', association: { investigram: first, declaration: 'answer' } }]);
+  const additions = ledger.designations(invocation.result).filter(entry => entry.owner.position > ledger.investigram(consumer.investigram('consumer')).position);
+  assert.deepEqual(received.slice(1).map(cause => cause.change), additions.map(entry => entry.address));
+  assert.deepEqual(ledger.status.association(consumer.use('consumer', 'answer')).membership, []);
   const support = answerSupport(store, ledger); support.use({ investigram: first, declaration: 'answer' });
   assert.deepEqual(support.finish().owners.find(owner => owner.investigram === first)!.producing.map(cause => cause.change), [change]);
   assert.equal(JSON.stringify(snapshot), frozen);
@@ -714,3 +722,138 @@ for (const route of ['direct', 'supplied with catalogue', 'supplied by identity'
     assert.equal(delivered.owner.withheld.some(value => value.includes('cause details withheld')), route === 'supplied with catalogue');
   });
 }
+
+for (const indirect of [false, true]) test('continuing organizer revises an earlier input ' + (indirect ? 'with' : 'without') + ' a second judgment', () => {
+  const { ledger } = setup(), invocation = ledger.invoke(question('organizer')).invocation;
+  const page = ledger.registerPage(question('destination', [project], { perspective: 'responsibilities' }));
+  const target = { kind: 'book-object' as const, object: page.id, role: 'label' as const };
+  const value = (key: string) => ({ key, qualification: caveat, items: [{ key: 'p', type: 'prose', body: { text: key } }] });
+  const e = submit(ledger, agentic(), [{ ...value('e'), declarations: [
+    { key: 'label', operation: 'add', target, members: [local('e', 'p')] }] }], { invocation: invocation.id }).use('e', 'label');
+  const c = submit(ledger, agentic(), reader => {
+    reader.association(e);
+    return [{ ...value('c'), declarations: [{ key: 'answer', operation: 'add', target: { kind: 'result', result: invocation.result }, members: [local('c', 'p')] }] }];
+  }, { invocation: invocation.id }).use('c', 'answer');
+  const producer = ledger.begin({ producer: agentic(), invocation: invocation.id });
+  const publish = (owner: SubmittedInvestigram, intermediate = true) =>
+    ledger.accept([{ production: producer, contribution: { investigrams: [owner] } }], { intermediate }).productions[0]!.investigrams[owner.key]!;
+  producer.association(e);
+  const a = publish(value('a'));
+  if (indirect) producer.association(c);
+  const f = publish({ ...value('f'), declarations: [{ key: 'revision', operation: 'supersede', target, displaces: [e],
+    grounds: { text: 'Update the label.' }, members: [local('f', 'p')] }] });
+  const change = { investigram: f, declaration: 'revision' };
+  const n = publish(value('n'), false);
+  assert.deepEqual(ledger.status.investigram(a).producing.map(value => value.change), [change]);
+  for (const id of [f, n]) {
+    assert.deepEqual(ledger.status.investigram(id).producing.map(value => [value.change, value.routes]),
+      indirect ? [[change, [{ kind: 'through-entry', association: c }]]] : []);
+    assert.deepEqual(ledger.publicationInputs(id).deliveries.map(d => d.kind === 'association' && d.association), indirect ? [e, c] : [e]);
+  }
+  assert.deepEqual(ledger.publicationInputs(a).deliveries.map(d => d.kind === 'association' && d.association), [e]);
+  const fresh = ledger.begin({ producer: agentic(), invocation: ledger.invoke(question('organizer'), { fresh: true }).invocation.id });
+  assert.deepEqual(fresh.association(e).status.standing.displacedBy, [change]);
+  assert.deepEqual(fresh.pending(), []);
+});
+
+for (const mode of ['selected', 'collection', 'direct'] as const) test('later assignment after ' + mode + ' node assessment', async () => {
+  const { organizingContent, organizingOperations, organizingResults, surveyContract } = await import('../src/lib/contributions/book-organizing.js');
+  const catalog = { ...operations, ...organizingOperations([]) };
+  const ledger = new ContributionLedger({ session, investigations: operationContracts(catalog),
+    resultContract: id => [...bookAccountResults, ...organizingResults].find(contract => contract.id === id),
+    catalog: new ContentCatalog([proseContract, identificationContract, ...bookContentContracts, ...bookAccountContent, ...organizingContent]) });
+  const seed = ledger.invoke(question('organizer')).invocation;
+  const survey = ledger.invoke({ ...question('organizer'), operation: 'book-survey', resultContract: surveyContract.id }).invocation;
+  const page = (perspective: string) => ledger.registerPage(question('destination', [project], { perspective }));
+  const one = page('responsibilities'), two = page('interactions');
+  const inquiry = (object: BookObjectId) => ledger.invoke(question('node-characterization', [{ kind: 'book-object', object }])).invocation;
+  const first = inquiry(one.id), other = inquiry(two.id);
+  const target = { kind: 'book-object' as const, object: one.id, role: 'tag-assignment' as const };
+  const assignments = ['A', 'B', 'C'].map(key => {
+    const tag = submit(ledger, agentic(), [{ key, qualification: caveat, bookObjects: [{ key, kind: 'book-tag' }],
+      items: [{ key, type: 'book-description', body: { name: key, description: 'Reader perspective ' + key } }],
+      declarations: [{ key, operation: 'add', target: { kind: 'book-object', object: { local: key }, role: 'description' }, members: [local(key, key)] }] }],
+    { invocation: seed.id });
+    return { key, qualification: caveat, items: [{ key, type: 'book-tag-assignment', body: {
+      tag: tag.acceptance.productions[0]!.bookObjects[key]!, definitions: [tag.use(key, key)] } }],
+      declarations: [{ key, operation: 'add' as const, target, members: [local(key, key)] }] };
+  });
+  const initial = submit(ledger, agentic(), [assignments[0]!, assignments[1]!, ...['L1', 'L2'].map(key => ({
+    key, qualification: caveat, items: [{ key, type: 'prose', body: { text: key } }],
+    declarations: [{ key, operation: 'add' as const, target: { ...target, role: 'label' as const }, members: [local(key, key)] }],
+  }))], { invocation: seed.id });
+  const members = ['A', 'B'].map(key => ({ kind: 'association' as const, association: initial.use(key, key) }));
+  const assessment = (key: string, withC = false): SubmittedInvestigram => {
+    const value = account(key, 'node-characterization', first.result);
+    return { ...value, declarations: [{ key: 'answer', operation: 'add', target: { kind: 'result', result: first.result },
+      members: [local(key), ...members, ...(withC ? [{ kind: 'association' as const, association: { investigram: { local: 'C' }, declaration: 'C' } }] : [])] }] };
+  };
+  const before = ledger.position;
+  let earlier, peer;
+  if (mode === 'direct') {
+    const prior = submit(ledger, agentic(), [assessment('prior')], { invocation: seed.id });
+    const { agent } = participant([input => {
+      assert.match(JSON.stringify(input.responses), /three current node attributes/);
+      return { kind: 'submit', contribution: { investigrams: [assessment('earlier')] } };
+    }]);
+    const execution = await conductDialog({ ledger, invocation: first.id, agent, operations: catalog,
+      operation: { ...catalog['node-characterization']!, contract: bookAccountResults[2]! },
+      store: new MemoryProgramRecordStore(), evidence: { lookup: () => undefined, query: () => assert.fail() }, check: async () => {} });
+    assert.equal(execution.outcome.kind, 'accepted');
+    earlier = execution.outcome.acceptance.productions[0]!.investigrams.earlier!;
+    const { deliveries } = ledger.publicationInputs(earlier);
+    const listing = deliveries.find(d => d.kind === 'scope' && d.scope.kind === 'book-object');
+    assert.ok(listing?.kind === 'scope');
+    assert.deepEqual([listing.scope, listing.purposes, listing.coverage?.capturedAt, listing.position],
+      [{ ...target, role: 'any' }, ['support'], before + 1, before + 1]);
+    assert.deepEqual(listing.listed.map(a => a.declaration), ['A', 'B', 'L1', 'L2']);
+    assert.deepEqual(deliveries.flatMap(d => d.kind === 'item' && d.purposes.includes('support') ? [d.item.item] : []), ['A', 'B', 'L1']);
+    assert.ok(deliveries.some(d => d.kind === 'association' && d.association.investigram === prior.investigram('prior') && d.purposes.includes('historical-review')));
+  } else {
+    const producer = ledger.begin({ producer: agentic(), invocation: survey.id });
+    for (const member of members) producer.association(member.association);
+    if (mode === 'collection') producer.inventory(target, 'current-only', {});
+    const ids = ledger.accept([{ production: producer, contribution: { investigrams: [
+      assessment('earlier'), account('peer', 'node-characterization', other.result)] } }], { intermediate: true }).productions[0]!.investigrams;
+    earlier = ids.earlier!;
+    peer = ids.peer!;
+    producer.close('interrupted');
+  }
+  const address = { investigram: earlier, declaration: 'answer' };
+  const reader = ledger.begin({ producer: agentic(), invocation: survey.id });
+  reader.association(address);
+  const later = ledger.begin({ producer: agentic(), invocation: ledger.invoke(survey.request, { fresh: true }).invocation.id });
+  assert.throws(() => ledger.accept([{ production: later, contribution: { investigrams: [assignments[2]] } }], { intermediate: true }), /Select the tag-assignment/);
+  const ids = ledger.accept([{ production: later, contribution: { investigrams: [assignments[2], assessment('later', true)] } }],
+    { intermediate: true }).productions[0]!.investigrams;
+  later.close('interrupted');
+  const change = { investigram: ids.C!, declaration: 'C' };
+  const expected = mode === 'selected' ? [] : [change];
+  const status = ledger.status.association(address);
+  assert.deepEqual(status.membership, []);
+  assert.deepEqual(status.producing.map(c => c.change), expected);
+  assert.ok(status.producing.every(c => c.routes.length === 1 && c.routes[0]!.kind === 'scope'));
+  if (peer) assert.deepEqual(ledger.status.investigram(peer).producing.map(c => c.change), expected);
+  assert.deepEqual(ledger.association(address).declaration.members.slice(1), members);
+  assert.deepEqual(reader.pending().map(c => c.change), [...expected, { investigram: ids.later!, declaration: 'answer' }]);
+});
+
+test('an organizer learns its own establishment prospectively without clearing the earlier empty catalogue', () => {
+  const { ledger } = setup(), invocation = ledger.invoke(question('organizer')).invocation;
+  const entity = submit(ledger, agentic(), [{ key: 'seed', qualification: caveat, entities: [{ key: 'queue', entityKind: 'queue' }] }]).entity('queue');
+  const producer = ledger.begin({ producer: agentic(), invocation: invocation.id });
+  assert.equal(producer.catalogue(entity).total, 0);
+  const publish = (key: string, intermediate: boolean) => ledger.accept([{ production: producer, contribution: { investigrams: [
+    { key, qualification: caveat, items: [{ key: 'text', type: 'prose', body: { text: key } }] }] } }], { intermediate }).productions[0]!.investigrams[key]!;
+  const before = publish('before', true);
+  const established = ledger.accept([{ production: producer, contribution: { investigrams: [{ key: 'define', attributes: [
+    { key: 'threading', entity, type: 'concern', label: 'Threading assumptions', meaning: 'How threads share access.' }] }] } }],
+  { intermediate: true }).productions[0]!;
+  const change = { informand: entity, attribute: established.attributes!.threading! };
+  const after = publish('after', false);
+  assert.deepEqual(ledger.status.investigram(before).producing.map(cause => cause.change), [change]);
+  for (const id of [established.investigrams.define!, after]) {
+    assert.deepEqual(ledger.status.investigram(id).producing, []);
+    assert.deepEqual(ledger.publicationInputs(id).deliveries.map(d => d.kind), ['attribute-catalogue']);
+  }
+});

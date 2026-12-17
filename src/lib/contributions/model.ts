@@ -112,7 +112,7 @@ export interface Invocation {
 export interface QueryResult { readonly kind: 'query-result'; readonly id: QueryResultId; readonly session: SessionId; readonly origin: InvocationId }
 
 /** A content contract's explicit reason to reconsider uses when this exact association changes. */
-export interface AssociationDependency { readonly association: AssociationAddress; readonly meaning: string }
+export interface AssociationDependency { readonly component?: string; readonly association: AssociationAddress; readonly meaning: string }
 
 export interface ContentItem {
   readonly domain: InvestigationDomain;
@@ -226,6 +226,7 @@ export type SelectionScope =
 
 /** Only references already delivered to this producer; no restricted change identity or details. */
 export type AffectedInput =
+  | { readonly kind: 'scope'; readonly scope: SelectionScope }
   | { readonly kind: 'item'; readonly item: ItemAddress }
   | { readonly kind: 'association'; readonly association: AssociationAddress }
   | { readonly kind: 'declaration'; readonly declaration: DeclarationAddress }
@@ -241,19 +242,23 @@ export interface RestrictedConcernNotice {
 /**
  * Substantive information actually supplied to one producing execution, with its delivery position.
  * `causes` records the exact changes disclosed with a delivery as causes: producing-context
- * causes of the owner and, for a use, its membership and content-owner causes. They reached the
+ * causes of the declaring owner and, for a use, its membership causes. They reached the
  * producer identified exactly, so the history must show them.
  */
 export type DeliveryPurpose = 'support' | 'historical-review' | 'fixed-examination';
 export type Delivery = DeliveryRecord & { readonly purposes: readonly DeliveryPurpose[] };
+export interface NoticeRoutes {
+  readonly routes: readonly import('./status.js').CauseRoute[];
+  readonly omittedRoutes: number;
+}
 export type DeliveryRecord =
-  | { readonly kind: 'establishment-notice'; readonly position: number; readonly change: EstablishmentAddress }
+  | (NoticeRoutes & { readonly kind: 'establishment-notice'; readonly position: number; readonly change: EstablishmentAddress })
   | { readonly kind: 'attribute-catalogue'; readonly informand: Informand; readonly position: number; readonly domain: InvestigationDomain;
       readonly listed: readonly string[]; readonly compact: readonly string[]; readonly coverage: Coverage }
   | { readonly kind: 'definition'; readonly informand: Informand; readonly attribute: string; readonly position: number; readonly domain: InvestigationDomain }
   | { readonly kind: 'restricted-concern-notice'; readonly position: number; readonly notice: RestrictedConcernNotice }
   | { readonly kind: 'discovery-scope'; readonly position: number; readonly coverage: Coverage; readonly withheld: number; readonly scope: DiscoveryScope; readonly domain: InvestigationDomain; readonly population: RecordId; readonly listed: readonly (QueryResultId | BookObjectId)[]; readonly assignments: readonly AssociationAddress[]; readonly complete: boolean }
-  | { readonly kind: 'registration-notice'; readonly position: number; readonly change: RegistrationAddress }
+  | (NoticeRoutes & { readonly kind: 'registration-notice'; readonly position: number; readonly change: RegistrationAddress })
   | { readonly kind: 'item'; readonly position: number; readonly item: ItemAddress;
     /** The exact association route when delivered as a particular use. */
     readonly route: AssociationAddress | null; readonly component?: string; readonly coverage: 'complete' | 'excerpt';
@@ -270,7 +275,7 @@ export type DeliveryRecord =
   | { readonly kind: 'scope'; readonly position: number; readonly scope: SelectionScope; readonly domain: InvestigationDomain;
     readonly inventory: 'current-only' | 'all-history'; readonly coverage?: Coverage; readonly listed: readonly AssociationAddress[]; readonly complete: boolean }
   /** An exact change notice; not delivery of replacement content. */
-  | { readonly kind: 'notice'; readonly position: number; readonly change: DeclarationAddress }
+  | (NoticeRoutes & { readonly kind: 'notice'; readonly position: number; readonly change: DeclarationAddress })
   | { readonly kind: 'metadata'; readonly position: number; readonly address: MetadataAddress; readonly causes: readonly ChangeAddress[] }
   /** Discovery-only handles; no content exposure. */
   | { readonly kind: 'discovery'; readonly position: number; readonly referent: EntityId; readonly handles: readonly ItemAddress[]; readonly complete: boolean; readonly withheld: number };

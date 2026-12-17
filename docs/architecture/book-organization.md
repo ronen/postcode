@@ -45,8 +45,9 @@ declarations, whole investigrams, metadata, baselines, result inventories, book
 objects, scoped discovery and notices. A mixed whole-investigram request is refused
 without partial exposure. Selected architecture output from a book owner retains
 actual producer attribution, omits book owner context and discloses the omission.
-Restricted concerns can propagate through the shared production history of an
-organizer's architectural account. Acquisition discloses bounded withheld counts.
+Restricted causes can propagate through the shared inputs of an
+organizer's architectural account, including through a standing alternative
+that a reader never acquired. Acquisition discloses bounded withheld counts.
 Mid-production notices identify the affected previously acquired references, with
 explicit bounds on that list, without revealing restricted change identities,
 operations, grounds or content. Such notices do not make the hidden changes known;
@@ -128,11 +129,12 @@ Each submission records its delivery count as a knowledge boundary. The
 handle rejects rollback below the latest accepted delivery boundary or removal of
 program evidence retained at that acceptance, including report-only submissions.
 Rollback to the accepted boundary remains available for undispatched later input.
-The shared production history remains conservative exposure for every output, but only changes
-actually disclosed before that output's acceptance can suppress its reconsideration
-causes. Later notices do not retroactively reconsider earlier work, even when notice
-delivery and submission have the same ledger position. Inherited causes, association
-content status and captured answer support use the same per-submission boundary.
+Outputs share the producer's supporting inputs through their own
+acceptance. A later read or notice cannot affect that earlier boundary.
+An exact notice or the producer's own accepted change accounts for direct
+effects only. The same change can still reach an output through a judgment
+acquired before the change. Membership, producing context and captured
+support retain this distinction.
 
 Final acceptance, structural fulfillment and interim retention are separate. A
 producer reporting an investigation failure after interim acceptance has an incomplete
@@ -269,17 +271,17 @@ token. Content, tag meaning and relationship assertions require separate acquisi
 
 Deliveries record captured scope and position even for empty results. New matching
 registrations and qualified tag assignments cause scoped reconsideration; withdrawal
-of a delivered matching assignment causes removal. Endpoint lookup is deliberately
+of a matching assignment causes removal even on an unread page. Endpoint lookup is deliberately
 conservative: assertion acquisition is separately necessary to receive role/grounds
 changes. Unrelated endpoints and renaming a tag do not change identity membership.
 Current-only and all-history inventories preserve their different removal semantics.
 
 Registration causes propagate through actual producer input, can be delivered as
 exact notices, and are captured separately from change declarations in answer
-support. Notices or disclosed concerns make that event known without delivering
-replacement content. Identity bookkeeping, client reads and map construction create
-no producer exposure. The existing status memo is invalidated by registration as
-well as contribution acceptance.
+support. Exact notice accounts for a direct registration effect. Identity
+bookkeeping, client reads and map construction create no producer exposure.
+Both registration and contribution acceptance advance the status graph's
+ledger position.
 
 ## Application access and map snapshots
 
@@ -298,7 +300,13 @@ computed from its standing description associations at capture time. A tag can
 retain a label and remain referenced after its last definition is withdrawn.
 Its current inspection keeps the other qualified associations. The uses that
 selected the withdrawn definition retain their exact dependency and any
-membership concerns. An earlier exact map preserves its own definition status.
+membership causes. A new definition alternative can affect assignments
+and relationship perspectives that selected a definition of that tag.
+Selecting individual assignments does not acquire the collection. A direct
+characterization also receives the node's standing inventory. A survey
+that acquired the collection shares that input across answers in its
+submission, even for another node. An earlier exact map preserves its own
+definition status.
 Qualified assertions/alternatives remain separate. AccountNode
 paths are omitted without contraction into edges. Each projection records explicit
 coverage, version, Session and a content-derived identity; `exactMap` retrieves the

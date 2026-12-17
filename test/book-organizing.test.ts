@@ -543,6 +543,10 @@ for (const selectedOnly of [true, false]) for (const displaced of [false, true])
   const { agent, inputs } = participant(input => {
     if (input.request.operation !== 'functionality') return input.request.operation === 'book-survey'
       ? answer(input, 'book-survey-coverage', coverage) : answer(input, 'page-situation', situation);
+    if (outer && !displaced) return { kind: 'submit', contribution: { investigrams: [{ key: 'replacement', qualification: caveat,
+      items: [{ key: 'new', type: 'prose', body: { text: 'Different answer.' } }],
+      declarations: [{ key: 'new', operation: 'supersede', target: { kind: 'result', result: input.request.result },
+        displaces: [outer], members: [local('replacement', 'new')], grounds: { text: 'Replace the original grouping.' } }] }] } };
     if (outer) return { kind: 'submit', contribution: { investigrams: [{ key: 'withdrawal', qualification: caveat,
       declarations: [{ key: 'withdraw', operation: 'withdraw', displaces: [outer], grounds: { text: 'The outer grouping is no longer endorsed.' } }] }] } };
     const use = (declaration: string) => ({ kind: 'association', association: { investigram: { local: 'source' }, declaration } });
@@ -609,6 +613,21 @@ for (const selectedOnly of [true, false]) for (const displaced of [false, true])
     assert.ok(deliveredItems[0]!.kind === 'item');
     assert.deepEqual(deliveredItems[0]!.item, selected);
     assert.deepEqual(deliveredItems[0]!.route, { ...outer, declaration: 'inner' });
+    assert.ok(deliveries.filter(d => d.kind === 'association' && d.association.investigram === outer!.investigram
+      || d.kind === 'item' && d.item.investigram === selected.investigram).every(d => d.purposes.join() === 'fixed-examination'));
+    if (!displaced) {
+      const before = structuredClone(value);
+      const revised = projection(await session.execute({ kind: 'lens', lens: 'summarize', designation: { kind: 'name', value: 'counter' }, fresh: true }));
+      const replacement = revised.alternatives.find(alternative => alternative.designation.declaration === 'new')!;
+      const call = { kind: 'page-situation' as const, page: first.page, need: 'Context for this exact nested selection' };
+      const previous = projection(await session.execute({ ...call, answers }));
+      assert.equal(previous.question.result, value.question.result);
+      assert.deepEqual(previous.alternatives[0]!.producing, []);
+      const next = projection(await session.execute({ ...call, answers: [{ designation: replacement.designation }] }));
+      assert.notEqual(next.question.result, value.question.result);
+      assert.deepEqual(previous.question.request.parameters.answers, answers);
+      assert.deepEqual(value, before);
+    }
   } finally { await session.close(); }
 });
 

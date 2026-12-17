@@ -1,5 +1,5 @@
 /** Human-facing trial Presentation over supplied captures only; no ledger or source access. */
-export const presentationMethod = 'trial/book-organization-html@3';
+export const presentationMethod = 'trial/book-organization-html@4';
 const controls = text => String(text).replace(/[\u0000-\u0008\u000b-\u001f\u007f-\u009f\u202a-\u202e\u2066-\u2069]/g, c => `\\u${c.charCodeAt(0).toString(16).padStart(4, '0')}`);
 const escape = text => controls(text).replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;').replaceAll('"', '&quot;').replaceAll("'", '&#39;');
 const address = value => typeof value === 'string' ? value : Object.entries(value).map(([key, val]) => `${key}: ${val}`).join('; ');
@@ -52,8 +52,7 @@ export function bookPresentation() {
     const declaration = value.declaration;
     let html = `<section class="use">${reference(value.address)}${p('use-status', `Qualified ${declaration.operation}; standing at capture: ${value.status.standing.state}.`)}${qualification(declaration.qualification, 'Declaration qualification')}`;
     if (declaration.grounds) html += p('declaration-grounds', declaration.grounds.text);
-    html += causes(value.status.membership, 'Selected membership') + causes(value.status.producing, 'Declaring account')
-      + (value.status.content ?? []).map(value => causes(value.producing, `Referenced account ${value.investigram}`)).join('');
+    html += causes(value.status.membership, 'Selected membership') + causes(value.status.producing, 'Declaring account');
     for (const member of declaration.members) {
       if (member.kind !== 'item') { html += p('representation-limit', 'Nested qualified use is retained in machine evidence; this map view does not expand its meaning.'); continue; }
       const selected = support.items.find(value => address(value.address) === address(member.item));
@@ -94,7 +93,7 @@ export function bookPresentation() {
     for (const alternative of projection.alternatives) {
       html += `<article>${reference(alternative.designation)}${qualification(alternative.qualification, 'Answer qualification')}${ownerReference(alternative.designation.investigram, alternative.ownerQualification)}${causes(alternative.producing, 'Producing account')}${causes(alternative.membership, 'Selected membership')}`;
       if (alternative.grounds) html += p('answer-grounds', alternative.grounds.text);
-      for (const item of alternative.items) html += reference(item.address) + itemBody(item, names) + qualification(item.qualification, 'Selected item qualification') + ownerReference(item.address.investigram, item.ownerQualification) + causes(item.producing, 'Selected item');
+      for (const item of alternative.items) html += reference(item.address) + itemBody(item, names) + qualification(item.qualification, 'Selected item qualification') + ownerReference(item.address.investigram, item.ownerQualification);
       html += list('unmet-result', alternative.unmet.map(value => `${value.requirement}: ${value.reason}`)) + '</article>';
     }
     return html + supportQualifications(projection.support);

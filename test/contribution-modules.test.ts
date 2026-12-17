@@ -385,3 +385,45 @@ test('reusing the exact provider item under a like-labelled interpretation canno
   assert.equal(ledger.entries(entity, key).length, 1);
   assert.deepEqual(answer(), before);
 });
+
+test('a runtime-registration account is discoverable alongside exports with independent revision and conflict history', async () => {
+  const { submit } = await import('./contribution-helpers.js');
+  const { ledger, entity, answer } = await exportsSession();
+  const before = answer(), snapshot = structuredClone(before), reserved = before.contributions.surface!.uses[0]!.association;
+  const reader = () => ledger.begin({ producer: agent });
+  const early = reader(), exportsOnly = reader();
+  early.catalogue(entity);
+  exportsOnly.association(reserved);
+  const account = submit(ledger, agent, [{ key: 'runtime', qualification: caveat,
+    attributes: [{ key: 'dynamic', label: 'Runtime registrations', type: 'concern', meaning: 'Registrations missed by static exports', entity }],
+    items: [{ key: 'text', type: 'prose', body: { text: 'Runtime registration needs investigation.' } }],
+    declarations: [{ key: 'use', operation: 'add', target: { kind: 'entity', entity, attribute: { local: 'dynamic' } },
+      members: [{ kind: 'item', item: { investigram: { local: 'runtime' }, item: 'text' } }] }] }]);
+  const starter = reader(), dynamic = reader();
+  const definition = starter.entityContext(entity).catalogue.entries.find(entry => entry.label === 'Runtime registrations')!;
+  const target = { kind: 'entity' as const, entity, attribute: definition.key };
+  const use = starter.inventory(target, 'current-only', {}).listed[0]!;
+  assert.deepEqual(use, account.use('runtime', 'use'));
+  dynamic.association(use);
+  const revision = submit(ledger, agent, [{ key: 'challenge', qualification: caveat, items: [
+    { key: 'text', type: 'prose', body: { text: 'Registration at startup.' } }],
+    declarations: [{ key: 'update', operation: 'supersede', target, displaces: [use], grounds: { text: 'Narrow the proposed mechanism.' },
+      members: [{ kind: 'item', item: { investigram: { local: 'challenge' }, item: 'text' } }] }] }]).use('challenge', 'update');
+  const endpoints = [reserved, revision].map(association => ({ kind: 'association' as const, association }));
+  const report = submit(ledger, agent, [{ key: 'comparison', qualification: caveat,
+    inconsistencies: [{ key: 'scope', endpoints, grounds: { text: 'The accounts imply different available registrations.' } }] }]);
+  const address = { investigram: report.investigram('comparison'), metadata: 'inconsistency' as const, key: 'scope' };
+  for (const association of [revision, reserved]) {
+    const status = ledger.status.association(association);
+    assert.equal(status.standing.state, 'standing');
+    assert.deepEqual(status.inconsistencies, [address]);
+  }
+  assert.deepEqual((reader().metadata(address).value as { endpoints: unknown }).endpoints, endpoints);
+  assert.deepEqual(early.pending().map(c => c.change), [{ informand: entity, attribute: definition.key }]);
+  assert.deepEqual(exportsOnly.pending(), []);
+  for (const observer of [starter, dynamic]) assert.deepEqual(observer.pending().map(c => c.change), [revision]);
+  const fresh = answer();
+  assert.deepEqual(fresh.contributions.surface!.item, before.contributions.surface!.item);
+  assert.deepEqual(fresh.contributions.support.metadata.map(entry => entry.address), [address]);
+  assert.deepEqual(before, snapshot);
+});

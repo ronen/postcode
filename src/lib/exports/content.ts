@@ -42,8 +42,8 @@ export function moduleExports(store: ProgramRecordStore, basis: EvaluationRecord
 
 /** Capture one use of a finding with its standing and displacement grounds as they are now. */
 function useSnapshot(ledger: ContributionLedger, support: ReturnType<typeof answerSupport>, entry: AssociationEntry, item: ItemAddress): UseSnapshot {
+  support.use(entry.address);
   const displacements = ledger.standing(entry.address).displacedBy.map(change => {
-    support.change(change);
     const declaration = ledger.declaration(change);
     if (declaration.operation === 'add') throw new Error('Expected a displacing declaration');
     return { change, operation: declaration.operation, grounds: declaration.grounds.text };

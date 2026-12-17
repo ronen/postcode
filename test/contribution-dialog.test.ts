@@ -150,15 +150,20 @@ test('a change accepted during a dialog is delivered as an exact notice before s
     // Another producer supersedes the received use while this dialog is in progress.
     input => { assert.deepEqual(input.notices, []); change = supersede('s'); return { kind: 'tools', requests: [] }; },
     input => {
-      assert.deepEqual(input.notices, [{ change, operation: 'supersede', displaces: [use], establishes: change }]);
+      assert.deepEqual(input.notices, [{ change, operation: 'supersede', displaces: [use], establishes: change, routes: [
+        { kind: 'exact', association: use }, { kind: 'through-entry', association: use, via: change }], omittedRoutes: 0 }]);
       assert.deepEqual(input.responses, []);
-      return { kind: 'submit', contribution: { investigrams: [{ ...account('l', barrel, later.result.id), declarations: [] }] } };
+      return { kind: 'submit', contribution: { investigrams: [{ ...account('l', barrel, later.result.id), attributes: [], declarations: [] }] } };
     },
   ], later.invocation);
   assert.equal(execution.outcome.kind, 'accepted');
   const produced = execution.outcome.kind === 'accepted' ? execution.outcome.acceptance.productions[0]!.investigrams.l! : assert.fail();
   // The notice is recorded as a notice. No replacement content was delivered, and the noticed change is not a cause.
   assert.deepEqual(kinds(execution.production.deliveries), ['attribute-catalogue', 'association', 'item', 'notice']);
+  const receipt = execution.production.deliveries.at(-1)!;
+  assert.ok(receipt.kind === 'notice');
+  assert.deepEqual(receipt.routes, [{ kind: 'exact', association: use }, { kind: 'through-entry', association: use, via: change }]);
+  assert.equal(receipt.omittedRoutes, 0);
   assert.equal(execution.production.deliveries.some(delivery => delivery.kind === 'item' && delivery.item.investigram === change!.investigram), false);
   assert.deepEqual(causes(ledger, produced), []);
   assert.equal(agent.inputs.length, 3);

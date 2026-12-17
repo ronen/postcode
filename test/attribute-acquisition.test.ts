@@ -350,3 +350,55 @@ test('name discovery preserves independent questions, qualified alternatives, or
   add(operations, 'Circuit Breaker');
   assert.deepEqual(ledger.lookupName('Circuit Breaker', { history: true }).matches.map(value => value.attribute), [architecture, operations]);
 });
+
+for (const operation of ['clarification', 'examination', 'examine-content']) test(operation + ' separates the selected object from additional and requested support', async () => {
+  const { ContentCatalog, proseContract } = await import('../src/lib/contributions/catalog.js');
+  const { ContributionLedger } = await import('../src/lib/contributions/ledger.js');
+  const { stateModelContract } = await import('../src/lib/contributions/state-model.js');
+  const { session } = await import('./contribution-helpers.js');
+  const ledger = new ContributionLedger({ session, catalog: new ContentCatalog([proseContract, stateModelContract]), resolvesRecord: () => false });
+  const inquiry = (operation: string) => ledger.invoke({ operation, subjects: [], context: [], parameters: {}, resultContract: null }).result.id;
+  const basis = submit(ledger, agentic(), [{ key: 'basis', qualification: caveat,
+    items: [{ key: 'text', type: 'prose', body: { text: 'Independent premise.' } }],
+    declarations: [{ key: 'premise', operation: 'add', target: { kind: 'result', result: inquiry('premise') },
+      members: [{ kind: 'item', item: { investigram: { local: 'basis' }, item: 'text' } }] }] }]).use('basis', 'premise');
+  const result = inquiry('model');
+  const source = submit(ledger, agentic(), handle => {
+    handle.association(basis);
+    return [{ key: 'source', qualification: caveat, items: [{ key: 'model', type: 'state-model', body: {
+      bearer: { role: 'one connection' }, states: [{ key: 'idle', label: 'Idle' }], initial: { kind: 'unknown' },
+      transitions: [], coverage: { states: 'some', transitions: 'unknown' } } }],
+      declarations: [{ key: 'model', operation: 'add', target: { kind: 'result', result },
+        members: [{ kind: 'item', item: { investigram: { local: 'source' }, item: 'model' } }] }] }];
+  });
+  const entry = source.use('source', 'model'), item = source.item('source', 'model');
+  const designation = { kind: 'designation' as const, association: entry };
+  const subject: SubjectRef = operation === 'clarification' ? { kind: 'content', item, component: 'state:idle' } : designation;
+  async function run(mode: 'fixed' | 'context' | 'lookup') {
+    const { invocation } = ledger.invoke({ operation, subjects: [{ role: null, subject }],
+      context: mode === 'context' ? [designation] : [], parameters: {}, resultContract: null }, { fresh: true });
+    const agent = new ScriptedContributionAgent([input => mode === 'lookup'
+      ? { kind: 'tools', requests: [{ kind: 'designations', result, content: true }] }
+      : { kind: 'submit', contribution: proseContribution(input) },
+      input => ({ kind: 'submit', contribution: proseContribution(input) })]);
+    const { production } = await conductDialog({ ...offline, ledger, invocation: invocation.id, operation: contributionOperations[operation]!, agent });
+    const id = production.investigrams[0]!;
+    const receipts = ledger.publicationInputs(id).deliveries;
+    const fixed = receipts.find(d => d.kind === 'item' && d.item.investigram === item.investigram && d.purposes.includes('fixed-examination'));
+    assert.ok(fixed?.kind === 'item' && fixed.coverage === 'complete');
+    assert.equal(fixed.component, subject.kind === 'content' ? subject.component : undefined);
+    assert.equal(receipts.some(d => d.kind === 'association' && d.association.investigram === entry.investigram && d.purposes.includes('support')), mode !== 'fixed');
+    return () => ledger.status.investigram(id).producing.map(c => c.change);
+  }
+  const fixed = await run('fixed'), context = await run('context'), lookup = await run('lookup');
+  const remove = (address: AssociationAddress) => submit(ledger, agentic(), [{ key: 'remove', qualification: caveat,
+    declarations: [{ key: 'withdraw', operation: 'withdraw', displaces: [address], grounds: { text: 'No longer endorsed.' } }] }]).use('remove', 'withdraw');
+  const direct = remove(entry);
+  assert.deepEqual(fixed(), []);
+  assert.deepEqual(context(), [direct]);
+  assert.deepEqual(lookup(), [direct]);
+  const indirect = remove(basis);
+  assert.deepEqual(fixed(), []);
+  assert.deepEqual(context(), [direct, indirect]);
+  assert.deepEqual(lookup(), [direct, indirect]);
+});

@@ -15,7 +15,7 @@ const literal = `The account mentions ${entity} in prose.`;
 const input = { attempt: id('production', 'f') as RecordId, instructions: 'Explain the state-dependent behavior.',
   request: { invocation: id('invocation', '1'), result, operation: 'state-behavior', fresh: false, parameters: {}, resultContract: 'postcode/state-diagram-answer@1',
     subjects: [{ role: null, subject: { kind: 'entity', entity }, moduleRecord: module }] },
-  notices: [{ change: { investigram, declaration: 'use' }, operation: 'withdraw', displaces: [{ investigram, declaration: 'old' }], establishes: null }],
+  notices: [{ change: { investigram, declaration: 'use' }, operation: 'withdraw', displaces: [{ investigram, declaration: 'old' }], establishes: null, routes: [], omittedRoutes: 0 }],
   responses: [{ tool: 'contribution', kind: 'entry', value: { entity, entityKind: 'module', entries: [{ address: { investigram, declaration: 'identify' },
     owner: { investigram, production: id('production', '2'), qualification: { status: 'mechanically-derived', method: 'm', scope: `session:module:${'c'.repeat(64)}`, limitations: [literal], contexts: [claim] } },
     content: [{ address: { investigram, item: 'name' }, type: 'module-identification', item: { key: 'name', type: 'module-identification', body: { claim, name: 'breaker.ts', handle: 'breaker' }, evidence: [claim] } }] }] } }],

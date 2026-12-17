@@ -1,5 +1,6 @@
 import type { Informand } from './attributes.js';
-import type { DeliveryPurpose } from './model.js';
+import { disclosedChanges } from './status.js';
+import type { DeliveryPurpose, NoticeRoutes } from './model.js';
 import type { PageRequest, PartRequest } from './acquisition.js';
 import { addressKey, itemKey } from './model.js';
 import type { ProductionHandle } from './production.js';
@@ -85,12 +86,12 @@ export type DialogResponse =
   | { readonly tool: 'invalid-submission'; readonly problem: string };
 
 /** An exact notice of one accepted change. It delivers no replacement content. */
-export type ChangeNotice = ReturnType<ProductionHandle['notifyEstablishment']> | {
+export type ChangeNotice = (ReturnType<ProductionHandle['notifyEstablishment']> | {
   readonly change: DeclarationAddress;
   readonly operation: 'add' | 'supersede' | 'withdraw';
   readonly displaces: readonly AssociationAddress[];
   readonly establishes: AssociationAddress | null;
-} | { readonly change: import('./discovery.js').RegistrationAddress; readonly operation: 'register'; readonly event: import('./discovery.js').RegistrationEvent } | import('./model.js').RestrictedConcernNotice;
+} | { readonly change: import('./discovery.js').RegistrationAddress; readonly operation: 'register'; readonly event: import('./discovery.js').RegistrationEvent }) & NoticeRoutes | import('./model.js').RestrictedConcernNotice;
 export interface DialogInput {
   readonly attempt: RecordId;
   readonly instructions: string;
@@ -177,7 +178,7 @@ export function dialogInstructions(operation: DialogOperation, operations?: Cont
     'REPORT UNRESOLVED INCONSISTENCY PRECISELY. Compare exact content items or entries that you have actually read, and explain the disagreement with qualified grounds. A report displaces neither side.',
     'PRESERVE MEANING WHEN REUSING CONTENT. Reference unchanged content by its exact address; it keeps its owner and qualification. Changed wording or meaning is new content with its own support. Do not broaden a claim by dropping a limitation that applies to it.',
     'UPDATE THE EARLIER ANSWER YOU REVISE. When you investigate an earlier result and change its answer, redesignate that exact Query result after understanding its question, subjects and scope. If the designation you were given is already displaced, state whether you supersede its standing successor or add a qualified alternative.',
-    'RESPOND TO CHANGE NOTICES. A notice identifies one exact change accepted during this dialog. Consider whether it matters and acquire further information if it does. A notice is not the replacement content and does not oblige agreement.',
+    'RESPOND TO CHANGE NOTICES. An exact notice identifies a change and its immediate routes. A change you know about can still affect a judgment you received earlier. Reading an item alone supplies its declared current references and provenance. Acquire an entry to consider its judgment, including alternatives on a concern. Consider whether it matters and acquire further information if it does. A notice is not the replacement content and does not oblige agreement.',
     'EXPLICIT INPUT CONTEXT. request.context identifies additional selected inputs, separate from the subjects being investigated. Initial responses cover subjects first, then additional context, once per exact selection in first-occurrence order. Repeated selections retain all their request roles but share that response. Different selection routes remain separate. Responses obey the same qualification and delivery limits; an unavailable response supplies no content. A component selector identifies the intended part within its delivered enclosing item.',
     'FOLLOW-UP OPTIONS AND ILLUSTRATIONS. An option proposes a further investigation with its operation, subjects and any promised result form. An illustration names a diagram type and the exact content items of this explanation it pictures. Both belong to the contribution that offers them and need qualification.',
     'Submit one contribution: { investigrams: [ investigram ], report?: { inability?: string, statement?: string, answer?: [ address ] } }. The report belongs to the whole contribution, never inside an investigram. Shapes, exactly:',
@@ -598,10 +599,14 @@ export async function conductDialog(options: DialogOptions): Promise<DialogExecu
       alive();
       if (calls >= bounds.calls) throw new LimitStop('Provider call guard reached.');
       // Exact notices for changes accepted since this production's deliveries. Each is recorded as actually delivered with this exchange.
-      const pending = handle.pending().slice(0, noticesPerExchange);
-      const notices: ChangeNotice[] = pending.map(cause => cause.operation === 'establish' ? handle.notifyEstablishment(cause.change) : cause.operation === 'register'
-        ? { change: cause.change, operation: 'register', event: handle.notifyRegistration(cause.change) }
-        : handle.notify(cause.change));
+      const known = disclosedChanges(handle.deliveries);
+      const pending = handle.pending().filter(cause => !known.has(addressKey(cause.change))).slice(0, noticesPerExchange);
+      const notices: ChangeNotice[] = pending.map(cause => {
+        const routes = cause.routes.slice(0, 24), details = { routes, omittedRoutes: cause.routes.length - routes.length };
+        const notice = cause.operation === 'establish' ? handle.notifyEstablishment(cause.change, details) : cause.operation === 'register'
+          ? { change: cause.change, operation: 'register' as const, event: handle.notifyRegistration(cause.change, details) } : handle.notify(cause.change, details);
+        return { ...notice, ...details };
+      });
       const restricted = handle.notifyRestricted();
       if (restricted) notices.push(restricted);
       const input: DialogInput = freezeOwned(structuredClone({ attempt, instructions, responses, notices,
