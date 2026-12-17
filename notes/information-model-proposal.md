@@ -135,8 +135,12 @@ claims in entries, where they can be qualified and challenged.
 | Entity | Dynamic attributes for architectural accounts or threading assumptions, conventional names and applicable method-specific accounts | Dynamic groupings allowed by the schema and individually addressable provider findings |
 | Inquiry | Predefined answers | None required here |
 | PageNode or AccountNode | Organizing description and map label | Tag assignments |
-| Book tag | Qualified definition including name and description, and separate map label | None required here |
-| Book relationship | Operative assertion and separate map label | None required here |
+| Book tag | Qualified definition including name and description, and map label | None required here |
+| Book relationship | Operative assertion and map label | None required here |
+
+Each map label is a separate attribute whose entries supply display wording
+for the book object. The label in an attribute definition helps investigators
+find the attribute.
 
 Keep node and tag identity, endpoint identity, alternative assertions and
 multiple relationships between the same endpoints. Each relationship
@@ -241,21 +245,53 @@ delegated uses. The [native identity check](../src/lib/contributions/native-iden
 illustrates host-established authority. Permission to claim an identity does
 not itself grant permission to change a finding.
 
-An agent can challenge a finding, report an inconsistency, reuse qualified
-content or offer an interpretation in a separate dynamic attribute, even
-one labelled “Exports”. Its own use carries its own grounds and gains no
-method guarantee. The reserved key always selects the mechanical account.
-A method-specific Lens continues to select that method's findings with
-applicable standing, causes and history. Equivalent recomputation never
-renews a displaced use.
+The current fixed-source producers and their policies only add entries.
+With this restriction, no production in the supported workflow will
+supersede or withdraw those entries. The [existing tests](../test/contribution-modules.test.ts)
+exercise agentic displacement. We found no workflow in the reviewed trials
+requiring it. Keep controlled tests of authorized displacement to protect
+the general amendment and capture guarantees. Equivalent recomputation
+must never renew a displaced entry.
 
-This removes today's ability to have an agent withdraw or supersede the
-method's use. The [existing tests](../test/contribution-modules.test.ts)
-exercise it. We found no workflow in the reviewed trials requiring it.
-A challenge may remain unresolved where the method provides no way to revise
-its account. We accept that limitation in the proposal. The rule is intended
-to last. The explicit checks can eventually be subsumed by Mechanism and
-single-inquiry maintenance authority. MODEL introduces neither framework.
+The production restriction is intended to last. Mechanism and single-inquiry
+maintenance authority can eventually subsume these explicit checks. MODEL
+introduces neither framework.
+
+<a id="mechanical-challenges"></a>
+### Challenging a mechanical account
+
+Suppose an investigator finds runtime registrations relevant to callers
+examining a module's exports. It can establish a dynamic attribute labelled
+“Dynamic exports” and describe its scope as “Runtime registrations and their
+relationship to the statically discoverable export surface”. Put the actual
+findings, limitations and grounds in its entries. This keeps the definition
+useful even if the investigator later revises its interpretation. Reusing
+mechanical content preserves its qualification and grants no guarantee to
+the interpretation.
+
+The ordinary [attribute catalogue](#discovery) rules determine who learns
+about this account.
+
+| Reader | Effect |
+| --- | --- |
+| Earlier investigator that acquired the module's catalogue as support | Establishing the visible attribute raises a membership cause, subject to the ordinary timing rules. No entry content was delivered by that change. |
+| Investigator starting with the module as subject afterwards | The catalogue makes the new attribute discoverable. The investigator can acquire its value separately. |
+| Reader of the protected exports attribute alone | The separate account can remain unknown to this reader. Neither its establishment nor its revision affects the mechanical account through that route. |
+| Reader that acquired the dynamic concern attribute | Later changes to that account can affect the reader even though the catalogue is unchanged. |
+
+A separate account may supplement the method's finding or dispute it.
+Neither a shared label nor overlapping subject matter asserts a disagreement.
+Keep [qualified inconsistency reports](../docs/decisions/association-organization-and-exposure.md#qualified-inconsistency-without-displacement)
+available for an explicit comparison of exact items or entries. Preserve
+their existing discovery and disclosure obligations, including applicable
+Domain restrictions. A report alone neither displaces an entry nor creates
+a reconsideration cause. There is no required link between accounts or
+additional challenge mechanism.
+
+Accept the resulting limit on notice to readers of the mechanical account
+alone. A method-specific Lens continues to select that method's findings
+with applicable standing, causes, inconsistencies and history. Earlier
+captures remain exact.
 
 <a id="discovery"></a>
 ## 2. Finding information
@@ -434,8 +470,8 @@ exposure to supplied metadata and grounds used as support.
 
 For each accepted output, retain all applicable supporting acquisitions of
 its actual producing execution through that acceptance. Include exploratory
-acquisitions. Outputs produced together can share broad exposure. Separate
-productions accepted in one pool retain their own inputs. Keep the actual
+acquisitions. Outputs accepted in one submission share these inputs.
+Separate productions accepted in one pool retain their own inputs. Keep the actual
 producer of an answer supplied for another inquiry.
 
 A producer receives E, publishes F, receives K and publishes N. F depends
@@ -699,6 +735,7 @@ judgment.
 | Names and identity | Establish an unnamed Entity. Supply several names and reuse a withdrawn name on another Entity. Check ambiguity, origin, current and historical matches, anonymous providers, generated handles and exact access after withdrawal. |
 | Compatible replacement | Move admission to probe scheduling. Check both consumer populations, the old selection, explicit link and grounds. Reject incompatible roles and a mixed withdrawal with one unauthorized target atomically. |
 | Mechanical limits | Deny unauthorized changes by an agent, a different method and an unrelated producer sharing the acceptance pool. Permit a dynamic interpretation with the same label. Verify access by reserved key. |
+| Independent accounts | Trace the four readers in [Challenging a mechanical account](#mechanical-challenges). Repeat with an explicit inconsistency report. Check its exact endpoints and applicable disclosures separately from catalogue causes, standing and earlier captures. |
 | Application and book contracts | Check current access, exact presentation, historical inspection, state-model naming, map labels, tag uses without standing definitions, withdrawn brief recovery, direct restrictions, ordinary reuse and explicit fresh execution. |
 
 Adapt the existing displacement tests in two parts. Retain the original
@@ -713,8 +750,11 @@ user-facing mechanical revision operation is needed to exercise these rules.
 
 For live trials, give agents realistic questions with overlapping labels,
 conflicting opinions and sparse or crowded catalogues. Include a dynamic
-“Exports” alongside the predefined account. Inspect which definitions and
-values they actually consulted, which they missed, and whether they extended
+“Exports” alongside the predefined account. Ask about runtime availability
+without naming the dynamic attribute. Check whether its description helps
+agents find it and distinguish its claims from the mechanical findings.
+Inspect which definitions and values they actually consulted, which they
+missed, and whether they extended
 an existing attribute or created an avoidable duplicate. Record coverage,
 delivery sizes, acquisition rounds, token use, repairs and stops. Compare
 against representative prior startup behavior where populations permit.
@@ -746,7 +786,7 @@ requirements for qualified accounts, identity, provenance and exact history.
 | [Declared dependencies](../docs/decisions/declared-association-dependencies.md) and [structured explanations](../docs/decisions/structured-architectural-explanation.md) | Extend exact current references and membership to the new sensitivity rules, including added alternatives and producing-context causes. Keep historical references, ordinary citations and exact content distinct. |
 | [Qualified answers](../docs/decisions/qualified-answers-over-contributions.md) and [inquiry acceptance](../docs/decisions/inquiry-establishment-and-answer-acceptance.md) | Reconcile names, restricted production, selection and status snapshots with method-specific answers, exact access, attempt fulfillment and terminal content-only retention. |
 | [Book map](../docs/decisions/book-map-and-qualified-access.md), [organizing investigations](../docs/decisions/book-organizing-investigations.md) and [focused work](../docs/decisions/focused-book-organization.md) | Map roles and tag dependencies. Revise earlier-answer exposure and publication timing. Keep object identity, permissions, assessment coverage and working discovery routes. |
-| [Audience and Domain](../docs/decisions/investigation-audience-and-domain.md) | Apply existing access restrictions to definitions, inventories, new cause paths and disclosures. Preserve independent acquisition of architectural findings from mixed contributions. |
+| [Audience and Domain](../docs/decisions/investigation-audience-and-domain.md#investigation-discovery) | Check the discovery examples against the distinction between finding a question and acquiring its answers. Apply existing access restrictions to definitions, inventories, new cause paths and disclosures. Preserve independent acquisition of architectural findings from mixed contributions. |
 
 Map actual supersessions in both directions at drafting. Identify gaps
 between adopted requirements and the existing [contribution implementation](../docs/architecture/contributions.md)
@@ -755,7 +795,10 @@ not claim protected mechanical attributes, catalogue coverage or the new
 warning semantics. Preserve earlier method guarantees, access restrictions
 and immutable captures throughout. Review affected identity methods, agent
 schemas, fixtures, evidence tools, answer construction, exports, displays
-and operational reports together.
+and operational reports together. In particular, [exports answer construction](../src/lib/exports/content.ts)
+currently selects by identification and topic roles. Preserve the discovery
+method's own naming finding and exact export finding when moving to reserved
+keys, including historical standing and support.
 
 <a id="review"></a>
 ## 6. Questions for proposal review
