@@ -109,14 +109,15 @@ if (contributions) {
       let step = 0;
       return { close() {}, exchange: async input => {
         volumes.push(JSON.stringify(input.responses).length + JSON.stringify(input.notices).length);
-        if (step++ === 0) return { kind: 'tools', requests: [{ kind: 'exports', subject: module }, { kind: 'inventory', scope: { kind: 'entity', entity, role: 'topic', topic: 'behavior' }, inventory: 'current-only' },
+        if (step++ === 0) return { kind: 'tools', requests: [{ kind: 'exports', subject: module }, { kind: 'inventory', scope: { kind: 'entity', entity, role: 'any' }, inventory: 'current-only' },
           // Every dialog also reads the first dialog's account, as a later investigation building on earlier work would.
-          ...(dialogs[0] ? [{ kind: 'association', association: dialogs[0].use, content: true }] : [])] };
+          ...(dialogs[0] ? [{ kind: 'entry', entry: dialogs[0].use, content: true }] : [])] };
         return { kind: 'submit', contribution: { investigrams: [{ key: 'a', qualification: caveat, referents: [entity],
+          attributes: [{ key: 'behavior', entity, type: 'concern', label: 'Behavior', meaning: 'Measured behavior' }],
           items: [{ key: 'p', type: 'prose', body: { text: `Measurement account ${index}.` } },
             { key: 'm', type: 'state-model', body: { bearer: { entity }, states: [{ key: 'idle', label: 'Idle' }, { key: 'busy', label: 'Busy' }], initial: { kind: 'unknown' },
               transitions: [{ key: 't', from: 'idle', to: 'busy', trigger: 'work arrives' }], coverage: { states: 'some', transitions: 'some' } } }],
-          declarations: [{ key: 'use', operation: 'add', target: { kind: 'entity', entity, role: 'topic', topic: 'behavior' }, members: [{ kind: 'item', item: { investigram: { local: 'a' }, item: 'p' } }] },
+          declarations: [{ key: 'use', operation: 'add', target: { kind: 'entity', entity, attribute: { local: 'behavior' } }, members: [{ kind: 'item', item: { investigram: { local: 'a' }, item: 'p' } }] },
             { key: 'answer', operation: 'add', target: { kind: 'result', result: invocation.result }, members: [{ kind: 'item', item: { investigram: { local: 'a' }, item: 'm' } }] }] }] } };
       } };
     } };
@@ -133,8 +134,9 @@ if (contributions) {
   // A broad change: another discovery method identifies every module the dialogs concerned.
   const finder = ledger.begin({ producer: { mechanism: 'mechanical', method: 'measure/rediscovery@2', agent: null } });
   ledger.accept([{ production: finder, contribution: { investigrams: dialogs.map((item, index) => ({ key: `r${index}`, qualification: { status: 'mechanically-derived', guarantee: 'Measurement finding.' },
+    attributes: [{ key: `name${index}`, entity: item.entity, type: 'concern', label: 'name', meaning: 'Rediscovered name', itemType: 'identification' }],
     items: [{ key: 'id', type: 'identification', body: { name: `module ${index}`, nameOrigin: 'system-under-study', designation: 'Rediscovered module' } }],
-    declarations: [{ key: 'use', operation: 'add', target: { kind: 'entity', entity: item.entity, role: 'identification' }, members: [{ kind: 'item', item: { investigram: { local: `r${index}` }, item: 'id' } }] }] })) } }]);
+    declarations: [{ key: 'use', operation: 'add', target: { kind: 'entity', entity: item.entity, attribute: { local: `name${index}` } }, members: [{ kind: 'item', item: { investigram: { local: `r${index}` }, item: 'id' } }] }] })) } }]);
   const afterBroad = { status: await statusPass(), flaggedDialogs: flagged(),
     causesPerDialog: dialogs.map(item => ledger.status.investigram(item.investigram).producing.length) };
 

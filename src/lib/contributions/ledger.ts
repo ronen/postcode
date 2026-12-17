@@ -46,7 +46,16 @@ export interface Acceptance {
     readonly inquiries?: Readonly<Record<string, QueryResultId>>;
   }[];
 }
+export interface NamePopulation {
+  readonly population: 'structured-name-entries';
+  readonly domain: InvestigationDomain;
+  readonly position: number;
+  readonly history: boolean;
+}
 export interface NameMatch {
+  readonly attribute: string;
+  readonly qualification: Qualification | null;
+  readonly itemQualification: Qualification | null;
   readonly entity: EntityId;
   readonly association: AssociationAddress;
   readonly item: ItemAddress;
@@ -127,6 +136,7 @@ export class ContributionLedger {
   #sequence = 0;
   readonly #methods: LedgerOptions['methods'];
   readonly #attributes = new Map<Informand, Map<string, Attribute>>();
+  readonly #byDefiner = new Map<InvestigramId, Attribute[]>();
   readonly #establishments: Attribute[] = [];
   readonly #entities = new Map<EntityId, Entity>();
   readonly #natives = new Map<string, EntityId>();
@@ -176,6 +186,11 @@ export class ContributionLedger {
   attributes(id: Informand, domain: InvestigationDomain): readonly Attribute[] {
     return [...(this.#attributes.get(id)?.values() ?? [])].filter(value => domain === 'book' || value.domain === domain);
   }
+  definedBy(owner: InvestigramId): readonly Attribute[] { return [...(this.#byDefiner.get(owner) ?? [])]; }
+  visibleAttribute(id: Informand, key: string, domain: InvestigationDomain): Attribute | undefined {
+    const value = this.#attributes.get(id)?.get(key);
+    return domain === 'book' || value?.domain === domain ? value : undefined;
+  }
   attribute(id: Informand, key: string): Attribute {
     return this.#attributes.get(id)?.get(key) ?? this.#missing('attribute', key);
   }
@@ -185,6 +200,11 @@ export class ContributionLedger {
       const entries = this.#attributes.get(value.informand) ?? new Map<string, Attribute>();
       entries.set(value.key, value);
       this.#attributes.set(value.informand, entries);
+      if (value.origin.kind === 'dynamic') {
+        const owned = this.#byDefiner.get(value.origin.owner) ?? [];
+        owned.push(value);
+        this.#byDefiner.set(value.origin.owner, owned);
+      }
       this.#establishments.push(value);
     }
   }
@@ -246,7 +266,7 @@ export class ContributionLedger {
   declaration(address: DeclarationAddress): Declaration { return this.declarationEntry(address).declaration; }
   association(address: AssociationAddress): AssociationEntry {
     const entry = this.declarationEntry(address);
-    if (entry.declaration.operation === 'withdraw') throw new UnknownReference('A withdrawal establishes no association');
+    if (entry.declaration.operation === 'withdraw') throw new UnknownReference('A withdrawal establishes no entry');
     return entry as AssociationEntry;
   }
   metadata(address: MetadataAddress): FollowUpOption | Illustration | InconsistencyReport {
@@ -302,7 +322,9 @@ export class ContributionLedger {
   identifications(entity: EntityId, options: { readonly standing?: 'current' | 'all'; readonly method?: string } = {}): readonly AssociationEntry[] {
     this.entity(entity);
     if (options.method === undefined) {
-      return this.associations({ kind: 'entity', entity, role: 'identification' }, options.standing ?? 'current');
+      return this.associations({ kind: 'entity', entity, role: 'any' }, options.standing ?? 'current').filter(({ declaration }) =>
+        declaration.domain === 'architecture' && declaration.target.kind === 'entity' && this.attribute(entity, declaration.target.attribute).label === 'name'
+        && declaration.members.some(member => member.kind === 'item' && this.catalog.get(this.item(member.item).type)?.identifying !== undefined));
     }
     if (this.#attributes.get(entity)?.get('name')?.origin.kind !== 'predefined') return [];
     return this.entries(entity, 'name', options.standing ?? 'all').filter(entry =>
@@ -343,13 +365,13 @@ export class ContributionLedger {
    * Structured names selected under the exact label name. Handles have separate navigation.
    * A historical match is disclosed with its standing; it is not recast as a current name.
    */
-  lookupName(name: string, options: { readonly history?: boolean; readonly domain?: InvestigationDomain } = {}): { readonly name: string; readonly history: boolean;
-    readonly population: 'identification-associations'; readonly matches: readonly NameMatch[] } {
+  lookupName(name: string, options: { readonly history?: boolean; readonly domain?: InvestigationDomain } = {}): NamePopulation & {
+    readonly name: string; readonly matches: readonly NameMatch[] } {
     const matches = (this.#names.get(name) ?? [])
       .filter(match => options.domain === 'book' || this.association(match.association).declaration.domain === 'architecture')
       .map(match => ({ ...match, standing: this.standing(match.association) }))
       .filter(match => options.history || match.standing.state === 'standing');
-    return freezeOwned({ name, history: options.history ?? false, population: 'identification-associations', matches });
+    return freezeOwned({ name, history: options.history ?? false, population: 'structured-name-entries', domain: options.domain ?? 'architecture', position: this.position, matches });
   }
 
   #subject(value: SubjectRef, basis: InquiryBasis): void {
@@ -698,12 +720,12 @@ export class ContributionLedger {
       if (owner.staged ? !owner.staged.items.has(item) : !this.#items.has(itemKey({ investigram: owner.id, item }))) fail('Unknown content item reference.');
       return { investigram: owner.id, item };
     };
-    /** Resolves a declaration reference to an association use; `earlier` additionally requires a use that predates this acceptance. */
+    /** Resolves a declaration reference to an entry; `earlier` additionally requires a use that predates this acceptance. */
     const associationRef = (value: unknown, earlier: boolean): AssociationAddress => {
       const raw = record(value, ['investigram', 'declaration'], 'declaration reference'), owner = investigramRef(raw.investigram), declaration = text(raw.declaration, 'declaration key');
-      if (owner.staged && earlier) fail('A displaced association must predate this acceptance.');
+      if (owner.staged && earlier) fail('A displaced entry must predate this acceptance.');
       const operation = owner.staged ? owner.staged.declarations.get(declaration)?.operation : this.#declarations.get(addressKey({ investigram: owner.id, declaration }))?.declaration.operation;
-      if (operation !== 'add' && operation !== 'supersede') fail('Expected a reference to an association use.');
+      if (operation !== 'add' && operation !== 'supersede') fail('Expected a reference to an entry.');
       return { investigram: owner.id, declaration };
     };
     const itemType = (address: ItemAddress): string => this.#items.get(itemKey(address))?.type
@@ -816,11 +838,11 @@ export class ContributionLedger {
         return { text: text(item.text, 'grounds'), evidence: evidence(item.evidence), support: optional(item.support, 'support').map(itemRef) };
       };
       const displaced = (value: unknown): AssociationAddress[] => {
-        const result = distinct(list(value, 'displaced association').map(entry => associationRef(entry, true)), addressKey, 'displaced association');
-        return result.length ? result : fail('A displacement must identify at least one exact earlier association.');
+        const result = distinct(list(value, 'displaced entry').map(entry => associationRef(entry, true)), addressKey, 'displaced entry');
+        return result.length ? result : fail('A displacement must identify at least one exact earlier entry.');
       };
       const target = (value: unknown, key: string, contract: unknown): AssociationTarget => {
-        const item = record(value, ['kind', 'object', 'entity', 'role', 'topic', 'result', 'attribute'], 'association target');
+        const item = record(value, ['kind', 'object', 'entity', 'role', 'topic', 'result', 'attribute'], 'entry target');
         if (item.kind === 'book-object') {
           const object = bookRef(item.object);
           record(value, ['kind', 'object', 'role'], 'book target');
@@ -832,7 +854,7 @@ export class ContributionLedger {
           record(value, ['kind', 'result'], 'result target');
           return { kind: 'result', result: resultRef(item.result) };
         }
-        if (item.kind !== 'entity') return fail('Invalid association target kind.');
+        if (item.kind !== 'entity') return fail('Invalid entry target kind.');
         const entity = entityRef(item.entity);
         if (item.attribute !== undefined) {
           const resolved = attributeTarget(entity, attributes.resolve(entity, item.attribute));
@@ -908,7 +930,7 @@ export class ContributionLedger {
         if (value.operation !== 'add' && value.operation !== 'supersede') return fail('Invalid declaration operation.');
         const item = record(value, ['key', 'operation', 'target', 'members', 'displaces', 'grounds', 'qualification', 'acceptanceContract'], 'declaration');
         const use = target(item.target, key, item.acceptanceContract), members = distinct(list(item.members, 'member').map(member), memberKey, 'member');
-        if (!members.length) fail('An association must select at least one exact member.');
+        if (!members.length) fail('An entry must select at least one exact member.');
         if (use.kind !== 'result' && members.some(entry => entry.kind === 'association')) fail('Only a result designation can select declaration members.');
         if (use.kind === 'entity' && use.role === 'identification'
           && !members.some(entry => entry.kind === 'item' && this.catalog.get(itemType(entry.item))?.identifying)) fail('An identification requires identifying content.');
@@ -942,7 +964,7 @@ export class ContributionLedger {
       const inconsistencies: InconsistencyReport[] = [...keyed(raw.inconsistencies, 'inconsistency report')].map(([key, value]) => {
         const item = record(value, ['key', 'endpoints', 'grounds', 'qualification'], 'inconsistency report');
         const endpoints = distinct(list(item.endpoints, 'endpoint').map(member), memberKey, 'inconsistency endpoint');
-        if (endpoints.length < 2) fail('An inconsistency report compares at least two exact content items or association uses.');
+        if (endpoints.length < 2) fail('An inconsistency report compares at least two exact content items or entries.');
         return { key, domain, endpoints, grounds: grounds(item.grounds, true)!, qualification: qualified(item.qualification, 'An inconsistency report') };
       });
       if (!optional(raw.entities, 'entity').length && !optional(raw.attributes, 'attribute').length && !items.length && !declarations.length && !options.length && !illustrations.length && !inconsistencies.length) fail('An investigram must contribute content, declarations or qualified metadata.');
@@ -1133,7 +1155,7 @@ export class ContributionLedger {
                 return use.operation !== 'withdraw' && use.target.kind === 'book-object' && assessedObject(targetInquiry.request, basis.bookObject(use.target.object));
               };
               if (accounts.length !== 1 || !declaration.members.every(eligibleUse)) problems.push({ kind: 'fulfillment', result: target.result,
-                designation: { investigram: owner.id, declaration: declaration.key }, reason: 'Select one focused account item and only exact eligible map associations.' });
+                designation: { investigram: owner.id, declaration: declaration.key }, reason: 'Select one focused account item and only exact eligible map entries.' });
             }
             const contentMembers = contract.focusedAssessment ? declaration.members.filter(member => member.kind === 'item') : declaration.members;
             for (const unmet of unmetRequirements(contract, selectedItems(contentMembers))) {
@@ -1175,7 +1197,10 @@ export class ContributionLedger {
         const item = stagedItems.get(itemKey(entry.item)) ?? this.item(entry.item);
         for (const name of this.catalog.get(item.type)?.identifying?.(item.body) ?? []) {
           if (name.origin === 'generated-handle') continue;
-          names.push(this.capture({ entity: declaration.target.entity, association: { investigram: investigram.id, declaration: declaration.key }, item: entry.item, name }));
+          const itemOwner = retainedById.get(entry.item.investigram) ?? this.investigram(entry.item.investigram);
+          names.push(this.capture({ entity: declaration.target.entity, attribute: declaration.target.attribute,
+            qualification: declaration.qualification ?? investigram.qualification, itemQualification: item.qualification ?? itemOwner.qualification,
+            association: { investigram: investigram.id, declaration: declaration.key }, item: entry.item, name }));
         }
       }
     }

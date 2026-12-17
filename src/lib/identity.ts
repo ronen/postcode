@@ -6,7 +6,7 @@ export const methods = {
   inputs: 'postcode/observed-inputs@7',
   records: 'postcode/program-records@25',
   content: 'postcode/subject-content@1',
-  exportsProjection: 'postcode/module-exports-projection@5',
+  exportsProjection: 'postcode/module-exports-projection@6',
   discovery: 'postcode/typescript-modules@13',
   evaluation: 'postcode/evaluate-modules@5',
   dependencies: 'postcode/typescript-dependencies@3',
@@ -23,9 +23,9 @@ export const methods = {
   moduleIdentificationPolicy: 'postcode/module-identification-policy@2',
   nativeFindingPolicy: 'postcode/native-finding-policy@2',
   moduleExportsPolicy: 'postcode/module-exports-policy@2',
-  contributionProjection: 'postcode/contribution-projection@10',
-  contributionInspection: 'postcode/contribution-inspection@6',
-  contributionDialog: 'postcode/contribution-dialog@35',
+  contributionProjection: 'postcode/contribution-projection@11',
+  contributionInspection: 'postcode/contribution-inspection@7',
+  contributionDialog: 'postcode/contribution-dialog@36',
 } as const;
 
 /** Stable key order without locale, clock, random IDs, or storage identity. */

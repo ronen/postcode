@@ -231,7 +231,7 @@ export type AffectedInput =
   | { readonly kind: 'declaration'; readonly declaration: DeclarationAddress }
   | { readonly kind: 'metadata'; readonly address: MetadataAddress };
 export interface RestrictedConcernNotice {
-  readonly operation: 'restricted-concerns';
+  readonly operation: 'restricted-warning';
   readonly change: null;
   readonly count: number;
   readonly affected: readonly AffectedInput[];
@@ -240,7 +240,7 @@ export interface RestrictedConcernNotice {
 }
 /**
  * Substantive information actually supplied to one producing execution, with its delivery position.
- * `concerns` records the exact changes disclosed with a delivery as concerns: producing-context
+ * `causes` records the exact changes disclosed with a delivery as causes: producing-context
  * causes of the owner and, for a use, its membership and content-owner causes. They reached the
  * producer identified exactly, so the history must show them.
  */
@@ -249,29 +249,29 @@ export type Delivery = DeliveryRecord & { readonly purposes: readonly DeliveryPu
 export type DeliveryRecord =
   | { readonly kind: 'establishment-notice'; readonly position: number; readonly change: EstablishmentAddress }
   | { readonly kind: 'attribute-catalogue'; readonly informand: Informand; readonly position: number; readonly domain: InvestigationDomain;
-      readonly listed: readonly string[]; readonly coverage: Coverage }
+      readonly listed: readonly string[]; readonly compact: readonly string[]; readonly coverage: Coverage }
   | { readonly kind: 'definition'; readonly informand: Informand; readonly attribute: string; readonly position: number; readonly domain: InvestigationDomain }
   | { readonly kind: 'restricted-concern-notice'; readonly position: number; readonly notice: RestrictedConcernNotice }
-  | { readonly kind: 'discovery-scope'; readonly position: number; readonly scope: DiscoveryScope; readonly domain: InvestigationDomain; readonly population: RecordId; readonly listed: readonly (QueryResultId | BookObjectId)[]; readonly assignments: readonly AssociationAddress[]; readonly complete: boolean }
+  | { readonly kind: 'discovery-scope'; readonly position: number; readonly coverage: Coverage; readonly withheld: number; readonly scope: DiscoveryScope; readonly domain: InvestigationDomain; readonly population: RecordId; readonly listed: readonly (QueryResultId | BookObjectId)[]; readonly assignments: readonly AssociationAddress[]; readonly complete: boolean }
   | { readonly kind: 'registration-notice'; readonly position: number; readonly change: RegistrationAddress }
   | { readonly kind: 'item'; readonly position: number; readonly item: ItemAddress;
     /** The exact association route when delivered as a particular use. */
-    readonly route: AssociationAddress | null; readonly coverage: 'complete' | 'excerpt';
+    readonly route: AssociationAddress | null; readonly component?: string; readonly coverage: 'complete' | 'excerpt';
     /**
      * The portion actually delivered when bounded: a prefix of the item's serialized body, by
      * UTF-16 code units. With the immutable item this identifies exactly what arrived. Null for complete delivery.
      */
     readonly excerpt: { readonly deliveredCharacters: number; readonly omittedCharacters: number } | null;
-    readonly concerns: readonly ChangeAddress[] }
+    readonly causes: readonly ChangeAddress[] }
   | { readonly kind: 'association'; readonly position: number; readonly association: AssociationAddress;
     /** Displacements already accepted and disclosed with this delivery. */
-    readonly disclosed: readonly DeclarationAddress[]; readonly concerns: readonly ChangeAddress[] }
-  | { readonly kind: 'declaration'; readonly position: number; readonly declaration: DeclarationAddress; readonly concerns: readonly ChangeAddress[] }
+    readonly disclosed: readonly DeclarationAddress[]; readonly causes: readonly ChangeAddress[] }
+  | { readonly kind: 'declaration'; readonly position: number; readonly declaration: DeclarationAddress; readonly causes: readonly ChangeAddress[] }
   | { readonly kind: 'scope'; readonly position: number; readonly scope: SelectionScope; readonly domain: InvestigationDomain;
     readonly inventory: 'current-only' | 'all-history'; readonly coverage?: Coverage; readonly listed: readonly AssociationAddress[]; readonly complete: boolean }
   /** An exact change notice; not delivery of replacement content. */
   | { readonly kind: 'notice'; readonly position: number; readonly change: DeclarationAddress }
-  | { readonly kind: 'metadata'; readonly position: number; readonly address: MetadataAddress; readonly concerns: readonly ChangeAddress[] }
+  | { readonly kind: 'metadata'; readonly position: number; readonly address: MetadataAddress; readonly causes: readonly ChangeAddress[] }
   /** Discovery-only handles; no content exposure. */
   | { readonly kind: 'discovery'; readonly position: number; readonly referent: EntityId; readonly handles: readonly ItemAddress[]; readonly complete: boolean; readonly withheld: number };
 

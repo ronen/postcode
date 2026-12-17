@@ -61,7 +61,10 @@ function selectContributions(store: ProgramRecordStore, module: RecordId, discov
   const support = answerSupport(store, ledger);
   const members = (entry: AssociationEntry) => entry.declaration.members.flatMap(member => member.kind === 'item' ? [member.item] : []);
   const naming = ledger.identifications(entity, { method: discoveryMethod }).flatMap(entry =>
-    members(entry).map(item => useSnapshot(ledger, support, entry, item)));
+    members(entry).filter(item => {
+      const record = store.get(module), value = ledger.item(item);
+      return record.kind === 'module' && value.type === 'module-identification' && (value.body as { claim: RecordId }).claim === record.claim;
+    }).map(item => useSnapshot(ledger, support, entry, item)));
   const finding = exportsOutcome ? ledger.established(moduleExportsKey(store, module, exportsOutcome)) : undefined;
   if (exportsOutcome && !finding) throw new Error('Expected a contributed export finding');
   const item = finding ? { investigram: finding, item: 'exports' } : null;

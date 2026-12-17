@@ -48,8 +48,9 @@ async function setup(contracts: readonly ResultContract[] = []) {
     return conductDialog({ ledger, store, evidence, operation, invocation: invocation.id, agent, check: async () => {}, ...extra }).then(execution => ({ execution, agent }));
   };
   const account = (key: string, subject: EntityId, result: string, text = `Account ${key}.`): SubmittedInvestigram => ({ key, qualification: caveat, referents: [subject],
+    attributes: [{ key: 'function', entity: subject, type: 'concern', label: 'Function', meaning: 'Responsibilities of this module' }],
     items: [{ key: 'p', type: 'prose', body: { text } }],
-    declarations: [{ key: 'use', operation: 'add', target: { kind: 'entity', entity: subject, role: 'topic', topic: 'function' }, members: [{ kind: 'item', item: { investigram: { local: key }, item: 'p' } }] },
+    declarations: [{ key: 'use', operation: 'add', target: { kind: 'entity', entity: subject, attribute: { local: 'function' } }, members: [{ kind: 'item', item: { investigram: { local: key }, item: 'p' } }] },
       { key: 'answer', operation: 'add', target: { kind: 'result', result: result as never }, members: [{ kind: 'association', association: { investigram: { local: key }, declaration: 'use' } }] }] });
   return { store, analysis, ledger, record, entity, invoke, run, account };
 }
@@ -58,7 +59,7 @@ const causes = (ledger: Awaited<ReturnType<typeof setup>>['ledger'], id: Investi
 
 test('a dialog consumes retained mechanical module information, receives requested mechanical results, and records exactly that exposure', async () => {
   const { store, ledger, record, entity, invoke, run, account } = await setup();
-  const barrel = entity('barrel'), origin = entity('origin'), exportsScope = (target: EntityId) => ({ kind: 'entity' as const, entity: target, role: 'topic' as const, topic: 'exports' });
+  const barrel = entity('barrel'), origin = entity('origin'), exportsScope = (target: EntityId) => ({ kind: 'entity' as const, entity: target, attribute: 'exports' });
   // A control dialog on another module acquires its exports scope while no export finding exists, and requests nothing further.
   const control = invoke(origin);
   const controlled = await run([() => ({ kind: 'tools', requests: [{ kind: 'inventory', scope: exportsScope(origin), inventory: 'current-only' }] }),
@@ -74,10 +75,10 @@ test('a dialog consumes retained mechanical module information, receives request
   };
   const { execution, agent } = await run([
     input => {
-      // Initial context: the subject Entity's standing identifications, with the mechanical finding's own qualification.
-      const baseline = (input.responses[0] as { kind: string; value: { entity: EntityId; identifications: DeliveredAssociation[] } });
-      assert.deepEqual([baseline.kind, baseline.value.entity, baseline.value.identifications.length], ['baseline', barrel, 1]);
-      assert.equal(baseline.value.identifications[0]!.content[0]!.qualification?.status, 'mechanically-derived');
+      const baseline = input.responses[0] as { kind: string; value: { entity: EntityId; catalogue: { entries: { key: string }[] } } };
+      assert.deepEqual([baseline.kind, baseline.value.entity], ['entity-context', barrel]);
+      assert.ok(baseline.value.catalogue.entries.some(value => value.key === 'name'));
+      assert.ok(!('identifications' in baseline.value));
       assert.deepEqual([input.request.subjects.length, (input.request.subjects[0] as { moduleRecord: string }).moduleRecord, input.notices], [1, record('barrel'), []]);
       return { kind: 'tools', requests: [{ kind: 'inventory', scope: exportsScope(barrel), inventory: 'current-only' }, { kind: 'exports', subject: record('barrel') }] };
     },
@@ -98,12 +99,12 @@ test('a dialog consumes retained mechanical module information, receives request
       assert.equal(exported.retainedOmitted.length, 1);
       assert.deepEqual(input.notices.map(notice => [notice.change, notice.operation]), [[exported.retainedOmitted[0], 'add']]);
       assert.match(exported.response.limitations.at(-1)!, /was not delivered/);
-      return { kind: 'tools', requests: [{ kind: 'association', association: exported.retainedOmitted[0]!, content: true }] };
+      return { kind: 'tools', requests: [{ kind: 'entry', entry: exported.retainedOmitted[0]!, content: true }] };
     },
     input => {
       const acquired = input.responses[0]!;
       assert.equal(acquired.tool, 'contribution');
-      if (acquired.tool !== 'contribution' || acquired.kind !== 'association') return assert.fail('Expected acquired export use');
+      if (acquired.tool !== 'contribution' || acquired.kind !== 'entry') return assert.fail('Expected acquired export use');
       return finish([acquired.value as DeliveredAssociation]);
     },
   ], main.invocation);
@@ -111,7 +112,7 @@ test('a dialog consumes retained mechanical module information, receives request
   if (execution.outcome.kind !== 'accepted') return;
   const produced = execution.outcome.acceptance.productions[0]!.investigrams.a!;
   // Exactly what was dispatched: baseline and acquired scope, an addition notice when content was omitted, then the retained export use and its content.
-  assert.deepEqual(kinds(execution.production.deliveries), ['scope', 'association', 'item', 'scope', ...(acquiredSeparately ? ['notice'] : []), 'association', 'item']);
+  assert.deepEqual(kinds(execution.production.deliveries), ['attribute-catalogue', 'scope', ...(acquiredSeparately ? ['notice'] : []), 'association', 'item']);
   assert.equal(execution.production.evidence.includes(citedClaim!), true);
   assert.deepEqual([execution.production.producer.mechanism, execution.production.producer.agent?.model, execution.production.invocation, agent.closes], ['agentic', 'scripted', main.invocation.id, 1]);
   assert.equal(ledger.investigram(produced).qualification?.status, 'interpretation');
@@ -122,11 +123,11 @@ test('a dialog consumes retained mechanical module information, receives request
   assert.deepEqual(causes(ledger, produced), []);
   const controlId = controlled.execution.outcome.kind === 'accepted' ? controlled.execution.outcome.acceptance.productions[0]!.investigrams.c! : assert.fail();
   assert.deepEqual(causes(ledger, controlId).map(cause => cause.routes.map(route => [route.kind, 'effect' in route && route.effect])), [[['scope', 'addition']]]);
-  // A later withdrawal of the consumed identification is a cause for the dialog's contribution.
+  // Catalogue acquisition alone never subscribes to the value of a name.
   const identification = ledger.identifications(barrel)[0]!.address;
   const handle = revision(ledger, [identification]);
   ledger.accept([{ production: handle, contribution: { investigrams: [{ key: 'w', qualification: organizing, declarations: [{ key: 'w', operation: 'withdraw', displaces: [identification], grounds: { text: 'g' } }] }] } }]);
-  assert.deepEqual(causes(ledger, produced).map(cause => cause.routes.map(route => route.kind)), [['exact', 'scope']]);
+  assert.deepEqual(causes(ledger, produced), []);
   assert.equal(store.lookup(citedClaim!)?.kind, 'claim');
 });
 
@@ -138,14 +139,14 @@ test('a change accepted during a dialog is delivered as an exact notice before s
   const supersede = (key: string) => {
     const handle = ledger.begin({ producer: { mechanism: 'agentic', method: 'test/other@1', agent: null } });
     const accepted = ledger.accept([{ production: handle, contribution: { investigrams: [{ key, qualification: caveat, items: [{ key: 'p', type: 'prose', body: { text: 'Fuller.' } }],
-      declarations: [{ key: 'use', operation: 'supersede', target: { kind: 'entity', entity: barrel, role: 'topic', topic: 'function' }, displaces: [use], grounds: { text: 'Fuller account.' },
+      declarations: [{ key: 'use', operation: 'supersede', target: { kind: 'entity', entity: barrel, attribute: (ledger.association(use).declaration.target as { attribute: string }).attribute }, displaces: [use], grounds: { text: 'Fuller account.' },
         members: [{ kind: 'item', item: { investigram: { local: key }, item: 'p' } }] }] }] } }]);
     return { investigram: accepted.productions[0]!.investigrams[key]!, declaration: 'use' };
   };
   const later = invoke(entity('origin'));
   let change: AssociationAddress | undefined;
   const { execution, agent } = await run([
-    () => ({ kind: 'tools', requests: [{ kind: 'association', association: use, content: true }] }),
+    () => ({ kind: 'tools', requests: [{ kind: 'entry', entry: use, content: true }] }),
     // Another producer supersedes the received use while this dialog is in progress.
     input => { assert.deepEqual(input.notices, []); change = supersede('s'); return { kind: 'tools', requests: [] }; },
     input => {
@@ -157,7 +158,7 @@ test('a change accepted during a dialog is delivered as an exact notice before s
   assert.equal(execution.outcome.kind, 'accepted');
   const produced = execution.outcome.kind === 'accepted' ? execution.outcome.acceptance.productions[0]!.investigrams.l! : assert.fail();
   // The notice is recorded as a notice. No replacement content was delivered, and the noticed change is not a cause.
-  assert.deepEqual(kinds(execution.production.deliveries), ['scope', 'association', 'item', 'association', 'item', 'notice']);
+  assert.deepEqual(kinds(execution.production.deliveries), ['attribute-catalogue', 'association', 'item', 'notice']);
   assert.equal(execution.production.deliveries.some(delivery => delivery.kind === 'item' && delivery.item.investigram === change!.investigram), false);
   assert.deepEqual(causes(ledger, produced), []);
   assert.equal(agent.inputs.length, 3);
@@ -221,7 +222,7 @@ test('dialog outcomes separate repair, exhausted repair, limits, ended dialogs a
 
 for (const oversized of [false, true]) test(`export evidence selects only current method entries (${oversized ? 'omitted' : 'ordinary'} surface)`, async () => {
   const { store, analysis, ledger, record, entity, invoke, run, account } = await setup();
-  const barrel = entity('barrel'), main = invoke(barrel);
+  const barrel = entity('assignment'), main = invoke(barrel);
   evaluateModules(store, analysis, ['exports', 'documentation']);
   const surface = ledger.entries(barrel, 'exports')[0]!;
   const { members, target } = surface.declaration;
@@ -246,13 +247,13 @@ for (const oversized of [false, true]) test(`export evidence selects only curren
   const [current] = ledger.entries(barrel, 'exports');
   assert.equal(current!.address.declaration === 'replace', oversized);
   const { execution } = await run([
-    () => ({ kind: 'tools', requests: [{ kind: 'exports', subject: record('barrel') }] }),
+    () => ({ kind: 'tools', requests: [{ kind: 'exports', subject: record('assignment') }] }),
     input => {
       const page = input.responses[0] as Extract<DialogResponse, { tool: 'evidence' }>;
       assert.equal(page.tool, 'evidence');
       assert.ok(page.response.records.some(item => item.kind === 'claim' && item.information.type === 'export'));
-      // Path length affects pagination. Both forms must name exactly the same current method use.
-      if (oversized || !page.retained.length) {
+      // The smaller module must exercise inline delivery as well as the forced omission.
+      if (oversized) {
         assert.deepEqual(page.retained, []);
         assert.deepEqual(page.retainedOmitted, [current!.address]);
         assert.match(page.response.limitations.at(-1)!, /1 use.*did not fit in this response and was not delivered/);
@@ -264,7 +265,7 @@ for (const oversized of [false, true]) test(`export evidence selects only curren
     },
   ], main.invocation);
   assert.equal(execution.outcome.kind, 'accepted');
-  if (oversized) assert.deepEqual(kinds(execution.production.deliveries), ['scope', 'association', 'item']);
+  if (oversized) assert.deepEqual(kinds(execution.production.deliveries), ['attribute-catalogue']);
   assert.deepEqual(ledger.associations({ kind: 'entity', entity: barrel, role: 'topic', topic: dynamic }, 'current'),
     ledger.entries(barrel, dynamic));
 });
@@ -319,7 +320,7 @@ test('malformed acquisitions are refused without delivery while genuine defects 
     assert.ok(input.responses.every(response => response.tool === 'unavailable'));
     return { kind: 'ended' };
   }], invoke(entity('barrel')).invocation);
-  assert.deepEqual(kinds(execution.production.deliveries), ['scope', 'association', 'item']);
+  assert.deepEqual(kinds(execution.production.deliveries), ['attribute-catalogue']);
 });
 
 test('timeout preserves dispatched context but discards acquisitions awaiting dispatch', async () => {
@@ -328,8 +329,8 @@ test('timeout preserves dispatched context but discards acquisitions awaiting di
   const pending = new Promise<never>(() => {});
   const dispatched = await run([input => { assert.ok(input.responses.length); return pending; }], invoke(entity('barrel')).invocation, { bounds });
   assert.equal(dispatched.execution.outcome.kind, 'limit-stop');
-  assert.deepEqual(kinds(dispatched.execution.production.deliveries), ['scope', 'association', 'item']);
-  const beforeDispatch = await run([() => ({ kind: 'tools', requests: [{ kind: 'baseline', entity: entity('origin') }, { kind: 'modules' }] })],
+  assert.deepEqual(kinds(dispatched.execution.production.deliveries), ['attribute-catalogue']);
+  const beforeDispatch = await run([() => ({ kind: 'tools', requests: [{ kind: 'entity-context', entity: entity('origin') }, { kind: 'modules' }] })],
     invoke(entity('barrel')).invocation, { bounds, evidence: { lookup: () => undefined, query: () => pending } });
   assert.equal(beforeDispatch.execution.outcome.kind, 'limit-stop');
   assert.deepEqual(beforeDispatch.execution.production.deliveries, dispatched.execution.production.deliveries);
@@ -661,7 +662,7 @@ test('retained option context is supplied separately from subjects with qualifie
     assert.deepEqual(input.request.context, option.request.context);
     assert.deepEqual(input.request.subjects.map(value => (value as { subject: unknown }).subject), option.request.subjects.map(value => value.subject));
     assert.deepEqual(input.responses.map(value => value.tool === 'contribution' ? value.kind : value.tool),
-      ['baseline', 'baseline', 'item', 'association', 'contribution', 'unavailable', 'metadata']);
+      ['entity-context', 'entity-context', 'item', 'entry', 'contribution', 'unavailable', 'metadata']);
     const item = input.responses[2] as { value: { item: { key: string }; coverage: string; owner: { qualification: { limitations: readonly string[] } } } };
     assert.equal(item.value.item.key, 'model'); assert.equal(item.value.coverage, 'complete');
     assert.deepEqual(item.value.owner.qualification.limitations, caveat.limitations);
@@ -713,19 +714,21 @@ test('exact initial subject/context duplicates share delivery while roles, compo
   const designation: SubjectRef = { kind: 'designation', association: { investigram: owner, declaration: 'answer' } };
   const context: SubjectRef[] = [baseline, baseline, component, { component: 'state:idle', item: { item: 'model', investigram: owner }, kind: 'content' },
     whole, designation, designation, { kind: 'investigram', investigram: owner }];
-  const request = { operation: operation.id, subjects: [{ role: 'primary', subject: baseline }, { role: 'comparison', subject: baseline }],
+  const request = { operation: operation.id, subjects: [{ role: 'primary', subject: baseline }, { role: 'comparison', subject: baseline }, { role: 'selected', subject: component }],
     parameters: {}, context, resultContract: null };
   const invocation = ledger.invoke(request).invocation;
   const { execution, agent } = await run([input => {
     assert.deepEqual(input.request.subjects.map(value => ({ role: (value as { role: string }).role, subject: (value as { subject: unknown }).subject })), request.subjects);
     assert.deepEqual(input.request.context, context);
-    assert.deepEqual(input.responses.map(value => value.tool === 'contribution' ? value.kind : value.tool), ['baseline', 'item', 'item', 'association', 'contribution']);
+    assert.deepEqual(input.responses.map(value => value.tool === 'contribution' ? value.kind : value.tool), ['entity-context', 'item', 'item', 'entry', 'contribution']);
     return { kind: 'tools', requests: [{ kind: 'item', item: whole.kind === 'content' ? whole.item : undefined }] };
   }, input => {
     assert.equal(input.responses.length, 1, 'later deliberate acquisitions are not deduplicated');
     return { kind: 'ended' };
   }], invocation);
   const deliveries = execution.production.deliveries.filter(value => value.kind === 'item' && value.item.investigram === owner);
+  assert.deepEqual(deliveries.map(value => value.purposes), [['fixed-examination', 'support'], ['support'], ['support'], ['support'], ['support']]);
+  assert.deepEqual(deliveries.flatMap(value => value.kind === 'item' && value.component ? [value.component] : []), ['state:idle']);
   assert.equal(deliveries.length, 5, 'component, whole item, designation, owner, and later acquisition each deliver once');
   assert.equal(deliveries.filter(value => value.kind === 'item' && value.route !== null).length, 1, 'designation use remains a distinct exposure route');
   const initialSize = JSON.stringify(agent.inputs[0]).length;

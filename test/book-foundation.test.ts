@@ -511,9 +511,9 @@ test('restricted transitive concerns are disclosed during a real architecture di
   assert.equal(execution.outcome.kind, 'accepted'); assert.equal(turn, 4); assert.ok(hidden);
   const notices = inputs[2]!.notices;
   assert.equal(notices.length, 1);
-  assert.deepEqual(notices[0], { operation: 'restricted-concerns', change: null, count: 1,
+  assert.deepEqual(notices[0], { operation: 'restricted-warning', change: null, count: 1,
     affected: [{ kind: 'item', item: account.item('account', 'architecture') }], omittedAffected: 0,
-    limitation: 'Book-domain concerns affect acquired input. Change identities, operations, grounds and content are withheld; this indication does not make those changes known.' });
+    limitation: 'Book-domain changes affect acquired input. Change identities, operations, grounds and content are withheld; this indication does not make those changes known.' });
   assert.ok(!JSON.stringify(inputs).includes('PRIVATE BOOK GROUNDS'));
   assert.ok(!JSON.stringify(notices).includes(hidden.investigram('private')));
   const noticeDeliveries = execution.production.deliveries.filter(delivery => delivery.kind === 'restricted-concern-notice');
@@ -521,7 +521,7 @@ test('restricted transitive concerns are disclosed during a real architecture di
   assert.deepEqual(inputs[3]!.notices, [], 'unchanged concerns are not presented as a new notice');
   assert.equal(ledger.status.production(execution.production.id).length, 1, 'bounded disclosure did not make the hidden change known');
   const later = ledger.begin({ producer: agentic(), invocation: inquiry.invocation.id });
-  assert.match(later.item(account.item('account', 'architecture')).owner.withheld.join(), /concern details withheld/);
+  assert.match(later.item(account.item('account', 'architecture')).owner.withheld.join(), /cause details withheld/);
   assert.equal(later.deliveries.some(delivery => delivery.kind === 'notice' || delivery.kind === 'declaration'), false);
 });
 
@@ -697,6 +697,17 @@ test('Book and Architecture definitions keep separate populations even with equa
   const target = ledger.association(result.use('mixed', 'entity-account')).declaration.target;
   assert.ok(target.kind === 'entity');
   const architectureKey = target.attribute;
+  const restricted = ledger.begin({ producer: agentic(), invocation: architecture.invocation.id });
+  const broad = ledger.begin({ producer: agentic(), invocation: survey.invocation.id });
+  const page = broad.catalogue(module, { limit: visible.length });
+  assert.ok(page.next);
+  assert.deepEqual(broad.catalogue(module, { continuation: page.next }).entries.map(value => value.key), [book]);
+  assert.throws(() => restricted.catalogue(module, { continuation: page.next! }), /unavailable/);
+  assert.throws(() => restricted.definition(module, book), /unavailable/);
+  assert.throws(() => restricted.inventory({ kind: 'entity', entity: module, attribute: book }, 'all-history', {}), /unavailable/);
+  assert.deepEqual(restricted.deliveries, []);
+  assert.deepEqual(restricted.entityContext(module).catalogue.entries, visible);
+  assert.equal(restricted.definition(module, architectureKey).label, 'admission');
   const add = (key: string, invocation: typeof survey.invocation.id, supplied = false) => submit(ledger, agentic(), [{
     key: 'other', qualification: caveat, declarations: [{ ...entry, target: { ...entry.target, attribute: key },
       ...(supplied ? { acceptanceContract: 'architectural-survey' } : {}) }],

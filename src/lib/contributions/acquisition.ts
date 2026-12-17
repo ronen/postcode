@@ -42,7 +42,15 @@ export class AcquisitionPages<K extends keyof Populations> {
     if (!page || page.request !== request || !Number.isSafeInteger(offset) || offset && offset >= page.entries.length) {
       throw new InvalidAcquisition('Continuation unavailable for this scope and Domain');
     }
-    const total = page.entries.length, end = Math.min(total, offset + limit);
+    // Leave space for the qualification and envelope. An individually
+    // oversized entry is handled by the delivery boundary, never skipped.
+    const total = page.entries.length;
+    let end = offset, characters = 0;
+    while (end < total && end - offset < limit) {
+      characters += JSON.stringify(page.entries[end]).length + 1;
+      if (end > offset && characters > 48_000) break;
+      end++;
+    }
     return { population, capturedAt: page.position, offset, total, complete: offset === 0 && end === total,
       next: end < total ? population + '@' + end : null, entries: page.entries.slice(offset, end) };
   }

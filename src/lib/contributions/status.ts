@@ -100,9 +100,9 @@ export class ContributionStatus {
     // Exact disclosures and the producer's own changes count through the
     // publication boundary only. Later acquisitions cannot reach backwards.
     const noticed = new Set(deliveries.flatMap(delivery => (delivery.kind === 'establishment-notice' || delivery.kind === 'notice' || delivery.kind === 'registration-notice' ? [delivery.change]
-      : delivery.kind === 'declaration' ? [delivery.declaration, ...delivery.concerns]
-      : delivery.kind === 'association' ? [delivery.association, ...delivery.disclosed, ...delivery.concerns]
-      : delivery.kind === 'item' || delivery.kind === 'metadata' ? delivery.concerns : []).map(addressKey)));
+      : delivery.kind === 'declaration' ? [delivery.declaration, ...delivery.causes]
+      : delivery.kind === 'association' ? [delivery.association, ...delivery.disclosed, ...delivery.causes]
+      : delivery.kind === 'item' || delivery.kind === 'metadata' ? delivery.causes : []).map(addressKey)));
     const add = (change: ChangeAddress, route: CauseRoute) => {
       const key = addressKey(change);
       const origin = 'registration' in change ? ledger.registration(change)
@@ -123,7 +123,7 @@ export class ContributionStatus {
       for (const cause of this.#producing(from)) if (cause.position > after) add(cause.change, { kind: 'inherited', from });
     };
     const catalogue = (informand: Informand, delivery: Extract<Delivery, {kind: 'scope' | 'attribute-catalogue'}>) => {
-      for (const value of ledger.attributes(informand, delivery.domain)) if (value.position > delivery.position) {
+      for (const value of ledger.attributes(informand, delivery.domain)) if (value.position > (delivery.coverage?.capturedAt ?? delivery.position)) {
         add({ informand, attribute: value.key }, { kind: 'attribute-catalogue', informand });
       }
     };
@@ -132,7 +132,7 @@ export class ContributionStatus {
       switch (delivery.kind) {
         case 'attribute-catalogue': catalogue(delivery.informand, delivery); break;
         case 'discovery-scope': {
-          for (const event of ledger.registrations()) if (event.position > delivery.position && (delivery.domain === 'book' || event.domain === 'architecture') && ledger.discovery.matches(delivery.scope, event)) {
+          for (const event of ledger.registrations()) if (event.position > delivery.coverage.capturedAt && (delivery.domain === 'book' || event.domain === 'architecture') && ledger.discovery.matches(delivery.scope, event)) {
             add(event.address, { kind: 'discovery-scope', scope: delivery.scope, effect: 'addition' });
           }
           if (delivery.scope.kind === 'nodes-by-tag') {
@@ -140,10 +140,10 @@ export class ContributionStatus {
             for (const object of ledger.bookObjects()) {
               if (object.kind !== 'page-node' && object.kind !== 'account-node') continue;
               for (const entry of ledger.associations({ kind: 'book-object', object: object.id, role: 'tag-assignment' }, 'all')) {
-                if (entry.owner.position > delivery.position && entry.declaration.members.some(member => member.kind === 'item' && (ledger.item(member.item).body as { tag: string }).tag === tag)) add(entry.address, { kind: 'discovery-scope', scope: delivery.scope, effect: 'addition' });
+                if (entry.owner.position > delivery.coverage.capturedAt && entry.declaration.members.some(member => member.kind === 'item' && (ledger.item(member.item).body as { tag: string }).tag === tag)) add(entry.address, { kind: 'discovery-scope', scope: delivery.scope, effect: 'addition' });
               }
             }
-            for (const association of delivery.assignments) for (const displacement of ledger.displacements(association)) if (displacement.position > delivery.position) add(displacement.change, { kind: 'discovery-scope', scope: delivery.scope, effect: 'removal' });
+            for (const association of delivery.assignments) for (const displacement of ledger.displacements(association)) if (displacement.position > delivery.coverage.capturedAt) add(displacement.change, { kind: 'discovery-scope', scope: delivery.scope, effect: 'removal' });
           }
           break;
         }
@@ -159,18 +159,19 @@ export class ContributionStatus {
         case 'declaration': inherit(delivery.declaration.investigram, delivery.position); break;
         case 'metadata': inherit(delivery.address.investigram, delivery.position); break;
         case 'scope': {
+          const capturedAt = delivery.coverage?.capturedAt ?? delivery.position;
           if (delivery.inventory === 'current-only' && delivery.scope.kind === 'entity' && delivery.scope.role === 'any') catalogue(delivery.scope.entity, delivery);
           for (const entry of ledger.associations(delivery.scope, 'all')) {
-            if (entry.owner.position > delivery.position && (delivery.domain === 'book' || entry.declaration.domain === 'architecture')) add(entry.address, { kind: 'scope', scope: delivery.scope, effect: 'addition', association: entry.address });
+            if (entry.owner.position > capturedAt && (delivery.domain === 'book' || entry.declaration.domain === 'architecture')) add(entry.address, { kind: 'scope', scope: delivery.scope, effect: 'addition', association: entry.address });
           }
           // Membership of an all-history address inventory is unchanged by withdrawal.
           if (delivery.inventory === 'current-only') for (const selected of ledger.associations(delivery.scope, 'all')) {
-            if (selected.owner.position > delivery.position || delivery.domain !== 'book' && selected.declaration.domain !== 'architecture') continue;
+            if (selected.owner.position > capturedAt || delivery.domain !== 'book' && selected.declaration.domain !== 'architecture') continue;
             const association = selected.address;
             const displacements = ledger.displacements(association);
-            if (displacements.some(value => value.position <= delivery.position)) continue;
+            if (displacements.some(value => value.position <= capturedAt)) continue;
             for (const displacement of displacements) {
-              if (displacement.position > delivery.position) add(displacement.change, { kind: 'scope', scope: delivery.scope, effect: 'removal', association });
+              if (displacement.position > capturedAt) add(displacement.change, { kind: 'scope', scope: delivery.scope, effect: 'removal', association });
             }
           }
           break;

@@ -109,7 +109,7 @@ test('exact dependencies propagate across fixed answer membership with historica
   for (const key of ['late-member', 'nested']) assert.deepEqual(status(later.use(key, 'use')).map(c => c.change), [changedRight]);
 
   rejects(ledger, mechanical(), [account('wrong', answers, assess(answers, [definition]))], /required target and role/);
-  rejects(ledger, mechanical(), [account('withdrawn-change', answers, assess(premises, [withdrawn]))], /association use/);
+  rejects(ledger, mechanical(), [account('withdrawn-change', answers, assess(premises, [withdrawn]))], /reference to an entry/);
 });
 
 test('item reads deliver shared displacement grounds once and keep further reference-only changes pending', () => {

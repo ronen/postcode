@@ -529,7 +529,7 @@ test('page-situation acquires both independently qualified answers and distingui
     assert.equal(selections.length, 2);
     const both = projection(await session.execute({ kind: 'page-situation', page: first.page, answers: selections, need: 'Context spanning both perspectives' }));
     const input = inputs.at(-1)!;
-    const acquired = input.responses.filter(response => response.tool === 'contribution' && response.kind === 'association');
+    const acquired = input.responses.filter(response => response.tool === 'contribution' && response.kind === 'entry');
     const captured = JSON.stringify(acquired);
     for (const text of ['First independent perspective.', 'Second independent perspective.', ...caveat.limitations]) assert.ok(captured.includes(text));
     for (const selection of selections) assert.ok(captured.includes(selection.designation.investigram));
@@ -573,7 +573,7 @@ for (const selectedOnly of [true, false]) for (const displaced of [false, true])
     assert.deepEqual(value.question.request.parameters.answers, answers, 'request identity retains the outer designation');
     const uses: DeliveredAssociation[] = [], items: DeliveredItem[] = [];
     for (const response of startup.responses) if (response.tool === 'contribution') {
-      if (response.kind === 'association') {
+      if (response.kind === 'entry') {
         const use = response.value as DeliveredAssociation;
         uses.push(use); items.push(...use.content);
       }
@@ -703,21 +703,21 @@ for (const mode of ['whole', 'selected', 'mixed', 'bounded']) test(`page-situati
     assert.deepEqual(new Set((startup.request.parameters.answers as typeof answers).map(answer => JSON.stringify(answer))), new Set(answers.map(answer => JSON.stringify(answer))));
     assert.deepEqual(value.question.request.parameters.answers, startup.request.parameters.answers);
     const answerWork = result.attribution.evidence.filter(work => work.query.kind === 'contribution'
-      && ['association', 'member'].includes(work.query.request.kind)
-      && (work.query.request as { association: AssociationAddress }).association.investigram === owner);
+      && ['entry', 'member'].includes(work.query.request.kind)
+      && (work.query.request as { entry: AssociationAddress }).entry.investigram === owner);
     const expected: ContributionTool[] = [];
     for (const declaration of ['left', 'right', 'bridge', 'inner', 'contrast']) {
       const association = { investigram: owner, declaration };
-      if (mode !== 'selected') expected.push({ kind: 'association', association, content: true });
+      if (mode !== 'selected') expected.push({ kind: 'entry', entry: association, content: true });
       if (mode === 'selected' || mode === 'mixed') expected.push(['inner', 'contrast'].includes(declaration)
-        ? { kind: 'member', association, item } : { kind: 'association', association });
+        ? { kind: 'member', entry: association, item } : { kind: 'entry', entry: association });
     }
     const requests = answerWork.map(work => work.query.kind === 'contribution' ? work.query.request : assert.fail());
     assert.equal(requests.length, expected.length, 'identical requests are charged once across all answers');
     for (const request of expected) assert.equal(requests.filter(actual => JSON.stringify(actual) === JSON.stringify(request)).length, 1);
     const uses: DeliveredAssociation[] = [], items: DeliveredItem[] = [];
     for (const response of startup.responses) if (response.tool === 'contribution') {
-      if (response.kind === 'association') {
+      if (response.kind === 'entry') {
         const use = response.value as DeliveredAssociation;
         if (use.address.investigram === owner) { uses.push(use); items.push(...use.content); }
       } else if (response.kind === 'member') {
@@ -746,12 +746,14 @@ for (const mode of ['whole', 'selected', 'mixed', 'bounded']) test(`page-situati
     assert.equal(result.kind, 'answer'); if (result.kind !== 'answer') return;
     const deliveries = result.usage.attempts.find(attempt => attempt.attempt === result.reporting!.attempt)!.contributionDeliveries!;
     const actual = deliveries.filter(delivery => (delivery.kind === 'association' ? delivery.association.investigram : delivery.kind === 'item' ? delivery.item.investigram : null) === owner);
+    assert.ok(actual.every(delivery => delivery.purposes.length === 1 && delivery.purposes[0] === 'fixed-examination'));
     assert.equal(actual.filter(delivery => delivery.kind === 'association').length, uses.length);
     assert.deepEqual(actual.filter(delivery => delivery.kind === 'item').map(delivery => [delivery.item, delivery.route]), items.map(delivered => [delivered.address, delivered.route]));
     for (const work of answerWork) {
-      const request = work.query.kind === 'contribution' ? work.query.request as { association: AssociationAddress } : assert.fail();
-      const withheld = mode === 'bounded' && ['inner', 'contrast'].includes(request.association.declaration);
+      const request = work.query.kind === 'contribution' ? work.query.request as { entry: AssociationAddress } : assert.fail();
+      const withheld = mode === 'bounded' && ['inner', 'contrast'].includes(request.entry.declaration);
       assert.equal(work.delivery, withheld ? 'withheld' : 'delivered');
+      assert.deepEqual(work.outcome!.purposes, ['fixed-examination']);
       assert.equal(work.outcome!.status, withheld ? 'unavailable' : 'available');
       if (withheld) { assert.deepEqual(work.outcome!.contributions, []); assert.match(work.reason!, /character bound/); }
     }
@@ -857,15 +859,15 @@ test('a survey publishes focused vocabulary, placed accounts and their character
     assert.equal(ledger.questions('organizing-focus').length, 0);
     assert.equal(ledger.bookObjects().length, 1);
   }
-  assert.throws(() => submit(undefined, true), /eligible map associations/);
+  assert.throws(() => submit(undefined, true), /eligible map entries/);
   const surveyAnswer = { key: 'coverage', qualification: caveat, items: [{ key: 'answer', type: 'book-survey-coverage', body: coverage }],
     declarations: [{ key: 'answer', operation: 'add', target: { kind: 'result', result: survey.result },
       members: [local('coverage'), use('map', 'definition')] }] };
   assert.throws(() => submit('definition', false, [surveyAnswer]), /Select the description declaration "definition"/);
   const nodeAssessingTag = suppliedAssessment('other', 'node-characterization', ref('placement'), [use('map', 'definition')]);
-  assert.throws(() => submit('definition', false, [nodeAssessingTag]), /eligible map associations/);
+  assert.throws(() => submit('definition', false, [nodeAssessingTag]), /eligible map entries/);
   const focusAssessingNode = suppliedAssessment('other', 'organizing-focus', ref('focus'), [use('map', 'assignment')]);
-  assert.throws(() => submit('assignment', false, [focusAssessingNode]), /eligible map associations/);
+  assert.throws(() => submit('assignment', false, [focusAssessingNode]), /eligible map entries/);
   assert.equal(ledger.position, before);
   const accepted = submit(), previous = { investigram: accepted.investigrams.map!, declaration: 'definition' };
   for (const [key, inquiry] of [['broad', 'focus'], ['tags', 'vocabulary'], ['placement', 'placement'], ['arch-placement', 'arch-placement'], ['architecture', 'architecture']] as const) {

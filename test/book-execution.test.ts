@@ -413,7 +413,7 @@ test('focused permissions apply to each new and displaced use and to every answe
       const covered = { ...designate, members: [...designate.members, { kind: 'association', association: old }] };
       const supply = { investigrams: [{ ...assessment, declarations: [covered] }] };
       if (allowed) propose(organizer, supply);
-      else assert.throws(() => propose(organizer, supply), /eligible map associations/);
+      else assert.throws(() => propose(organizer, supply), /eligible map entries/);
       for (const change of [{ operation: 'add', target, members }, { operation: 'supersede', target, members, displaces: [old], grounds },
         { operation: 'withdraw', displaces: [old], grounds }]) {
         const contribution = { investigrams: [{ ...assessment, declarations: [designate, { ...change, key: 'label' }] }] };
@@ -582,7 +582,7 @@ test('focused startup reports omitted map members and node attributes without ac
         ...keys.map(declaration => ({ kind: 'association' as const, association: { investigram: { local: 'arrangement' }, declaration } }))] },
     ] }], { invocation: organizer.id });
   for (const [operation, request, contract, prefix, notice] of [
-    ['organizing-focus', question('organizing-focus', []), bookAccountResults[1]!, '', /three distinct map associations/],
+    ['organizing-focus', question('organizing-focus', []), bookAccountResults[1]!, '', /three distinct map entries/],
     ['node-characterization', question('node-characterization', [{ kind: 'book-object', object: page.id }]), bookAccountResults[2]!, 'node-', /three current node attributes/],
   ] as const) {
     const { agent } = participant([input => {
@@ -670,3 +670,46 @@ test('a selected label cannot supply the missing brief of the designated focus a
   assert.equal(ledger.designations(result).length, 1);
   assert.equal(ledger.bookObjects().length, 0);
 });
+
+for (const route of ['direct', 'supplied with catalogue', 'supplied by identity'] as const) {
+  test('Architectural Survey retains only the actual producer catalogue receipts, ' + route, async () => {
+    const { organizingContent, organizingOperations, organizingResults, surveyContract } = await import('../src/lib/contributions/book-organizing.js');
+    const catalog = { ...operations, ...organizingOperations([]) };
+    const ledger = new ContributionLedger({ session, investigations: operationContracts(catalog),
+      resultContract: id => [...bookAccountResults, ...organizingResults].find(contract => contract.id === id),
+      catalog: new ContentCatalog([proseContract, identificationContract, ...bookContentContracts, ...bookAccountContent, ...organizingContent]) });
+    const entity = submit(ledger, agentic(), [{ key: 'seed', qualification: caveat, entities: [{ key: 'module', entityKind: 'module' }] }]).entity('module');
+    const target = ledger.invoke(question('architectural-survey', [{ kind: 'entity', entity }]));
+    const survey = ledger.invoke({ ...question('organizer'), operation: 'book-survey', resultContract: surveyContract.id });
+    const direct = route === 'direct', invocation = direct ? target.invocation : survey.invocation;
+    const { agent } = participant([
+      ...(route === 'supplied with catalogue' ? [(): DialogReply => ({ kind: 'tools', requests: [{ kind: 'attribute-catalogue', informand: entity }] })] : []),
+      () => ({ kind: 'submit', contribution: { investigrams: [account('architecture', 'architectural-survey', target.result.id, !direct),
+        ...(direct ? [] : [{ key: 'survey', qualification: caveat, items: [{ key: 'coverage', type: 'book-survey-coverage',
+          body: { coverage: 'One module', limitations: ['Controlled'], unresolvedLeads: [], stoppingReason: 'Receipt comparison' } }],
+          declarations: [{ key: 'survey', operation: 'add', target: { kind: 'result', result: survey.result.id }, members: [local('survey', 'coverage')] }] }])] } }),
+    ]);
+    const operation = { ...catalog[invocation.request.operation]!, contract: direct ? bookAccountResults[0]! : surveyContract };
+    const execution = await conductDialog({ ledger, invocation: invocation.id, agent, operation, operations: catalog, check: async () => {},
+      store: new MemoryProgramRecordStore(), evidence: { lookup: () => undefined, query: () => ({ status: 'available', records: [], selected: [], limitations: [] }) } });
+    assert.equal(execution.outcome.kind, 'accepted');
+    const owner = execution.outcome.acceptance.productions[0]!.investigrams.architecture!;
+    const inputs = ledger.publicationInputs(owner);
+    assert.equal(inputs.production, execution.production.id);
+    const catalogues = inputs.deliveries.filter(value => value.kind === 'attribute-catalogue');
+    assert.deepEqual(catalogues.map(value => [value.informand, value.domain, value.purposes, value.listed]),
+      route === 'supplied by identity' ? [] : [[entity, direct ? 'architecture' : 'book', ['support'], []]]);
+    for (const receipt of catalogues) assert.ok(receipt.position < inputs.position);
+    const changes = [target, survey].map(({ invocation }) => {
+      const value = submit(ledger, agentic(), [{ key: 'add', attributes: [{ key: 'q', label: 'Empty', type: 'collection', entity, meaning: 'New information' }] }],
+        { invocation: invocation.id });
+      return { informand: entity, attribute: value.acceptance.productions[0]!.attributes!.q! };
+    });
+    const expected = direct ? changes.slice(0, 1) : route === 'supplied with catalogue' ? changes : [];
+    assert.deepEqual(ledger.status.investigram(owner).producing.map(value => value.change), expected);
+    const reader = ledger.begin({ producer: agentic(), invocation: target.invocation.id });
+    const delivered = reader.association({ investigram: owner, declaration: 'answer' });
+    assert.ok(!JSON.stringify(delivered).includes(changes[1]!.attribute));
+    assert.equal(delivered.owner.withheld.some(value => value.includes('cause details withheld')), route === 'supplied with catalogue');
+  });
+}

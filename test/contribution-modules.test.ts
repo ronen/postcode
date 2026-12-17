@@ -78,7 +78,7 @@ test('equivalent recomputation reuses the established findings and never renews 
   const before = [ledger.position, ledger.entities().length, identifying()];
   // The agent can add a separate interpretation. Only the delegated policy may withdraw the finding.
   const handle = ledger.begin({ producer: agent });
-  handle.baseline(entity);
+  handle.entityContext(entity);
   const withdrawal = { key: 'withdraw', operation: 'withdraw', displaces: [use], grounds: { text: 'The file name does not describe the responsibility.' } };
   assert.throws(() => ledger.accept([{ production: handle, contribution: { investigrams: [{ key: 'attempt', qualification: caveat,
     declarations: [withdrawal] }] } }]), /designated production authority/);
@@ -152,7 +152,7 @@ async function exportsSession(order: 'direct' | 'contributions-first' | 'contrib
   const independent = () => {
     for (const [key, target] of [['other', moduleEntity(store, other)!], ['same', entity]] as const) {
       const handle = ledger.begin({ producer: agent });
-      handle.baseline(target);
+      handle.entityContext(target);
       ledger.accept([{ production: handle, contribution: { investigrams: [{ key, qualification: caveat,
         items: [{ key: 'id', type: 'identification', body: { name: `Interpreted ${key}`, nameOrigin: 'assigned', designation: 'An interpreted identification' } },
           { key: 'p', type: 'prose', body: { text: 'An interpreted account.' } }],
@@ -197,7 +197,9 @@ test('a withdrawn use of a method\'s finding is captured by a fresh answer, show
   const before = answer(), use = before.contributions.naming[0]!.association, exportsUse = before.contributions.surface!.uses[0]!.association;
   // Authorization is independent of delivery and checked for every target.
   const handle = revision(ledger, [use, exportsUse]);
-  handle.baseline(entity);
+  const naming = handle.inventory({ kind: 'entity', entity, attribute: 'name' }, 'current-only');
+  assert.deepEqual(naming.listed, [use]);
+  handle.association(use, { content: true });
   assert.equal(handle.member(exportsUse, before.contributions.surface!.item).item.qualification?.status, 'mechanically-derived');
   ledger.accept([{ production: handle, contribution: { investigrams: [{ key: 'w', qualification: organizing, declarations: [
     { key: 'name', operation: 'withdraw', displaces: [use], grounds: { text: 'The file name does not describe the responsibility.' } },

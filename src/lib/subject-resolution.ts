@@ -2,7 +2,7 @@ import { sessionLedger } from './contributions/modules.js';
 import { availableSubject, contributionReference, entityRecord, subjectOwner } from './contributions/subjects.js';
 import type { ExactSubject } from './contributions/subjects.js';
 import type { EntityId, QueryResultId } from './contributions/model.js';
-import type { NameMatch } from './contributions/ledger.js';
+import type { NameMatch, NamePopulation } from './contributions/ledger.js';
 import { isAnswerReference } from './answer-references.js';
 import { freezeOwned } from './immutable.js';
 import { completedMaterialization } from './evaluation-state.js';
@@ -33,6 +33,7 @@ export interface SubjectResolution {
   readonly qualifications: readonly string[];
   readonly prerequisites: readonly RecordId[];
   readonly support: readonly LookupSupport[];
+  readonly namePopulation?: NamePopulation;
   readonly identifications?: readonly NameMatch[];
 }
 
@@ -41,6 +42,7 @@ export function resolveSubjects(store: ProgramRecordStore, session: SessionId, d
   designation: SubjectDesignation, populations: { modules?: EvaluationRecord; organization?: OrganizationEvaluationRecord } = {}): SubjectResolution {
   const ledger = sessionLedger(store, session);
   const identifications: NameMatch[] = [];
+  let namePopulation: SubjectResolution['namePopulation'];
   const modules = populations.modules ? store.get(populations.modules.id) : undefined;
   const organization = populations.organization ? store.get(populations.organization.id) : undefined;
   if (modules && (modules.kind !== 'evaluation' || modules.requirement !== 'modules' || modules.session !== session)) throw new Error('Expected same-Session module lookup population');
@@ -63,7 +65,7 @@ export function resolveSubjects(store: ProgramRecordStore, session: SessionId, d
     ...item.contexts.flatMap(id => { const context = store.get(id); return context.kind === 'claim-context' ? context.limitations : []; }),
   ]))];
   const finish = (status: SubjectResolution['status'], candidates: readonly ResolvedSubject[] = []): SubjectResolution => freezeOwned({
-    status, candidates, criteria, qualifications, prerequisites: outcomes.map(item => item.id), support, ...(identifications.length ? { identifications } : {}),
+    status, candidates, criteria, qualifications, prerequisites: outcomes.map(item => item.id), support, ...(namePopulation ? { namePopulation } : {}), ...(identifications.length ? { identifications } : {}),
   });
   const candidate = (id: RecordId, reference: string): ResolvedSubject => {
     const entity = store.get(id);
@@ -107,7 +109,9 @@ export function resolveSubjects(store: ProgramRecordStore, session: SessionId, d
     }
   }
   const commonMatches: ResolvedSubject[] = [];
-  for (const match of ledger.lookupName(designation.value, { history: true }).matches) {
+  const { matches: names, name: _name, ...population } = ledger.lookupName(designation.value, { history: true });
+  namePopulation = population;
+  for (const match of names) {
     const target = commonCandidate({ kind: 'entity', entity: match.entity }, match.entity);
     if (!definition.subjects.includes(target.kind)) continue;
     identifications.push(match);

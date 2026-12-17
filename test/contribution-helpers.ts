@@ -80,7 +80,9 @@ export function explainAdmission(ledger: ContributionLedger, module: EntityId, r
   options: { readonly key?: string; readonly prepare?: (handle: ProductionHandle) => void; readonly model?: string } = {}): Submitted {
   const key = options.key ?? 'summary';
   return submit(ledger, agentic(options.model), handle => {
-    handle.baseline(module);
+    // Deliberately acquire naming information in this controlled producer.
+    // Real dialog startup and catalogue sensitivity are exercised separately.
+    for (const name of ledger.identifications(module)) handle.association(name.address, { content: true });
     options.prepare?.(handle);
     return [{ key, qualification: caveat, referents: [module],
       items: [{ key: 'admission', type: 'prose', body: { text: 'An admitted request starts work immediately.' } }],

@@ -146,7 +146,7 @@ test('addition, supersession and withdrawal change the standing of exact uses on
   assert.deepEqual(ledger.associations(topic, 'current'), []);
   assert.equal(ledger.standing(original).state, 'displaced');
   assert.equal(ledger.declaration(third.use('c', 'retract')).operation, 'withdraw');
-  assert.throws(() => ledger.association(third.use('c', 'retract')), /establishes no association/);
+  assert.throws(() => ledger.association(third.use('c', 'retract')), /establishes no entry/);
   // Explicit re-adoption is a new addition referencing the earlier content with current grounds; no old use is reinstated.
   const fourth = submit(ledger, agentic('scripted-d'), [{ key: 'd', declarations: [{ key: 'readopt', operation: 'add', qualification: caveat, target: topic,
     members: [{ kind: 'item', item: first.item('a', 'p') }], grounds: { text: 'Re-examined: immediate admission holds for the closed state.' } }] }]);
@@ -162,13 +162,13 @@ test('displacement requires exact earlier uses of compatible attributes, with qu
   const other = discoverModule(ledger, 'other.ts').entity('module');
   rejects(ledger, agentic(), [{ ...base, declarations: [{ key: 'd', operation: 'supersede', target: { ...topic, entity: other }, members: [local('b', 'p')], displaces: [identify], grounds: { text: 'g' } }] }], /same target and role/);
   rejects(ledger, agentic(), [{ ...base, declarations: [{ key: 'd', operation: 'withdraw', displaces: [identify] }] }], /require attributable qualified grounds/);
-  rejects(ledger, agentic(), [{ ...base, declarations: [{ key: 'd', operation: 'withdraw', displaces: [], grounds: { text: 'g' } }] }], /at least one exact earlier association/);
-  rejects(ledger, agentic(), [{ ...base, declarations: [{ key: 'd', operation: 'withdraw', displaces: [identify, identify], grounds: { text: 'g' } }] }], /Duplicate displaced association/);
+  rejects(ledger, agentic(), [{ ...base, declarations: [{ key: 'd', operation: 'withdraw', displaces: [], grounds: { text: 'g' } }] }], /at least one exact earlier entry/);
+  rejects(ledger, agentic(), [{ ...base, declarations: [{ key: 'd', operation: 'withdraw', displaces: [identify, identify], grounds: { text: 'g' } }] }], /Duplicate displaced entry/);
   rejects(ledger, agentic(), [{ ...base, declarations: [{ key: 'a', operation: 'add', target: topic, members: [local('b', 'p')] },
     { key: 'd', operation: 'withdraw', displaces: [{ investigram: { local: 'b' }, declaration: 'a' }], grounds: { text: 'g' } }] }], /must predate this acceptance/);
   rejects(ledger, agentic(), [{ ...base, declarations: [{ key: 'a', operation: 'add', target: topic, members: [local('b', 'p')], displaces: [identify] }] }], /An addition displaces nothing/);
   const withdrawn = submit(ledger, agentic(), [{ key: 'w', declarations: [{ key: 'w', operation: 'withdraw', qualification: caveat, displaces: [identify], grounds: { text: 'g' } }] }]);
-  rejects(ledger, agentic(), [{ ...base, declarations: [{ key: 'd', operation: 'withdraw', displaces: [withdrawn.use('w', 'w')], grounds: { text: 'g' } }] }], /Expected a reference to an association use/);
+  rejects(ledger, agentic(), [{ ...base, declarations: [{ key: 'd', operation: 'withdraw', displaces: [withdrawn.use('w', 'w')], grounds: { text: 'g' } }] }], /Expected a reference to an entry/);
   rejects(ledger, agentic(), [{ ...base, declarations: [{ key: 'd', operation: 'add', target: topic, members: [{ kind: 'association', association: identify }] }] }], /Only a result designation/);
 });
 

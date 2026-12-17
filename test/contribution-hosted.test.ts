@@ -16,7 +16,7 @@ const input = { attempt: id('production', 'f') as RecordId, instructions: 'Expla
   request: { invocation: id('invocation', '1'), result, operation: 'state-behavior', fresh: false, parameters: {}, resultContract: 'postcode/state-diagram-answer@1',
     subjects: [{ role: null, subject: { kind: 'entity', entity }, moduleRecord: module }] },
   notices: [{ change: { investigram, declaration: 'use' }, operation: 'withdraw', displaces: [{ investigram, declaration: 'old' }], establishes: null }],
-  responses: [{ tool: 'contribution', kind: 'baseline', value: { entity, entityKind: 'module', identifications: [{ address: { investigram, declaration: 'identify' },
+  responses: [{ tool: 'contribution', kind: 'entry', value: { entity, entityKind: 'module', entries: [{ address: { investigram, declaration: 'identify' },
     owner: { investigram, production: id('production', '2'), qualification: { status: 'mechanically-derived', method: 'm', scope: `session:module:${'c'.repeat(64)}`, limitations: [literal], contexts: [claim] } },
     content: [{ address: { investigram, item: 'name' }, type: 'module-identification', item: { key: 'name', type: 'module-identification', body: { claim, name: 'breaker.ts', handle: 'breaker' }, evidence: [claim] } }] }] } }],
   remaining: { milliseconds: 10_000, calls: 5, toolCalls: 10, repairs: 1 } } as unknown as DialogInput;
@@ -42,7 +42,7 @@ test('the hosted transport carries the contribution dialog with exact handles an
     // Every identity reached the model as a short handle; names, local keys, prose and scope text are literal.
     const text = JSON.stringify(message);
     assert.equal(text.includes(session) && !text.includes(literal), false);
-    const baseline = message.responses[0].value, identification = baseline.identifications[0];
+    const baseline = message.responses[0].value, identification = baseline.entries[0];
     handles = { entity: message.request.subjects[0].subject.entity, module: message.request.subjects[0].moduleRecord, result: message.request.result,
       investigram: identification.address.investigram, claim: identification.content[0].item.body.claim };
     assert.deepEqual([baseline.entity, identification.owner.investigram, message.notices[0].change.investigram, identification.owner.qualification.contexts[0], identification.content[0].item.evidence[0]],
@@ -50,13 +50,13 @@ test('the hosted transport carries the contribution dialog with exact handles an
     assert.deepEqual([identification.content[0].item.body.name, identification.address.declaration, identification.owner.qualification.limitations[0], identification.owner.qualification.scope, message.request.resultContract],
       ['breaker.ts', 'identify', literal, `session:module:${'c'.repeat(64)}`, 'postcode/state-diagram-answer@1']);
     for (const handle of Object.values(handles)) assert.match(handle, /^r[\w-]+\.[0-9a-z]+$/);
-    return [call('request_information', { requests: [{ kind: 'source', subject: handles.module }, { kind: 'association', association: { investigram: handles.investigram, declaration: 'identify' }, content: true },
-      { kind: 'inventory', scope: { kind: 'entity', entity: handles.entity, role: 'topic', topic: null }, inventory: 'current-only' }, { kind: 'item', item: { investigram: 'made-up-handle', item: 'name' } }] })];
+    return [call('request_information', { requests: [{ kind: 'source', subject: handles.module }, { kind: 'entry', entry: { investigram: handles.investigram, declaration: 'identify' }, content: true },
+      { kind: 'inventory', scope: { kind: 'entity', entity: handles.entity, attribute: 'name' }, inventory: 'current-only' }, { kind: 'item', item: { investigram: 'made-up-handle', item: 'name' } }] })];
   };
   const requested = await dialogue.exchange(input, signal, item => reported.push(item));
   // Tool requests are decoded structurally to canonical identities; an unknown handle stays explicitly unresolvable.
-  assert.deepEqual(requested, { kind: 'tools', requests: [{ kind: 'source', subject: module }, { kind: 'association', association: { investigram, declaration: 'identify' }, content: true },
-    { kind: 'inventory', scope: { kind: 'entity', entity, role: 'topic', topic: null }, inventory: 'current-only' }, { kind: 'item', item: { investigram: 'invalid-investigator-reference:made-up-handle', item: 'name' } }] });
+  assert.deepEqual(requested, { kind: 'tools', requests: [{ kind: 'source', subject: module }, { kind: 'entry', entry: { investigram, declaration: 'identify' }, content: true },
+    { kind: 'inventory', scope: { kind: 'entity', entity, attribute: 'name' }, inventory: 'current-only' }, { kind: 'item', item: { investigram: 'invalid-investigator-reference:made-up-handle', item: 'name' } }] });
   assert.deepEqual(captures[0]!.references.resolutions.map(item => item.reference), [module, investigram, entity, null]);
   reply = message => {
     // A program-evidence response is translated by its typed record structure, and its host identity mapping by key.
@@ -205,13 +205,13 @@ test('authored option context decodes existing handles and preserves local refer
   const message = codec.message(input);
   const request = (message.content as { request: { subjects: { subject: { entity: string } }[] } }).request;
   const knownEntity = request.subjects[0]!.subject.entity;
-  const supplied = (message.responses as { value: { identifications: { address: { investigram: string } }[] } }[])[0]!.value.identifications[0]!.address.investigram;
+  const supplied = (message.responses as { value: { entries: { address: { investigram: string } }[] } }[])[0]!.value.entries[0]!.address.investigram;
   const option = (context?: unknown[]) => ({ key: 'next', meaning: 'Inspect with optional context.', request: { operation: 'examine-content',
     subjects: [{ subject: { kind: 'investigram', investigram: supplied } }], ...(context === undefined ? {} : { context }) } });
   for (const context of [undefined, [], [
     { kind: 'entity', entity: knownEntity }, { kind: 'investigram', investigram: supplied },
     { kind: 'content', item: { investigram: supplied, item: 'name' } },
-    { kind: 'designation', association: { investigram: supplied, declaration: 'answer' } },
+    { kind: 'designation', entry: { investigram: supplied, declaration: 'answer' } },
     { kind: 'content', item: { investigram: { local: 'new' }, item: 'model' }, component: 'state:idle' },
     { kind: 'entity', entity: { local: 'local-entity' } }, { kind: 'scope', scope: 'literal scope' },
   ]]) {
@@ -246,7 +246,7 @@ test('real retained export bodies supply usable handles and copy back without ch
   const production = ledger.begin({ producer: agentic() });
   const delivered = production.association(selected.address, { content: true });
   const codec = contributionProtocol.codec();
-  const encoded = codec.message({ ...input, responses: [{ tool: 'contribution', kind: 'association', value: delivered }] });
+  const encoded = codec.message({ ...input, responses: [{ tool: 'contribution', kind: 'entry', value: delivered }] });
   const value = (encoded.responses as { value: typeof delivered }[])[0]!.value;
   const original = delivered.content[0]!.item, item = value.content[0]!.item;
   assert.ok(original); assert.ok(item);
@@ -320,4 +320,83 @@ test('page-situation exact answer routes and typed recommendations use scoped wi
   assert.equal(decoded.kind, 'submit'); if (decoded.kind !== 'submit') return;
   assert.deepEqual(decoded.contribution, { investigrams: [{ key: 'x', items: [{ key: 'answer', type: 'page-situation', body }] }] });
   codec.close();
+});
+
+test('hosted catalogue discovery uses fresh private handles through retention, review, supporting acquisition and inspection', async () => {
+  const { createLedger, agentic, caveat, submit, summaryInvocation } = await import('./contribution-helpers.js');
+  const { conductDialog } = await import('../src/lib/contributions/dialog.js');
+  const { selectContributionInspection } = await import('../src/lib/contributions/inspection.js');
+  const { MemoryProgramRecordStore } = await import('../src/lib/memory-store.js');
+  const ledger = createLedger(), store = new MemoryProgramRecordStore();
+  store.put([{ kind: 'session', id: ledger.session, session: ledger.session, method: 'test/session@1', methods: ['test/session@1'] }]);
+  const queue = submit(ledger, agentic(), [{ key: 'create', qualification: caveat, entities: [{ key: 'q', entityKind: 'queue' }] }]).entity('q');
+  const inspect = () => selectContributionInspection(store, ledger, [{ kind: 'entity', entity: queue }]);
+  const empty = inspect();
+  const execution = (fresh: boolean, script: (message: any, results: any[]) => unknown) => {
+    let failure: unknown;
+    const agent = openAIDialogAgent(sentinel, { fetch: async (_, options) => {
+      try {
+        const { input } = JSON.parse(String(options?.body));
+        assert.doesNotMatch(JSON.stringify(input), /session:|"association"|"associationDependencies"|"concerns"|restricted-concerns/);
+        const message = JSON.parse(input.at(-1).content);
+        return response([script(message, message.responses ?? JSON.parse(input.at(-2).output))]);
+      } catch (error) { failure = error; return response([]); }
+    } });
+    return conductDialog({ ledger, store, invocation: summaryInvocation(ledger, queue, null, fresh).invocation.id, agent,
+      evidence: { lookup: () => undefined, query() { throw Error('Unexpected source request'); } }, check: async () => {},
+      operation: { id: 'summarize', method: 'test/discover@1', objective: 'Describe this queue.' } }).then(value => {
+        if (failure) throw failure;
+        assert.equal(value.outcome.kind, 'accepted');
+        return value;
+      });
+  };
+  let firstHandle = '';
+  const first = await execution(false, (message, results) => {
+    firstHandle = message.request.subjects[0].subject.entity;
+    assert.deepEqual([results[0].value.entityKind, results[0].value.catalogue.total], ['queue', 0]);
+    return call('submit_contribution', { investigrams: [{ key: 'review', qualification: caveat,
+      attributes: [{ key: 'policy', entity: firstHandle, type: 'concern', label: 'Admission', meaning: 'When work can start' }],
+      items: [{ key: 'account', type: 'prose', body: { text: 'Admission requires a free slot.' } }],
+      declarations: [{ key: 'use', operation: 'add', target: { kind: 'entity', entity: firstHandle, attribute: { local: 'policy' } },
+        members: [{ kind: 'item', item: { investigram: { local: 'review' }, item: 'account' } }] },
+      { key: 'answer', operation: 'add', target: { kind: 'result', result: message.request.result },
+        members: [{ kind: 'entry', entry: { investigram: { local: 'review' }, declaration: 'use' } }] }] }] });
+  });
+  const owner = first.production.investigrams[0]!, attribute = ledger.definedBy(owner)[0]!.key;
+  let turn = 0;
+  const next = await execution(true, (message, results) => {
+    const informand = message.request.subjects[0].subject.entity;
+    assert.notEqual(informand, firstHandle);
+    if (++turn === 1) {
+      const definition = results[0].value.catalogue.entries[0];
+      assert.deepEqual([definition.informand, definition.meaning, definition.key], [informand, 'When work can start', attribute]);
+      assert.equal(results[1].value[0].declaration.members[0].entry.investigram, definition.origin.owner);
+      assert.deepEqual(results[1].purposes, ['historical-review']);
+      return call('request_information', { requests: [{ kind: 'definition', informand, attribute: definition.key },
+        { kind: 'inventory', scope: { kind: 'entity', entity: informand, attribute: definition.key }, inventory: 'current-only' }] });
+    }
+    if (turn === 2) {
+      const entry = results[1].value.listed[0];
+      assert.equal(entry.investigram, results[0].value.origin.owner);
+      return call('request_information', { requests: [{ kind: 'review-entry', entry, content: true }, { kind: 'entry', entry, content: true },
+        { kind: 'review-entry', entry: { ...entry, declaration: 'other' } }, { kind: 'entry', entry, purpose: 'historical-review' }] });
+    }
+    assert.deepEqual(results.map(value => value.purposes ?? value.tool), [['historical-review'], ['support'], 'unavailable', 'unavailable']);
+    assert.deepEqual(results[0].value, results[1].value);
+    assert.deepEqual(results[1].value.declaration.target, { kind: 'entity', entity: informand, attribute });
+    assert.equal(results[1].value.content[0].item.body.text, 'Admission requires a free slot.');
+    assert.deepEqual(results[1].value.owner.causes, []);
+    return call('submit_contribution', { investigrams: [], report: { inability: 'No additional account.' } });
+  });
+  assert.equal(turn, 3);
+  assert.deepEqual(next.production.deliveries.map(value => [value.kind, ...value.purposes]), [
+    ['attribute-catalogue', 'support'], ['scope', 'historical-review'], ['association', 'historical-review'],
+    ['definition', 'support'], ['scope', 'support'], ['association', 'historical-review'], ['item', 'historical-review'],
+    ['association', 'support'], ['item', 'support']]);
+  const current = inspect();
+  assert.deepEqual(empty.attributes, []);
+  assert.notEqual(empty.id, current.id);
+  assert.deepEqual(current.attributes.map(value => value.key), [attribute]);
+  assert.deepEqual(current.uses, [{ investigram: owner, declaration: 'use' }]);
+  assert.deepEqual(current.items, [{ investigram: owner, item: 'account' }]);
 });

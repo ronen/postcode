@@ -37,8 +37,9 @@ export function proseContribution(input: DialogInput, text = 'Controlled finding
   const key = options.key ?? 'answer';
   const member = { kind: 'item' as const, item: { investigram: { local: key }, item: 'prose' } };
   const owner: SubmittedInvestigram = { key, qualification: caveat,
+    ...(options.associate ? { attributes: [{ key: 'functionality', entity: options.associate, type: 'concern', label: 'Functionality', meaning: 'What this Entity does' }] } : {}),
     items: [{ key: 'prose', type: 'prose', body: { text }, evidence: options.evidence ?? [] }],
     declarations: [{ key: 'answer', operation: 'add', target: { kind: 'result', result: input.request.result }, members: [member] },
-      ...(options.associate ? [{ key: 'about', operation: 'add' as const, target: { kind: 'entity' as const, entity: options.associate, role: 'topic' as const, topic: 'functionality' }, members: [member] }] : [])] };
+      ...(options.associate ? [{ key: 'about', operation: 'add' as const, target: { kind: 'entity' as const, entity: options.associate, attribute: { local: 'functionality' } }, members: [member] }] : [])] };
   return { investigrams: [owner] };
 }

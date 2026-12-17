@@ -80,7 +80,7 @@ test('designated membership is exact, finite and may span investigrams', () => {
   const target = { kind: 'result' as const, result: result.id };
   rejects(ledger, agentic(), [{ key: 'x', qualification: caveat, declarations: [
     { key: 'a', operation: 'add', target, members: [own('b')] }, { key: 'b', operation: 'add', target, members: [own('a')] }] }], /circular membership/);
-  rejects(ledger, agentic(), [{ key: 'x', qualification: caveat, declarations: [{ key: 'a', operation: 'add', target, members: [own('missing')] }] }], /association use/);
+  rejects(ledger, agentic(), [{ key: 'x', qualification: caveat, declarations: [{ key: 'a', operation: 'add', target, members: [own('missing')] }] }], /reference to an entry/);
   const before = snapshot(ledger);
   const nested = submit(ledger, agentic('nested'), [{ key: 'x', qualification: caveat, items: [{ key: 'p', type: 'prose', body: { text: 'Extra.' } }], declarations: [
     { key: 'outer', operation: 'add', target, members: [own('inner'), { kind: 'association', association: summary.use('summary', 'answer') }] },
@@ -176,7 +176,7 @@ test('production outcomes separate invalid submissions, content-only retention a
   assert.equal(ledger.investigrams().length, 2);
   // Prose designated as the answer does not silently fulfill the required specialized form; the entire declaration set is withheld.
   const prose = await produce(ledger, request, production => {
-    production.baseline(module);
+    production.entityContext(module);
     return { report: { inability: 'I could not construct the requested table, but here is what I established.' },
       investigrams: [{ key: 'partial', qualification: caveat, items: [{ key: 'p', type: 'prose', body: { text: 'States: Closed and Open.' } }],
         declarations: [answer(result.id, 'partial', 'p'), { key: 'topic', operation: 'add', target: { kind: 'entity', entity: module, role: 'topic', topic: 'states' },

@@ -75,6 +75,7 @@ test('the state-behavior investigation, its diagram, exact access and a retained
       const [selected, option] = input.responses as { tool: string; kind?: string; value: { coverage?: string; item?: { type: string }; value?: { key: string; meaning: string } } }[];
       // The exact selected content arrives as the subject, and the invoked option arrives as substantive input.
       assert.deepEqual([selected!.kind, selected!.value.item?.type, option!.kind, option!.value.value?.key], ['item', 'state-model', 'metadata', 'reopen']);
+      assert.deepEqual(input.responses.map(value => value.tool === 'contribution' && value.purposes), [['fixed-examination'], ['support']]);
       assert.deepEqual([input.request.operation, input.request.resultContract], ['examine-content', null]);
       const owner = (input.request.subjects[0] as { subject: { item: { investigram: string } } }).subject.item.investigram;
       return { kind: 'tools', requests: [{ kind: 'contribution', investigram: owner }] };
@@ -89,7 +90,7 @@ test('the state-behavior investigation, its diagram, exact access and a retained
     // 4. An explicit fresh investigation of the first question: supplied the current answer, it adds an alternative.
     [input => {
       assert.equal(input.request.fresh, true);
-      assert.deepEqual(input.responses.map(response => (response as { kind?: string }).kind), ['baseline', 'designations']);
+      assert.deepEqual(input.responses.map(response => (response as { kind?: string }).kind), ['entity-context', 'designations']);
       return stateAccount('again', ['closed', 'open', 'half-open'])(input);
     }],
   ]);

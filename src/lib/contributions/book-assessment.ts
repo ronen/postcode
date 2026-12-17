@@ -40,6 +40,6 @@ export function organizerCoverage(owners: readonly Investigram[], invocation: In
   }
   return changes.filter(change => !covered.has(change.address)).map(change => ({
     kind: 'coverage', result: invocation.result,
-    reason: `Select the ${change.role} declaration "${change.key}" of investigram "${change.owner}" as an exact association member of an eligible focused answer in this submission.`,
+    reason: `Select the ${change.role} declaration "${change.key}" of investigram "${change.owner}" as an exact entry member of an eligible focused answer in this submission.`,
   }));
 }
