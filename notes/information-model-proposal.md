@@ -702,14 +702,21 @@ effects of a new tag-definition alternative on assignments and relationship
 perspectives, including same-submission references. Their selected definition
 stays exact. No automatic retagging occurs.
 
-In a controlled pair of trials, have a survey supply a characterization
-selecting A and B. In one trial it acquires the assignments individually.
-In the other it also acquires the collection as support. Have a later Book
-Survey add C and supply a covering answer selecting A, B and C alongside
-the earlier answer. Keep other inputs fixed. Check that the earlier answer
-still selects A and B in both trials. Trace the cause from adding C through
-collection membership only in the second trial. Distinguish it from the
-new answer's effect on readers of the answers attribute. Verify that
+In a controlled pair of trials, have a Book Survey supply two Node
+Characterization answers in one submission. The first selects assignments
+A and B for one node. The second assesses a different node with no
+independent dependency on the first node's assignments. In both trials
+the survey acquires A and B individually. Only in the second trial does
+it also acquire their collection as support. Keep other inputs fixed.
+
+Have a later Book Survey add C to the first node and supply a covering
+answer selecting A, B and C alongside the earlier answer. Check that the
+earlier answer still selects A and B in both trials. Trace the addition
+of C through the survey's collection acquisition to **both** original
+answers in the second trial and to neither in the first. Record whether
+the [shared exposure](#warning-breadth) warranted another look at the
+second node. Separately trace the new answer's effect on readers of the
+answers attribute of the first Node Characterization inquiry. Verify that
 omitting the required covering answer prevents acceptance of the addition.
 
 Under the later RECONSIDER design, another investigation would propose C
@@ -841,6 +848,32 @@ exposure, timing and book behavior. Coordinate revisions with decisions on
 information structure and authority, acquisition and discovery, and
 dependency derivation. Preserve the [foundation](../foundation/product-design.md)
 requirements for qualified accounts, identity, provenance and exact history.
+
+### Terminology
+
+Use the same terms in the governing documents, agent guidance and
+agent-facing protocol, including tool requests, submissions, responses
+and notices.
+
+- Use *concern* for what the judgments address, *cause* for the change
+  that flags a judgment for reconsideration and *warning* for its disclosure. A
+  restricted warning can indicate that a cause exists while withholding
+  its identity. Rename fields such as `concerns` and operations such as
+  `restricted-concerns` accordingly.
+- Use *entry* for the qualified use of content, including when requesting
+  or selecting it by exact address. Keep *declaration* for the record of
+  the operation that establishes or displaces entries.
+- Say *attribute catalogue* in full. Keep its implementation name distinct
+  from the ledger's `ContentCatalog`. Otherwise leave internal identifier
+  changes to implementation judgment.
+
+Keep Core Concepts focused on current definitions. In the MODEL decision
+records linked from those definitions, explain how to read *content
+association* and the reconsideration sense of *concern* in earlier decisions,
+including provisions that remain binding. Preserve the original decision
+text and leave unrelated uses of these words alone.
+
+### Decisions and implementation to reconcile
 
 | Decision material to reconcile | Change or preservation obligation |
 | --- | --- |
