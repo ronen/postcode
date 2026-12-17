@@ -1,3 +1,6 @@
+import type { Coverage, PageRequest } from './acquisition.js';
+import type { Informand } from './attributes.js';
+import type { DeliveryPurpose, DeliveryRecord } from './model.js';
 import type { DiscoveryScope } from './discovery.js';
 import type { RecordId } from '../records.js';
 import { canonical } from '../identity.js';
@@ -96,6 +99,7 @@ export interface DeliveredAssociation {
   readonly undeliveredMembers: readonly AssociationAddress[];
 }
 export interface DeliveredInventory {
+  readonly coverage?: Coverage;
   readonly scope: SelectionScope;
   readonly inventory: 'current-only' | 'all-history';
   /** Addresses only. Listing does not deliver the listed content. */
@@ -127,6 +131,15 @@ export class ProductionHandle {
   readonly #evidence = new Set<RecordId>();
   #acceptedInputs: { readonly deliveries: number; readonly evidence: readonly RecordId[] } = { deliveries: 0, evidence: [] };
   #closed = false;
+  #purposes: readonly DeliveryPurpose[] = ['support'];
+
+  /** Only host orchestration assigns purposes. Nested deliveries inherit the same contract. */
+  forPurposes<T>(purposes: readonly DeliveryPurpose[], acquire: () => T): T {
+    if (!purposes.length) throw new InvalidAcquisition('Missing acquisition purpose');
+    const previous = this.#purposes;
+    this.#purposes = [...new Set(purposes)];
+    try { return acquire(); } finally { this.#purposes = previous; }
+  }
 
   constructor(ledger: ContributionLedger, init: ProductionInit) {
     this.#ledger = ledger; this.id = init.id; this.producer = init.producer; this.invocation = init.invocation; this.opened = ledger.position;
@@ -165,15 +178,20 @@ export class ProductionHandle {
     }
     if (value.kind !== 'entity' || typeof value.entity !== 'string' || !this.#ledger.hasEntity(value.entity as EntityId)) return invalid('An Entity scope must name an existing Entity.');
     const entity = value.entity as EntityId;
+    if ('attribute' in value) {
+      if (value.role !== undefined || value.topic !== undefined || typeof value.attribute !== 'string') return invalid('Invalid attribute scope');
+      this.#definition(entity, value.attribute);
+      return { kind: 'entity', entity, attribute: value.attribute };
+    }
     if (value.role === 'identification' || value.role === 'any') return { kind: 'entity', entity, role: value.role };
     if (value.role !== 'topic' || value.topic !== null && (typeof value.topic !== 'string' || !value.topic.trim())) return invalid('A topical scope states one topic key, or null for every topic.');
     return { kind: 'entity', entity, role: 'topic', topic: value.topic };
   }
 
   /** The record is an owned immutable capture of what arrived; later changes to a caller's objects cannot rewrite it. */
-  #record(delivery: Delivery): void {
+  #record(delivery: DeliveryRecord): void {
     if (this.#closed) throw new Error('Production has concluded');
-    this.#deliveries.push(this.#ledger.capture(delivery));
+    this.#deliveries.push(this.#ledger.capture({ ...delivery, purposes: this.#purposes }));
     this.#ledger.status.invalidate();
   }
 
@@ -210,7 +228,7 @@ export class ProductionHandle {
 
   #allowed(domain: InvestigationDomain): boolean { return this.domain === 'book' || domain === 'architecture'; }
   #access(domain: InvestigationDomain): void { this.#open(); if (!this.#allowed(domain)) throw new InvalidAcquisition('Book-domain content is unavailable to an architecture-domain investigation.'); }
-  #visible(causes: readonly Cause[]): readonly Cause[] { return causes.filter(cause => this.#allowed(cause.operation === 'register' ? cause.event.domain : this.#ledger.declaration(cause.change).domain)); }
+  #visible(causes: readonly Cause[]): readonly Cause[] { return causes.filter(cause => this.#allowed(cause.operation === 'establish' ? this.#ledger.attribute(cause.change.informand, cause.change.attribute).domain : cause.operation === 'register' ? cause.event.domain : this.#ledger.declaration(cause.change).domain)); }
   #atomic<T>(run: () => T): T { const checkpoint = this.checkpoint(); try { return run(); } catch (error) { this.discard(checkpoint); throw error; } }
   #owner(investigram: InvestigramId): DeliveredOwner {
     const owner = this.#ledger.investigram(investigram), production = this.#ledger.production(owner.production);
@@ -316,11 +334,53 @@ export class ProductionHandle {
       undeliveredMembers: declaration.members.flatMap(member => member.kind === 'association' ? [member.association] : []) };
   }
 
+  #informand(id: Informand) {
+    this.#open();
+    if (this.#ledger.hasEntity(id as EntityId)) return;
+    if (this.#ledger.hasResult(id as QueryResultId)) {
+      this.#access(this.#ledger.invocation(this.#ledger.result(id as QueryResultId).origin).domain);
+      return;
+    }
+    if (this.domain !== 'book') throw new InvalidAcquisition('Informand unavailable');
+    this.#ledger.bookObject(id as BookObjectId);
+  }
+  #definition(id: Informand, key: string) {
+    this.#informand(id);
+    const definition = this.#ledger.attributes(id, this.domain).find(value => value.key === key);
+    if (!definition) throw new InvalidAcquisition('Attribute unavailable');
+    return definition;
+  }
+  definition(informand: Informand, attribute: string) {
+    const value = this.#definition(informand, attribute);
+    this.#record({ kind: 'definition', informand, attribute, position: this.#ledger.position, domain: this.domain });
+    return value;
+  }
+  catalogue(informand: Informand, options: PageRequest = {}) {
+    this.#informand(informand);
+    const { entries, ...coverage } = this.#ledger.catalogues.page(informand, this.domain, this.#ledger.position,
+      options, () => this.#ledger.attributes(informand, this.domain));
+    this.#record({ kind: 'attribute-catalogue', informand, position: coverage.capturedAt, domain: this.domain,
+      listed: entries.map(value => value.key), coverage });
+    return this.#ledger.capture({ informand, domain: this.domain, ...coverage, entries });
+  }
+  entityContext(entity: EntityId, options: PageRequest = {}) {
+    if (!this.#ledger.hasEntity(entity)) throw new InvalidAcquisition('Unknown Entity');
+    const { entityKind, modality, introducedBy } = this.#ledger.entity(entity);
+    return { entity, entityKind, modality, introducedBy, catalogue: this.catalogue(entity, options) };
+  }
+
   /** An explicitly scoped inventory of addresses. It records the acquired scope without delivering listed content. */
-  inventory(scope: SelectionScope, inventory: 'current-only' | 'all-history'): DeliveredInventory {
+  inventory(scope: SelectionScope, inventory: 'current-only' | 'all-history', page?: PageRequest): DeliveredInventory {
     this.#open();
     scope = this.#scope(scope);
     if (inventory !== 'current-only' && inventory !== 'all-history') throw new InvalidAcquisition('Unknown inventory kind.');
+    if (page) {
+      const { entries: listed, ...coverage } = this.#ledger.inventories.page({ scope, inventory }, this.domain, this.#ledger.position, page,
+        () => this.#ledger.associations(scope, inventory === 'current-only' ? 'current' : 'all')
+          .filter(entry => this.#allowed(entry.declaration.domain)).map(entry => entry.address));
+      this.#record({ kind: 'scope', position: coverage.capturedAt, scope, domain: this.domain, inventory, listed, complete: coverage.complete, coverage });
+      return { scope, inventory, listed, complete: coverage.complete, withheld: coverage.total - listed.length, coverage };
+    }
     const entries = this.#ledger.associations(scope, inventory === 'current-only' ? 'current' : 'all');
     const listed = entries.filter(entry => this.#allowed(entry.declaration.domain)).map(entry => entry.address), withheld = entries.length - listed.length;
     this.#record({ kind: 'scope', position: this.#ledger.position, scope, domain: this.domain, inventory, listed, complete: withheld === 0 });
@@ -415,6 +475,12 @@ export class ProductionHandle {
       establishes: declaration.operation === 'withdraw' ? null : change };
   }
 
+  notifyEstablishment(change: import('./model.js').EstablishmentAddress) {
+    const value = this.#definition(change.informand, change.attribute);
+    this.#record({ kind: 'establishment-notice', position: this.#ledger.position, change });
+    return { change, operation: 'establish' as const, position: value.position };
+  }
+
   notifyRegistration(change: import('./discovery.js').RegistrationAddress) {
     const event = this.#ledger.registration(change);
     this.#access(event.domain);
@@ -460,6 +526,6 @@ export class ProductionHandle {
     return this.#visible(this.#ledger.status.pending(this));
   }
   noticed(): ReadonlySet<string> {
-    return new Set(this.#deliveries.flatMap(delivery => delivery.kind === 'notice' || delivery.kind === 'registration-notice' ? [addressKey(delivery.change)] : []));
+    return new Set(this.#deliveries.flatMap(delivery => delivery.kind === 'notice' || delivery.kind === 'establishment-notice' || delivery.kind === 'registration-notice' ? [addressKey(delivery.change)] : []));
   }
 }

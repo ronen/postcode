@@ -13,8 +13,8 @@ export function answerSupportIdentity(session: SessionId, support: AnswerSupport
     : value.kind === 'nodes-by-tag' ? { ...value, tag: ref(value.tag) } : value;
   const event = (value: import('./discovery.js').RegistrationEvent) => ({ ...value, address: { registration: ref(value.address.registration) }, production: value.production && ref(value.production),
     subject: value.subject.kind === 'question' ? { ...value.subject, result: ref(value.subject.result) } : { ...value.subject, object: ref(value.subject.object) } });
-  const cause = (value: Cause) => ({ ...value, ...(value.operation === 'register' ? { event: event(value.event) } : {}), change: value.operation === 'register' ? { registration: ref(value.change.registration) } : address(value.change), standing: standing(value.standing), routes: value.routes.map(route =>
-    route.kind === 'discovery-scope' ? { ...route, scope: scope(route.scope) } : route.kind === 'inherited' ? { ...route, from: ref(route.from) } : { ...route, association: address(route.association),
+  const cause = (value: Cause) => ({ ...value, ...(value.operation === 'register' ? { event: event(value.event) } : {}), change: value.operation === 'establish' ? { ...value.change, informand: ref(value.change.informand) } : value.operation === 'register' ? { registration: ref(value.change.registration) } : address(value.change), standing: standing(value.standing), routes: value.routes.map(route =>
+    route.kind === 'attribute-catalogue' ? { ...route, informand: ref(route.informand) } : route.kind === 'discovery-scope' ? { ...route, scope: scope(route.scope) } : route.kind === 'inherited' ? { ...route, from: ref(route.from) } : { ...route, association: address(route.association),
       ...(route.kind === 'declared-dependency' ? { item: address(route.item) } : {}),
       ...(route.kind === 'scope' ? { scope: { ...route.scope, ...(route.scope.kind === 'book-object' ? { object: ref(route.scope.object) } : route.scope.kind === 'entity' ? { entity: ref(route.scope.entity) } : { result: ref(route.scope.result) }) } } : {}) }) });
   // Exact immutable references identify source content and provenance. Only captured derived

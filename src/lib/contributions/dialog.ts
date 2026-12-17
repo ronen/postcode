@@ -1,3 +1,4 @@
+import type { ProductionHandle } from './production.js';
 import { isFocusedInvestigation } from './book-assessment.js';
 import { untilAborted } from '../execution-wait.js';
 import { SubmissionRepairs } from './partial-retention.js';
@@ -72,7 +73,7 @@ export type DialogResponse =
   | { readonly tool: 'invalid-submission'; readonly problem: string };
 
 /** An exact notice of one accepted change. It delivers no replacement content. */
-export type ChangeNotice = {
+export type ChangeNotice = ReturnType<ProductionHandle['notifyEstablishment']> | {
   readonly change: DeclarationAddress;
   readonly operation: 'add' | 'supersede' | 'withdraw';
   readonly displaces: readonly AssociationAddress[];
@@ -474,7 +475,7 @@ export async function conductDialog(options: DialogOptions): Promise<DialogExecu
       if (calls >= bounds.calls) throw new LimitStop('Provider call guard reached.');
       // Exact notices for changes accepted since this production's deliveries. Each is recorded as actually delivered with this exchange.
       const pending = handle.pending().slice(0, noticesPerExchange);
-      const notices: ChangeNotice[] = pending.map(cause => cause.operation === 'register'
+      const notices: ChangeNotice[] = pending.map(cause => cause.operation === 'establish' ? handle.notifyEstablishment(cause.change) : cause.operation === 'register'
         ? { change: cause.change, operation: 'register', event: handle.notifyRegistration(cause.change) }
         : handle.notify(cause.change));
       const restricted = handle.notifyRestricted();

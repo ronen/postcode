@@ -46,7 +46,7 @@ export function answerSupport(store: ProgramRecordStore, ledger: ContributionLed
   const evidence = new Set<ProgramRecord['id']>();
   const qualification = (value: Qualification | null) => value?.contexts.forEach(id => evidence.add(id));
   const grounds = (value: Grounds | null) => { value?.evidence.forEach(id => evidence.add(id)); value?.support.forEach(item); };
-  const causes = (values: readonly Cause[]) => values.forEach(value => { if (value.operation === 'register') registrations.set(addressKey(value.change), value.event); else change(value.change); });
+  const causes = (values: readonly Cause[]) => values.forEach(value => { if (value.operation === 'register') registrations.set(addressKey(value.change), value.event); else if (value.operation !== 'establish') change(value.change); });
   function owner(id: InvestigramId): void {
     if (owners.has(id)) return;
     const source = ledger.investigram(id), production = ledger.production(source.production);
