@@ -308,3 +308,19 @@ test('fresh exports disclose reconsideration of the displacing production withou
   assert.deepEqual(resolveModuleExports(store, earlier).projection, fixed);
   assert.equal(answer().id, fresh.id);
 });
+
+test('reusing the exact provider item under a like-labelled interpretation cannot change the method answer', async () => {
+  const { ledger, entity, answer } = await exportsSession();
+  const before = answer(), surface = before.contributions.surface!;
+  const producer = ledger.begin({ producer: agent });
+  const acceptance = ledger.accept([{ production: producer, contribution: { investigrams: [{
+    key: 'challenge', qualification: caveat,
+    attributes: [{ key: 'other', type: 'concern', entity, label: 'Exports', meaning: 'Runtime registrations outside the compiler surface' }],
+    declarations: [{ key: 'reuse', operation: 'add', target: { kind: 'entity', entity, attribute: { local: 'other' } },
+      members: [{ kind: 'item', item: surface.item }] }],
+  }] } }]);
+  const key = acceptance.productions[0]!.attributes!.other!;
+  assert.notEqual(key, 'exports');
+  assert.equal(ledger.entries(entity, key).length, 1);
+  assert.deepEqual(answer(), before);
+});

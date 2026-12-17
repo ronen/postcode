@@ -145,14 +145,23 @@ function contribute(store: ProgramRecordStore, session: SessionId, purpose: stri
   }
 }
 
-/** The provider key of the export finding for a module under one expansion outcome: its claims and evaluation state, not the attempt that produced them. */
-export function moduleExportsKey(store: ProgramRecordStore, module: RecordId, outcome: EvaluationRecord): string {
+/** Identity includes the method and applicable qualification even for an empty
+ * surface. A repeated evaluation attempt alone does not change the finding. */
+function exportBasis(store: ProgramRecordStore, module: RecordId, outcome: EvaluationRecord) {
   const reference = (id: RecordId) => identityReference(outcome.session, id)!;
-  const claims = exportClaims(store, module, outcome).map(claim => reference(claim.id));
-  return `module-exports ${reference(module)} ${canonical([claims, outcome.applicability, outcome.availability, outcome.execution, outcome.materialization, outcome.reason])}`;
+  const claims = (outcome.claims ?? []).map(id => store.get(id)).filter((claim): claim is ExportClaim =>
+    claim.kind === 'claim' && claim.information.type === 'export' && claim.subject === module);
+  const contexts = outcome.contexts.map(id => store.get(id)).filter((context): context is ClaimContextRecord =>
+    context.kind === 'claim-context' && (context.scope === module || context.scope === 'configured-project'));
+  const method = claims[0]?.method ?? contexts[0]?.method ?? methods.expansions;
+  const own = contexts.filter(context => context.method === method);
+  const basis = [method, own.map(context => reference(context.id)), claims.map(claim => reference(claim.id)),
+    outcome.applicability, outcome.availability, outcome.execution, outcome.materialization, outcome.reason];
+  return { method, claims, own, key: `module-exports ${reference(module)} ${canonical(basis)}` };
 }
-function exportClaims(store: ProgramRecordStore, module: RecordId, outcome: EvaluationRecord): readonly ExportClaim[] {
-  return (outcome.claims ?? []).map(id => store.get(id)).filter((claim): claim is ExportClaim => claim.kind === 'claim' && claim.information.type === 'export' && claim.subject === module);
+
+export function moduleExportsKey(store: ProgramRecordStore, module: RecordId, outcome: EvaluationRecord): string {
+  return exportBasis(store, module, outcome).key;
 }
 
 /**
@@ -182,11 +191,7 @@ export function contributeModuleFindings(store: ProgramRecordStore, submitted: E
   // Export outcomes are scoped per module; their findings are one provider pass and are accepted together.
   contribute(store, session, 'module-exports', store.evaluations(session).filter(outcome => outcome.basis === evaluation.id && outcome.requirement === 'exports')
     .flatMap(outcome => outcome.modules.map((id): Finding => {
-      const module = moduleRecord(id), claims = exportClaims(store, id, outcome);
-      const contexts = outcome.contexts.map(context => store.get(context)).filter((context): context is ClaimContextRecord => context.kind === 'claim-context');
-      const method = claims[0]?.method ?? contexts[0]?.method ?? methods.expansions;
-      const own = contexts.filter(context => context.method === method && (context.scope === id || context.scope === 'configured-project'));
-      const key = moduleExportsKey(store, id, outcome);
+      const module = moduleRecord(id), { method, claims, own, key } = exportBasis(store, id, outcome);
       return { module, method, providerKey: key, policyKey: `module-exports-policy ${key}`, policyMethod: methods.moduleExportsPolicy, attribute: 'exports',
         policyStatement: 'Deterministic wrapper policy: an export finding is used as information about the exports of the module it was established for. This is an organizing use, not a further finding about the module.',
         item: { key: 'exports', type: moduleExportsContract.type, evidence: claims.map(claim => claim.id),

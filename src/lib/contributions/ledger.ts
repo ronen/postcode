@@ -329,12 +329,14 @@ export class ContributionLedger {
     return (this.#subjects.get(canonical(subject)) ?? []).filter(id => this.#performed.has(id)).map(id => this.invocation(id));
   }
   /**
-   * Exact-name lookup over identification uses, preserving zero, one or many matches.
+   * Structured names selected under the exact label name. Handles have separate navigation.
    * A historical match is disclosed with its standing; it is not recast as a current name.
    */
-  lookupName(name: string, options: { readonly history?: boolean } = {}): { readonly name: string; readonly history: boolean;
+  lookupName(name: string, options: { readonly history?: boolean; readonly domain?: InvestigationDomain } = {}): { readonly name: string; readonly history: boolean;
     readonly population: 'identification-associations'; readonly matches: readonly NameMatch[] } {
-    const matches = (this.#names.get(name) ?? []).map(match => ({ ...match, standing: this.standing(match.association) }))
+    const matches = (this.#names.get(name) ?? [])
+      .filter(match => options.domain === 'book' || this.association(match.association).declaration.domain === 'architecture')
+      .map(match => ({ ...match, standing: this.standing(match.association) }))
       .filter(match => options.history || match.standing.state === 'standing');
     return freezeOwned({ name, history: options.history ?? false, population: 'identification-associations', matches });
   }
@@ -1032,16 +1034,17 @@ export class ContributionLedger {
       if (attribute.domain !== entry.domain) deny('Entry must use the attribute Domain');
       const data = attribute.data;
       if (data.kind === 'item' && entry.members.length !== 1) fail('Entry must supply one item of the attribute data type');
-      const method = attribute.origin.kind === 'predefined' && !permitsRevision(this.#methods?.revisions, handle, entry, displacement);
-      if (method && (displacement || entry.operation !== 'add' || attribute.origin.kind !== 'predefined'
-        || handle.producer.method !== attribute.origin.policy || !this.#methods?.owns(handle, stagedById.get(owner.id)!.raw))) {
+      const policy = attribute.origin.kind === 'predefined' ? attribute.origin.policy : null;
+      const verifyFinding = policy !== null && !permitsRevision(this.#methods?.revisions, handle, entry, displacement);
+      if (verifyFinding && (displacement || entry.operation !== 'add'
+        || handle.producer.method !== policy || !this.#methods?.owns(handle, stagedById.get(owner.id)!.raw))) {
         deny('Method attribute requires designated production authority');
       }
       for (const member of entry.members) {
         const selected = member.kind === 'item' ? member.item : fail('Expected an item');
         const item = stagedItems.get(itemKey(selected)) ?? this.item(selected);
         if (data.kind !== 'answer' && data.type && item.type !== data.type) fail('Entry must supply the attribute data type');
-        if (!method) continue;
+        if (!verifyFinding) continue;
         const source = stagedById.get(selected.investigram);
         const finding = source ? retained[source.ordinal]! : this.investigram(selected.investigram);
         if (source && !this.#methods?.owns(source.handle, source.raw)) deny('Expected a designated method finding');
