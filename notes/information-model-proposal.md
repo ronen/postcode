@@ -405,13 +405,21 @@ distinct from supporting citations. Communicate and check this distinction
 where the contract identifies the role. No general evidence eligibility
 framework or claim to verify reasoning is required here.
 
-Apply historical review to earlier answers supplied solely to revisit the
-same question, including the prior brief and selected arrangement supplied
-for that purpose. Preserve the role when retrieving omitted parts of that
-review. A separate lookup of the current arrangement, standing answers or
-a tag definition for support counts normally. Do not treat every old or
-displaced entry as review. Keep qualified displacement context and the
-existing instruction to examine targets and their grounds before revision.
+The host determines which material the contract supplies for historical
+review or fixes as the object of examination, independently of how much
+fits in the first delivery. Retrieving omitted parts for that purpose
+preserves the role. The agent cannot enlarge that scope by following a
+reference or labelling a request as review. The retrieval mechanism is an
+implementation choice.
+
+For example, an Organizing Focus receives four of five prior answers for
+review. Retrieving the fifth answer or an omitted member of the arrangement
+under review still counts as review. Independently acquiring that same member
+as current information establishes ordinary supporting dependencies. Selecting
+it as a current member of a new answer establishes a reference dependency
+even if it was delivered only for review. Neither operation changes the
+earlier receipt. Keep qualified displacement context and the instruction to
+examine targets and their grounds before revision.
 
 For example, the exact selected aspect in an examination, or the specified
 page answers that delimit a page-situation request, can fix what is being
@@ -685,6 +693,7 @@ judgment.
 | Queue opinions and assignments | Deliver only one of two alternatives. Add a third and separately change an unseen alternative's support. Both can reach the reader without invented delivery. Repeat with unrelated collection members, a whole collection, an empty value and shared support. |
 | Continuing production | Run the A, F and N example with and without C. Check prospective knowledge, no invented acquisition of E₂, preservation of A's cause and isolation from other producers in the same pool. |
 | Same change by several paths | Run the catalogue and joint revision examples, a direct notice with an indirect route, a cycle and a diamond. Check cause identity, termination and actionable route detail. |
+| On-demand review | Vary how much of a prior answer and its members arrives at startup. Recover the same review material on demand and compare dependencies. Verify separately the effects of acquiring a member as support and selecting it into a new answer. |
 | Literal and fixed selections | Read H directly, through U and both ways. Include embedded current and historical references. Examine a displaced exact selection, then acquire it separately for support. |
 | Catalogue and visibility | Compare a new request with a frozen continuation. Add an attribute, then change only its value. Include an empty visible definition and restricted metadata and grounds from mixed-domain work. No restricted delivery or invented empty result. |
 | Names and identity | Establish an unnamed Entity. Supply several names and reuse a withdrawn name on another Entity. Check ambiguity, origin, current and historical matches, anonymous providers, generated handles and exact access after withdrawal. |
