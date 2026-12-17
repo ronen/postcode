@@ -49,6 +49,7 @@ test('forward and reverse mapping require the matching Entity kind and implement
     const ledger = sessionLedger(isolated, evaluation.session);
     const entity = identify(ledger, moduleNativeIdentity(module), kind, modality, programProviderIdentityAuthority);
     const matches = kind === 'module' && modality === 'implemented';
+    assert.equal(ledger.attributes(entity, 'architecture').some(a => a.origin.kind === 'predefined'), matches);
     assert.equal(entityRecord(isolated, ledger, entity), matches ? module.id : undefined);
     assert.equal(entityModule(isolated, evaluation.session, entity), matches ? module.id : undefined);
     assert.equal(nativeRecordEntity(ledger, module), matches ? entity : undefined);

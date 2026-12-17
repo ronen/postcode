@@ -8,7 +8,7 @@ import type { ContributionOperationCatalog } from './operations.js';
 import { bookContentContracts } from './book-content.js';
 import { organizingContent } from './book-organizing.js';
 import { bookAccountContent } from './book-accounts.js';
-import { authorizesNativeIdentity, nativeIdentity, nativeRecordEntity, programProviderIdentityAuthority } from './native-identity.js';
+import { authorizesNativeIdentity, nativeIdentity, nativeRecordCandidate, nativeRecordEntity, programProviderIdentityAuthority } from './native-identity.js';
 import { entityRecord } from './subjects.js';
 import { canonical, identityReference, methods, recordId } from '../identity.js';
 import type { ClaimContextRecord, EvaluationRecord, ExportClaim, ModuleClaim, ModuleRecord, ProgramRecordStore, RecordId, SessionId } from '../records.js';
@@ -55,11 +55,13 @@ export function sessionLedger(store: ProgramRecordStore, session: SessionId, ope
   if (!entry) {
     const resolver = resolveContract ?? resultContract;
     const ledger = new ContributionLedger({ session, methods: {
-      schema: providerSchema, validate: use => validateFinding(store, use),
+      schema: entity => entity.native && entity.modality === 'implemented'
+        && nativeRecordCandidate(store, session, entity.native.key)?.kind === entity.entityKind ? providerSchema(entity) : [],
+      validate: use => validateFinding(store, use),
       owns: (handle, raw) => publisher.owns(handle, raw) || ownsNativeFinding(handle, raw),
       ...(revisions ? { revisions } : {}),
     }, resultContract: resolver, investigations: operations ? operationContracts(operations) : {}, capture: value => store.capture(value), catalog: new ContentCatalog([proseContract, identificationContract, moduleIdentificationContract, moduleExportsContract, nativeFindingContract(store, session), stateModelContract, ...bookContentContracts, ...bookAccountContent, ...organizingContent]),
-      authorizesNativeIdentity: (authority, native, kind, modality) => authorizesNativeIdentity(store, session, authority, native, kind, modality),
+      authorizesNativeIdentity: (authority, native) => authorizesNativeIdentity(store, session, authority, native),
       resolvesRecord: id => store.lookup(id)?.session === session,
       qualifiesContext: (id, producer) => { const context = store.lookup(id); return context?.kind === 'claim-context' && context.session === session && context.method === producer.method; } });
     entry = { ledger, resolveContract: resolver };
@@ -160,8 +162,10 @@ function exportClaims(store: ProgramRecordStore, module: RecordId, outcome: Eval
  * contribution and adds nothing, so a withdrawn use is never silently renewed. The provider
  * analysed source independently; mapping its native identities onto common Entities delivers nothing.
  */
-export function contributeModuleFindings(store: ProgramRecordStore, evaluation: EvaluationRecord): void {
-  if (store.lookup(evaluation.id) !== evaluation || evaluation.requirement !== 'modules') throw new Error('Expected a retained module evaluation');
+export function contributeModuleFindings(store: ProgramRecordStore, submitted: EvaluationRecord): void {
+  const evaluation = store.lookup(submitted.id);
+  if (evaluation?.kind !== 'evaluation' || evaluation.requirement !== 'modules'
+    || (submitted !== evaluation && canonical(submitted) !== canonical(evaluation))) throw new Error('Expected a retained module evaluation');
   const session = evaluation.session;
   const reference = (id: RecordId) => identityReference(session, id)!;
   const moduleRecord = (id: RecordId) => { const module = store.get(id); if (module.kind !== 'module') throw new Error('Expected module record'); return module; };

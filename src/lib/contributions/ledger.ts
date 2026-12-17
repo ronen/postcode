@@ -70,7 +70,7 @@ export interface LedgerOptions {
   readonly capture?: <T>(value: T) => T;
   readonly catalog?: ContentCatalog;
   /** Host policy for an opaque credential supplied when opening a production. Denies all by default. */
-  readonly authorizesNativeIdentity?: (authority: unknown, native: NativeIdentity, kind: string, modality: string) => boolean;
+  readonly authorizesNativeIdentity?: (authority: unknown, native: NativeIdentity) => boolean;
   /** Whether a program record reference resolves in this Session. Defaults to accepting none. */
   readonly resolvesRecord?: (id: RecordId) => boolean;
   /**
@@ -118,7 +118,7 @@ export class ContributionLedger {
   readonly #resultContract: LedgerOptions['resultContract'];
   readonly #resolvesRecord: (id: RecordId) => boolean;
   readonly #qualifiesContext: (id: RecordId, producer: Producer) => boolean;
-  readonly #authorizesNativeIdentity: (authority: unknown, native: NativeIdentity, kind: string, modality: string) => boolean;
+  readonly #authorizesNativeIdentity: (authority: unknown, native: NativeIdentity) => boolean;
   readonly #nativeAuthorities = new WeakMap<ProductionHandle, unknown>();
   #position = 0;
   #sequence = 0;
@@ -605,7 +605,7 @@ export class ContributionLedger {
       if (raw.native !== undefined && raw.native !== null) {
         const value = record(raw.native, ['provider', 'rule', 'scope', 'key'], 'native identity');
         native = { provider: text(value.provider, 'provider'), rule: text(value.rule, 'identity rule'), scope: text(value.scope, 'identity scope'), key: text(value.key, 'native key') };
-        if (!this.#nativeAuthorities.has(staged.handle) || !this.#authorizesNativeIdentity(this.#nativeAuthorities.get(staged.handle), native, entityKind, String(modality))) {
+        if (!this.#nativeAuthorities.has(staged.handle) || !this.#authorizesNativeIdentity(this.#nativeAuthorities.get(staged.handle), native)) {
           deny('Provider-native identity requires host-established authority for its namespace; reuse a common Entity ID instead.');
         }
         const nativeKey = canonical(native), known = this.#natives.get(nativeKey) ?? natives.get(nativeKey);
