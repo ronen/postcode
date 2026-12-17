@@ -207,15 +207,17 @@ without conferring priority. Consider each path separately.
    immediate routes through diamonds and make causes traceable without
    enumerating every path. Cached and uncached results must agree.
 
-**Why limit the effect of knowledge?** The [earlier timing rule](association-organization-and-exposure.md#exposure-and-reconsideration)
-prevented an already disclosed change from returning through another
-production path. That made sense when the warning asked whether the
-producer had heard about the change. Knowing E changed still leaves open
-whether C's judgment based on E holds. Even displacing C cannot undo an
-earlier supporting acquisition of C. Preserve that route even at the cost
-of an immediate warning on a replacement. An exemption for the entire
-execution would also hide later changes the producer made to the inputs
-of its already published work.
+**Why limit the effect of knowledge?** The earlier rules for [production
+exposure](association-organization-and-exposure.md#exposure-and-reconsideration)
+and [declared dependencies and membership](declared-association-dependencies.md#cause-categories-and-timing)
+prevented a known change from returning through another route. That made
+sense when the warning asked whether the producer had heard about the
+change. Knowing that E changed still leaves open whether C's judgment
+based on E holds. Even displacing C cannot undo an earlier supporting
+acquisition of C. Preserve that route even at the cost of an immediate
+warning on a replacement. An exemption for the entire execution would
+also hide later changes the producer made to the inputs of its already
+published work.
 
 #### Continuing production
 

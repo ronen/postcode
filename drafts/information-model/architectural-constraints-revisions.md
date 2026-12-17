@@ -4,7 +4,7 @@ Replace only the units identified below. Keep surrounding text and existing anch
 
 ## Replace the first paragraph under “Structured-account migration conformance”
 
-The contribution, entry and exposure rules establish the target architecture. The [temporary adoption and migration contract](decisions/common-analysis-contributions.md#adoption-and-migration-conformance) preserved earlier behavior for unmigrated capabilities within the scope of the original structured-account migration. Migrated capabilities follow the governing contracts. Preserve foundation commitments, method guarantees and unaffected protections throughout. Record migration status and expected gaps. Verify implementation before claiming conformance. [[Entry contracts](decisions/attributes-and-entries.md#adoption-and-conformance)] [[Acquisition](decisions/attribute-acquisition.md#adoption-and-conformance)] [[Dependency tracking](decisions/publication-dependencies.md#adoption-and-conformance)]
+The contribution, entry and exposure rules establish the target architecture. Apply the [temporary adoption and migration contract](decisions/common-analysis-contributions.md#adoption-and-migration-conformance) to unmigrated capabilities. Their pre-adoption behavioral contracts remain applicable within its limited scope. Record migration status and expected gaps. Do not claim target conformance before implementation. Migrated capabilities follow the new contracts, and plan completion requires removal of the temporary exceptions. Foundation, method guarantees and unaffected protections remain binding throughout.
 
 ## Replace the constraint beginning “Give otherwise identical qualified answers…” under “Lens applications and request outcomes”
 
