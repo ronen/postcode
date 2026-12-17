@@ -35,16 +35,14 @@ The book-organization plan supplies conforming APIs for its new objects and map 
 ## Execute reconsideration and reassess book organization
 
 Added: 2026-11-28
-Origin: [Book account investigations](decisions/book-organizing-investigations.md#book-account-investigations); refined by [Focused book organization](decisions/focused-book-organization.md#investigation-contracts)
+Origin: [Book account investigations](decisions/book-organizing-investigations.md#book-account-investigations), [focused assessments](decisions/focused-book-organization.md#investigation-contracts) and [publication inputs](decisions/publication-dependencies.md#publication-inputs)
 Area: retained accounts, organizing policy, revision
 
-The existing needs-reconsideration mechanism reports causes and does not execute investigations. The initial book account investigations are independently implemented and validated. The focused-book plan extends their independently executable assessment units; their operational use still awaits a mechanism for performing reconsideration. Design the initiation, attribution, resource controls, selection of affected questions and handling of retained alternatives before automating execution. Preserve qualified grounds, exact history, unresolved alternatives and visible partiality; rerunning an inquiry must not silently clear concerns or imply that the whole map has been repaired.
+Design operational use of independently executable assessments. Coordinate book-specific selection and revision with [general reassessment](#reconsider-investigrams-after-context-corrections), including initiation, authorization, attribution, cost and alternatives. Preserve qualified grounds, exact history, historical briefs, inquiry identity, unresolved alternatives and partiality. Rerunning one inquiry cannot by itself settle the map.
 
-Coordinate this work with [Reassess contributions and clear specific reconsideration causes](#reconsider-investigrams-after-context-corrections), which owns general reassessment, cause-clearing and initiation policy. This entry adds the book-specific selection and revision of organizing accounts, assignments and relationships rather than a separate reconsideration mechanism.
+Use the [focused-book handoff](plans/focused-book-organization.md#reassessment-integration) with the [information model handoff](plans/information-model.md#learning-and-handoff). Define a unique contract-validated maintainer when several answers cover an entry. Membership and regrouping do not transfer responsibility. Address both ends of a proposed move. Specify maintenance of Entity entries exposing Architectural Survey accounts and evaluate shared inputs, refresh loops and cost.
 
-Use the [focused-book reassessment handoff](plans/focused-book-organization.md#reassessment-integration) when integrating the resulting capabilities. Define a unique contract-validated maintainer when several answers cover one association; membership and regrouping do not transfer responsibility. Settle current supporting definitions separately from known-change disclosure and historical selections. For example, after a new tag definition supersedes an old one, a revised assignment that knowingly references the old definition is not by that fact a completed reassessment of current support. Evaluate the original and revised assignment, both definitions and any pending proposals to change the outputs; such proposals are a possible future advisory mechanism, not implemented here. Include unacquired declared dependencies in completion, circular-support checks and mechanical confirmation without broadening their cause categories into generic exposure.
-
-Preserve retained inquiry identities and historical briefs. Content-only retention cannot complete reassessment or trigger omission withdrawal; omission from answer membership differs from an unaddressed maintained review target. Specify Architectural Survey discovery-association maintenance and validate shared exposure, refresh loops and cost with the operational mechanism. These remain open integration work, not delivered capabilities of the focused-book plan.
+Settle supporting definitions independently of historical selection and notice. An assignment knowingly referencing a displaced definition does not establish that current support was assessed. Consider the assignment, its revision, both definitions and any pending proposals to change the outputs. Include current references without acquisition in completion, circular-support checks and mechanical confirmation. Distinguish these dependencies from actual receipt and evidence eligibility. Preserve the difference between omitted answer members and unaddressed review targets. Content-only retention cannot complete reassessment or trigger withdrawal by omission.
 
 <a id="page-map-connectivity"></a>
 ## Assess page-map connectivity after omitting AccountNodes
@@ -426,14 +424,12 @@ the same measures or supports precise cost accounting.
 ## Reassess contributions and clear specific reconsideration causes
 
 Added: 2026-09-25
-Origin: [Association exposure and reconsideration](decisions/association-organization-and-exposure.md#exposure-and-reconsideration)
+Origin: [Association exposure and reconsideration](decisions/association-organization-and-exposure.md#exposure-and-reconsideration) and [publication dependencies](decisions/publication-dependencies.md)
 Area: retained analysis and qualification
 
-The first mechanism derives cause-bearing concerns from exact exposure, acquired inventory/selection scopes and designated membership. It does not clear them. Assess practical burden using representative causes, baseline identification scopes and no-change outcomes; authored propagation counts are not estimates of user warning rates.
+Design qualified reassessment for a specific target and cause, including a finding that earlier information remains appropriate. Neither a fresh investigation nor exact notice settles earlier causes. Account for inputs already flagged at acquisition even when the new judgment receives no warning. Use representative changes, attribute catalogue acquisitions, shared support and no-change outcomes to assess burden. Controlled propagation counts cannot estimate user warning rates.
 
-Explicit user-requested fresh investigation is in scope of the structured-accounts plan, but does not itself clear earlier concerns. Design qualified reassessment for a specific target and cause, including a finding that the earlier information remains appropriate. Preserve original content, inputs and independent causes. Specify effects on downstream concerns without asserting that downstream content itself was reassessed. Clearing one path must not clear unrelated paths or reinstate displaced associations. Keep current standing of the historical cause inspectable.
-
-Automatic reassessment of immediate dependents or currently/recently viewed information is a possible later policy, with explicit resource and initiation authority. It is not implied by warnings, human browsing or hosted-service enablement. Consider targeted producer suppression or directed propagation only with accountable qualified grounds and retained history.
+Preserve original content, inputs, independent causes and current standing of historical causes. Specify downstream effects without claiming downstream judgments were reassessed. Clearing one route must not clear independent routes or reinstate displaced entries. Consider automatic reassessment of immediate dependents or currently or recently viewed information under explicit resource and initiation authority. Warnings, browsing and hosted-service enablement alone confer none. Consider targeted suppression or directed propagation only with accountable qualified grounds and history.
 
 ## Investigate multi-project repositories
 
@@ -500,26 +496,24 @@ The current dependency layout uses one installed TypeScript version both to buil
 ## Assess dependency coverage beyond actual acquisition
 
 Added: 2026-11-15
-Origin: [Exposure limits](decisions/association-organization-and-exposure.md#exposure-and-reconsideration)
+Origin: [Exposure limits](decisions/association-organization-and-exposure.md#exposure-and-reconsideration) and [selection and change](decisions/publication-dependencies.md#selection-and-change)
 Area: retained analysis and reconsideration
 
-Exact acquisition and scoped inventories do not establish complete semantic dependencies. An earlier conclusion can be affected by a later waiting case even when its producer received only one description, with no inventory covering that addition. Do not fabricate exposure or broaden every Entity reference to all future information to hide this limit.
+Collect cases where meaningful dependence escapes acquisition scopes and contract-defined current references. A later waiting case can affect an earlier admission judgment even when published under a different attribute outside its supporting acquisitions. Compare improved discovery and grouping with additional declared dependencies, targeted suppression or producer-directed propagation. A producer inspecting earlier affected results would require a separately designed access and qualified-declaration contract. Fix defects in promised propagation independently.
 
-Collect concrete examples from use before choosing among declared dependencies, producer-directed propagation, targeted suppression or improved acquisition. An eager producer might inspect earlier exposed results and identify particular affected ones; that requires a separately designed access and qualified-declaration contract. Compare this with explicit dependencies on content/use coverage. None replaces truthful actual-delivery provenance. Fix defects in promised propagation independently of this broader candidate.
-
-Also preserve the accepted reuse-without-acquisition limit: a new association can reference an old item without delivery of its source association, leaving no exposure path from later displacement of that use. Existing references/deliveries can support an audit if useful. Defer a dedicated retained “used without delivery” field and any propagation dependency derived from it; neither is required by structural acceptance.
+Keep truthful receipts. A new entry can reuse an old item without acquiring its earlier use. Displacement of that earlier use alone creates no dependency through the shared literal data. Assess the usefulness of auditing existing references and deliveries before introducing a dedicated record or additional propagation rule.
 
 ## Investigate identity correspondence and organizing declaration challenge
 
 Added: 2026-11-15
-Origin: [Common identities](decisions/common-analysis-contributions.md#identified-things-and-inquiry-results) and [association declarations](decisions/association-organization-and-exposure.md#qualified-declarations-and-exact-uses)
+Origin: [Common identities](decisions/common-analysis-contributions.md#identified-things-and-inquiry-results), [qualified declarations](decisions/association-organization-and-exposure.md#qualified-declarations-and-exact-uses) and [method authority](decisions/attributes-and-entries.md#method-authority)
 Area: identity and retained information
 
-Investigate needs for explicit Entity supersession, merge/split correspondence, and any resulting lookup or reconsideration effects. Presently, independently identified things remain distinct; qualified correspondence does not redirect IDs or merge histories. New Entities and explicit associations can describe conflation without pretending earlier references meant something else.
+Investigate needs for explicit Entity supersession, merge or split correspondence and resulting lookup or reconsideration effects. Independently identified things remain distinct. Qualified correspondence does not redirect IDs or merge histories. New Entities and entries can describe a conflation while preserving earlier references.
 
-Consider challenging, reinstating or withdrawing declarations as judgments distinct from displacing their designated uses. Current re-adoption uses a new addition and leaves earlier displacement intact. Define authority, exact targets, causes and competing interpretations before adding a reversal calculus. A policy preventing deliberate producer reassertion, if needed, belongs here or in a separately scoped host policy; equivalent recomputation already does not renew associations automatically.
+Assess the need to challenge or reverse a declaration itself. Present re-adoption uses an authorized addition and leaves earlier displacement intact. An agent can contest a predefined method finding in a separate account or report a qualified inconsistency. Neither grants authority to displace or reinstate a method's entry. Preserve the designated method's production contract when evaluating possible challenges.
 
-A minimum-guarantee or guarantee-ranking selector is also deferred. Scoped epistemic guarantees do not form a universal ordered scale. Preserve explicit method/scope/guarantee changes in supersession grounds without introducing a numeric or total-order preference by default.
+Specify authority, exact targets, causes and competing interpretations before introducing reversal. Consider any need to limit deliberate reassertion separately from equivalent recomputation, which never renews a displaced use. A minimum-guarantee or ranking selector remains deferred. Preserve explicit changes of method, scope and guarantee in supersession grounds without assuming a universal ordering.
 
 ## Explore organization of contributions and architectural entities
 

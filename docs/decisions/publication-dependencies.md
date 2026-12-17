@@ -1,7 +1,7 @@
 # Publication inputs and causes for reconsideration
 
-Status: in review
-Decided: pending
+Status: accepted
+Decided: 2026-12-17
 Arising from: [Information model and dependency tracking](../plans/information-model.md)
 Scope: dependencies of investigrams and entries, change timing, derived status and disclosure
 Supersedes:

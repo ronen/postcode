@@ -1,9 +1,15 @@
 # Declared association dependencies and answer membership
 
-Status: accepted
+Status: partially superseded
 Decided: 2026-12-09
 Arising from: [Focused book organization](../plans/focused-book-organization.md)
 Scope: general content-contract dependencies on exact association uses, cause propagation and the book tag-definition application
+Superseded in part:
+
+- [Contract-declared dependencies](#contract-declared-dependencies), only the limits of sensitivity and propagation, by [Selection and change](publication-dependencies.md#selection-and-change).
+- [Cause categories and timing](#cause-categories-and-timing) by [Timing by route](publication-dependencies.md#timing-by-route) and [Status and disclosure](publication-dependencies.md#status-and-disclosure).
+- [Tag definitions and qualified uses](#tag-definitions-and-qualified-uses), only the exclusion of changes to other alternatives, by [Selection and change](publication-dependencies.md#selection-and-change). Exact references, tag identity and missing-definition handling remain binding.
+
 Supersedes:
 
 - [Exposure and reconsideration](association-organization-and-exposure.md#exposure-and-reconsideration), only the exhaustive cause-route list and displacement-only membership propagation; actual exposure and known-change rules remain binding, by [Cause categories and timing](#cause-categories-and-timing).

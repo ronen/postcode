@@ -1,7 +1,7 @@
 # Attributes and qualified entries
 
-Status: in review
-Decided: pending
+Status: accepted
+Decided: 2026-12-17
 Arising from: [Information model and dependency tracking](../plans/information-model.md)
 Scope: Session information structure, establishment, amendment, classification and method authority
 Supersedes:

@@ -1,8 +1,9 @@
 # Information model and dependency tracking
 
-Status: in review
+Status: approved
 Created: 2026-12-17
 Updated: 2026-12-17
+Superseded by:
 
 ## What the work should make possible
 

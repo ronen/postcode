@@ -13,6 +13,9 @@ Superseded in part:
 - [Organizing execution and accepted submissions](#organizing-execution), only whole-pool retention on shortfall and nonfulfilling designation acceptance, by [Answer acceptance and partial retention](inquiry-establishment-and-answer-acceptance.md#answer-acceptance-and-partial-retention). The survey prerequisite continues to require a qualifying standing answer.
 - [Organizing execution and accepted submissions](#organizing-execution), only covering-assessment obligations; direct book-account final-only publication remains binding, by [Answers supplied during organizing work](focused-book-organization.md#answers-supplied-during-organizing-work).
 - [Rationale and alternatives](#rationale-and-alternatives), only the exclusive page-composition tag-control rationale and the blanket stable-subject-set rationale, by [Authority and application integration](focused-book-organization.md#authority-and-application-integration) and [Investigation contracts](focused-book-organization.md#investigation-contracts).
+- [Shared organizing guidance and startup context](#shared-guidance-and-startup-context), only the dependency effect of startup material supplied for review or examination, by [Delivery roles](attribute-acquisition.md#delivery-roles).
+- [page-situation](#page-situation), only the dependency effect of supplying the specified answer material, by [Delivery roles](attribute-acquisition.md#delivery-roles). Preserve the originating inquiry, organizing need and exact collection.
+- [Organizing execution and accepted submissions](#organizing-execution), only the extent of shared inputs across submissions, by [Publication inputs](publication-dependencies.md#publication-inputs).
 
 Supersedes:
 

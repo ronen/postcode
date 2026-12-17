@@ -10,7 +10,6 @@ A document whose lifecycle prevents later editorial repair must not link to note
 
 ## Current notes
 
-- [Information model and dependency tracking](information-model-proposal.md) — MODEL planning proposal covering attributes, discovery, revision permissions and which changes affect a judgment.
 - [RECONSIDER handoff from focused book organization](focused-book-reassessment-handoff.md): responsibility, dependency and completion integration, advisory routes and validation obligations carried forward from the focused-book proposal.
 - [Evaluation watchlist](evaluation-watchlist.md): questions and behaviors to revisit in actual use.
 - [Reconsideration planning handoff](reconsideration.md) covers cause-specific reassessment, backward dependencies and bounded termination.

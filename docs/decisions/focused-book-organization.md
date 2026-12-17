@@ -1,9 +1,15 @@
 # Focused book organization investigations
 
-Status: accepted
+Status: partially superseded
 Decided: 2026-12-09
 Arising from: [Focused book organization](../plans/focused-book-organization.md)
 Scope: Organizing Focus, Node Characterization, organizer coverage, book contribution capabilities and page-composition integration
+Superseded in part:
+
+- [Title and organizing brief in the answer](#title-and-organizing-brief-in-the-answer), only the exclusion of a historical-review exemption, by [Publication inputs](publication-dependencies.md#publication-inputs).
+- [Independent execution and access](#independent-execution-and-access), only the dependency effect of startup material supplied for review or examination, by [Delivery roles](attribute-acquisition.md#delivery-roles).
+- [Architectural Survey](#architectural-survey), only the existing Entity inventory forms, by [Selecting values and history](attribute-acquisition.md#selecting-values-and-history).
+
 Supersedes:
 
 - [AccountNode](book-map-and-qualified-access.md#accountnode), only blanket book-account eligibility, by [Investigation contracts](#investigation-contracts).

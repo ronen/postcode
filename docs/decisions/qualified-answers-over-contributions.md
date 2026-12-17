@@ -23,6 +23,8 @@ Superseded in part:
 - [Exact presentation and references](#exact-presentation-and-references), CLI present/continuation syntax, retired-family paging/format/disclosure controls, compact aliases/allocation schedules and retired CLI View identity/finalization formulas; retain exact qualified access and surviving artifact identity, is replaced by [CLI shell retirement](cli-shell-retirement.md#precise-references).
 - [Qualified application access](#qualified-application-access), only acceptance/preservation of Session compact aliases and retired CLI refusal syntax, is replaced by [CLI shell retirement](cli-shell-retirement.md#precise-references).
 - [Qualified construction and retained support](#qualified-construction-and-retained-support), only CLI binding/allocation ports, worker finalization and retired Presentation verification obligations, including incorporated predecessors; keep qualification, exact support and semantic verification, is replaced by [CLI shell retirement](cli-shell-retirement.md#precise-references).
+- [Exact prior information as a subject](#exact-prior-information-as-a-subject), only the dependency effect of supplying the selected subject and its necessary context, by [Delivery roles](attribute-acquisition.md#delivery-roles). Preserve exact subject identity and substantive delivery.
+- [Lens answers and engine selection](#lens-answers-and-engine-selection), only the general identification population, by [Name lookup](attribute-acquisition.md#name-lookup). Method-specific selection and exact historical access remain binding.
 
 ## Context
 
