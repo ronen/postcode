@@ -37,6 +37,17 @@ test('an explicitly introduced Entity receives a new identity and independent di
   assert.equal(ledger.lookupName('Closed').matches.length, 0);
 });
 
+test('the exact target of a legacy identification preserves its data requirement on reuse', () => {
+  const ledger = createLedger(), entity = discoverModule(ledger).entity('module');
+  const first = ledger.identifications(entity)[0]!.declaration;
+  const publish = (members: readonly (typeof first.members[number] | ReturnType<typeof local>)[]) => submit(ledger, agentic(), [{ key: 'again', qualification: caveat,
+    items: [prose('p', 'No structured name here.')],
+    declarations: [{ key: 'same', operation: 'add', target: first.target, members }] }]);
+  assert.throws(() => publish([local('again', 'p')]), /requires identifying content/);
+  publish(first.members);
+  assert.deepEqual(ledger.identifications(entity).map(entry => entry.declaration.target), [first.target, first.target]);
+});
+
 test('invalid submissions are rejected atomically with no partial accepted contribution', () => {
   const ledger = createLedger(), module = discoverModule(ledger).entity('module');
   const discovery = ledger.investigrams()[0]!.id;

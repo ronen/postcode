@@ -11,8 +11,8 @@ export interface Attribute {
   readonly type: 'concern' | 'collection';
   readonly label: string;
   readonly meaning: string;
-  /** A content type requires a single item. Answers use the inquiry's result contract. */
-  readonly data: { readonly kind: 'items'; readonly type?: string } | { readonly kind: 'item'; readonly type: string }
+  /** Single items and ordered groups can both constrain content type. Answers use the inquiry's result contract. */
+  readonly data: { readonly kind: 'items'; readonly type?: string; readonly requiresIdentification?: true } | { readonly kind: 'item'; readonly type: string }
     | { readonly kind: 'answer'; readonly contract: string | null };
   readonly domain: InvestigationDomain;
   readonly position: number;
@@ -75,11 +75,12 @@ export function predefined(informand: Informand, position: number, production: P
 
 export function dynamic(session: SessionId, owner: InvestigramId, production: ProductionId, position: number, entity: EntityId,
   local: string, raw: Record<string, unknown>, classification: { domain: InvestigationDomain; acceptanceContract: string | null },
-  legacy = false): Attribute {
+  legacy?: 'identification' | 'topic'): Attribute {
   if (raw.type !== 'concern' && raw.type !== 'collection') throw new InvalidContribution('Expected a concern or collection attribute');
-  const key = 'dynamic-' + digest([identityReference(session, owner), legacy, local]);
+  const key = 'dynamic-' + digest([identityReference(session, owner), legacy !== undefined, local]);
   return { informand: entity, key, type: raw.type, label: text(raw.label, 'attribute label'), meaning: text(raw.meaning, 'attribute meaning'),
-    data: raw.itemType === undefined ? { kind: 'items' } : { kind: 'item', type: text(raw.itemType, 'attribute item type') },
+    data: legacy === 'identification' ? { kind: 'items', requiresIdentification: true }
+      : raw.itemType === undefined ? { kind: 'items' } : { kind: 'item', type: text(raw.itemType, 'attribute item type') },
     domain: classification.domain, position, production, origin: { kind: 'dynamic', owner, local, acceptanceContract: classification.acceptanceContract } };
 }
 
@@ -111,7 +112,9 @@ export class AttributePool {
 export function attributeTarget(entity: EntityId, definition: Attribute): AssociationTarget {
   if (entity !== definition.informand) throw new UnauthorizedContribution('Wrong Entity for attribute');
   // Compatibility projections for the pre-catalogue dialog and inventory selectors.
-  return definition.label === 'name' && (definition.origin.kind === 'predefined' || definition.data.kind === 'item' && definition.data.type === 'identification')
+  const { data } = definition;
+  return definition.label === 'name' && (definition.origin.kind === 'predefined'
+    || data.kind === 'item' && data.type === 'identification' || data.kind === 'items' && data.requiresIdentification)
     ? { kind: 'entity', entity, attribute: definition.key, role: 'identification' }
     : { kind: 'entity', entity, attribute: definition.key, role: 'topic', topic: definition.origin.kind === 'predefined' ? definition.key : definition.label };
 }

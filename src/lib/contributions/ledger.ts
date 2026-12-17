@@ -837,8 +837,8 @@ export class ContributionLedger {
         if (item.role !== 'identification' && item.role !== 'topic') return fail('Invalid Entity information role.');
         const naming = item.role === 'identification', label = naming ? 'name' : text(item.topic, 'topic key');
         const definition = attributes.establish(dynamic(session, staged.id, handle.id, position, entity, key,
-          { type: 'concern', label, meaning: naming ? 'Identifying description' : label }, acceptance(contract), true));
-        return naming ? { kind: 'entity', entity, attribute: definition.key, role: 'identification' } : attributeTarget(entity, definition);
+          { type: 'concern', label, meaning: naming ? 'Identifying description' : label }, acceptance(contract), naming ? 'identification' : 'topic'));
+        return attributeTarget(entity, definition);
       };
 
       const items: ContentItem[] = [...staged.items].map(([key, value]) => {
