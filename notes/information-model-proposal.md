@@ -158,6 +158,19 @@ withdrawn. A designation can select another producer's material. Revising a
 member never substitutes the replacement into an existing designation.
 Withdrawing the designation leaves its members' standing alone.
 
+A Node Characterization selects the [whole arrangement it assesses](../docs/decisions/focused-book-organization.md#answers-and-operative-map-content).
+It can omit standing assignments it rejects. That distinguishes the answer's
+membership from the collection's membership. Whether a later addition should
+affect the answer is a separate question.
+
+Keep the general collection rule. Selecting assignments A and B establishes
+current references to those entries. The answer contract adds no implicit
+reference to the whole collection. Adding C can still affect the answer
+through a supporting acquisition of the collection or another dependency.
+This preserves current behavior. The [organizer coverage rule](../docs/decisions/focused-book-organization.md#answers-supplied-during-organizing-work)
+already requires a Book Survey or Page Situation adding C to supply a
+Node Characterization answer for that node selecting C in the same submission.
+
 Keep the distinction between an attempt's fulfillment, the current answers
 to the question and a captured answer. Preserve historical selections,
 including displaced answers returned explicitly under existing contracts.
@@ -676,6 +689,23 @@ of a still-standing assignment separately from withdrawal. Check the
 effects of a new tag-definition alternative on assignments and relationship
 perspectives, including same-submission references. Their selected definition
 stays exact. No automatic retagging occurs.
+
+In a controlled pair of trials, have a survey supply a characterization
+selecting A and B. In one trial it acquires the assignments individually.
+In the other it also acquires the collection as support. Have a later Book
+Survey add C and supply a covering answer selecting A, B and C alongside
+the earlier answer. Keep other inputs fixed. Check that the earlier answer
+still selects A and B in both trials. Trace the cause from adding C through
+collection membership only in the second trial. Distinguish it from the
+new answer's effect on readers of the answers attribute. Verify that
+omitting the required covering answer prevents acceptance of the addition.
+
+Under the later RECONSIDER design, another investigation would propose C
+to the node's responsible Node Characterization by advisory. That inquiry
+would reconsider the arrangement and decide whether to add C. A placement
+advisory serves a different purpose. After a placement changes, it goes to
+the inquiry represented by the node if eligible. Both mechanisms are outside
+MODEL.
 
 ### Changes and costs to expose
 
