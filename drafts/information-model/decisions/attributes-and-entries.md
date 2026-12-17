@@ -85,6 +85,12 @@ view of the same question use the existing key. A materially different
 meaning requires a new attribute. Never merge by label, retire a definition
 on last withdrawal, reassign its key or change its meaning in place.
 
+A mutable definition could silently change the question an earlier entry
+answered. A separate key preserves that distinction, at the cost of possible
+duplicates when producers overlook an existing question. Requiring a name
+at establishment would also force investigators to supply a description
+before they have grounds for one.
+
 ### Domain of an attribute
 
 Fix the Domain of a definition and its entries at establishment under the
@@ -134,6 +140,11 @@ on exact items or entries. An explicit comparison remains discoverable with
 its grounds and applicable restrictions. It neither displaces a target nor
 creates a change cause merely by reporting disagreement.
 
+Attaching standing directly to an item would make withdrawal of one use
+affect every other use. Separate entries let readers inspect why the same
+content serves different purposes, at the cost of tracking which use a
+producer selected.
+
 ### Inquiry and book attributes
 
 | Informand | Concern attributes | Collection attributes |
@@ -167,6 +178,12 @@ independent. A broad organizer adding or replacing an assignment still owes
 a covering answer selecting it in the same submission. The [dependency
 rule](publication-dependencies.md#selection-and-change) distinguishes
 selection of entries from acquisition of the set.
+
+Treating individual answers as unrelated collection members would let
+readers miss competing answers to the same inquiry. Conversely, treating
+an assessment as a copy of the operative map would obscure deliberate
+omissions and duplicate revision history. Exact selection preserves what
+was assessed even as the map changes.
 
 ### Compatible amendment
 
@@ -232,8 +249,9 @@ workflow for agentic displacement. Preserve [method-specific selection](qualifie
 and exact history even after authorized displacement. An investigator can
 publish a separate dynamic interpretation, even under the same label, and
 report a qualified inconsistency. A reader of only the mechanical account
-may miss the challenge. Accept this cost to keep the account faithful to the method. Any future maintenance regime must preserve the
-method, scope and provenance checks.
+may miss the challenge. Accept this cost to keep the account faithful to
+the method. Any future maintenance regime must preserve the method, scope
+and provenance checks.
 
 ## Adoption and conformance
 

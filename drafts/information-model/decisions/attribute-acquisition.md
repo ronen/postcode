@@ -66,6 +66,18 @@ declare agent-facing Audience and derive Domain before execution from the
 authorized subject and visibility contract. A future retained listing
 would have to preserve the originating event and dependent paths.
 
+**Why acquire the attribute catalogue as support?** An investigator who
+finds no account of runtime registrations may pursue a different line of
+inquiry. Treating the listing as guidance alone would miss the later
+appearance of precisely that account. Accept that unrelated establishments
+can also trigger warnings. Supplying every value at startup would add
+delivery cost and dependencies on revisions within every attribute.
+
+A retained inquiry could record successive listings, but would also require
+a rule for when to refresh them. The host already knows the visible
+membership at each position and which publication changed it. Direct
+tracking gives the first empty listing the same protection as later ones.
+
 ### Selecting values and history
 
 | Acquisition | Scope when used as support |
@@ -98,6 +110,11 @@ under its own contract even when a Book Survey supplied the answer.
 When current designation justifies a destination, acquire the relevant
 qualified designation and current-answer scope.
 
+A standing inventory can guide selection even when no bodies are opened.
+Ignoring unread entries would miss a withdrawal that changes the available
+choices. Applying the same rule to a historical address list would report
+a membership change even though every address is still there.
+
 ### Name lookup
 
 Use `name` as a recognized label convention. Match exactly, including case.
@@ -128,6 +145,13 @@ explicit anonymity distinguishable. Keep module and group resolution,
 method-specific selection, deterministic handles and exact Session access
 independently of the convention. Inspection can expose qualified alternatives.
 State-model bearers remain identifiable without a standing name.
+
+A single reserved naming attribute would group architectural names and
+operations terminology into one concern. A dedicated data type alone would
+also index a structured name used for some other purpose. Requiring both
+the exact label and eligible data lets producers describe independent naming
+questions while making lookup predictable. A spelling variant can still
+be discovered in the attribute catalogue but will miss this index.
 
 ### Delivery roles
 
@@ -193,6 +217,13 @@ question before redesignation. The host validates structure and truthful
 delivery. This introduces no general test of semantic understanding or
 evidence eligibility.
 
+**Why assign roles in the host?** Counting every delivery as support would
+make a reviewer depend on the very conclusions it must check. It would also
+make dependencies vary with how the host packages an exact selection.
+Letting an agent choose the role would allow it to avoid a dependency on
+ordinary evidence. The contract gives the host a checkable boundary at the
+cost of distinguishing multiple purposes for the same material.
+
 ### Agent vocabulary
 
 Use *entry* for the qualified use in agent guidance, tool operations,
@@ -203,9 +234,11 @@ question judgments address. Name fields and operations for [causes and
 warnings](publication-dependencies.md#status-and-disclosure) according to
 what they convey. In particular replace `concerns` on qualified owners
 and `restricted-concerns` in notices. A restricted warning conveys no
-exact cause identity. Update the protocol and
-its consumers together. Internal names are implementation choices. Keep
-the attribute catalogue distinct from the ledger's content-type catalogue.
+exact cause identity. Keeping the old vocabulary in tools would require
+agents to distinguish two meanings of “concern” within one exchange.
+Update the protocol and its consumers together. Internal names are
+implementation choices. Keep the attribute catalogue distinct from the
+ledger's content-type catalogue.
 
 ## Adoption and conformance
 

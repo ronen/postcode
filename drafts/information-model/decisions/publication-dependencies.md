@@ -55,6 +55,23 @@ population is a real input. Independent discovery from source records its
 actual basis. A fixed module population does not expand with every new
 Entity. Separate the producer of the finding from a policy organizing it.
 
+**Why stop at publication?** Giving every output the execution's full set
+of inputs would let a source first seen after F affect F. Counting only
+what the producer cites would lose exploratory inputs that shaped which
+possibilities it pursued or dismissed. The cutoff excludes later inputs
+while keeping earlier exploration. Two otherwise independent assessments
+from one survey can still share many dependencies.
+
+Future reassessment could establish a fresh supporting basis without
+carrying forward every earlier exploratory acquisition. For example, a
+survey's source relevance note could help a later investigator see that
+the survey consulted a module's attribute catalogue for an architectural
+account and decide whether to acquire it again when reviewing a page's
+placement. Such guidance would neither supply evidence nor alter the
+original receipts. Retaining prior support could preserve the same breadth.
+[Evaluate the cost of shared inputs](../plans/information-model.md#learning-and-handoff)
+without assuming this possible reduction.
+
 ### Selection and change
 
 An entry has dependencies through supporting acquisitions and through
@@ -111,6 +128,23 @@ individually cannot express a claim to continuing completeness. Acquire
 the set or an appropriate inventory for that. Direct execution can therefore
 differ from an answer supplied by a survey with different inputs.
 
+**Why extend propagation?** The [earlier rule](declared-association-dependencies.md#rationale-and-alternatives)
+limited propagation through membership to avoid passing a broad survey's
+input changes to readers who never saw those inputs. That risk remains.
+But if an answer selects a judgment as current, a change undermining that
+judgment's support can matter to the answer before anyone replaces the
+judgment. Waiting for displacement would hide that reason for review.
+Follow the selected judgment's publication inputs and retain the route
+so a reviewer can distinguish shared survey input from a change of member.
+
+Limiting sensitivity to delivered alternatives would let a delivery limit
+decide which changes matter. A competing account of the same threading
+assumptions can change the case for relying on the selected account. The
+shared question justifies the risk of some unhelpful warnings. Independent
+assignments need only share a grouping principle. Selecting one says
+little about whether the reader cares about the set. Neither rule turns
+an unseen alternative into evidence.
+
 ### Literal data
 
 If entries U and V select the same immutable text H, reading or reusing H
@@ -126,6 +160,13 @@ shared text. Follow contract-defined current references embedded in the
 data even on direct supporting acquisition or reuse, within the supplied
 component's scope. Keep historical references historical. Preserve ordinary
 supporting acquisition of qualified metadata and judgments in their own right.
+
+**Why drop inheritance through literal data?** Following H's owner would
+make every reuse sensitive to that producer's exploration, even when a
+later producer independently established grounds for the same words. The
+cost of removing that route is that a reader taking H alone may miss a
+change relevant to the original claim. Acquire the qualified entry when
+that judgment matters. Its status and the owner's history remain accessible.
 
 ### Timing by route
 
@@ -164,6 +205,16 @@ without conferring priority. Consider each path separately.
    qualifying path survives. Terminate on cycles, preserve meaningful
    immediate routes through diamonds and make causes traceable without
    enumerating every path. Cached and uncached results must agree.
+
+**Why limit the effect of knowledge?** The [earlier timing rule](association-organization-and-exposure.md#exposure-and-reconsideration)
+prevented an already disclosed change from returning through another
+production path. That made sense when the warning asked whether the
+producer had heard about the change. Knowing E changed still leaves open
+whether C's judgment based on E holds. Even displacing C cannot undo an
+earlier supporting acquisition of C. Preserve that route even at the cost
+of an immediate warning on a replacement. An exemption for the entire
+execution would also hide later changes the producer made to the inputs
+of its already published work.
 
 #### Continuing production
 
@@ -223,6 +274,12 @@ reuse, initiates execution or clears an earlier cause. A missing path
 cannot rule out semantic dependence. Preserve explicit fresh execution
 independently of warnings. No currentness check, reassessment or cause
 settlement follows from this mechanism.
+
+A single warning on the inquiry would obscure which alternatives were
+affected and why. Per-entry disclosure lets readers compare them and
+preserves useful work when only one alternative needs review. Automatically
+invalidating the affected entry would go beyond what a recorded change
+can establish.
 
 ## Adoption and conformance
 
