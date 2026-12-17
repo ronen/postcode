@@ -29,6 +29,7 @@ function item(key: string, label: string, meaning: string, type: Attribute['type
 export function bookSchema(object: BookObject): Schema[] {
   const label: Schema = { key: 'label', label: 'Map label', meaning: 'Display wording on the map', type: 'concern', data: { kind: 'items' } };
   if (object.kind === 'book-relationship') return [label,
+    item('description', 'Description', 'Organizing description of the relationship', 'concern', 'book-description'),
     item('relationship', 'Assertion', 'Operative relationship between the fixed endpoints', 'concern', 'book-relationship-assertion')];
   if (object.kind === 'book-tag') return [label, item('description', 'Definition', 'Name and meaning of the tag', 'concern', 'book-description')];
   return [label, item('description', 'Description', 'Organizing description of the node', 'concern', 'book-description'),

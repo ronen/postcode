@@ -1,7 +1,7 @@
 import { answersSchema, attributeTarget, AttributePool, bookSchema, compatibleAttributes, dynamic, predefined } from './attributes.js';
 import type { Attribute, Informand, MethodSchema } from './attributes.js';
-import { permitsRevision, providerOwner } from './method-authority.js';
-import type { MethodUse } from './method-authority.js';
+import { permitsRevision } from './method-authority.js';
+import type { MethodUse, RevisionPolicy } from './method-authority.js';
 import { assessedObject, canPlaceAccount, isFocusedInvestigation, isSubjectNode, organizerCoverage } from './book-assessment.js';
 import { closedContent, SubmissionShortfall } from './partial-retention.js';
 import { SubmissionIdentities } from './submission-identities.js';
@@ -54,6 +54,8 @@ export interface NameMatch {
 }
 export interface LedgerOptions {
   readonly methods?: {
+    readonly revisions?: RevisionPolicy;
+    owns(handle: ProductionHandle, raw: object): boolean;
     schema(entity: Entity): readonly MethodSchema[];
     validate(use: MethodUse): void;
     compatible?(next: Attribute, old: Attribute): boolean;
@@ -68,7 +70,7 @@ export interface LedgerOptions {
   readonly capture?: <T>(value: T) => T;
   readonly catalog?: ContentCatalog;
   /** Host policy for an opaque credential supplied when opening a production. Denies all by default. */
-  readonly authorizesNativeIdentity?: (authority: unknown, native: NativeIdentity) => boolean;
+  readonly authorizesNativeIdentity?: (authority: unknown, native: NativeIdentity, kind: string, modality: string) => boolean;
   /** Whether a program record reference resolves in this Session. Defaults to accepting none. */
   readonly resolvesRecord?: (id: RecordId) => boolean;
   /**
@@ -116,7 +118,7 @@ export class ContributionLedger {
   readonly #resultContract: LedgerOptions['resultContract'];
   readonly #resolvesRecord: (id: RecordId) => boolean;
   readonly #qualifiesContext: (id: RecordId, producer: Producer) => boolean;
-  readonly #authorizesNativeIdentity: (authority: unknown, native: NativeIdentity) => boolean;
+  readonly #authorizesNativeIdentity: (authority: unknown, native: NativeIdentity, kind: string, modality: string) => boolean;
   readonly #nativeAuthorities = new WeakMap<ProductionHandle, unknown>();
   #position = 0;
   #sequence = 0;
@@ -580,7 +582,7 @@ export class ContributionLedger {
         // A provider contribution's identity follows its provider key, so it does not depend on which
         // producing execution happened to establish it first. Other contributions are identified within their production.
         const provided = raw.providerKey === undefined || raw.providerKey === null ? null : text(raw.providerKey, 'provider key');
-        if (provided !== null && this.#methods && !providerOwner(handle, raw)) deny('Provider keys require host-established method authority');
+        if (provided !== null && this.#methods && !this.#methods.owns(handle, raw)) deny('Provider keys require host-established method authority');
         pool.set(key, { handle, key, raw, ordinal: pool.size, items: keyed(raw.items, 'content item'), declarations: keyed(raw.declarations, 'declaration'),
           id: recordId(session, 'investigram', provided === null || partialProviderOwners ? [identityReference(session, handle.id), key] : ['provider', provided]) as InvestigramId });
       }
@@ -603,7 +605,7 @@ export class ContributionLedger {
       if (raw.native !== undefined && raw.native !== null) {
         const value = record(raw.native, ['provider', 'rule', 'scope', 'key'], 'native identity');
         native = { provider: text(value.provider, 'provider'), rule: text(value.rule, 'identity rule'), scope: text(value.scope, 'identity scope'), key: text(value.key, 'native key') };
-        if (!this.#nativeAuthorities.has(staged.handle) || !this.#authorizesNativeIdentity(this.#nativeAuthorities.get(staged.handle), native)) {
+        if (!this.#nativeAuthorities.has(staged.handle) || !this.#authorizesNativeIdentity(this.#nativeAuthorities.get(staged.handle), native, entityKind, String(modality))) {
           deny('Provider-native identity requires host-established authority for its namespace; reuse a common Entity ID instead.');
         }
         const nativeKey = canonical(native), known = this.#natives.get(nativeKey) ?? natives.get(nativeKey);
@@ -787,6 +789,9 @@ export class ContributionLedger {
         return { status, method: producer.method, scope, guarantee, limitations, contexts };
       };
       const own = qualification(raw.qualification);
+      if (!own && optional(raw.entities, 'entity').some(entry => !(entry as { native?: unknown }).native)) {
+        fail('An interpreted Entity requires attributable qualification on its introducing investigram.');
+      }
       const qualified = (value: unknown, what: string): Qualification | null => {
         const result = qualification(value);
         if (!result && !own) fail(`${what} requires attributable qualification.`);
@@ -1032,11 +1037,11 @@ export class ContributionLedger {
         fail('Entry must supply one item of the attribute data type');
       }
       if (attribute.origin.kind !== 'predefined') return;
-      if (permitsRevision(handle, entry, displacement)) return;
+      if (permitsRevision(this.#methods?.revisions, handle, entry, displacement)) return;
       if (displacement || entry.operation !== 'add' || handle.producer.method !== attribute.origin.policy
-        || !providerOwner(handle, stagedById.get(owner.id)!.raw)) deny('Method attribute requires designated production authority');
+        || !this.#methods?.owns(handle, stagedById.get(owner.id)!.raw)) deny('Method attribute requires designated production authority');
       const source = stagedById.get(selected.investigram);
-      if (!source || !providerOwner(source.handle, source.raw)) return deny('Expected the designated method finding in this pool');
+      if (!source || !this.#methods?.owns(source.handle, source.raw)) return deny('Expected the designated method finding in this pool');
       this.#methods!.validate({ attribute, entry, owner, entity: created.get(entity) ?? this.entity(entity),
         item, finding: retained[source.ordinal]!, finder: source.handle.producer });
     };
@@ -1151,6 +1156,7 @@ export class ContributionLedger {
         if (entry.kind !== 'item') continue;
         const item = stagedItems.get(itemKey(entry.item)) ?? this.item(entry.item);
         for (const name of this.catalog.get(item.type)?.identifying?.(item.body) ?? []) {
+          if (name.origin === 'generated-handle') continue;
           names.push(this.capture({ entity: declaration.target.entity, association: { investigram: investigram.id, declaration: declaration.key }, item: entry.item, name }));
         }
       }

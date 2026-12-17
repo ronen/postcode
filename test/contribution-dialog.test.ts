@@ -1,3 +1,4 @@
+import { organizing, revision, revisionPolicy } from './method-revisions.js';
 import { resultContract } from '../src/lib/contributions/operations.js';
 import { openAIDialogAgent } from '../src/lib/investigation/openai/contribution-protocol.js';
 import type { ReportedUsage } from '../src/lib/investigation/contracts.js';
@@ -35,7 +36,7 @@ class ScriptedDialogAgent implements DialogAgent {
 }
 async function setup(contracts: readonly ResultContract[] = []) {
   const { store, evaluation, analysis, claims } = await discover(path.resolve('fixtures', 'exports', 'tsconfig.json'), [], (store, session) =>
-    sessionLedger(store, session, undefined, id => contracts.find(contract => contract.id === id) ?? resultContract(id)));
+    sessionLedger(store, session, undefined, id => contracts.find(contract => contract.id === id) ?? resultContract(id), revisionPolicy));
   const session = evaluation.session, ledger = sessionLedger(store, session), evidence = evidenceAccess(store, analysis, session);
   const record = (handle: string) => claims.find(claim => claim.information.handle === handle)!.subject;
   const entity = (handle: string) => moduleEntity(store, record(handle))!;
@@ -122,8 +123,8 @@ test('a dialog consumes retained mechanical module information, receives request
   assert.deepEqual(causes(ledger, controlId).map(cause => cause.routes.map(route => [route.kind, 'effect' in route && route.effect])), [[['scope', 'addition']]]);
   // A later withdrawal of the consumed identification is a cause for the dialog's contribution.
   const identification = ledger.identifications(barrel)[0]!.address;
-  const handle = ledger.begin({ producer: { mechanism: 'agentic', method: 'test/other@1', agent: null } });
-  ledger.accept([{ production: handle, contribution: { investigrams: [{ key: 'w', qualification: caveat, declarations: [{ key: 'w', operation: 'withdraw', displaces: [identification], grounds: { text: 'g' } }] }] } }]);
+  const handle = revision(ledger, [identification]);
+  ledger.accept([{ production: handle, contribution: { investigrams: [{ key: 'w', qualification: organizing, declarations: [{ key: 'w', operation: 'withdraw', displaces: [identification], grounds: { text: 'g' } }] }] } }]);
   assert.deepEqual(causes(ledger, produced).map(cause => cause.routes.map(route => route.kind)), [['exact', 'scope']]);
   assert.equal(store.lookup(citedClaim!)?.kind, 'claim');
 });

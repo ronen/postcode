@@ -22,9 +22,9 @@ export function nativeRecordCandidate(store: ProgramRecordStore, session: Sessio
   return value?.session === session && (value.kind === 'module' || value.kind === 'symbol' || value.kind === 'group') ? value : undefined;
 }
 /** Built-in namespace authority additionally requires the exact host-retained provider identity. */
-export function authorizesNativeIdentity(store: ProgramRecordStore, session: SessionId, authority: unknown, native: NativeIdentity): boolean {
+export function authorizesNativeIdentity(store: ProgramRecordStore, session: SessionId, authority: unknown, native: NativeIdentity, kind: string, modality: string): boolean {
   const value = nativeRecordCandidate(store, session, native.key);
-  return value !== undefined && authority === programProviderIdentityAuthority
+  return value !== undefined && value.kind === kind && modality === 'implemented' && authority === programProviderIdentityAuthority
     && canonical(native) === canonical(nativeIdentity(value));
 }
 

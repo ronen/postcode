@@ -1,3 +1,4 @@
+import { organizing, revision, revisionPolicy } from './method-revisions.js';
 import { arrangeContributionAnswer } from '../scripts/structured-accounts/support/answers.js';
 import { stateDiagramContract } from '../src/lib/contributions/state-model.js';
 import type { ResultContract } from '../src/lib/contributions/outcomes.js';
@@ -27,7 +28,7 @@ function assertNoSessionInDiagramLabels(diagrams: readonly StateDiagram[], sessi
 }
 async function setup(contract: ResultContract | null = null) {
   const { store, evaluation, claims } = await discover(path.resolve('fixtures', 'exports', 'tsconfig.json'), [], (store, session) =>
-    sessionLedger(store, session, undefined, id => contract?.id === id ? contract : undefined));
+    sessionLedger(store, session, undefined, id => contract?.id === id ? contract : undefined, revisionPolicy));
   const ledger = sessionLedger(store, evaluation.session), subject = claims.find(claim => claim.information.handle === 'barrel')!.subject;
   const entity = moduleEntity(store, subject)!;
   const { result, invocation } = ledger.invoke({ operation: 'test-answer', subjects: [{ role: null, subject: { kind: 'entity', entity } }], parameters: {}, context: [], resultContract: contract?.id ?? null });
@@ -157,8 +158,9 @@ test('discovered module bearers retain distinct qualified labels without supplem
   assertNoSessionInDiagramLabels(alternative.diagrams, ledger.session);
   assert.deepEqual(ledger.productions().map(production => production.deliveries), deliveries);
   // Presentation of the old answer cannot refresh its identification after a withdrawal.
-  submit(ledger, agentic(), [{ key: 'withdraw', qualification: q('WITHDRAWAL_LIMIT'), declarations: [{ key: 'w', operation: 'withdraw',
-    displaces: uses[0]!, grounds: { text: 'Withdraw the first module identifying use.' } }] }]);
+  ledger.accept([{ production: revision(ledger, uses[0]!), contribution: { investigrams: [{ key: 'withdraw',
+    qualification: organizing, declarations: [{ key: 'w', operation: 'withdraw',
+      displaces: uses[0]!, grounds: { text: 'Withdraw the first module identifying use.' } }] }] } }]);
   assert.deepEqual(arrangeContributionAnswer(resolveContributionAnswer(store, projection), 'Modules'), view);
   const current = arrangeContributionAnswer(resolveContributionAnswer(store, select()), 'Modules');
   assert.ok(current.alternatives[0]!.diagrams[0]!.text.startsWith('States of Unlabelled Entity\n'));

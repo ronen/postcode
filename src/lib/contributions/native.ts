@@ -1,4 +1,4 @@
-import { publishFindings } from './method-authority.js';
+import { providerPublisher } from './method-authority.js';
 import { nativeIdentity, nativeRecordEntity, programProviderIdentityAuthority } from './native-identity.js';
 import { digest, identityReference, methods, recordId } from '../identity.js';
 import type { ClaimContextRecord, ProgramRecord, ProgramRecordStore, RecordId, SessionId } from '../records.js';
@@ -6,6 +6,9 @@ import { sessionLedger } from './modules.js';
 import type { EntityId, ItemAddress, SubmittedInvestigram } from './model.js';
 import type { ProductionHandle } from './production.js';
 import { isNativeFinding } from './native-contract.js';
+
+const publisher = providerPublisher();
+export const ownsNativeFinding = publisher.owns;
 
 type NativeEntity = Extract<ProgramRecord, { kind: 'module' | 'symbol' | 'group' }>;
 export function nativeEntity(store: ProgramRecordStore, id: RecordId): EntityId | undefined {
@@ -167,6 +170,6 @@ export function contributeNativeFindings(store: ProgramRecordStore, session: Ses
   }
   const policy = organizing.length ? ledger.begin({ producer: { mechanism: 'mechanical', method: methods.nativeFindingPolicy, agent: null },
     id: recordId(session, 'production', [methods.nativeFindingPolicy, pending.map(value => identityReference(session, value.id))]) }) : null;
-  publishFindings(ledger, [...productions.values()].map(value => ({ production: value.production, contribution: { investigrams: value.investigrams } }))
+  publisher.publish(ledger, [...productions.values()].map(value => ({ production: value.production, contribution: { investigrams: value.investigrams } }))
     .concat(policy ? [{ production: policy, contribution: { investigrams: organizing } }] : []));
 }

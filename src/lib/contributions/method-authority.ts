@@ -1,4 +1,4 @@
-import { canonical, methods } from '../identity.js';
+import { canonical } from '../identity.js';
 import type { ProgramRecordStore } from '../records.js';
 import { nativeRecordCandidate } from './native-identity.js';
 import { UnauthorizedContribution } from './model.js';
@@ -9,17 +9,20 @@ import type { ProductionHandle } from './production.js';
 
 /** Only host adapters construct batches. Bind the actual submitted objects to their
  * own handles for this synchronous acceptance, without putting a credential on the wire. */
-const batches = new WeakMap<ProductionHandle, Set<object>>();
-export function publishFindings(ledger: ContributionLedger, submissions: readonly {
-  production: ProductionHandle; contribution: { investigrams: readonly SubmittedInvestigram[] };
-}[]) {
-  for (const { production, contribution } of submissions) batches.set(production, new Set(contribution.investigrams));
-  try { return ledger.accept(submissions); }
-  finally { for (const { production } of submissions) batches.delete(production); }
-}
-
-export function providerOwner(handle: ProductionHandle, raw: object): boolean {
-  return handle.producer.mechanism === 'mechanical' && batches.get(handle)?.has(raw) === true;
+export function providerPublisher() {
+  const batches = new WeakMap<ProductionHandle, Set<object>>();
+  return {
+    publish(ledger: ContributionLedger, submissions: readonly {
+      production: ProductionHandle; contribution: { investigrams: readonly SubmittedInvestigram[] };
+    }[]) {
+      for (const { production, contribution } of submissions) batches.set(production, new Set(contribution.investigrams));
+      try { return ledger.accept(submissions); }
+      finally { for (const { production } of submissions) batches.delete(production); }
+    },
+    owns(handle: ProductionHandle, raw: object): boolean {
+      return handle.producer.mechanism === 'mechanical' && batches.get(handle)?.has(raw) === true;
+    },
+  };
 }
 
 export interface MethodUse {
@@ -63,19 +66,12 @@ export function validateFinding(store: ProgramRecordStore, use: MethodUse): void
   }
 }
 
-/** Host-only delegation for a policy revisiting specific, previously proven uses.
- * It may reselect the exact finding on the same basis or displace that use.
- * No supported producer requests this capability. */
-const revisions = new WeakMap<ProductionHandle, Set<AssociationDeclaration>>();
-export function delegateRevision(handle: ProductionHandle, entries: readonly AssociationDeclaration[]) {
-  if (handle.producer.mechanism !== 'mechanical' || handle.producer.method !== methods.nativeFindingPolicy) {
-    throw new UnauthorizedContribution('Expected the delegated native organizing policy');
-  }
-  revisions.set(handle, new Set(entries));
-}
-export function permitsRevision(handle: ProductionHandle, entry: AssociationDeclaration, displacement: boolean): boolean {
-  const authorized = revisions.get(handle);
-  if (!authorized) return false;
-  return displacement ? authorized.has(entry) : [...authorized].some(old =>
+/** Host policy grants a producer only exact prior entries. Reuse preserves the
+ * selected method finding, subject and basis. The default host grants none. */
+export type RevisionPolicy = (handle: ProductionHandle) => readonly AssociationDeclaration[];
+export function permitsRevision(policy: RevisionPolicy | undefined, handle: ProductionHandle,
+  entry: AssociationDeclaration, displacement: boolean): boolean {
+  if (!policy || handle.producer.mechanism !== 'mechanical') return false;
+  return policy(handle).some(old => displacement ? old === entry :
     canonical(old.target) === canonical(entry.target) && canonical(old.members) === canonical(entry.members));
 }

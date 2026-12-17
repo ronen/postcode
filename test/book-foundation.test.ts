@@ -677,3 +677,34 @@ test('assignments and relationship perspectives track only their selected tag de
   assert.equal(ledger.standing(result.use('map', 'assignment')).state, 'standing');
   assert.deepEqual(reader.member(result.use('map', 'assignment'), result.item('map', 'assignment')).item.dependencyDisplacements.map(c => c.change), [renamed]);
 });
+
+test('Book and Architecture definitions keep separate populations even with equal labels and shared items', () => {
+  const ledger = create(), { module, architecture, survey, result } = mixed(ledger);
+  const visible = ledger.attributes(module, 'architecture');
+  const setup = { key: 'placement', entity: module, type: 'concern' as const, label: 'admission', meaning: 'Where to discuss admission' };
+  const author = ledger.begin({ producer: agentic(), invocation: survey.invocation.id });
+  const entry = { key: 'entry', operation: 'add' as const, qualification: caveat,
+    target: { kind: 'entity' as const, entity: module, attribute: localObject('placement') },
+    members: [{ kind: 'item' as const, item: result.item('mixed', 'architecture') }] };
+  const publish = (definition: object, declaration: object) => ledger.accept([{ production: author,
+    contribution: { investigrams: [{ key: 'book', qualification: caveat, attributes: [definition], declarations: [declaration] }] } }]);
+  assert.throws(() => publish(setup, { ...entry, acceptanceContract: 'architectural-survey' }), /attribute Domain/);
+  assert.throws(() => publish({ ...setup, acceptanceContract: 'architectural-survey' }, entry), /attribute Domain/);
+  assert.deepEqual(ledger.attributes(module, 'book'), visible);
+  const book = publish(setup, entry).productions[0]!.attributes!.placement!;
+  assert.deepEqual(ledger.attributes(module, 'architecture'), visible);
+  assert.equal(ledger.attributes(module, 'book').length, visible.length + 1);
+  const target = ledger.association(result.use('mixed', 'entity-account')).declaration.target;
+  assert.ok(target.kind === 'entity');
+  const architectureKey = target.attribute;
+  const add = (key: string, invocation: typeof survey.invocation.id, supplied = false) => submit(ledger, agentic(), [{
+    key: 'other', qualification: caveat, declarations: [{ ...entry, target: { ...entry.target, attribute: key },
+      ...(supplied ? { acceptanceContract: 'architectural-survey' } : {}) }],
+  }], { invocation });
+  assert.throws(() => add(book, architecture.invocation.id), /attribute Domain/);
+  assert.throws(() => add(architectureKey, survey.invocation.id), /attribute Domain/);
+  const second = add(architectureKey, survey.invocation.id, true);
+  assert.equal(ledger.entries(module, architectureKey)[1]!.owner.production, second.handle.id);
+  assert.equal(ledger.entries(module, book).length, 1);
+  assert.deepEqual(ledger.attributes(module, 'architecture'), visible);
+});

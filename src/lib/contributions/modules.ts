@@ -1,5 +1,7 @@
 import { providerSchema } from './attributes.js';
-import { publishFindings, validateFinding } from './method-authority.js';
+import { ownsNativeFinding } from './native.js';
+import type { RevisionPolicy } from './method-authority.js';
+import { providerPublisher, validateFinding } from './method-authority.js';
 import type { LedgerOptions } from './ledger.js';
 import { operationContracts, resultContract } from './operations.js';
 import type { ContributionOperationCatalog } from './operations.js';
@@ -39,20 +41,25 @@ export const moduleIdentificationContract: ContentTypeContract = {
   },
 };
 
+const publisher = providerPublisher();
 type ResolveContract = NonNullable<LedgerOptions['resultContract']>;
 const ledgers = new WeakMap<ProgramRecordStore, Map<SessionId, { ledger: ContributionLedger; resolveContract: ResolveContract }>>();
 /**
  * The contribution ledger of a Session, paired with its program record store. Both are
  * released together when the Session's retained state is released; neither outlives the other.
  */
-export function sessionLedger(store: ProgramRecordStore, session: SessionId, operations?: ContributionOperationCatalog, resolveContract?: ResolveContract): ContributionLedger {
+export function sessionLedger(store: ProgramRecordStore, session: SessionId, operations?: ContributionOperationCatalog, resolveContract?: ResolveContract, revisions?: RevisionPolicy): ContributionLedger {
   let bySession = ledgers.get(store);
   if (!bySession) { bySession = new Map(); ledgers.set(store, bySession); }
   let entry = bySession.get(session);
   if (!entry) {
     const resolver = resolveContract ?? resultContract;
-    const ledger = new ContributionLedger({ session, methods: { schema: providerSchema, validate: use => validateFinding(store, use) }, resultContract: resolver, investigations: operations ? operationContracts(operations) : {}, capture: value => store.capture(value), catalog: new ContentCatalog([proseContract, identificationContract, moduleIdentificationContract, moduleExportsContract, nativeFindingContract(store, session), stateModelContract, ...bookContentContracts, ...bookAccountContent, ...organizingContent]),
-      authorizesNativeIdentity: (authority, native) => authorizesNativeIdentity(store, session, authority, native),
+    const ledger = new ContributionLedger({ session, methods: {
+      schema: providerSchema, validate: use => validateFinding(store, use),
+      owns: (handle, raw) => publisher.owns(handle, raw) || ownsNativeFinding(handle, raw),
+      ...(revisions ? { revisions } : {}),
+    }, resultContract: resolver, investigations: operations ? operationContracts(operations) : {}, capture: value => store.capture(value), catalog: new ContentCatalog([proseContract, identificationContract, moduleIdentificationContract, moduleExportsContract, nativeFindingContract(store, session), stateModelContract, ...bookContentContracts, ...bookAccountContent, ...organizingContent]),
+      authorizesNativeIdentity: (authority, native, kind, modality) => authorizesNativeIdentity(store, session, authority, native, kind, modality),
       resolvesRecord: id => store.lookup(id)?.session === session,
       qualifiesContext: (id, producer) => { const context = store.lookup(id); return context?.kind === 'claim-context' && context.session === session && context.method === producer.method; } });
     entry = { ledger, resolveContract: resolver };
@@ -124,7 +131,7 @@ function contribute(store: ProgramRecordStore, session: SessionId, purpose: stri
     finder.supplied(items.flatMap(item => [...item.item.evidence, ...item.item.qualification.contexts]));
     const policy = ledger.begin({ producer: { mechanism: 'mechanical', method: policyMethod, agent: null }, id: production(policyMethod) });
     const entity = (module: ModuleRecord) => `module ${reference(module.id)}`;
-    publishFindings(ledger, [
+    publisher.publish(ledger, [
       { production: finder, contribution: { investigrams: items.map((item): SubmittedInvestigram => ({ key: item.providerKey, providerKey: item.providerKey,
         entities: [{ key: entity(item.module), entityKind: 'module', native: moduleNativeIdentity(item.module) }],
         items: [{ ...item.item, referents: [{ local: entity(item.module) }] }] })) } },
@@ -154,6 +161,7 @@ function exportClaims(store: ProgramRecordStore, module: RecordId, outcome: Eval
  * analysed source independently; mapping its native identities onto common Entities delivers nothing.
  */
 export function contributeModuleFindings(store: ProgramRecordStore, evaluation: EvaluationRecord): void {
+  if (store.lookup(evaluation.id) !== evaluation || evaluation.requirement !== 'modules') throw new Error('Expected a retained module evaluation');
   const session = evaluation.session;
   const reference = (id: RecordId) => identityReference(session, id)!;
   const moduleRecord = (id: RecordId) => { const module = store.get(id); if (module.kind !== 'module') throw new Error('Expected module record'); return module; };

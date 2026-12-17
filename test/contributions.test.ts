@@ -57,7 +57,7 @@ test('invalid submissions are rejected atomically with no partial accepted contr
     [/cannot adopt a provider Claim context as its own/, [{ ...valid, qualification: { limitations: ['x'], contexts: [contextRecord] } }]],
     [/explicit epistemic status/, [{ ...valid, qualification: { limitations: ['x'] } }], mechanical()],
     [/Evidence must identify program material supplied/, [{ ...valid, items: [{ ...prose('p', 'x'), evidence: [evidenceRecord] }] }]],
-    [/requires an identification association/, [{ ...valid, entities: [{ key: 'state', entityKind: 'state' }] }]],
+    [/Duplicate entity key/, [{ ...valid, entities: [{ key: 'state', entityKind: 'state' }, { key: 'state', entityKind: 'state' }] }]],
     [/requires identifying content/, [{ ...valid, declarations: [{ key: 'd', operation: 'add', target: { kind: 'entity', entity: module, role: 'identification' }, members: [local('a', 'p')] }] }]],
     [/Invalid Entity information role/, [{ ...valid, declarations: [{ key: 'd', operation: 'add', target: { kind: 'entity', entity: module, role: 'result' }, members: [local('a', 'p')] }] }]],
     [/never an Entity role/, [{ ...valid, declarations: [{ key: 'd', operation: 'add', target: { kind: 'result', entity: module, result: 'x' }, members: [local('a', 'p')] }] }]],
@@ -143,12 +143,13 @@ test('addition, supersession and withdrawal change the standing of exact uses on
   assert.equal(ledger.standing(original).state, 'displaced');
 });
 
-test('displacement requires exact earlier uses of the same target and role, with qualified grounds', () => {
+test('displacement requires exact earlier uses of compatible attributes, with qualified grounds', () => {
   const ledger = createLedger(), module = discoverModule(ledger).entity('module');
   const identify = ledger.identifications(module)[0]!.address;
   const topic = { kind: 'entity', entity: module, role: 'topic', topic: 'admission' };
   const base = { key: 'b', qualification: caveat, items: [prose('p', 'x')] };
-  rejects(ledger, agentic(), [{ ...base, declarations: [{ key: 'd', operation: 'supersede', target: topic, members: [local('b', 'p')], displaces: [identify], grounds: { text: 'g' } }] }], /same target and role/);
+  const other = discoverModule(ledger, 'other.ts').entity('module');
+  rejects(ledger, agentic(), [{ ...base, declarations: [{ key: 'd', operation: 'supersede', target: { ...topic, entity: other }, members: [local('b', 'p')], displaces: [identify], grounds: { text: 'g' } }] }], /same target and role/);
   rejects(ledger, agentic(), [{ ...base, declarations: [{ key: 'd', operation: 'withdraw', displaces: [identify] }] }], /require attributable qualified grounds/);
   rejects(ledger, agentic(), [{ ...base, declarations: [{ key: 'd', operation: 'withdraw', displaces: [], grounds: { text: 'g' } }] }], /at least one exact earlier association/);
   rejects(ledger, agentic(), [{ ...base, declarations: [{ key: 'd', operation: 'withdraw', displaces: [identify, identify], grounds: { text: 'g' } }] }], /Duplicate displaced association/);
