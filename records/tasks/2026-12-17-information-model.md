@@ -37,6 +37,10 @@ Please implement the approved plan at docs/plans/information-model.md following 
 > Add controlled comparisons isolating these distinctions for supersession and withdrawal. Include a collection member so that concern-wide sensitivity cannot obscure the result. Preserve independent routes and the ordinary timing rules.
 > Record this as a task clarification preserving existing semantics under MODEL’s delivery-role distinction. Assess the usefulness and breadth of warnings inherited through displacement grounds during integrated trials, particularly given the extension to transitive propagation.
 
+2026-12-18, on separately authorized hosted verification through PostCode’s configured ChatGPT integration on public Cockatiel and controlled fixtures, including retries within the cap and only qualified validation evidence in Git
+
+> Authorize the live trials with a 180-request cap
+
 ## Outcome
 
 ## Verification
