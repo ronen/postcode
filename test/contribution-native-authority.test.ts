@@ -18,7 +18,8 @@ const identity = { ...namespace, key: 'one' };
 const introduction = (native: NativeIdentity): SubmittedInvestigram => ({ key: 'introduced', qualification: caveat,
   entities: [{ key: 'thing', entityKind: 'module', native }],
   items: [{ key: 'name', type: 'identification', body: { name: 'Thing', nameOrigin: 'assigned', designation: 'A controlled provider Entity.' } }],
-  declarations: [{ key: 'identify', operation: 'add', target: { kind: 'entity', entity: { local: 'thing' }, role: 'identification' },
+  attributes: [{ key: 'name', entity: { local: 'thing' }, type: 'concern', label: 'name', meaning: 'Identifying description', itemType: 'identification' }],
+  declarations: [{ key: 'identify', operation: 'add', target: { kind: 'entity', entity: { local: 'thing' }, attribute: { local: 'name' } },
     members: [{ kind: 'item', item: { investigram: { local: 'introduced' }, item: 'name' } }] }] });
 const catalog = () => new ContentCatalog([identificationContract, proseContract]);
 
@@ -70,7 +71,8 @@ test('other producers reuse common Entities, add and challenge information witho
   assert.throws(() => submit(ledger, mechanical(), [{ ...introduction(identity), qualification: derived }]), /host-established authority/, 'A known tuple still requires authority; other producers use its common ID');
   const extension = submit(ledger, agentic(), [{ key: 'challenge', qualification: caveat, referents: [entity],
     items: [{ key: 'p', type: 'prose', body: { text: 'A different account of this same Entity.' } }],
-    declarations: [{ key: 'extend', operation: 'add', target: { kind: 'entity', entity, role: 'topic', topic: 'purpose' },
+    attributes: [{ key: 'purpose', entity, type: 'concern', label: 'purpose', meaning: 'Purpose' }],
+    declarations: [{ key: 'extend', operation: 'add', target: { kind: 'entity', entity, attribute: { local: 'purpose' } },
       members: [{ kind: 'item', item: { investigram: { local: 'challenge' }, item: 'p' } }] },
     { key: 'withdraw', operation: 'withdraw', displaces: [identification], grounds: { text: 'The identifying description is disputed, not the identity.' } }] }]);
   assert.equal(ledger.standing(identification).state, 'displaced');

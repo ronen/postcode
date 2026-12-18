@@ -44,7 +44,8 @@ test('answers retain cross-owner use paths, prior displacement, precise conflict
     { key: 'support', type: 'prose', body: { text: 'RETAINED_SUPPORT_BODY' }, qualification: q('SUPPORT_LIMIT') },
     { key: 'p', type: 'prose', body: { text: 'A qualified claim.' }, evidence: [module.claim],
       support: [{ investigram: { local: 'source' }, item: 'support' }] }],
-    declarations: [{ key: 'use', operation: 'add', target: { kind: 'entity', entity, role: 'topic', topic: 'claim' }, qualification: q('MEMBER_USE_LIMIT'),
+    attributes: [{ key: 'claim', entity, type: 'concern', label: 'claim', meaning: 'Claim' }],
+    declarations: [{ key: 'use', operation: 'add', target: { kind: 'entity', entity, attribute: { local: 'claim' } }, qualification: q('MEMBER_USE_LIMIT'),
       members: [{ kind: 'item', item: { investigram: { local: 'source' }, item: 'p' } }] }] }]; });
   const withdrawn = submit(ledger, agentic(), [{ key: 'withdraw', qualification: q('WITHDRAWAL_LIMIT'), declarations: [{ key: 'w', operation: 'withdraw',
     displaces: [source.use('source', 'use')], grounds: { text: 'WITHDRAWAL_REASON', support: [source.item('source', 'support')] } }] }]);
@@ -103,9 +104,10 @@ test('multiple state models preserve their distinct role and Entity bearers with
     { key: 'connection', type: 'state-model', body: model({ role: 'one connection' }) },
     { key: 'entity', type: 'state-model', body: model({ entity }) },
     { key: 'label', type: 'identification', body: { name: 'barrel', nameOrigin: 'assigned', designation: 'The barrel module' } }],
+    attributes: [{ key: 'name', entity, type: 'concern', label: 'name', meaning: 'Identifying description', itemType: 'identification' }],
     declarations: [{ key: 'answer', operation: 'add', target: { kind: 'result', result: result.id },
       members: ['cache', 'connection', 'entity'].map(item => ({ kind: 'item', item: { investigram: { local: 'models' }, item } })) },
-      { key: 'identify', operation: 'add', target: { kind: 'entity', entity, role: 'identification' }, members: [{ kind: 'item', item: { investigram: { local: 'models' }, item: 'label' } }] }],
+      { key: 'identify', operation: 'add', target: { kind: 'entity', entity, attribute: { local: 'name' } }, members: [{ kind: 'item', item: { investigram: { local: 'models' }, item: 'label' } }] }],
     illustrations: [{ key: 'cache-picture', diagramType: 'state-transition', inputs: [{ investigram: { local: 'models' }, item: 'cache' }], qualification: q('ILLUSTRATION_LIMIT') }] }]);
   const projection = select();
   const illustration = projection.support.metadata.find(value => value.address.metadata === 'illustration');

@@ -162,7 +162,8 @@ test('coverage alone withholds declarations and coverage plus authority never pe
 function withheldOwner(result: QueryResultId): SubmittedInvestigram {
   const owner: SubmittedInvestigram = { key: 'new', qualification: derived, entities: [{ key: 'e', entityKind: 'concept' }],
     items: [{ key: 'id', type: 'identification', referents: [{ local: 'e' }], body: { name: 'X', nameOrigin: 'assigned', designation: 'Candidate' } }],
-    declarations: [{ key: 'identifies', operation: 'add', target: { kind: 'entity', entity: { local: 'e' }, role: 'identification' },
+    attributes: [{ key: 'name', entity: { local: 'e' }, type: 'concern', label: 'name', meaning: 'Identifying description', itemType: 'identification' }],
+    declarations: [{ key: 'identifies', operation: 'add', target: { kind: 'entity', entity: { local: 'e' }, attribute: { local: 'name' } },
       members: [{ kind: 'item', item: local('new', 'id') }] }, { key: 'answer', operation: 'add', target: { kind: 'result', result },
       members: [{ kind: 'association', association: { investigram: { local: 'new' }, declaration: 'identifies' } }] }] };
   return owner;

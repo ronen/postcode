@@ -8,7 +8,15 @@ import { agentic, caveat, createLedger, discoverModule, evidenceRecord, explainA
 import type { Submitted } from './contribution-helpers.js';
 
 const local = (investigram: string, item: string) => ({ kind: 'item' as const, item: { investigram: { local: investigram }, item } });
-const admission = (module: EntityId) => ({ kind: 'entity' as const, entity: module, role: 'topic' as const, topic: 'admission' });
+// Independent accounts share a collection. Exact reads follow only the selected member.
+function admissionKey(ledger: ContributionLedger, entity: EntityId) {
+  return ledger.attributes(entity, 'architecture').find(({ origin }) => origin.kind === 'dynamic' && origin.local === 'admission')?.key;
+}
+function admission(ledger: ContributionLedger, entity: EntityId) {
+  const attribute = admissionKey(ledger, entity);
+  assert.ok(attribute);
+  return { kind: 'entity' as const, entity, attribute };
+}
 const causes = (ledger: ContributionLedger, investigram: InvestigramId) => ledger.status.investigram(investigram).producing;
 /** A designated summary answer for the module, to serve as the exact subject of a secondary investigation. */
 function summaryAnswer(ledger: ContributionLedger, module: EntityId): AssociationAddress {
@@ -20,15 +28,18 @@ function summaryAnswer(ledger: ContributionLedger, module: EntityId): Associatio
 function account(ledger: ContributionLedger, module: EntityId, key: string, prepare?: (handle: ProductionHandle) => void): Submitted {
   return submit(ledger, agentic(key), handle => {
     prepare?.(handle);
-    return [{ key, qualification: caveat, items: [{ key: 'p', type: 'prose', body: { text: `Account ${key}.` } }],
-      declarations: [{ key: 'u', operation: 'add', target: admission(module), members: [local(key, 'p')] }] }];
+    const attribute = admissionKey(ledger, module);
+    return [{ key, ...(attribute ? {} : { attributes: [{ key: 'admission', entity: module, type: 'collection',
+      label: 'Admission', meaning: 'Independent observations about admission' }] }),
+      qualification: caveat, items: [{ key: 'p', type: 'prose', body: { text: `Account ${key}.` } }],
+      declarations: [{ key: 'u', operation: 'add', target: { kind: 'entity', entity: module, attribute: attribute ?? { local: 'admission' } }, members: [local(key, 'p')] }] }];
   });
 }
 function supersede(ledger: ContributionLedger, module: EntityId, key: string, displaces: AssociationAddress, prepare?: (handle: ProductionHandle) => void): Submitted {
   return submit(ledger, agentic(key), handle => {
     prepare?.(handle);
     return [{ key, qualification: caveat, items: [{ key: 'p', type: 'prose', body: { text: `Fuller account ${key}.` } }],
-      declarations: [{ key: 'u', operation: 'supersede', target: admission(module), members: [local(key, 'p')], displaces: [displaces], grounds: { text: `Grounds ${key}.` } }] }];
+      declarations: [{ key: 'u', operation: 'supersede', target: admission(ledger, module), members: [local(key, 'p')], displaces: [displaces], grounds: { text: `Grounds ${key}.` } }] }];
   });
 }
 function withdraw(ledger: ContributionLedger, key: string, displaces: AssociationAddress): Submitted {
@@ -80,13 +91,14 @@ test('references, read access, identity resolution and content shared through an
   const ledger = createLedger(), discovery = discoverModule(ledger), module = discovery.entity('module');
   const a = account(ledger, module, 'a'), use = a.use('a', 'u'), item = a.item('a', 'p');
   // Reuse without acquisition: the reuser references the item but never received the source use.
-  const reuser = submit(ledger, agentic('reuser'), [{ key: 'r', declarations: [{ key: 'u', operation: 'add', qualification: caveat,
-    target: { kind: 'entity', entity: module, role: 'topic', topic: 'summary' }, members: [{ kind: 'item', item }] }] }]);
+  const reuser = submit(ledger, agentic('reuser'), [{ key: 'r', attributes: [{ key: 'summary', entity: module, type: 'concern', label: 'summary', meaning: 'Summary' }],
+  declarations: [{ key: 'u', operation: 'add', qualification: caveat,
+    target: { kind: 'entity', entity: module, attribute: { local: 'summary' } }, members: [{ kind: 'item', item }] }] }]);
   // Receiving the bare item, without the association route, is not exposure to that use.
   const direct = account(ledger, module, 'direct', handle => { handle.item(item); });
   const productions = ledger.productions().length;
   // Answer assembly, browsing and host identity bookkeeping read retained information without a production.
-  ledger.identifications(module); ledger.associations(admission(module), 'all'); ledger.item(item); ledger.status.association(use);
+  ledger.identifications(module); ledger.associations(admission(ledger, module), 'all'); ledger.item(item); ledger.status.association(use);
   ledger.native({ provider: 'typescript', rule: 'source-file', scope: 'project-1', key: 'breaker.ts' }); ledger.lookupName('breaker.ts');
   assert.equal(ledger.productions().length, productions);
   supersede(ledger, module, 'b', use);
@@ -140,8 +152,8 @@ test('Entity context lists definitions independently of current naming entries',
 
 test('inventories record their acquired scope and timing: additions, current-only withdrawals and refresh', () => {
   const ledger = createLedger(), module = discoverModule(ledger).entity('module');
-  const scope = admission(module);
   const a = account(ledger, module, 'a'), b = account(ledger, module, 'b');
+  const scope = admission(ledger, module);
   const listings = new Map<string, readonly AssociationAddress[]>();
   const current = account(ledger, module, 'current', handle => { listings.set('current', handle.inventory(scope, 'current-only').listed); });
   const history = account(ledger, module, 'history', handle => { listings.set('history', handle.inventory(scope, 'all-history').listed); });
@@ -201,7 +213,7 @@ test('an exact change notice before submission accounts for the direct route and
   assert.equal(noticed.deliveries.some(delivery => delivery.kind === 'item' && delivery.item.investigram === change.investigram), false);
   assert.deepEqual(noticed.pending().map(c => c.routes), [[{ kind: 'through-entry', association: middle.use('middle', 'u') }]]);
   // A refreshed listing is not a notice of the particular change.
-  generic.inventory(admission(module), 'current-only');
+  generic.inventory(admission(ledger, module), 'current-only');
   const body = (key: string) => ({ investigrams: [{ key, qualification: caveat, items: [{ key: 'p', type: 'prose', body: { text: key } }] }] });
   const acceptance = ledger.accept([{ production: noticed, contribution: body('n') }, { production: generic, contribution: body('g') }, { production: unaware, contribution: body('u') }]);
   assert.deepEqual(causes(ledger, submitted(acceptance, noticed).investigram('n')).map(c => c.change), [change]);
@@ -261,7 +273,7 @@ for (const mode of ['support', 'historical-review', 'review then support'] as co
     if (mode !== 'historical-review') acquire();
     return [{ key: 'rev', qualification: caveat, items: [{ key: 'admission', type: 'prose', body: { text: 'Admission can wait for a probe slot.' } }],
       declarations: [
-        { key: 'admission', operation: 'supersede', target: admission(module), members: [local('rev', 'admission')], displaces: [member], grounds: { text: 'Omitted waiting callers.' } },
+        { key: 'admission', operation: 'supersede', target: admission(ledger, module), members: [local('rev', 'admission')], displaces: [member], grounds: { text: 'Omitted waiting callers.' } },
         { key: 'answer', operation: 'supersede', target: { kind: 'result', result: result.id }, displaces: [d1], grounds: { text: 'The answer changed with the fuller admission account.' },
           members: [{ kind: 'association', association: { investigram: { local: 'rev' }, declaration: 'admission' } }] },
       ] }];
@@ -291,8 +303,9 @@ for (const mode of ['support', 'historical-review', 'review then support'] as co
   assert.deepEqual(ledger.status.association(d3).membership, []);
   assert.equal(ledger.standing(fuller).state, 'displaced');
   assert.equal('content' in ledger.status.association(d3), false);
-  const reuse = submit(ledger, agentic('reuse'), [{ key: 'x', declarations: [{ key: 'u', operation: 'add', qualification: caveat,
-    target: { kind: 'entity', entity: module, role: 'topic', topic: 'consumer-view' }, members: [{ kind: 'item', item: consumer.item('consumer', 'p') }] }] }]).use('x', 'u');
+  const reuse = submit(ledger, agentic('reuse'), [{ key: 'x', attributes: [{ key: 'consumer-view', entity: module, type: 'concern', label: 'consumer-view', meaning: 'Consumer view' }],
+  declarations: [{ key: 'u', operation: 'add', qualification: caveat,
+    target: { kind: 'entity', entity: module, attribute: { local: 'consumer-view' } }, members: [{ kind: 'item', item: consumer.item('consumer', 'p') }] }] }]).use('x', 'u');
   // The consumer's producer now also has the later designation D3 as an addition within its acquired result scope.
   assert.deepEqual(causes(ledger, consumer.investigram('consumer')).map(c => c.change), [fuller, d2, later, d3]);
   assert.deepEqual(ledger.status.association(reuse).membership, []);
@@ -330,8 +343,9 @@ test('a designation\'s recipient acquires member displacement through membership
   const summary = explainAdmission(ledger, module, result.id, invocation.id);
   const d = summary.use('summary', 'answer'), a = summary.use('summary', 'admission'), content = summary.item('summary', 'admission');
   // An unrelated use of the same content.
-  const unrelated = submit(ledger, agentic('other'), [{ key: 'o', declarations: [{ key: 'u', operation: 'add', qualification: caveat,
-    target: { kind: 'entity', entity: module, role: 'topic', topic: 'overview' }, members: [{ kind: 'item', item: content }] }] }]).use('o', 'u');
+  const unrelated = submit(ledger, agentic('other'), [{ key: 'o', attributes: [{ key: 'overview', entity: module, type: 'concern', label: 'overview', meaning: 'Overview' }],
+  declarations: [{ key: 'u', operation: 'add', qualification: caveat,
+    target: { kind: 'entity', entity: module, attribute: { local: 'overview' } }, members: [{ kind: 'item', item: content }] }] }]).use('o', 'u');
   const open = (model: string, prepare: (handle: ProductionHandle) => void) => { const handle = ledger.begin({ producer: agentic(model) }); prepare(handle); return handle; };
   const recipient = open('recipient', handle => { handle.association(d); });
   const noticed = open('noticed', handle => { handle.association(d); });
@@ -412,12 +426,12 @@ test('recorded deliveries are owned immutable captures that a caller cannot rewr
   const ledger = createLedger(), module = discoverModule(ledger).entity('module');
   const a = account(ledger, module, 'a'), original = a.item('a', 'p'), use = a.use('a', 'u');
   const handle = ledger.begin({ producer: agentic('reader') });
-  const address = { ...original }, route = { ...use }, scope = { kind: 'entity' as const, entity: module, role: 'topic' as const, topic: 'admission' as string | null };
+  const address = { ...original }, route = { ...use }, scope = admission(ledger, module);
   handle.item(address);
   handle.member(route, { ...original });
   const listing = handle.inventory(scope, 'current-only');
   // The caller changes its own objects and tries to change what it was handed back.
-  address.item = 'never-delivered'; route.declaration = 'never-delivered'; scope.topic = 'other';
+  address.item = 'never-delivered'; route.declaration = 'never-delivered'; scope.attribute = 'other';
   assert.throws(() => { (handle.deliveries[0] as { item: { item: string } }).item.item = 'x'; }, TypeError);
   // Changing a returned listing does not reach the record, and the record itself is immutable.
   (listing.listed as unknown[]).push(route);
@@ -427,7 +441,7 @@ test('recorded deliveries are owned immutable captures that a caller cannot rewr
   assert.deepEqual(recorded.map(delivery => delivery.kind), ['item', 'association', 'item', 'scope']);
   assert.deepEqual(recorded.flatMap(delivery => delivery.kind === 'item' ? [[delivery.item, delivery.route]] : []), [[original, null], [original, use]]);
   assert.deepEqual(recorded.flatMap(delivery => delivery.kind === 'scope' ? [[delivery.scope, delivery.listed]] : []),
-    [[{ kind: 'entity', entity: module, role: 'topic', topic: 'admission' }, [use]]]);
+    [[admission(ledger, module), [use]]]);
   for (const delivery of recorded) if (delivery.kind === 'item') ledger.item(delivery.item);
   // The mutation neither invented nor removed a cause: displacing the received use is still exactly one cause.
   const change = supersede(ledger, module, 'b', use).use('b', 'u');
@@ -445,7 +459,7 @@ test('a delivered declaration accounts for direct changes while earlier supporti
   };
   const redelivered = open('redelivered'), direct = open('direct'), inherited = open('inherited', true), listed = open('listed'), undisclosed = open('undisclosed');
   const scoped = ledger.begin({ producer: agentic('scoped') }), scopedOnly = ledger.begin({ producer: agentic('scoped-only') });
-  for (const handle of [scoped, scopedOnly]) handle.inventory(admission(module), 'current-only');
+  for (const handle of [scoped, scopedOnly]) handle.inventory(admission(ledger, module), 'current-only');
   const change = withdraw(ledger, 'w', use).use('w', 'w');
   const added = account(ledger, module, 'added').use('added', 'u');
   for (const handle of [redelivered, direct, listed, undisclosed]) assert.deepEqual(handle.pending().map(cause => [cause.change, cause.routes.map(route => route.kind)]), [[change, ['exact']]]);
@@ -457,10 +471,10 @@ test('a delivered declaration accounts for direct changes while earlier supporti
   // The inherited variant: the use arrives, with the change disclosed, only after the change.
   inherited.association(use);
   // A refreshed listing reflects the change without identifying it.
-  listed.inventory(admission(module), 'current-only');
+  listed.inventory(admission(ledger, module), 'current-only');
   // A later addition within an acquired scope is known once the new use itself is delivered, not when it is merely listed.
   scoped.association(added);
-  scopedOnly.inventory(admission(module), 'current-only');
+  scopedOnly.inventory(admission(ledger, module), 'current-only');
   const handles = [redelivered, direct, inherited, listed, undisclosed, scoped, scopedOnly];
   for (const handle of [redelivered, direct]) assert.deepEqual(handle.pending(), []);
   assert.deepEqual(inherited.pending().map(c => c.change), [change]);
@@ -509,6 +523,8 @@ test('malformed acquisition requests are refused and record nothing', () => {
   const scopes: unknown[] = [
     { kind: 'entity', entity: 'session:x:entity:0', role: 'any' }, { kind: 'result', result: 'session:x:query-result:0' },
     { kind: 'entity', entity: module, role: 'topic' }, { kind: 'entity', entity: module, role: 'topic', topic: '' },
+    { kind: 'entity', entity: module, role: 'identification' }, { ...admission(ledger, module), role: 'any' },
+    { kind: 'entity', entity: module, role: 'topic', topic: 'admission' },
     { kind: 'entity', entity: module, role: 'described' }, { kind: 'entity', entity: module }, { kind: 'investigram', entity: module, role: 'any' }, null,
   ];
   for (const scope of scopes) assert.throws(() => handle.inventory(scope as SelectionScope, 'current-only'), InvalidAcquisition, JSON.stringify(scope));
@@ -521,8 +537,8 @@ test('malformed acquisition requests are refused and record nothing', () => {
   }
   // A refused request delivered nothing, so it recorded nothing: no use was exposed and no change made known.
   assert.deepEqual(handle.deliveries, []);
-  // An explicit null topic selects every topic; an omitted key is not that request. A zero bound is a valid, fully disclosed excerpt.
-  assert.deepEqual(handle.inventory({ kind: 'entity', entity: module, role: 'topic', topic: null }, 'current-only').listed, [a.use('a', 'u')]);
+  // An exact collection is valid. A zero bound is a fully disclosed excerpt.
+  assert.deepEqual(handle.inventory(admission(ledger, module), 'current-only').listed, [a.use('a', 'u')]);
   const empty = handle.item(a.item('a', 'p'), { excerptCharacters: 0 });
   assert.deepEqual([empty.coverage, empty.excerpt?.text, (empty.excerpt?.omittedCharacters ?? 0) > 0], ['excerpt', '', true]);
 });
@@ -549,7 +565,7 @@ test('displacement context for A references its replacement B without acquiring 
   acquiredUse.handle.association(b);
   acquiredMember.handle.member(b, content);
   bareContent.handle.item(content);
-  listing.handle.inventory(admission(module), 'current-only');
+  listing.handle.inventory(admission(ledger, module), 'current-only');
   // C later displaces B.
   const c = supersede(ledger, module, 'c', b).use('c', 'u');
   const pending = (handle: ProductionHandle) => handle.pending().map(cause => [cause.change, cause.routes]);
@@ -561,7 +577,7 @@ test('displacement context for A references its replacement B without acquiring 
   assert.deepEqual(pending(acquiredUse.handle), [[c, [{ kind: 'exact', association: b }]]]);
   assert.deepEqual(pending(acquiredMember.handle), [[c, [{ kind: 'exact', association: b }]]]);
   assert.deepEqual(pending(listing.handle), [[c, [
-    { kind: 'scope', scope: admission(module), effect: 'addition', association: c }, { kind: 'scope', scope: admission(module), effect: 'removal', association: b }]]]);
+    { kind: 'scope', scope: admission(ledger, module), effect: 'addition', association: c }, { kind: 'scope', scope: admission(ledger, module), effect: 'removal', association: b }]]]);
   // The recipient of A from before B keeps the historical displacement of A as its cause; C is not a second one.
   assert.deepEqual(early.pending().map(cause => [cause.change, cause.standing]), [[b, { state: 'displaced', displacedBy: [c] }]]);
   assert.deepEqual(ledger.standing(a).displacedBy, [b]);
@@ -654,7 +670,7 @@ test('an outer producer that receives the result of secondary work it invoked kn
     handle.association(b, { content: true });
     return [{ key: 'c', qualification: caveat, items: [{ key: 'p', type: 'prose', body: { text: 'Fuller account c.' } }],
       declarations: [
-        { key: 'u', operation: 'supersede', target: admission(module), members: [local('c', 'p')], displaces: [b], grounds: { text: 'Grounds c.' } },
+        { key: 'u', operation: 'supersede', target: admission(ledger, module), members: [local('c', 'p')], displaces: [b], grounds: { text: 'Grounds c.' } },
         { key: 'answer', operation: 'add', target: { kind: 'result', result: secondary.result.id }, members: [{ kind: 'association', association: { investigram: { local: 'c' }, declaration: 'u' } }] },
       ] }];
   }, { invocation: secondary.invocation.id });

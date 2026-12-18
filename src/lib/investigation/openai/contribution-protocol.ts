@@ -47,15 +47,12 @@ function translate(value: unknown, key: string, path: string, map: (value: strin
   if (replaced !== undefined) return replaced;
   const fields = Object.fromEntries(Object.entries(value).map(([name, item]) => [name, translate(item, name, `${path}.${name}`, map, special, direction, depth + 1)]));
   if (direction === 'output') {
-    if (fields.kind === 'entity' && 'attribute' in fields) { delete fields.role; delete fields.topic; }
     if (fields.kind === 'association') fields.kind = 'entry';
     if ('association' in fields) { fields.entry = fields.association; delete fields.association; }
     if ('associationDependencies' in fields) { fields.entryDependencies = fields.associationDependencies; delete fields.associationDependencies; }
     if (fields.kind === 'predefined') delete fields.policy;
-    if ('legacyTopic' in fields) delete fields.legacyTopic;
   } else {
-    // Reject obsolete member and target spellings even when the internal
-    // acceptance boundary can still read transitional fixtures.
+    // An internal member spelling is never a hosted alias.
     if (fields.kind === 'association' || 'association' in fields ||
         fields.kind === 'entity' && ('topic' in fields || fields.role === 'identification' || fields.role === 'topic')) return null;
     if (fields.kind === 'designation' || fields.kind === 'entry' && !path.startsWith('$.requests[')) {

@@ -30,9 +30,10 @@ function mixed(ledger: ContributionLedger) {
     items: [
       { key: 'architecture', type: 'prose', body: { text: 'Calls share one admission state.' }, qualification: caveat, acceptanceContract: 'architectural-survey', referents: [module] },
       { key: 'book', type: 'prose', body: { text: 'Place admission beside scheduling.' }, referents: [module] },
-    ], declarations: [
+    ], attributes: [{ key: 'admission', entity: module, type: 'concern', label: 'admission', meaning: 'Admission', acceptanceContract: 'architectural-survey' }],
+    declarations: [
       { key: 'account', operation: 'add', target: { kind: 'result', result: architecture.result.id }, members: [localItem('mixed', 'architecture')], qualification: caveat, acceptanceContract: 'architectural-survey' },
-      { key: 'entity-account', operation: 'add', target: { kind: 'entity', entity: module, role: 'topic', topic: 'admission' }, members: [localItem('mixed', 'architecture')], qualification: caveat, acceptanceContract: 'architectural-survey' },
+      { key: 'entity-account', operation: 'add', target: { kind: 'entity', entity: module, attribute: { local: 'admission' } }, members: [localItem('mixed', 'architecture')], qualification: caveat, acceptanceContract: 'architectural-survey' },
       { key: 'coverage', operation: 'add', target: { kind: 'result', result: survey.result.id }, members: [localItem('mixed', 'book'), localItem('mixed', 'architecture')] },
     ], options: [{ key: 'next', meaning: 'Book next step', request: request('survey') }] }], { invocation: survey.invocation.id });
   return { module, survey, architecture, result };
@@ -113,7 +114,7 @@ test('incompatible designation and cross-domain support reject the whole pool at
 });
 
 test('organizer revisions of architectural uses require an architectural acceptance contract', () => {
-  const ledger = create(), { result, architecture, survey, module } = mixed(ledger);
+  const ledger = create(), { result, architecture, survey } = mixed(ledger);
   for (const old of [result.use('mixed', 'entity-account'), result.use('mixed', 'account')]) {
     for (const operation of ['withdraw', 'supersede'] as const) {
       const handle = ledger.begin({ producer: agentic(), invocation: survey.invocation.id });
@@ -127,7 +128,7 @@ test('organizer revisions of architectural uses require an architectural accepta
   }
   const revised = submit(ledger, agentic(), [{ key: 'revision', qualification: caveat, declarations: [{ key: 'entity', operation: 'supersede',
     acceptanceContract: 'architectural-survey', qualification: caveat,
-    target: { kind: 'entity', entity: module, role: 'topic', topic: 'admission' }, members: [{ kind: 'item', item: result.item('mixed', 'architecture') }],
+    target: ledger.association(result.use('mixed', 'entity-account')).declaration.target, members: [{ kind: 'item', item: result.item('mixed', 'architecture') }],
     displaces: [result.use('mixed', 'entity-account')], grounds: { text: 'Narrow the claim to shared admission state.', support: [result.item('mixed', 'architecture')] } }] }], { invocation: survey.invocation.id });
   submit(ledger, agentic(), [{ key: 'withdraw', qualification: caveat, declarations: [{ key: 'answer', operation: 'withdraw', acceptanceContract: 'architectural-survey', qualification: caveat,
     displaces: [result.use('mixed', 'account')], grounds: { text: 'The retained account omits the required failure cases.', support: [result.item('mixed', 'architecture')] } }] }], { invocation: survey.invocation.id });
@@ -410,13 +411,14 @@ test('initially empty tag discovery observes first assignment while tag renaming
 test('architecture inventories exclude book additions while preserving removal of an acquired architectural use', () => {
   const ledger = create(), { architecture, survey, module, result } = mixed(ledger);
   const observer = submit(ledger, agentic(), handle => {
-    handle.inventory({ kind: 'entity', entity: module, role: 'topic', topic: null }, 'current-only');
+    handle.inventory({ kind: 'entity', entity: module, role: 'any' }, 'current-only');
     return [{ key: 'observer', qualification: caveat, items: [{ key: 'text', type: 'prose', body: { text: 'Architectural accounts in the selected scope.' } }] }];
   }, { invocation: architecture.invocation.id });
-  submit(ledger, agentic(), [{ key: 'book', qualification: caveat, declarations: [{ key: 'annotation', operation: 'add', target: { kind: 'entity', entity: module, role: 'topic', topic: 'book-placement' }, members: [{ kind: 'item', item: result.item('mixed', 'book') }] }] }], { invocation: survey.invocation.id });
+  submit(ledger, agentic(), [{ key: 'book', qualification: caveat, attributes: [{ key: 'book-placement', entity: module, type: 'concern', label: 'book-placement', meaning: 'Book placement' }],
+  declarations: [{ key: 'annotation', operation: 'add', target: { kind: 'entity', entity: module, attribute: { local: 'book-placement' } }, members: [{ kind: 'item', item: result.item('mixed', 'book') }] }] }], { invocation: survey.invocation.id });
   assert.equal(ledger.status.investigram(observer.investigram('observer')).producing.length, 0);
   const consumer = ledger.begin({ producer: agentic(), invocation: architecture.invocation.id });
-  const listing = consumer.inventory({ kind: 'entity', entity: module, role: 'topic', topic: null }, 'current-only');
+  const listing = consumer.inventory({ kind: 'entity', entity: module, role: 'any' }, 'current-only');
   assert.equal(listing.withheld, 1); assert.equal(listing.complete, false);
   const visible = consumer.inventory(listing.scope, 'current-only', {});
   assert.deepEqual(visible.listed, listing.listed);
@@ -475,7 +477,7 @@ test('permitted output authority binds designations and withdrawals to the accou
   // Entity uses remain qualified associations of the account's content, not implicit answers.
   assert.equal(ledger.association(result.use('mixed', 'entity-account')).declaration.target.kind, 'entity');
   assert.equal(ledger.item(result.item('mixed', 'architecture')).acceptanceContract, 'architectural-survey');
-  assert.equal(ledger.associations({ kind: 'entity', entity: module, role: 'topic', topic: 'admission' }, 'current').length, 1);
+  assert.equal(ledger.entries(module, result.acceptance.productions[0]!.attributes!.admission!).length, 1);
   assert.throws(() => captureInvestigations({ ...contracts, survey: { ...contracts.survey!, outputs: ['overview'] } }), /book-account/);
   assert.throws(() => captureInvestigations({ ...contracts, survey: { ...contracts.survey!, outputs: ['survey'] } }), /book-account/);
   assert.throws(() => captureInvestigations({ ...contracts, impossible: { ...contracts['architectural-survey']!, id: 'impossible', subjects: ['book-object'] } }), /book-object subjects/);

@@ -233,6 +233,25 @@ test('authored option context decodes existing handles and preserves local refer
   codec.close();
 });
 
+test('hosted requests and submissions reject retired Entity selectors and internal member spellings', () => {
+  const codec = contributionProtocol.codec();
+  const message = codec.message(input);
+  const request = (message.content as { request: { subjects: { subject: { entity: string } }[] } }).request;
+  const subject = request.subjects[0]!.subject;
+  for (const target of [
+    { ...subject, role: 'topic', topic: 'exports' },
+    { ...subject, role: 'identification', attribute: 'name' },
+  ]) {
+    assert.deepEqual(codec.tools({ requests: [{ kind: 'inventory', scope: target, inventory: 'current-only' }] }),
+      { kind: 'tools', requests: [{ kind: 'inventory', scope: null, inventory: 'current-only' }] });
+    assert.deepEqual(codec.submission({ declarations: [{ target }] }, false),
+      { kind: 'submit', contribution: { declarations: [{ target: null }] } });
+  }
+  const old = { kind: 'association', association: { investigram: { local: 'x' }, declaration: 'd' } };
+  assert.deepEqual(codec.submission({ members: [old] }, false), { kind: 'submit', contribution: { members: [null] } });
+  codec.close();
+});
+
 test('real retained export bodies supply usable handles and copy back without changing literal text', async () => {
   const { discover } = await import('./helpers.js');
   const { evaluateModules } = await import('../src/lib/evaluation.js');
@@ -242,7 +261,7 @@ test('real retained export bodies supply usable handles and copy back without ch
   const { store, analysis, evaluation, claims } = await discover(path.resolve('fixtures/exports/tsconfig.json'));
   evaluateModules(store, analysis, ['exports']);
   const ledger = sessionLedger(store, evaluation.session), subject = claims.find(claim => claim.information.handle === 'barrel')!.subject;
-  const selected = ledger.associations({ kind: 'entity', entity: moduleEntity(store, subject)!, role: 'topic', topic: 'exports' }, 'current')[0]!;
+  const selected = ledger.associations({ kind: 'entity', entity: moduleEntity(store, subject)!, attribute: 'exports' }, 'current')[0]!;
   const production = ledger.begin({ producer: agentic() });
   const delivered = production.association(selected.address, { content: true });
   const codec = contributionProtocol.codec();

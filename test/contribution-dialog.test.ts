@@ -231,12 +231,13 @@ for (const oversized of [false, true]) test(`export evidence selects only curren
   evaluateModules(store, analysis, ['exports', 'documentation']);
   const surface = ledger.entries(barrel, 'exports')[0]!;
   const { members, target } = surface.declaration;
-  // Same topic, same label and even the same underlying item do not designate a method use.
+  // Overlapping labels and even the same underlying item do not designate a method use.
   const agent = ledger.begin({ producer: { mechanism: 'agentic', method: 'test/other@1', agent: null } });
   const accepted = ledger.accept([{ production: agent, contribution: { investigrams: [{ key: 'other', qualification: caveat,
-    attributes: [{ key: 'dynamic', entity: barrel, type: 'concern', label: 'exports', meaning: 'Runtime interface' }],
+    attributes: [{ key: 'dynamic', entity: barrel, type: 'concern', label: 'exports', meaning: 'Runtime interface' },
+      { key: 'other', entity: barrel, type: 'concern', label: 'Exports', meaning: 'Runtime registrations' }],
     declarations: [
-      { key: 'legacy', operation: 'add', target: { kind: 'entity', entity: barrel, role: 'topic', topic: 'exports' }, members },
+      { key: 'other', operation: 'add', target: { kind: 'entity', entity: barrel, attribute: { local: 'other' } }, members },
       { key: 'explicit', operation: 'add', target: { kind: 'entity', entity: barrel, attribute: { local: 'dynamic' } }, members },
     ] }] } }]);
   const dynamic = accepted.productions[0]!.attributes!.dynamic!;
@@ -271,7 +272,7 @@ for (const oversized of [false, true]) test(`export evidence selects only curren
   ], main.invocation);
   assert.equal(execution.outcome.kind, 'accepted');
   if (oversized) assert.deepEqual(kinds(execution.production.deliveries), ['attribute-catalogue']);
-  assert.deepEqual(ledger.associations({ kind: 'entity', entity: barrel, role: 'topic', topic: dynamic }, 'current'),
+  assert.deepEqual(ledger.associations({ kind: 'entity', entity: barrel, attribute: dynamic }, 'current'),
     ledger.entries(barrel, dynamic));
 });
 

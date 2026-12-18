@@ -12,12 +12,12 @@ export interface Attribute {
   readonly label: string;
   readonly meaning: string;
   /** Single items and ordered groups can both constrain content type. Answers use the inquiry's result contract. */
-  readonly data: { readonly kind: 'items'; readonly type?: string; readonly requiresIdentification?: true } | { readonly kind: 'item'; readonly type: string }
+  readonly data: { readonly kind: 'items'; readonly type?: string } | { readonly kind: 'item'; readonly type: string }
     | { readonly kind: 'answer'; readonly contract: string | null };
   readonly domain: InvestigationDomain;
   readonly position: number;
   readonly production: ProductionId | null;
-  readonly origin: { readonly kind: 'dynamic'; readonly owner: InvestigramId; readonly local: string; readonly acceptanceContract: string | null; readonly legacyTopic?: true }
+  readonly origin: { readonly kind: 'dynamic'; readonly owner: InvestigramId; readonly local: string; readonly acceptanceContract: string | null }
     | { readonly kind: 'predefined'; readonly contract: string; readonly policy: string | null };
 }
 
@@ -74,15 +74,12 @@ export function predefined(informand: Informand, position: number, production: P
 }
 
 export function dynamic(session: SessionId, owner: InvestigramId, production: ProductionId, position: number, entity: EntityId,
-  local: string, raw: Record<string, unknown>, classification: { domain: InvestigationDomain; acceptanceContract: string | null },
-  legacy?: 'identification' | 'topic'): Attribute {
+  local: string, raw: Record<string, unknown>, classification: { domain: InvestigationDomain; acceptanceContract: string | null }): Attribute {
   if (raw.type !== 'concern' && raw.type !== 'collection') throw new InvalidContribution('Expected a concern or collection attribute');
-  const key = 'dynamic-' + digest([identityReference(session, owner), legacy !== undefined, local]);
+  const key = 'dynamic-' + digest([identityReference(session, owner), local]);
   return { informand: entity, key, type: raw.type, label: text(raw.label, 'attribute label'), meaning: text(raw.meaning, 'attribute meaning'),
-    data: legacy === 'identification' ? { kind: 'items', requiresIdentification: true }
-      : raw.itemType === undefined ? { kind: 'items' } : { kind: 'item', type: text(raw.itemType, 'attribute item type') },
-    domain: classification.domain, position, production, origin: { kind: 'dynamic', owner, local, acceptanceContract: classification.acceptanceContract,
-      ...(legacy === 'topic' ? { legacyTopic: true } : {}) } };
+    data: raw.itemType === undefined ? { kind: 'items' } : { kind: 'item', type: text(raw.itemType, 'attribute item type') },
+    domain: classification.domain, position, production, origin: { kind: 'dynamic', owner, local, acceptanceContract: classification.acceptanceContract } };
 }
 
 /** Resolve against this submission and committed state without exposing staged events to readers. */
@@ -112,12 +109,7 @@ export class AttributePool {
 
 export function attributeTarget(entity: EntityId, definition: Attribute): AssociationTarget {
   if (entity !== definition.informand) throw new UnauthorizedContribution('Wrong Entity for attribute');
-  // Compatibility projections for the pre-catalogue dialog and inventory selectors.
-  const { data } = definition;
-  return definition.label === 'name' && (definition.origin.kind === 'predefined'
-    || data.kind === 'item' && data.type === 'identification' || data.kind === 'items' && data.requiresIdentification)
-    ? { kind: 'entity', entity, attribute: definition.key, role: 'identification' }
-    : { kind: 'entity', entity, attribute: definition.key, role: 'topic', topic: definition.origin.kind === 'dynamic' && definition.origin.legacyTopic ? definition.label : definition.key };
+  return { kind: 'entity', entity, attribute: definition.key };
 }
 
 export function compatibleAttributes(next: Attribute, old: Attribute): boolean {

@@ -140,8 +140,7 @@ export interface ContentItem {
 
 export type AssociationTarget =
   | { readonly kind: 'book-object'; readonly object: BookObjectId; readonly role: BookRole }
-  | { readonly kind: 'entity'; readonly entity: EntityId; readonly attribute: string; readonly role: 'identification' }
-  | { readonly kind: 'entity'; readonly entity: EntityId; readonly attribute: string; readonly role: 'topic'; readonly topic: string }
+  | { readonly kind: 'entity'; readonly entity: EntityId; readonly attribute: string }
   | { readonly kind: 'result'; readonly result: QueryResultId };
 export type Member =
   | { readonly kind: 'item'; readonly item: ItemAddress }
@@ -222,11 +221,8 @@ export interface Producer {
 export type SelectionScope =
   | { readonly kind: 'entity'; readonly entity: EntityId; readonly attribute: string; readonly role?: never }
   | { readonly kind: 'book-object'; readonly object: BookObjectId; readonly role: BookRole | 'any' }
-  | { readonly kind: 'entity'; readonly entity: EntityId; readonly role: 'identification' }
-  /** Every association of the Entity, whatever its role. */
+  /** Every entry across the Entity’s visible attributes. */
   | { readonly kind: 'entity'; readonly entity: EntityId; readonly role: 'any' }
-  /** Topical associations; a null topic selects every topic key. */
-  | { readonly kind: 'entity'; readonly entity: EntityId; readonly role: 'topic'; readonly topic: string | null }
   | { readonly kind: 'result'; readonly result: QueryResultId };
 
 /** Only references already delivered to this producer; no restricted change identity or details. */
@@ -388,8 +384,6 @@ export interface SubmittedGrounds { readonly text: string; readonly evidence?: r
 export type SubmittedTarget =
   | { readonly kind: 'entity'; readonly entity: EntityRef; readonly attribute: string | { readonly local: string } }
   | { readonly kind: 'book-object'; readonly object: BookObjectId | { readonly local: string }; readonly role: BookRole }
-  | { readonly kind: 'entity'; readonly entity: EntityRef; readonly role: 'identification' }
-  | { readonly kind: 'entity'; readonly entity: EntityRef; readonly role: 'topic'; readonly topic: string }
   | { readonly kind: 'result'; readonly result: QueryResultId | { readonly local: string } };
 export type SubmittedDeclaration = { readonly acceptanceContract?: string } & (
   | { readonly key: string; readonly operation: 'add'; readonly target: SubmittedTarget; readonly members: readonly SubmittedMember[];
@@ -472,8 +466,5 @@ export function inScope(scope: SelectionScope, target: AssociationTarget): boole
   if (scope.kind === 'book-object') return target.kind === 'book-object' && target.object === scope.object && (scope.role === 'any' || target.role === scope.role);
   if (scope.kind === 'result') return target.kind === 'result' && target.result === scope.result;
   if (target.kind !== 'entity' || target.entity !== scope.entity) return false;
-  if ('attribute' in scope) return target.attribute === scope.attribute;
-  if (scope.role === 'any') return true;
-  if (scope.role === 'identification') return target.role === 'identification';
-  return target.role === 'topic' && (scope.topic === null || scope.topic === target.topic);
+  return scope.role === 'any' || target.attribute === scope.attribute;
 }

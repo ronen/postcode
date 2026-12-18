@@ -308,7 +308,7 @@ test('organization and dependency families preserve qualified findings and actua
   assert.equal(selected.contributions.support.uses.find(value => addressKey(value.address) === addressKey(use))!.status.standing.state, 'standing');
   assert.equal(dependencyStructure(store, dependency, expansion.id).id, edges.id, 'Unrelated organizing-use withdrawal does not alter bare finding inputs');
   const groupUse = selected.contributions.support.uses.find(value => value.declaration.target.kind === 'entity'
-    && ledger.entity(value.declaration.target.entity).entityKind === 'group' && value.declaration.target.role === 'identification'
+    && ledger.entity(value.declaration.target.entity).entityKind === 'group' && value.declaration.target.attribute === 'name'
     && value.declaration.members.some(member => member.kind === 'item' && selected.contributions.support.items.find(item => itemKey(item.address) === itemKey(member.item))!.identifyingNames.length > 0))!;
   const oldName = ledger.item(groupUse.declaration.members[0]!.kind === 'item' ? groupUse.declaration.members[0]!.item : assert.fail()).body as { finding: { information: { name: string | null } } };
   if (oldName.finding.information.name) {

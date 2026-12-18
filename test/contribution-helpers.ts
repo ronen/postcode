@@ -67,7 +67,8 @@ export function discoverModule(ledger: ContributionLedger, name = 'breaker.ts', 
   return submit(ledger, mechanical(), [{ key: 'discovery', providerKey: `discovery ${scope} ${name}`, qualification: derived,
     entities: [{ key: 'module', entityKind: 'module', native: { provider: 'typescript', rule: 'source-file', scope, key: name } }],
     items: [{ key: 'name', type: 'identification', body: { name, nameOrigin: 'system-under-study', designation: `Source module ${name}` } }],
-    declarations: [{ key: 'identify', operation: 'add', target: { kind: 'entity', entity: { local: 'module' }, role: 'identification' },
+    attributes: [{ key: 'name', entity: { local: 'module' }, type: 'concern', label: 'name', meaning: 'Identifying description', itemType: 'identification' }],
+    declarations: [{ key: 'identify', operation: 'add', target: { kind: 'entity', entity: { local: 'module' }, attribute: { local: 'name' } },
       members: [{ kind: 'item', item: { investigram: { local: 'discovery' }, item: 'name' } }] }] }], { nativeIdentityAuthority: fixtureIdentityAuthority });
 }
 
@@ -86,8 +87,9 @@ export function explainAdmission(ledger: ContributionLedger, module: EntityId, r
     options.prepare?.(handle);
     return [{ key, qualification: caveat, referents: [module],
       items: [{ key: 'admission', type: 'prose', body: { text: 'An admitted request starts work immediately.' } }],
+      attributes: [{ key: 'admission', entity: module, type: 'collection', label: 'Admission', meaning: 'Independent observations about admission' }],
       declarations: [
-        { key: 'admission', operation: 'add', target: { kind: 'entity', entity: module, role: 'topic', topic: 'admission' },
+        { key: 'admission', operation: 'add', target: { kind: 'entity', entity: module, attribute: { local: 'admission' } },
           members: [{ kind: 'item', item: { investigram: { local: key }, item: 'admission' } }] },
         { key: 'answer', operation: 'add', target: { kind: 'result', result },
           members: [{ kind: 'association', association: { investigram: { local: key }, declaration: 'admission' } }] },

@@ -722,8 +722,6 @@ export class ContributionLedger {
       if (operation !== 'add' && operation !== 'supersede') fail('Expected a reference to an entry.');
       return { investigram: owner.id, declaration };
     };
-    const itemType = (address: ItemAddress): string => this.#items.get(itemKey(address))?.type
-      ?? String(stagedById.get(address.investigram)!.items.get(address.item)!.type);
     const distinct = <T>(values: readonly T[], key: (value: T) => string, what: string): T[] => {
       if (new Set(values.map(key)).size !== values.length) fail(`Duplicate ${what}.`);
       return [...values];
@@ -835,8 +833,8 @@ export class ContributionLedger {
         const result = distinct(list(value, 'displaced entry').map(entry => associationRef(entry, true)), addressKey, 'displaced entry');
         return result.length ? result : fail('A displacement must identify at least one exact earlier entry.');
       };
-      const target = (value: unknown, key: string, contract: unknown): AssociationTarget => {
-        const item = record(value, ['kind', 'object', 'entity', 'role', 'topic', 'result', 'attribute'], 'entry target');
+      const target = (value: unknown): AssociationTarget => {
+        const item = record(value, ['kind', 'object', 'entity', 'role', 'result', 'attribute'], 'entry target');
         if (item.kind === 'book-object') {
           const object = bookRef(item.object);
           record(value, ['kind', 'object', 'role'], 'book target');
@@ -849,23 +847,9 @@ export class ContributionLedger {
           return { kind: 'result', result: resultRef(item.result) };
         }
         if (item.kind !== 'entity') return fail('Invalid entry target kind.');
+        record(value, ['kind', 'entity', 'attribute'], 'attribute target');
         const entity = entityRef(item.entity);
-        if (item.attribute !== undefined) {
-          const resolved = attributeTarget(entity, attributes.resolve(entity, item.attribute));
-          if (item.role !== undefined && resolved.kind === 'entity' && resolved.role === item.role
-            && (resolved.role === 'topic' ? resolved.topic === item.topic : item.topic === undefined)) {
-            record(value, ['kind', 'entity', 'attribute', 'role', 'topic'], 'attribute target');
-          } else record(value, ['kind', 'entity', 'attribute'], 'attribute target');
-          return resolved;
-        }
-        // Transitional old dialog submissions describe a fresh, independent concern.
-        // Neither a matching topic nor the identification role can address a method key.
-        record(value, ['kind', 'entity', 'role', 'topic'], 'legacy target');
-        if (item.role !== 'identification' && item.role !== 'topic') return fail('Invalid Entity information role.');
-        const naming = item.role === 'identification', label = naming ? 'name' : text(item.topic, 'topic key');
-        const definition = attributes.establish(dynamic(session, staged.id, handle.id, position, entity, key,
-          { type: 'concern', label, meaning: naming ? 'Identifying description' : label }, acceptance(contract), naming ? 'identification' : 'topic'));
-        return attributeTarget(entity, definition);
+        return attributeTarget(entity, attributes.resolve(entity, item.attribute));
       };
 
       const items: ContentItem[] = [...staged.items].map(([key, value]) => {
@@ -926,11 +910,9 @@ export class ContributionLedger {
         }
         if (value.operation !== 'add' && value.operation !== 'supersede') return fail('Invalid declaration operation.');
         const item = record(value, ['key', 'operation', 'target', 'members', 'displaces', 'grounds', 'qualification', 'acceptanceContract'], 'declaration');
-        const use = target(item.target, key, item.acceptanceContract), members = distinct(list(item.members, 'member').map(member), memberKey, 'member');
+        const use = target(item.target), members = distinct(list(item.members, 'member').map(member), memberKey, 'member');
         if (!members.length) fail('An entry must select at least one exact member.');
         if (use.kind !== 'result' && members.some(entry => entry.kind === 'association')) fail('Only a result designation can select declaration members.');
-        if (use.kind === 'entity' && use.role === 'identification'
-          && !members.some(entry => entry.kind === 'item' && this.catalog.get(itemType(entry.item))?.identifying)) fail('An identification requires identifying content.');
         if (value.operation === 'add') {
           if (item.displaces !== undefined) fail('An addition displaces nothing; use supersession or withdrawal.');
           return { key, ...acceptance(item.acceptanceContract), operation: 'add', target: use, members, grounds: grounds(item.grounds, false), qualification: qualified(item.qualification, 'A declaration') };

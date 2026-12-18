@@ -172,7 +172,7 @@ export class ProductionHandle {
    * refused: it is unavailable information, never a complete empty inventory.
    */
   #scope(scope: SelectionScope): SelectionScope {
-    const value = scope as { kind?: unknown; entity?: unknown; role?: unknown; topic?: unknown; result?: unknown };
+    const value = scope as { kind?: unknown; entity?: unknown; role?: unknown; result?: unknown };
     const invalid = (message: string): never => { throw new InvalidAcquisition(message); };
     if (value === null || typeof value !== 'object') return invalid('Expected a selection scope.');
     if (value.kind === 'book-object') {
@@ -190,14 +190,14 @@ export class ProductionHandle {
     }
     if (value.kind !== 'entity' || typeof value.entity !== 'string' || !this.#ledger.hasEntity(value.entity as EntityId)) return invalid('An Entity scope must name an existing Entity.');
     const entity = value.entity as EntityId;
+    if (Object.keys(value).some(key => !['kind', 'entity', 'role', 'attribute'].includes(key))) return invalid('Invalid Entity scope');
     if ('attribute' in value) {
-      if (value.role !== undefined || value.topic !== undefined || typeof value.attribute !== 'string') return invalid('Invalid attribute scope');
+      if ('role' in value || typeof value.attribute !== 'string') return invalid('Invalid attribute scope');
       this.#definition(entity, value.attribute);
       return { kind: 'entity', entity, attribute: value.attribute };
     }
-    if (value.role === 'identification' || value.role === 'any') return { kind: 'entity', entity, role: value.role };
-    if (value.role !== 'topic' || value.topic !== null && (typeof value.topic !== 'string' || !value.topic.trim())) return invalid('A topical scope states one topic key, or null for every topic.');
-    return { kind: 'entity', entity, role: 'topic', topic: value.topic };
+    if (value.role !== 'any') return invalid('An Entity scope requires an attribute or all values.');
+    return { kind: 'entity', entity, role: 'any' };
   }
 
   /** The record is an owned immutable capture of what arrived; later changes to a caller's objects cannot rewrite it. */

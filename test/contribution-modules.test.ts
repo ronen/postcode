@@ -58,13 +58,14 @@ test('only the predefined name use identifies a module for its discovery method'
   const [name] = ledger.entries(entity, 'name'), members = name!.declaration.members;
   ledger.accept([{ production: ledger.begin({ producer: agent }), contribution: { investigrams: [{
     key: 'interpretation', qualification: caveat,
-    attributes: [{ key: 'description', type: 'concern', label: 'name', meaning: 'Name used by downstream readers', entity, itemType: 'module-identification' }],
+    attributes: [{ key: 'description', type: 'concern', label: 'name', meaning: 'Name used by downstream readers', entity, itemType: 'module-identification' },
+      { key: 'working', type: 'concern', label: 'name', meaning: 'Working name', entity }],
     declarations: [
       { key: 'also', operation: 'add', target: { kind: 'entity', entity, attribute: { local: 'description' } }, members },
-      { key: 'legacy', operation: 'add', target: { kind: 'entity', entity, role: 'identification' }, members },
+      { key: 'working', operation: 'add', target: { kind: 'entity', entity, attribute: { local: 'working' } }, members },
     ],
   }] } }]);
-  assert.ok(ledger.identifications(entity).some(entry => entry.address.declaration === 'legacy'));
+  assert.ok(ledger.identifications(entity).some(entry => entry.address.declaration === 'working'));
   assert.deepEqual(ledger.identifications(entity, { method }), [name]);
   assert.deepEqual(ledger.identifications(entity, { method, standing: 'current' }), [name]);
 });
@@ -85,7 +86,8 @@ test('equivalent recomputation reuses the established findings and never renews 
   assert.equal(ledger.position, before[0]);
   ledger.accept([{ production: handle, contribution: { investigrams: [{ key: 'i', qualification: caveat,
     items: [{ key: 'id', type: 'identification', body: { name: 'Barrel', nameOrigin: 'assigned', designation: 'Re-exporting entry module' } }],
-    declarations: [{ key: 'identify', operation: 'add', target: { kind: 'entity', entity, role: 'identification' }, members: [{ kind: 'item', item: { investigram: { local: 'i' }, item: 'id' } }] }] }] } },
+    attributes: [{ key: 'name', entity, type: 'concern', label: 'name', meaning: 'Identifying description', itemType: 'identification' }],
+    declarations: [{ key: 'identify', operation: 'add', target: { kind: 'entity', entity, attribute: { local: 'name' } }, members: [{ kind: 'item', item: { investigram: { local: 'i' }, item: 'id' } }] }] }] } },
     { production: revision(ledger, [use]), contribution: { investigrams: [{ key: 'policy', qualification: organizing, declarations: [withdrawal] }] } }]);
   const after = [ledger.position, ledger.entities().length, identifying()];
   // New evaluations with further requirements re-examine the same modules through the provider.
@@ -156,8 +158,10 @@ async function exportsSession(order: 'direct' | 'contributions-first' | 'contrib
       ledger.accept([{ production: handle, contribution: { investigrams: [{ key, qualification: caveat,
         items: [{ key: 'id', type: 'identification', body: { name: `Interpreted ${key}`, nameOrigin: 'assigned', designation: 'An interpreted identification' } },
           { key: 'p', type: 'prose', body: { text: 'An interpreted account.' } }],
-        declarations: [{ key: 'identify', operation: 'add', target: { kind: 'entity', entity: target, role: 'identification' }, members: [{ kind: 'item', item: { investigram: { local: key }, item: 'id' } }] },
-          { key: 'topic', operation: 'add', target: { kind: 'entity', entity: target, role: 'topic', topic: 'exports' }, members: [{ kind: 'item', item: { investigram: { local: key }, item: 'p' } }] }] }] } }]);
+        attributes: [{ key: 'name', entity: target, type: 'concern', label: 'name', meaning: 'Identifying description', itemType: 'identification' },
+          { key: 'exports', entity: target, type: 'concern', label: 'exports', meaning: 'Exports' }],
+        declarations: [{ key: 'identify', operation: 'add', target: { kind: 'entity', entity: target, attribute: { local: 'name' } }, members: [{ kind: 'item', item: { investigram: { local: key }, item: 'id' } }] },
+          { key: 'topic', operation: 'add', target: { kind: 'entity', entity: target, attribute: { local: 'exports' } }, members: [{ kind: 'item', item: { investigram: { local: key }, item: 'p' } }] }] }] } }]);
     }
   };
   if (order === 'contributions-first') independent();
@@ -337,7 +341,8 @@ test('fresh exports disclose reconsideration of the displacing production withou
   const initial = answer(), naming = initial.contributions.naming[0]!.association, surface = initial.contributions.surface!.uses[0]!.association;
   const premise = ledger.accept([{ production: ledger.begin({ producer: agent }), contribution: { investigrams: [{ key: 'premise', qualification: caveat,
     items: [{ key: 'p', type: 'prose', body: { text: 'A limited organizing premise.' } }],
-    declarations: [{ key: 'use', operation: 'add', target: { kind: 'entity', entity, role: 'topic', topic: 'organizing-premise' },
+    attributes: [{ key: 'organizing-premise', entity, type: 'concern', label: 'organizing-premise', meaning: 'Organizing premise' }],
+    declarations: [{ key: 'use', operation: 'add', target: { kind: 'entity', entity, attribute: { local: 'organizing-premise' } },
       members: [{ kind: 'item', item: { investigram: { local: 'premise' }, item: 'p' } }] }] }] } }]);
   const premiseUse = { investigram: premise.productions[0]!.investigrams.premise!, declaration: 'use' };
   const displacer = revision(ledger, [naming, surface]);
