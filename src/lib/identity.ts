@@ -25,7 +25,7 @@ export const methods = {
   moduleExportsPolicy: 'postcode/module-exports-policy@2',
   contributionProjection: 'postcode/contribution-projection@12',
   contributionInspection: 'postcode/contribution-inspection@8',
-  contributionDialog: 'postcode/contribution-dialog@40',
+  contributionDialog: 'postcode/contribution-dialog@41',
 } as const;
 
 /** Stable key order without locale, clock, random IDs, or storage identity. */

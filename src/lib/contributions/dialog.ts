@@ -1,6 +1,6 @@
 import type { Informand } from './attributes.js';
 import type { DeliveryPurpose, NoticeRoutes } from './model.js';
-import type { PageRequest, PartRequest } from './acquisition.js';
+import { maximumPageEntries, type PageRequest, type PartRequest } from './acquisition.js';
 import { addressKey, itemKey } from './model.js';
 import type { ProductionHandle } from './production.js';
 import { isFocusedInvestigation } from './book-assessment.js';
@@ -483,7 +483,9 @@ export async function conductDialog(options: DialogOptions): Promise<DialogExecu
     let responses: DialogResponse[] = [...initial.values()].map(({ subject, purposes }) => {
       const acquire = (tool: ContributionTool) => contribution(tool, [...purposes], subject.kind === 'content' ? subject.component ?? undefined : undefined);
       return subject.kind === 'book-object' ? acquire({ kind: 'book-object', object: subject.object })
-        : subject.kind === 'entity' ? acquire({ kind: 'entity-context', entity: subject.entity })
+        // Fill each startup page up to the existing size and count bounds.
+        // Later investigator requests keep the ordinary default.
+        : subject.kind === 'entity' ? acquire({ kind: 'entity-context', entity: subject.entity, limit: maximumPageEntries })
         : subject.kind === 'designation' ? acquire({ kind: 'entry', entry: subject.association, content: true })
         : subject.kind === 'content' ? acquire({ kind: 'item', item: subject.item })
         : subject.kind === 'investigram' ? acquire({ kind: 'contribution', investigram: subject.investigram })

@@ -4,6 +4,7 @@ import type { Attribute, Informand } from './attributes.js';
 import type { AssociationAddress, DeclarationAddress, InvestigationDomain, InvestigramId, ItemAddress, MetadataAddress, ProductionId, SelectionScope } from './model.js';
 import { InvalidAcquisition } from './model.js';
 
+export const maximumPageEntries = 256;
 export interface PageRequest { readonly limit?: number; readonly continuation?: string }
 export interface Coverage {
   readonly population: RecordId;
@@ -41,7 +42,7 @@ export class AcquisitionPages<K extends keyof Populations> {
   page(scope: Populations[K]['scope'], domain: InvestigationDomain, position: number,
     options: PageRequest, select: () => readonly Populations[K]['entry'][]) {
     const limit = options.limit ?? 32;
-    if (!Number.isSafeInteger(limit) || limit < 1 || limit > 256) throw new InvalidAcquisition('Page size must be an integer between 1 and 256');
+    if (!Number.isSafeInteger(limit) || limit < 1 || limit > maximumPageEntries) throw new InvalidAcquisition(`Page size must be an integer between 1 and ${maximumPageEntries}`);
     const request = canonical([scope, domain]);
     // Identical visible populations share an identity. Only the continuation
     // belongs to this open production.
