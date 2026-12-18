@@ -39,8 +39,9 @@ All six Sessions used the public Cockatiel checkout at
 `80b5ed67966dfcc5410a912285fcb3eeb2dc5e5e`, its tsconfig and pinned
 dependencies installed with lifecycle scripts disabled. Each hosted operation
 opened a new conversation. Successive operations in a sequence shared a ledger.
-Controlled producers supplied setup only. No private exchange, source excerpt
-or account information is included in the evidence.
+Controlled producers supplied fixtures and the separate changes and reader
+probes described below. No private exchange, source excerpt or account
+information is included in the evidence.
 
 The [earlier organizer trial](../focused-book-organization/m5-organizers.md)
 used the same project revision, model, destination repertoire and local Lens
@@ -62,6 +63,9 @@ status from the organizer runs are **end-of-operation** captures. Later submissi
 in the same execution can already have changed them. Direct statuses are from
 the answer captured on return. The sample omits evidence bodies, prompts and
 model prose. It supports route inspection, without reconstructing a whole ledger.
+Only the entries and statuses included for a given attempt can be checked
+directly. Descriptions of unarchived outputs, repairs and agent reasoning
+are observations from the trials. The cost table summarizes the run logs.
 
 ## Finding runtime values
 
@@ -77,24 +81,37 @@ missed the enum. The crowded case inserted 36 empty questions before the two
 dynamic definitions, combining API documentation, test coverage and behavior
 with twelve topics including isolation, recovery and half-open sampling.
 
-| Session | Acquisitions and judgment |
-| --- | --- |
-| sparse, 11 definitions | The first request opened the name and both dynamic definitions, and received a mechanical finding through evidence. It added to each matching concern without reading the conflicting values. The follow-up opened both inventories and all five dynamic entries. It superseded just the erroneous all-values claim. |
-| crowded, 47 definitions | Startup supplied 32. The first request inspected name and mechanical exports definitions. Neither request continued the catalogue. Both received mechanical evidence and added an answer only. They missed the challenge and left it standing. Neither created a duplicate. |
-| examine, fresh crowded setup | A selected answer about the type interface was fixed for examination. The module was additional support. The option explicitly asked for comparison beyond the first page. The investigator continued, opened six definitions and inventories and acquired ten entries including the three fixture entries. It superseded both runtime interpretations on the existing key. |
+The sample for these three Sessions contains delivery records only. It
+omits the published entries and answer statuses. The last column records
+what I observed during the runs. The receipts alone cannot establish which
+keys were reused, whether a duplicate was created or what was superseded.
 
-All distinguished value-bearing class and enum from type-only interfaces and
-qualified the difference between compiler evidence and actual package or loader
-behavior. Superseding the partial interpretation in the examination is debatable.
-It made a correct limited observation. An alternative could have preserved that
-judgment. The agent left mechanical authority intact. The final two corrected
-answers had no producing or membership cause at capture. The selected answer
-alone gave no supporting path to the earlier interpretation.
+| Session | Acquisitions recorded in the sample | Publication observed during the trial |
+| --- | --- | --- |
+| sparse, 11 definitions | The first request opened `name` and both dynamic definitions. The only entry it received was `use`. The follow-up opened both inventories and acquired `typed`, `type-use`, `all`, `some` and `runtime-use` alongside `use`. | The first answer added to each matching concern. The follow-up superseded just the erroneous all-values claim. |
+| crowded, 47 definitions | Each request received the first 32 definitions and a continuation. Neither requested another page or read the competing interpretations. Only the first opened the `name` and `exports` definitions. Each received only the entry `use`. | Both added an answer only. They left the challenge standing and created no duplicate. |
+| examine, fresh crowded setup | A selected answer was fixed for examination. The module supplied additional support. After receiving 32 definitions the investigator requested a fresh listing of all 47 at offset zero. It opened six definitions, six inventories and ten supporting entries including `typed`, `all` and `some`. | The answer superseded both runtime interpretations on the existing key. |
 
-The examination changed both the question and the operation. It demonstrates
-accessibility, without isolating the effect of wording. The initial crowded
-response was about 2.6 times the size of its sparse counterpart. Fewer calls
-in the crowded pair came at the expense of omitted exploration.
+In the answers I inspected, the investigators distinguished value-bearing
+class and enum from type-only interfaces and qualified the difference
+between compiler evidence and actual package or loader behavior. I would
+question superseding the partial interpretation in the examination. It
+made a correct limited observation. An alternative could have preserved
+that judgment. I observed no change to the mechanical entries and no
+producing or membership cause on the corrected sparse follow-up and
+examination answers at capture.
+
+The [ledger](../../../src/lib/contributions/ledger.ts) lists definitions
+in establishment order. The 36 empty questions put the two relevant
+dynamic definitions at positions 46 and 47, beyond the startup page.
+A new concern on an already crowded module faces the same disadvantage.
+The examination explicitly asked for comparison beyond the first page.
+Its second listing included the first 32 keys again. It demonstrates that
+the investigator could reach the missing material. It did not exercise
+the continuation cursor. The operation and question both changed, so this
+comparison cannot separate ordering, wording and operation choice. The
+initial crowded response was about 2.6 times the size of its sparse
+counterpart. The crowded pair used fewer calls and explored less.
 
 ## Book Survey and Page Situation
 
@@ -116,7 +133,9 @@ through earlier work. Page Situation retained a description and a relationship
 to the state overview. It explicitly deferred tags pending further evidence of
 reuse. Its assessment inherited registration of its own characterization
 question through earlier work. The fresh survey revised rationale and coverage
-only. Both inherited the two supersessions, each along 21 immediate routes.
+only. The preserved `coverageAnswer` status shows two supersessions, each
+along 21 immediate routes. I observed the same counts on the rationale
+during the run, but the sample omits its status.
 The existing map already answered the placement question. Revisiting every
 overview for these changes seems excessive.
 
@@ -321,9 +340,11 @@ The [establishment](establish-and-amend.md), [delivery](discover-and-deliver.md)
 and [derivation](derive-and-disclose.md) audits document the earlier checks
 and the controlled mechanical revision limit. No built-in provider acquired
 replacement authority. Internal association addresses remain in client
-and receipt structures. In the 91 outbound request captures, occurrences
-of the field `association` described native file, span or documentation
-locations. No old Entity selector or legacy warning field was found.
+and receipt structures. During verification I scanned 91 outbound request
+captures. I found `association` fields for native file, span and documentation
+locations and no old Entity selector or legacy warning field. Neither the
+captures nor the scan output is preserved. The [offline codec tests](../../../test/contribution-hosted.test.ts)
+independently exercise the wire vocabulary and rejection of retired forms.
 
 The focused run passed 435 tests. Type checking and the full suite passed
 674. After adding protocol refusal checks, 34 hosted and exposure tests,

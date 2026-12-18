@@ -36,7 +36,7 @@ export interface ContentTypeContract {
   readonly method: string;
   readonly meaning: string;
   accept(body: unknown, resolve: ReferenceResolver): AcceptedBody;
-  /** Present for types able to carry identifying information for the identification role. */
+  /** Extracts candidate names for lookup from items selected under an attribute labelled `name`. */
   identifying?(body: unknown): readonly IdentifyingName[];
 }
 
