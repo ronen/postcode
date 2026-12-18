@@ -78,6 +78,14 @@ Please implement the approved plan at docs/plans/information-model.md following 
 >
 > Treat 96,000 as a provisional operational choice, subject to experience with representative multi-Entity investigations. Record the trade-off. No further hosted trial is required for this correction.
 
+2026-12-18, after round 9 and the owner qualification disclosure correction
+
+> yes, the review is sufficient, proceed
+
+On completing the plan and task and publishing the closing commits to draft PR #18, with merging separate
+
+> Complete the plan and task and push the closing commits
+
 ## Outcome
 
 ## Verification
