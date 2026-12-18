@@ -65,6 +65,9 @@ export interface NameMatch extends IndexedName {
   /** Owner limitations also apply when a narrower qualification is present. */
   readonly ownerQualification: Qualification | null;
   readonly itemOwnerQualification: Qualification | null;
+  /** These flags report access restrictions regardless of whether an owner supplied a qualification. */
+  readonly ownerQualificationWithheld: boolean;
+  readonly itemOwnerQualificationWithheld: boolean;
   readonly standing: Standing;
 }
 export interface LedgerOptions {
@@ -378,9 +381,11 @@ export class ContributionLedger {
       if (!options.history && standing.state !== 'standing') continue;
       // An architectural output can belong to a Book producer on either side of the use.
       const itemOwner = this.investigram(match.item.investigram);
-      const ownerQualification = visible(owner.domain) ? owner.qualification : null;
-      const itemOwnerQualification = visible(itemOwner.domain) ? itemOwner.qualification : null;
-      matches.push({ ...match, standing, ownerQualification, itemOwnerQualification,
+      const ownerQualificationWithheld = !visible(owner.domain);
+      const itemOwnerQualificationWithheld = !visible(itemOwner.domain);
+      const ownerQualification = ownerQualificationWithheld ? null : owner.qualification;
+      const itemOwnerQualification = itemOwnerQualificationWithheld ? null : itemOwner.qualification;
+      matches.push({ ...match, standing, ownerQualification, itemOwnerQualification, ownerQualificationWithheld, itemOwnerQualificationWithheld,
         qualification: declaration.qualification ?? ownerQualification,
         itemQualification: this.item(match.item).qualification ?? itemOwnerQualification });
     }

@@ -66,6 +66,7 @@ test('name resolution preserves both owners alongside declaration and item quali
   const first = resolve();
   assert.equal(first.status, 'resolved');
   const qualifications = {
+    ownerQualificationWithheld: false, itemOwnerQualificationWithheld: false,
     qualification: ledger.declaration(association).qualification, ownerQualification: ledger.investigram(association.investigram).qualification,
     itemQualification: ledger.item(item).qualification, itemOwnerQualification: ledger.investigram(item.investigram).qualification,
   };

@@ -87,7 +87,7 @@ permission inferred from producer-declared metadata or the hosted submission sch
 Forward and reverse mapping both require the expected Entity kind and implemented
 modality. A host-authorized but incompatible mapping therefore cannot become a
 module-operation subject. Contribution acceptance uses
-`postcode/contributions@25`. The native tuple and common-ID formulas are unchanged.
+`postcode/contributions@26`. The native tuple and common-ID formulas are unchanged.
 
 
 Organization providers can emit new record IDs when a requested module requirement
@@ -137,6 +137,10 @@ item and their respective owners. When a declaration or item lacks its
 own qualification, it inherits its visible owner's qualification.
 Architecture lookup excludes Book entries and withholds each Book owner's
 qualification even when the declaration or item itself is architectural.
+The flags `ownerQualificationWithheld` and `itemOwnerQualificationWithheld`
+report restricted access separately for the declaration and item owners.
+When the flag is false, a null qualification means the owner supplied none.
+When true, the match leaves the presence of a qualification undisclosed.
 Method-specific identification requires a use on the predefined `name`
 key and checks the producer of the selected finding. It includes displaced
 uses by default. General identification still includes independent accounts.

@@ -747,11 +747,34 @@ test('name lookup checks each owner independently for architectural outputs from
         members: [{ kind: 'item', item }] }] }], { invocation: survey.invocation.id });
     const broad = ledger.lookupName(name, { domain: 'book' }).matches;
     assert.deepEqual(broad.map(match => match.association), [association, privateUse.use('editorial', 'title')]);
-    assert.partialDeepStrictEqual(broad[0], { ...specific, ownerQualification: owner, itemOwnerQualification: itemOwner });
+    assert.partialDeepStrictEqual(broad[0], { ...specific, ownerQualification: owner, itemOwnerQualification: itemOwner,
+      ownerQualificationWithheld: false, itemOwnerQualificationWithheld: false });
     const restricted = ledger.lookupName(name).matches;
     assert.deepEqual(restricted.map(match => match.association), [association]);
-    assert.partialDeepStrictEqual(restricted[0], { ...specific, ownerQualification: bookNaming ? null : owner, itemOwnerQualification: bookSource ? null : itemOwner });
+    assert.partialDeepStrictEqual(restricted[0], { ...specific, ownerQualification: bookNaming ? null : owner, itemOwnerQualification: bookSource ? null : itemOwner,
+      ownerQualificationWithheld: bookNaming, itemOwnerQualificationWithheld: bookSource });
     assert.doesNotMatch(JSON.stringify(restricted), /Private/);
+  }
+});
+
+test('name lookup distinguishes absent owner qualifications from restricted access without revealing their presence', () => {
+  const ledger = create(), { module, survey, architecture } = mixed(ledger);
+  for (const restricted of [false, true]) {
+    const name = restricted ? 'Survey alias' : 'Architecture alias';
+    const output = restricted ? { acceptanceContract: 'architectural-survey' } : {};
+    submit(ledger, agentic(), [{ key: 'alias',
+      attributes: [{ key: 'role', entity: module, type: 'concern', label: 'name', meaning: 'Working name', ...output }],
+      items: [{ key: 'id', type: 'identification', qualification: caveat, ...output, body: { name, nameOrigin: 'assigned', designation: name } }],
+      declarations: [{ key: 'identify', operation: 'add', qualification: caveat, ...output,
+        target: { kind: 'entity', entity: module, attribute: { local: 'role' } }, members: [localItem('alias', 'id')] }] }],
+    { invocation: (restricted ? survey : architecture).invocation.id });
+    for (const domain of ['architecture', 'book'] as const) {
+      const withheld = restricted && domain === 'architecture';
+      assert.partialDeepStrictEqual(ledger.lookupName(name, { domain }).matches[0], {
+        qualification: caveat, itemQualification: caveat, ownerQualification: null, itemOwnerQualification: null,
+        ownerQualificationWithheld: withheld, itemOwnerQualificationWithheld: withheld,
+      });
+    }
   }
 });
 
