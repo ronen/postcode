@@ -27,7 +27,9 @@ Added: 2026-12-18
 Origin: [Information model trials](../records/validation/information-model/complete-system.md#finding-runtime-values) and [integrated review](../records/reviews/information-model/2026-12-18-integrated-round-5-claude-findings.md#observations)
 Area: investigator context and discovery
 
-Two investigations stopped at 32 definitions and missed a conflicting account. The two relevant definitions were at positions 46 and 47. All definitions fit in a single page when requested. Compare startup page size and ordering with the same question and operation. Check whether investigators actually open relevant entries, how much context they receive and which catalogue changes warrant a warning.
+Two investigations missed a conflicting account beyond the first 32 definitions. In a [repeat with the same questions and operation](../records/validation/information-model/crowded-startup.md), all 47 definitions fit at startup. The investigator read the competing entries on concern 47 and the follow-up refined concern 46. The pair used ten requests instead of six and more than twice the input tokens. Startup now fills each subject's page within existing bounds.
+
+A single repeat cannot establish reliable discovery, selective revision or typical cost. Revisit ordering, other ways to discover relevant accounts and context cost when catalogues exceed a page or several subjects compete for space. During operational reassessment, check how often warnings from unrelated catalogue additions lead to useful work and what reviewing them costs.
 
 <a id="restricted-warning-cost"></a>
 ## Assess restricted warning counts and processing cost

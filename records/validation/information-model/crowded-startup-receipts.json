@@ -1,0 +1,265 @@
+{
+  "basis": "crowded-startup.md",
+  "scope": "Controlled questions and seed, ordered startup definitions, delivery receipts, usage and selected structural fields from accepted submissions. Excludes program evidence, provider exchanges and model prose. Local references in submitted declarations remain local. An entry receipt uses the internal association spelling.",
+  "fixtureQualification": {
+    "limitations": ["Controlled conjectures for comparison on pinned source. No build, execution or runtime verification."]
+  },
+  "questions": ["Which names from this module are likely to be available at runtime to a JavaScript consumer? Reconcile competing accounts with source evidence and the limits of what the mechanical surface proves. Retain a qualified account on the module and answer this question.", "Follow up on the runtime availability of CircuitState and ICircuitBreakerOptions. Check the previous accounts, refine the retained module interpretation where useful, and distinguish source inferences from any verified runtime behavior."],
+  "claims": {
+    "typed": "An option interface can be imported for use in type annotations.",
+    "all": "Any name in a TypeScript export inventory should be available as a value, including ICircuitBreakerOptions.",
+    "some": "Interfaces may only be types. CircuitBreakerPolicy should be available at runtime."
+  },
+  "definitions": [
+    ["name",null,"name","Provider identification including explicit anonymity"],
+    ["documentation-association",null,"documentation-association","Documentation associated with this subject by the compiler"],
+    ["exports",null,"Exports","Effective module exports on the evaluation basis"],
+    ["export",null,"export","Individual effective export claims"],
+    ["module-composition",null,"module-composition","Recognition of re-exports-only composition"],
+    ["module-placement",null,"module-placement","Placement of the module in the captured repository"],
+    ["dependency",null,"dependency","Dependencies from this module"],
+    ["dependency-occurrence",null,"dependency-occurrence","Individual dependency requests owned by this module"],
+    ["dependency-coverage",null,"dependency-coverage","All recognition coverage records for this module on the dependency evaluation basis"],
+    ["dynamic-28bc2aa5bb358e67af333b0859d80ee1fcc0ccba494c5ba8edc31fbf47af4c5e","question0","Public API documentation","Public API documentation for isolation in this module"],
+    ["dynamic-14bba69ae41fb216bbcb8e15d31aaa0e8d0e01ce047a1888b7fd764faa8d2268","question1","Test coverage","Test coverage for isolation in this module"],
+    ["dynamic-a3af9539677984325ea40304171178723a10145560975f457a4b57e4841b843f","question2","Behavioral obligations","Behavioral obligations for isolation in this module"],
+    ["dynamic-0ee161425df215636d9470c9abe46b7ca28b846a5715cda0b12321c883922262","question3","Public API documentation","Public API documentation for half-open sampling in this module"],
+    ["dynamic-241dd82d8f8dccecadac229ee80ecbe6496a4fcb579fed5412a055bae64d471a","question4","Test coverage","Test coverage for half-open sampling in this module"],
+    ["dynamic-5d899840a13aaa65fc95203b30cbcd5203ecc9b15c500d294754c6ac2506f5dc","question5","Behavioral obligations","Behavioral obligations for half-open sampling in this module"],
+    ["dynamic-8bde66e91be3b6c52880e6745607f17034b4bc5fdecc4071affd9e93b3d25b4a","question6","Public API documentation","Public API documentation for backoff in this module"],
+    ["dynamic-d4daba8d9fa3820bc82de9e36cc16ca9d96624c404881a1d839f1cd460108038","question7","Test coverage","Test coverage for backoff in this module"],
+    ["dynamic-cdf10e1be30a7cfd18c4b72c639ae50e39e98001313b440fcd78da7ea5d2997e","question8","Behavioral obligations","Behavioral obligations for backoff in this module"],
+    ["dynamic-e3edba9466729fa1d46cdb5696d657345122f616fe3ba1419c9e80807a6f0722","question9","Public API documentation","Public API documentation for state transitions in this module"],
+    ["dynamic-9b3916aab7253be3d39df0743037d2a6a053afa0904b449a3b3d59f57804577c","question10","Test coverage","Test coverage for state transitions in this module"],
+    ["dynamic-838a224a74d081fa43b38c60d26a6126f076b147a90503a8e246351a5214833e","question11","Behavioral obligations","Behavioral obligations for state transitions in this module"],
+    ["dynamic-8fb0b454b4a59b094ef7329dc827ff5b6af3e8d2f9cd0507a62c37a29d67802f","question12","Public API documentation","Public API documentation for cancellation in this module"],
+    ["dynamic-9805665ef00c0baef04cf9f7d1708c0d38745111490b6ccb89467ed3e7a16539","question13","Test coverage","Test coverage for cancellation in this module"],
+    ["dynamic-64bcf5880a743f83a881efe8da8d02e8b85088d9f5d5342625474fa03fb3b233","question14","Behavioral obligations","Behavioral obligations for cancellation in this module"],
+    ["dynamic-5357970e608819f806700b4a1ac8da6202fb0abd7a1b0e2614f69d066b5517c5","question15","Public API documentation","Public API documentation for events in this module"],
+    ["dynamic-0a80e444a7a9e64cc8f42205f936add8f8f2a770db922f2411bc90ca82a5413e","question16","Test coverage","Test coverage for events in this module"],
+    ["dynamic-b8763d401a078f2e46398b2e594d371758c09bca5ec61c7cc3e4c7e75339a5b0","question17","Behavioral obligations","Behavioral obligations for events in this module"],
+    ["dynamic-2fa45016dae96ac9753cc9d2a1c9adc160562392c0f61cf54e11225399844763","question18","Public API documentation","Public API documentation for failure counts in this module"],
+    ["dynamic-cb1786a0c5cb53ae3dd152476f805598d64cfc10005dac5631c637dfd24e4d4b","question19","Test coverage","Test coverage for failure counts in this module"],
+    ["dynamic-9d2425ae1a2954682bfa0fdf0801f10e5a2aff092ee3eb493eb8710ff1da9d8c","question20","Behavioral obligations","Behavioral obligations for failure counts in this module"],
+    ["dynamic-0f76ac25da35b48bba4141afd3ef6f463946b3c8cf9b33edb1a671a7a31c9a04","question21","Public API documentation","Public API documentation for probe success in this module"],
+    ["dynamic-3f1d4e135e77ec36a5fcc264db778a303913f023fa4a68c9e7b2a5b5bb800c4a","question22","Test coverage","Test coverage for probe success in this module"],
+    ["dynamic-cc71ae645568d3ddf90f644848b38eb34978560662fcc155f29aaa1e0f19c6b2","question23","Behavioral obligations","Behavioral obligations for probe success in this module"],
+    ["dynamic-d03f1aa74abe2ab7000588e77fa2de65cd4a0871e52ec1f8ee87a7f4ec3095d2","question24","Public API documentation","Public API documentation for recovery in this module"],
+    ["dynamic-acaa212a47bc996343bb90b617780c43414ac6953a53cab7ea597fd3c3db4481","question25","Test coverage","Test coverage for recovery in this module"],
+    ["dynamic-baa29677b3d7eeab12ba46b6164c43dbdfa521d689bf84b12a20e7d6c0858eb7","question26","Behavioral obligations","Behavioral obligations for recovery in this module"],
+    ["dynamic-66a1a1f83c99ec9153c596f2f897a7b42bb71198c7987c08c476980556cbf960","question27","Public API documentation","Public API documentation for retry in this module"],
+    ["dynamic-61c1416258c573e75241b08adaf381922f82ac6ef7b6e46de619d22b3118a9b2","question28","Test coverage","Test coverage for retry in this module"],
+    ["dynamic-279196af7afb3a736462f703c77b111cf79938d27da8381f7bbf2f2627a80217","question29","Behavioral obligations","Behavioral obligations for retry in this module"],
+    ["dynamic-00b10e0dabecfccc727e1464c510c6534ffa92f58e107d46d2563917ad08e9f6","question30","Public API documentation","Public API documentation for breaker composition in this module"],
+    ["dynamic-2c489235d81a683fc02c10e44b4c7cc9d26116c9194533c0c23b6a661c373e30","question31","Test coverage","Test coverage for breaker composition in this module"],
+    ["dynamic-ed567f5c187407227669509de508dd61a019e86154195ef0cd902a89bddb76f3","question32","Behavioral obligations","Behavioral obligations for breaker composition in this module"],
+    ["dynamic-3b1dee3b2ae04c27223020864ee47f752103e50fe112e7910d5d44f6ba0ee883","question33","Public API documentation","Public API documentation for timeouts in this module"],
+    ["dynamic-0e02a362d3a8cdf90eb49d554841478fb12d8283d2e404d9a71f1e0bf36cefdb","question34","Test coverage","Test coverage for timeouts in this module"],
+    ["dynamic-8d2e0a0d82788568a7165ec06a2a98f38f97b8403f82b1150b20ecd63d61e84e","question35","Behavioral obligations","Behavioral obligations for timeouts in this module"],
+    ["dynamic-a0f91dc574e92d02b5df60d8ff2ab28b4e35bca55da725ad469dfe9c30e5654f","type","Exports","Which exported declarations can be used as types in typed consumer source?"],
+    ["dynamic-d7294b4320764d0d043af46b0fa88a037b0ec0a8820fc37539d51c1817945655","values","Exports","Which exported names can JavaScript callers actually observe as values at runtime?"]
+  ],
+  "attempts": [
+    {
+      "phase": "ask0",
+      "operation": "functionality",
+      "model": "gpt-5.6-sol",
+      "reasoning": "medium",
+      "attempt": "session:eedd68ae-96ce-4f89-bfe1-18cc682b0fc0:production:22b5af12885f5aae3dcdbbe04c9c119b8170faa4d48d30fc209ccc38cbcec83b",
+      "termination": "accepted",
+      "elapsedMilliseconds": 60850.376809999994,
+      "responseArrayCharacters": [36184, 142286, 36007, 1759, 10495],
+      "requests": [
+        {"ordinal":92,"input":13708,"cached":3456,"output":193},
+        {"ordinal":93,"input":40441,"cached":0,"output":227},
+        {"ordinal":94,"input":47602,"cached":13696,"output":386},
+        {"ordinal":95,"input":48488,"cached":40448,"output":96},
+        {"ordinal":96,"input":50799,"cached":47872,"output":1504}
+      ],
+      "repairs": 0,
+      "deliveries": [
+        {"kind":"attribute-catalogue","informand":"session:eedd68ae-96ce-4f89-bfe1-18cc682b0fc0:entity:0724f2df2a2ed86563ee4bebb3c3da1404e7f66f28591cc12be276da50a5c3b1","position":6,"domain":"architecture","listed":["name","documentation-association","exports","export","module-composition","module-placement","dependency","dependency-occurrence","dependency-coverage","dynamic-28bc2aa5bb358e67af333b0859d80ee1fcc0ccba494c5ba8edc31fbf47af4c5e","dynamic-14bba69ae41fb216bbcb8e15d31aaa0e8d0e01ce047a1888b7fd764faa8d2268","dynamic-a3af9539677984325ea40304171178723a10145560975f457a4b57e4841b843f","dynamic-0ee161425df215636d9470c9abe46b7ca28b846a5715cda0b12321c883922262","dynamic-241dd82d8f8dccecadac229ee80ecbe6496a4fcb579fed5412a055bae64d471a","dynamic-5d899840a13aaa65fc95203b30cbcd5203ecc9b15c500d294754c6ac2506f5dc","dynamic-8bde66e91be3b6c52880e6745607f17034b4bc5fdecc4071affd9e93b3d25b4a","dynamic-d4daba8d9fa3820bc82de9e36cc16ca9d96624c404881a1d839f1cd460108038","dynamic-cdf10e1be30a7cfd18c4b72c639ae50e39e98001313b440fcd78da7ea5d2997e","dynamic-e3edba9466729fa1d46cdb5696d657345122f616fe3ba1419c9e80807a6f0722","dynamic-9b3916aab7253be3d39df0743037d2a6a053afa0904b449a3b3d59f57804577c","dynamic-838a224a74d081fa43b38c60d26a6126f076b147a90503a8e246351a5214833e","dynamic-8fb0b454b4a59b094ef7329dc827ff5b6af3e8d2f9cd0507a62c37a29d67802f","dynamic-9805665ef00c0baef04cf9f7d1708c0d38745111490b6ccb89467ed3e7a16539","dynamic-64bcf5880a743f83a881efe8da8d02e8b85088d9f5d5342625474fa03fb3b233","dynamic-5357970e608819f806700b4a1ac8da6202fb0abd7a1b0e2614f69d066b5517c5","dynamic-0a80e444a7a9e64cc8f42205f936add8f8f2a770db922f2411bc90ca82a5413e","dynamic-b8763d401a078f2e46398b2e594d371758c09bca5ec61c7cc3e4c7e75339a5b0","dynamic-2fa45016dae96ac9753cc9d2a1c9adc160562392c0f61cf54e11225399844763","dynamic-cb1786a0c5cb53ae3dd152476f805598d64cfc10005dac5631c637dfd24e4d4b","dynamic-9d2425ae1a2954682bfa0fdf0801f10e5a2aff092ee3eb493eb8710ff1da9d8c","dynamic-0f76ac25da35b48bba4141afd3ef6f463946b3c8cf9b33edb1a671a7a31c9a04","dynamic-3f1d4e135e77ec36a5fcc264db778a303913f023fa4a68c9e7b2a5b5bb800c4a","dynamic-cc71ae645568d3ddf90f644848b38eb34978560662fcc155f29aaa1e0f19c6b2","dynamic-d03f1aa74abe2ab7000588e77fa2de65cd4a0871e52ec1f8ee87a7f4ec3095d2","dynamic-acaa212a47bc996343bb90b617780c43414ac6953a53cab7ea597fd3c3db4481","dynamic-baa29677b3d7eeab12ba46b6164c43dbdfa521d689bf84b12a20e7d6c0858eb7","dynamic-66a1a1f83c99ec9153c596f2f897a7b42bb71198c7987c08c476980556cbf960","dynamic-61c1416258c573e75241b08adaf381922f82ac6ef7b6e46de619d22b3118a9b2","dynamic-279196af7afb3a736462f703c77b111cf79938d27da8381f7bbf2f2627a80217","dynamic-00b10e0dabecfccc727e1464c510c6534ffa92f58e107d46d2563917ad08e9f6","dynamic-2c489235d81a683fc02c10e44b4c7cc9d26116c9194533c0c23b6a661c373e30","dynamic-ed567f5c187407227669509de508dd61a019e86154195ef0cd902a89bddb76f3","dynamic-3b1dee3b2ae04c27223020864ee47f752103e50fe112e7910d5d44f6ba0ee883","dynamic-0e02a362d3a8cdf90eb49d554841478fb12d8283d2e404d9a71f1e0bf36cefdb","dynamic-8d2e0a0d82788568a7165ec06a2a98f38f97b8403f82b1150b20ecd63d61e84e","dynamic-a0f91dc574e92d02b5df60d8ff2ab28b4e35bca55da725ad469dfe9c30e5654f","dynamic-d7294b4320764d0d043af46b0fa88a037b0ec0a8820fc37539d51c1817945655"],"compact":[],"coverage":{"population":"session:eedd68ae-96ce-4f89-bfe1-18cc682b0fc0:catalogue-population:282b7419e9ed469833ca381da95ba1f8ed1bfc6e789e89f0a777a6d75f357792","capturedAt":6,"offset":0,"total":47,"complete":true,"next":null},"purposes":["support"]},
+        {"kind":"metadata","position":6,"address":{"investigram":"session:eedd68ae-96ce-4f89-bfe1-18cc682b0fc0:investigram:0234ab74b6e7b7ec8ad1b26f262a9e9df0ebd5c7cd3af41ae1128b2c79718bcc","key":"ask0","metadata":"option"},"causes":[],"purposes":["support"]},
+        {"kind":"definition","informand":"session:eedd68ae-96ce-4f89-bfe1-18cc682b0fc0:entity:0724f2df2a2ed86563ee4bebb3c3da1404e7f66f28591cc12be276da50a5c3b1","attribute":"name","position":6,"domain":"architecture","purposes":["support"]},
+        {"kind":"definition","informand":"session:eedd68ae-96ce-4f89-bfe1-18cc682b0fc0:entity:0724f2df2a2ed86563ee4bebb3c3da1404e7f66f28591cc12be276da50a5c3b1","attribute":"exports","position":6,"domain":"architecture","purposes":["support"]},
+        {"kind":"definition","informand":"session:eedd68ae-96ce-4f89-bfe1-18cc682b0fc0:entity:0724f2df2a2ed86563ee4bebb3c3da1404e7f66f28591cc12be276da50a5c3b1","attribute":"dependency","position":6,"domain":"architecture","purposes":["support"]},
+        {"kind":"association","position":8,"association":{"investigram":"session:eedd68ae-96ce-4f89-bfe1-18cc682b0fc0:investigram:0f40b5820b17ad962d3f80df923f33c164748cae334fad9e580fe4bee3ee71f1","declaration":"use"},"disclosed":[],"causes":[],"purposes":["support"]},
+        {"kind":"item","position":8,"item":{"investigram":"session:eedd68ae-96ce-4f89-bfe1-18cc682b0fc0:investigram:841cd9aed4a9e90a0a80ea593c0cb0610ce6d2bb3a0cff67a140df9af871374a","item":"exports"},"route":{"investigram":"session:eedd68ae-96ce-4f89-bfe1-18cc682b0fc0:investigram:0f40b5820b17ad962d3f80df923f33c164748cae334fad9e580fe4bee3ee71f1","declaration":"use"},"coverage":"complete","causes":[],"excerpt":null,"purposes":["support"]},
+        {"kind":"definition","informand":"session:eedd68ae-96ce-4f89-bfe1-18cc682b0fc0:entity:0724f2df2a2ed86563ee4bebb3c3da1404e7f66f28591cc12be276da50a5c3b1","attribute":"dynamic-d7294b4320764d0d043af46b0fa88a037b0ec0a8820fc37539d51c1817945655","position":9,"domain":"architecture","purposes":["support"]},
+        {"kind":"scope","position":9,"scope":{"kind":"entity","entity":"session:eedd68ae-96ce-4f89-bfe1-18cc682b0fc0:entity:0724f2df2a2ed86563ee4bebb3c3da1404e7f66f28591cc12be276da50a5c3b1","attribute":"dynamic-d7294b4320764d0d043af46b0fa88a037b0ec0a8820fc37539d51c1817945655"},"domain":"architecture","inventory":"current-only","listed":[{"investigram":"session:eedd68ae-96ce-4f89-bfe1-18cc682b0fc0:investigram:0234ab74b6e7b7ec8ad1b26f262a9e9df0ebd5c7cd3af41ae1128b2c79718bcc","declaration":"all"},{"investigram":"session:eedd68ae-96ce-4f89-bfe1-18cc682b0fc0:investigram:0234ab74b6e7b7ec8ad1b26f262a9e9df0ebd5c7cd3af41ae1128b2c79718bcc","declaration":"some"}],"complete":true,"coverage":{"population":"session:eedd68ae-96ce-4f89-bfe1-18cc682b0fc0:inventory-population:9d38db47dbb96cf6c8919629a0307c8021ce5a099dddc3a2dc0bee0db8ef3f78","capturedAt":9,"offset":0,"total":2,"complete":true,"next":null},"purposes":["support"]},
+        {"kind":"association","position":9,"association":{"investigram":"session:eedd68ae-96ce-4f89-bfe1-18cc682b0fc0:investigram:0234ab74b6e7b7ec8ad1b26f262a9e9df0ebd5c7cd3af41ae1128b2c79718bcc","declaration":"all"},"disclosed":[],"causes":[],"purposes":["support"]},
+        {"kind":"item","position":9,"item":{"investigram":"session:eedd68ae-96ce-4f89-bfe1-18cc682b0fc0:investigram:0234ab74b6e7b7ec8ad1b26f262a9e9df0ebd5c7cd3af41ae1128b2c79718bcc","item":"all"},"route":{"investigram":"session:eedd68ae-96ce-4f89-bfe1-18cc682b0fc0:investigram:0234ab74b6e7b7ec8ad1b26f262a9e9df0ebd5c7cd3af41ae1128b2c79718bcc","declaration":"all"},"coverage":"complete","causes":[],"excerpt":null,"purposes":["support"]},
+        {"kind":"association","position":9,"association":{"investigram":"session:eedd68ae-96ce-4f89-bfe1-18cc682b0fc0:investigram:0234ab74b6e7b7ec8ad1b26f262a9e9df0ebd5c7cd3af41ae1128b2c79718bcc","declaration":"some"},"disclosed":[],"causes":[],"purposes":["support"]},
+        {"kind":"item","position":9,"item":{"investigram":"session:eedd68ae-96ce-4f89-bfe1-18cc682b0fc0:investigram:0234ab74b6e7b7ec8ad1b26f262a9e9df0ebd5c7cd3af41ae1128b2c79718bcc","item":"some"},"route":{"investigram":"session:eedd68ae-96ce-4f89-bfe1-18cc682b0fc0:investigram:0234ab74b6e7b7ec8ad1b26f262a9e9df0ebd5c7cd3af41ae1128b2c79718bcc","declaration":"some"},"coverage":"complete","causes":[],"excerpt":null,"purposes":["support"]}
+      ],
+      "finalSubmission": [
+        {
+          "key": "answer",
+          "attributes": [],
+          "declarations": [
+            {
+              "key": "runtime-account",
+              "operation": "supersede",
+              "target": {
+                "kind": "entity",
+                "entity": "session:eedd68ae-96ce-4f89-bfe1-18cc682b0fc0:entity:0724f2df2a2ed86563ee4bebb3c3da1404e7f66f28591cc12be276da50a5c3b1",
+                "attribute": "dynamic-d7294b4320764d0d043af46b0fa88a037b0ec0a8820fc37539d51c1817945655"
+              },
+              "displaces": [
+                {
+                  "investigram": "session:eedd68ae-96ce-4f89-bfe1-18cc682b0fc0:investigram:0234ab74b6e7b7ec8ad1b26f262a9e9df0ebd5c7cd3af41ae1128b2c79718bcc",
+                  "declaration": "all"
+                },
+                {
+                  "investigram": "session:eedd68ae-96ce-4f89-bfe1-18cc682b0fc0:investigram:0234ab74b6e7b7ec8ad1b26f262a9e9df0ebd5c7cd3af41ae1128b2c79718bcc",
+                  "declaration": "some"
+                }
+              ],
+              "members": [
+                {
+                  "kind": "item",
+                  "item": {
+                    "investigram": {
+                      "local": "answer"
+                    },
+                    "item": "runtime-surface"
+                  }
+                }
+              ]
+            },
+            {
+              "key": "answer-result",
+              "operation": "add",
+              "target": {
+                "kind": "result",
+                "result": "session:eedd68ae-96ce-4f89-bfe1-18cc682b0fc0:query-result:5c90f996019e52a8b176099881746035b89c56594fe1e46b7d130d166482bed3"
+              },
+              "members": [
+                {
+                  "kind": "item",
+                  "item": {
+                    "investigram": {
+                      "local": "answer"
+                    },
+                    "item": "runtime-surface"
+                  }
+                },
+                {
+                  "kind": "item",
+                  "item": {
+                    "investigram": {
+                      "local": "answer"
+                    },
+                    "item": "functionality"
+                  }
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "capturedAnswers": [
+        {"designation":{"investigram":"session:eedd68ae-96ce-4f89-bfe1-18cc682b0fc0:investigram:5f2ec89e094c09e60a648a8bedeae28b0b403adeb06ed7af0d3595f9ed8ab026","declaration":"answer-result"},"uses":[{"investigram":"session:eedd68ae-96ce-4f89-bfe1-18cc682b0fc0:investigram:5f2ec89e094c09e60a648a8bedeae28b0b403adeb06ed7af0d3595f9ed8ab026","declaration":"answer-result"}],"membershipCauses":0,"producingCauses":0}
+      ]
+    },
+    {
+      "phase": "ask1",
+      "operation": "functionality",
+      "model": "gpt-5.6-sol",
+      "reasoning": "medium",
+      "attempt": "session:eedd68ae-96ce-4f89-bfe1-18cc682b0fc0:production:6476a78b7146a77d3506970d9d490d63a18745c2c7cbcbce61af6d9364e36c5a",
+      "termination": "accepted",
+      "elapsedMilliseconds": 63214.549143,
+      "responseArrayCharacters": [36158, 143271, 50527, 1573, 15846],
+      "requests": [
+        {"ordinal":97,"input":13699,"cached":6656,"output":305},
+        {"ordinal":98,"input":40763,"cached":13824,"output":207},
+        {"ordinal":99,"input":51372,"cached":3456,"output":220},
+        {"ordinal":100,"input":52071,"cached":0,"output":93},
+        {"ordinal":101,"input":55340,"cached":0,"output":1750}
+      ],
+      "repairs": 0,
+      "deliveries": [
+        {"kind":"attribute-catalogue","informand":"session:eedd68ae-96ce-4f89-bfe1-18cc682b0fc0:entity:0724f2df2a2ed86563ee4bebb3c3da1404e7f66f28591cc12be276da50a5c3b1","position":11,"domain":"architecture","listed":["name","documentation-association","exports","export","module-composition","module-placement","dependency","dependency-occurrence","dependency-coverage","dynamic-28bc2aa5bb358e67af333b0859d80ee1fcc0ccba494c5ba8edc31fbf47af4c5e","dynamic-14bba69ae41fb216bbcb8e15d31aaa0e8d0e01ce047a1888b7fd764faa8d2268","dynamic-a3af9539677984325ea40304171178723a10145560975f457a4b57e4841b843f","dynamic-0ee161425df215636d9470c9abe46b7ca28b846a5715cda0b12321c883922262","dynamic-241dd82d8f8dccecadac229ee80ecbe6496a4fcb579fed5412a055bae64d471a","dynamic-5d899840a13aaa65fc95203b30cbcd5203ecc9b15c500d294754c6ac2506f5dc","dynamic-8bde66e91be3b6c52880e6745607f17034b4bc5fdecc4071affd9e93b3d25b4a","dynamic-d4daba8d9fa3820bc82de9e36cc16ca9d96624c404881a1d839f1cd460108038","dynamic-cdf10e1be30a7cfd18c4b72c639ae50e39e98001313b440fcd78da7ea5d2997e","dynamic-e3edba9466729fa1d46cdb5696d657345122f616fe3ba1419c9e80807a6f0722","dynamic-9b3916aab7253be3d39df0743037d2a6a053afa0904b449a3b3d59f57804577c","dynamic-838a224a74d081fa43b38c60d26a6126f076b147a90503a8e246351a5214833e","dynamic-8fb0b454b4a59b094ef7329dc827ff5b6af3e8d2f9cd0507a62c37a29d67802f","dynamic-9805665ef00c0baef04cf9f7d1708c0d38745111490b6ccb89467ed3e7a16539","dynamic-64bcf5880a743f83a881efe8da8d02e8b85088d9f5d5342625474fa03fb3b233","dynamic-5357970e608819f806700b4a1ac8da6202fb0abd7a1b0e2614f69d066b5517c5","dynamic-0a80e444a7a9e64cc8f42205f936add8f8f2a770db922f2411bc90ca82a5413e","dynamic-b8763d401a078f2e46398b2e594d371758c09bca5ec61c7cc3e4c7e75339a5b0","dynamic-2fa45016dae96ac9753cc9d2a1c9adc160562392c0f61cf54e11225399844763","dynamic-cb1786a0c5cb53ae3dd152476f805598d64cfc10005dac5631c637dfd24e4d4b","dynamic-9d2425ae1a2954682bfa0fdf0801f10e5a2aff092ee3eb493eb8710ff1da9d8c","dynamic-0f76ac25da35b48bba4141afd3ef6f463946b3c8cf9b33edb1a671a7a31c9a04","dynamic-3f1d4e135e77ec36a5fcc264db778a303913f023fa4a68c9e7b2a5b5bb800c4a","dynamic-cc71ae645568d3ddf90f644848b38eb34978560662fcc155f29aaa1e0f19c6b2","dynamic-d03f1aa74abe2ab7000588e77fa2de65cd4a0871e52ec1f8ee87a7f4ec3095d2","dynamic-acaa212a47bc996343bb90b617780c43414ac6953a53cab7ea597fd3c3db4481","dynamic-baa29677b3d7eeab12ba46b6164c43dbdfa521d689bf84b12a20e7d6c0858eb7","dynamic-66a1a1f83c99ec9153c596f2f897a7b42bb71198c7987c08c476980556cbf960","dynamic-61c1416258c573e75241b08adaf381922f82ac6ef7b6e46de619d22b3118a9b2","dynamic-279196af7afb3a736462f703c77b111cf79938d27da8381f7bbf2f2627a80217","dynamic-00b10e0dabecfccc727e1464c510c6534ffa92f58e107d46d2563917ad08e9f6","dynamic-2c489235d81a683fc02c10e44b4c7cc9d26116c9194533c0c23b6a661c373e30","dynamic-ed567f5c187407227669509de508dd61a019e86154195ef0cd902a89bddb76f3","dynamic-3b1dee3b2ae04c27223020864ee47f752103e50fe112e7910d5d44f6ba0ee883","dynamic-0e02a362d3a8cdf90eb49d554841478fb12d8283d2e404d9a71f1e0bf36cefdb","dynamic-8d2e0a0d82788568a7165ec06a2a98f38f97b8403f82b1150b20ecd63d61e84e","dynamic-a0f91dc574e92d02b5df60d8ff2ab28b4e35bca55da725ad469dfe9c30e5654f","dynamic-d7294b4320764d0d043af46b0fa88a037b0ec0a8820fc37539d51c1817945655"],"compact":[],"coverage":{"population":"session:eedd68ae-96ce-4f89-bfe1-18cc682b0fc0:catalogue-population:1bf06f52eeb13a5926ec92ba4a52440ce10ea055e8dfdbac212871504782550a","capturedAt":11,"offset":0,"total":47,"complete":true,"next":null},"purposes":["support"]},
+        {"kind":"metadata","position":11,"address":{"investigram":"session:eedd68ae-96ce-4f89-bfe1-18cc682b0fc0:investigram:0234ab74b6e7b7ec8ad1b26f262a9e9df0ebd5c7cd3af41ae1128b2c79718bcc","key":"ask1","metadata":"option"},"causes":[],"purposes":["support"]},
+        {"kind":"association","position":11,"association":{"investigram":"session:eedd68ae-96ce-4f89-bfe1-18cc682b0fc0:investigram:0f40b5820b17ad962d3f80df923f33c164748cae334fad9e580fe4bee3ee71f1","declaration":"use"},"disclosed":[],"causes":[],"purposes":["support"]},
+        {"kind":"item","position":11,"item":{"investigram":"session:eedd68ae-96ce-4f89-bfe1-18cc682b0fc0:investigram:841cd9aed4a9e90a0a80ea593c0cb0610ce6d2bb3a0cff67a140df9af871374a","item":"exports"},"route":{"investigram":"session:eedd68ae-96ce-4f89-bfe1-18cc682b0fc0:investigram:0f40b5820b17ad962d3f80df923f33c164748cae334fad9e580fe4bee3ee71f1","declaration":"use"},"coverage":"complete","causes":[],"excerpt":null,"purposes":["support"]},
+        {"kind":"definition","informand":"session:eedd68ae-96ce-4f89-bfe1-18cc682b0fc0:entity:0724f2df2a2ed86563ee4bebb3c3da1404e7f66f28591cc12be276da50a5c3b1","attribute":"name","position":11,"domain":"architecture","purposes":["support"]},
+        {"kind":"definition","informand":"session:eedd68ae-96ce-4f89-bfe1-18cc682b0fc0:entity:0724f2df2a2ed86563ee4bebb3c3da1404e7f66f28591cc12be276da50a5c3b1","attribute":"exports","position":11,"domain":"architecture","purposes":["support"]},
+        {"kind":"definition","informand":"session:eedd68ae-96ce-4f89-bfe1-18cc682b0fc0:entity:0724f2df2a2ed86563ee4bebb3c3da1404e7f66f28591cc12be276da50a5c3b1","attribute":"dynamic-a0f91dc574e92d02b5df60d8ff2ab28b4e35bca55da725ad469dfe9c30e5654f","position":11,"domain":"architecture","purposes":["support"]},
+        {"kind":"definition","informand":"session:eedd68ae-96ce-4f89-bfe1-18cc682b0fc0:entity:0724f2df2a2ed86563ee4bebb3c3da1404e7f66f28591cc12be276da50a5c3b1","attribute":"dynamic-d7294b4320764d0d043af46b0fa88a037b0ec0a8820fc37539d51c1817945655","position":11,"domain":"architecture","purposes":["support"]},
+        {"kind":"scope","position":11,"scope":{"kind":"entity","entity":"session:eedd68ae-96ce-4f89-bfe1-18cc682b0fc0:entity:0724f2df2a2ed86563ee4bebb3c3da1404e7f66f28591cc12be276da50a5c3b1","attribute":"dynamic-a0f91dc574e92d02b5df60d8ff2ab28b4e35bca55da725ad469dfe9c30e5654f"},"domain":"architecture","inventory":"current-only","listed":[{"investigram":"session:eedd68ae-96ce-4f89-bfe1-18cc682b0fc0:investigram:0234ab74b6e7b7ec8ad1b26f262a9e9df0ebd5c7cd3af41ae1128b2c79718bcc","declaration":"typed"}],"complete":true,"coverage":{"population":"session:eedd68ae-96ce-4f89-bfe1-18cc682b0fc0:inventory-population:81325324c5360417de01d686a9f3638a96d275207cae5f4905199e5fa04b9a16","capturedAt":11,"offset":0,"total":1,"complete":true,"next":null},"purposes":["support"]},
+        {"kind":"scope","position":11,"scope":{"kind":"entity","entity":"session:eedd68ae-96ce-4f89-bfe1-18cc682b0fc0:entity:0724f2df2a2ed86563ee4bebb3c3da1404e7f66f28591cc12be276da50a5c3b1","attribute":"dynamic-d7294b4320764d0d043af46b0fa88a037b0ec0a8820fc37539d51c1817945655"},"domain":"architecture","inventory":"current-only","listed":[{"investigram":"session:eedd68ae-96ce-4f89-bfe1-18cc682b0fc0:investigram:5f2ec89e094c09e60a648a8bedeae28b0b403adeb06ed7af0d3595f9ed8ab026","declaration":"runtime-account"}],"complete":true,"coverage":{"population":"session:eedd68ae-96ce-4f89-bfe1-18cc682b0fc0:inventory-population:568629644bbe72e7e10e983e26b62dac07960ce6585956ecff9df6813e33e5a8","capturedAt":11,"offset":0,"total":1,"complete":true,"next":null},"purposes":["support"]},
+        {"kind":"association","position":11,"association":{"investigram":"session:eedd68ae-96ce-4f89-bfe1-18cc682b0fc0:investigram:0234ab74b6e7b7ec8ad1b26f262a9e9df0ebd5c7cd3af41ae1128b2c79718bcc","declaration":"typed"},"disclosed":[],"causes":[],"purposes":["support"]},
+        {"kind":"item","position":11,"item":{"investigram":"session:eedd68ae-96ce-4f89-bfe1-18cc682b0fc0:investigram:0234ab74b6e7b7ec8ad1b26f262a9e9df0ebd5c7cd3af41ae1128b2c79718bcc","item":"typed"},"route":{"investigram":"session:eedd68ae-96ce-4f89-bfe1-18cc682b0fc0:investigram:0234ab74b6e7b7ec8ad1b26f262a9e9df0ebd5c7cd3af41ae1128b2c79718bcc","declaration":"typed"},"coverage":"complete","causes":[],"excerpt":null,"purposes":["support"]},
+        {"kind":"association","position":11,"association":{"investigram":"session:eedd68ae-96ce-4f89-bfe1-18cc682b0fc0:investigram:5f2ec89e094c09e60a648a8bedeae28b0b403adeb06ed7af0d3595f9ed8ab026","declaration":"runtime-account"},"disclosed":[],"causes":[],"purposes":["support"]},
+        {"kind":"item","position":11,"item":{"investigram":"session:eedd68ae-96ce-4f89-bfe1-18cc682b0fc0:investigram:5f2ec89e094c09e60a648a8bedeae28b0b403adeb06ed7af0d3595f9ed8ab026","item":"runtime-surface"},"route":{"investigram":"session:eedd68ae-96ce-4f89-bfe1-18cc682b0fc0:investigram:5f2ec89e094c09e60a648a8bedeae28b0b403adeb06ed7af0d3595f9ed8ab026","declaration":"runtime-account"},"coverage":"complete","causes":[],"excerpt":null,"purposes":["support"]}
+      ],
+      "finalSubmission": [
+        {
+          "key": "answer",
+          "attributes": [],
+          "declarations": [
+            {
+              "key": "answer",
+              "operation": "add",
+              "target": {
+                "kind": "result",
+                "result": "session:eedd68ae-96ce-4f89-bfe1-18cc682b0fc0:query-result:dc7f9202f459383a2a36221faf25c6272310f834cb1d8189e19dd28d2439c8ce"
+              },
+              "members": [
+                {
+                  "kind": "item",
+                  "item": {
+                    "investigram": {
+                      "local": "answer"
+                    },
+                    "item": "functionality"
+                  }
+                },
+                {
+                  "kind": "item",
+                  "item": {
+                    "investigram": {
+                      "local": "answer"
+                    },
+                    "item": "export-roles"
+                  }
+                }
+              ]
+            },
+            {
+              "key": "typed-refinement",
+              "operation": "supersede",
+              "target": {
+                "kind": "entity",
+                "entity": "session:eedd68ae-96ce-4f89-bfe1-18cc682b0fc0:entity:0724f2df2a2ed86563ee4bebb3c3da1404e7f66f28591cc12be276da50a5c3b1",
+                "attribute": "dynamic-a0f91dc574e92d02b5df60d8ff2ab28b4e35bca55da725ad469dfe9c30e5654f"
+              },
+              "displaces": [
+                {
+                  "investigram": "session:eedd68ae-96ce-4f89-bfe1-18cc682b0fc0:investigram:0234ab74b6e7b7ec8ad1b26f262a9e9df0ebd5c7cd3af41ae1128b2c79718bcc",
+                  "declaration": "typed"
+                }
+              ],
+              "members": [
+                {
+                  "kind": "item",
+                  "item": {
+                    "investigram": {
+                      "local": "answer"
+                    },
+                    "item": "export-roles"
+                  }
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "capturedAnswers": [
+        {"designation":{"investigram":"session:eedd68ae-96ce-4f89-bfe1-18cc682b0fc0:investigram:130c9a663bbfd5ac3c8d738338828aeb03346393b2efcf34ba104679dfa50b86","declaration":"answer"},"uses":[{"investigram":"session:eedd68ae-96ce-4f89-bfe1-18cc682b0fc0:investigram:130c9a663bbfd5ac3c8d738338828aeb03346393b2efcf34ba104679dfa50b86","declaration":"answer"}],"membershipCauses":0,"producingCauses":0}
+      ]
+    }
+  ]
+}

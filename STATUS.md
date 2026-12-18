@@ -54,11 +54,12 @@ there is no current human investigation interface. See the
   answer availability do not establish a useful explanation. Organizing quality and
   context cost vary with the project and requested scope. Reconsideration identifies
   changed inputs but does not automatically revise the book.
-- A relevant account can fall beyond the first page of an attribute catalogue.
-  In [hosted trials](records/validation/information-model/complete-system.md),
-  two investigations missed a conflicting interpretation. A directed
-  comparison recovered it. Several judgments sharing supporting inputs
-  can receive the same warning even when only one warrants another look.
+- Startup supplies all visible definitions that fit on each subject's first
+  page. In a [hosted repeat](records/validation/information-model/crowded-startup.md),
+  investigators found a previously missed conflict but used more than twice
+  the input tokens. Relevant accounts can still fall beyond the first page.
+  Several judgments sharing supporting inputs can receive the same warning
+  even when only one warrants another look.
 - There is no GUI, replacement investigation CLI, save/resume, multi-state analysis,
   general participant-material ingestion, public transport or stable package API.
   TypeScript analysis covers one configured project with explicit qualified limits.

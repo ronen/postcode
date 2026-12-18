@@ -190,9 +190,16 @@ An explicit state-diagram request has a result contract requiring a designated a
 One dialog is one producing execution with a fresh agent conversation. The outer boundary opens a production for the invocation, supplies initial context, dispatches tool requests, delivers exact change notices, validates the submission with bounded submission repair, and returns one outcome. The agent-communication participant only exchanges messages; provider protocol and credentials stay behind it.
 
 For a subject Entity or additional Entity context, the initial response
-gives its structural identity and the first page of its visible attribute
-catalogue. This includes empty definitions. A new listing captures a
-population at the current ledger position. A given scope, Domain and
+gives its structural identity and visible attribute definitions, including
+empty ones. Each distinct Entity gets its own startup page in establishment
+order. Startup requests up to 256 definitions, subject to the existing
+48,000-character page budget and 60,000-character response bound. A
+catalogue that fits arrives in full. Larger catalogues retain a continuation,
+and an oversized individual definition can use a compact locator.
+Investigator requests still default to 32 definitions. The overall dialog
+guard applies across all responses.
+
+A new listing captures a population at the current ledger position. A given scope, Domain and
 position identify the same population across productions. A continuation
 belongs to the production that opened the listing and reads that population
 even after later changes. The production keeps a frozen population only
