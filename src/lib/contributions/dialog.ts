@@ -1,6 +1,6 @@
 import type { Informand } from './attributes.js';
 import type { DeliveryPurpose, NoticeRoutes } from './model.js';
-import { maximumPageEntries, type PageRequest, type PartRequest } from './acquisition.js';
+import { maximumPageEntries, startupCatalogueLimits, type PageRequest, type PartRequest } from './acquisition.js';
 import { addressKey, itemKey } from './model.js';
 import type { ProductionHandle } from './production.js';
 import { isFocusedInvestigation } from './book-assessment.js';
@@ -283,7 +283,8 @@ export async function conductDialog(options: DialogOptions): Promise<DialogExecu
     for (const child of ledger.memberAssociations(entry)) fixedEntries.add(addressKey(child));
   };
   const reviewCursors = new Set<string>();
-  const contribution = (tool: ContributionTool, roles: readonly DeliveryPurpose[] = ['support'], component?: string): DialogResponse => {
+  const contribution = (tool: ContributionTool, roles: readonly DeliveryPurpose[] = ['support'], component?: string,
+    startupLimit?: number): DialogResponse => {
     startupAcquisition();
     const work = options.work?.evidence({ kind: 'contribution', request: tool }, attempt), start = handle.checkpoint();
     const purposes: readonly DeliveryPurpose[] = tool.kind === 'review-inventory' || tool.kind === 'review-entry' || tool.kind === 'review-member' ? ['historical-review']
@@ -314,7 +315,7 @@ export async function conductDialog(options: DialogOptions): Promise<DialogExecu
       const value = tool.kind === 'discovery' ? handle.discoverScope(tool.scope, { ...(tool.limit === undefined ? {} : { limit: tool.limit }), ...(tool.continuation === undefined ? {} : { continuation: tool.continuation }) })
         : tool.kind === 'register-inquiry' ? registerBookInquiry(ledger, handle, tool.request)
         : tool.kind === 'book-object' ? handle.bookObject(tool.object)
-        : tool.kind === 'entity-context' ? handle.entityContext(tool.entity, tool)
+        : tool.kind === 'entity-context' ? handle.entityContext(tool.entity, tool, startupLimit)
         : tool.kind === 'attribute-catalogue' ? handle.catalogue(tool.informand, tool)
         : tool.kind === 'definition' || tool.kind === 'examine-definition' ? handle.definition(tool.informand, tool.attribute)
         : tool.kind === 'review-inventory' ? handle.inventory({ kind: 'result', result: invocation.result }, 'all-history', tool, fits)
@@ -480,11 +481,13 @@ export async function conductDialog(options: DialogOptions): Promise<DialogExecu
         ? 'fixed-examination' : 'support');
     }
     if (operation.id !== 'page-situation') for (const subject of invocation.request.context) include(subject, 'support');
+    const entities = [...initial.values()].flatMap(({ subject }) => subject.kind === 'entity' ? [subject.entity] : []);
+    const catalogueLimits = startupCatalogueLimits(entities, id => ledger.attributes(id, handle.domain));
     let responses: DialogResponse[] = [...initial.values()].map(({ subject, purposes }) => {
-      const acquire = (tool: ContributionTool) => contribution(tool, [...purposes], subject.kind === 'content' ? subject.component ?? undefined : undefined);
+      const acquire = (tool: ContributionTool) => contribution(tool, [...purposes],
+        subject.kind === 'content' ? subject.component ?? undefined : undefined,
+        subject.kind === 'entity' ? catalogueLimits?.get(subject.entity) : undefined);
       return subject.kind === 'book-object' ? acquire({ kind: 'book-object', object: subject.object })
-        // Fill each startup page up to the existing size and count bounds.
-        // Later investigator requests keep the ordinary default.
         : subject.kind === 'entity' ? acquire({ kind: 'entity-context', entity: subject.entity, limit: maximumPageEntries })
         : subject.kind === 'designation' ? acquire({ kind: 'entry', entry: subject.association, content: true })
         : subject.kind === 'content' ? acquire({ kind: 'item', item: subject.item })

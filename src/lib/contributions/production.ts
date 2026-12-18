@@ -1,4 +1,4 @@
-import { AcquisitionPages, type InventoryCoverage, type PageRequest, type PartRequest } from './acquisition.js';
+import { AcquisitionPages, catalogueDefinition, type InventoryCoverage, type PageRequest, type PartRequest } from './acquisition.js';
 import type { Attribute, Informand } from './attributes.js';
 import type { DeliveryPurpose, DeliveryRecord, NoticeRoutes, CauseRoute } from './model.js';
 import type { DiscoveryScope } from './discovery.js';
@@ -389,25 +389,24 @@ export class ProductionHandle {
     this.#record({ kind: 'definition', informand, attribute, position: this.#ledger.position, domain: this.domain });
     return value;
   }
-  catalogue(informand: Informand, options: PageRequest = {}) {
+  catalogue(informand: Informand, options: PageRequest = {}, startupLimit?: number) {
     this.#informand(informand);
     const { entries, ...coverage } = this.#catalogues.page(informand, this.domain, this.#ledger.position,
-      options, () => this.#ledger.attributes(informand, this.domain));
+      options, () => this.#ledger.attributes(informand, this.domain), startupLimit);
     const compact: string[] = [];
     const definitions = entries.map(value => {
-      if (JSON.stringify(value).length <= 48_000) return value;
-      compact.push(value.key);
-      return { key: value.key, type: value.type, label: value.label.slice(0, 128),
-        omitted: 'Only a label prefix and locator fit. Request the exact definition separately. Delivery bounds still apply.' };
+      const definition = catalogueDefinition(value);
+      if ('omitted' in definition) compact.push(value.key);
+      return definition;
     });
     this.#record({ kind: 'attribute-catalogue', informand, position: this.#ledger.position, domain: this.domain,
       listed: entries.map(value => value.key), compact, coverage });
     return this.#ledger.capture({ informand, domain: this.domain, ...coverage, entries: definitions });
   }
-  entityContext(entity: EntityId, options: PageRequest = {}) {
+  entityContext(entity: EntityId, options: PageRequest = {}, startupLimit?: number) {
     if (!this.#ledger.hasEntity(entity)) throw new InvalidAcquisition('Unknown Entity');
     const { entityKind, modality, introducedBy } = this.#ledger.entity(entity);
-    return { entity, entityKind, modality, introducedBy, catalogue: this.catalogue(entity, options) };
+    return { entity, entityKind, modality, introducedBy, catalogue: this.catalogue(entity, options, startupLimit) };
   }
 
   /** An explicitly scoped inventory of addresses. It records the acquired scope without delivering listed content. */

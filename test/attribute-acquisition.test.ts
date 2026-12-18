@@ -12,14 +12,15 @@ import { agentic, caveat, createLedger, submit, summaryInvocation } from './cont
 
 function fixture() {
   const ledger = createLedger();
-  const entity = submit(ledger, agentic(), [{ key: 'queue', qualification: caveat, entities: [{ key: 'queue', entityKind: 'queue' }] }]).entity('queue');
+  const queue = (key: string) => submit(ledger, agentic(), [{ key, qualification: caveat, entities: [{ key, entityKind: 'queue' }] }]).entity(key);
+  const entity = queue('queue');
   const define = (key: string) => submit(ledger, agentic(), [{ key, attributes: [{
     key, entity, label: 'Queue', meaning: key, type: 'collection', itemType: 'prose',
   }] }]).acceptance.productions[0]!.attributes![key]!;
   const publish = (attribute: string, key: string) => submit(ledger, agentic(), [{ key, qualification: caveat,
     items: [{ key, type: 'prose', body: { text: key } }], declarations: [{ key, operation: 'add', target: { kind: 'entity', entity, attribute },
       members: [{ kind: 'item', item: { investigram: { local: key }, item: key } }] }] }]).use(key, key);
-  return { ledger, entity, define, publish, reader: () => ledger.begin({ producer: agentic() }) };
+  return { ledger, entity, queue, define, publish, reader: () => ledger.begin({ producer: agentic() }) };
 }
 
 test('catalogue support starts empty and tracks only establishments, with frozen pages and exact notices', () => {
@@ -31,6 +32,7 @@ test('catalogue support starts empty and tracks only establishments, with frozen
   assert.equal(page.entries[0]!.key, a);
   assert.equal(page.total, 2);
   assert.ok(page.next);
+  assert.throws(() => producer.catalogue(entity, { continuation: page.next!.replace(/@1$/, '@0') }), InvalidAcquisition);
   const other = reader();
   const separate = other.catalogue(entity, { limit: 1 });
   assert.equal(separate.population, page.population);
@@ -123,8 +125,8 @@ const offline = { store: new MemoryProgramRecordStore(), evidence: { lookup: () 
   check: async () => {} };
 
 test('startup supplies each fitting Entity catalogue in full while ordinary requests keep their page size', async () => {
-  const { ledger, entity, define } = fixture();
-  const other = submit(ledger, agentic(), [{ key: 'other', qualification: caveat, entities: [{ key: 'other', entityKind: 'queue' }] }]).entity('other');
+  const { ledger, entity, define, queue } = fixture();
+  const other = queue('other');
   const subjects = [entity, other];
   for (const subject of subjects) submit(ledger, agentic(), [{ key: 'definitions', attributes: Array.from({ length: 47 }, (_, i) => ({
     key: 'key' + i, entity: subject, type: 'concern', label: 'Question', meaning: 'Question ' + i,
@@ -157,6 +159,143 @@ test('startup supplies each fitting Entity catalogue in full while ordinary requ
     bounds: { calls: 1, toolCalls: 4, milliseconds: 60_000, characters: 1 } });
   assert.equal(stopped.outcome.kind, 'limit-stop');
   assert.deepEqual(stopped.production.deliveries, []);
+});
+
+test('crowded subjects share startup space and retain a continuation for each captured catalogue', async () => {
+  const { ledger, entity, define, queue } = fixture();
+  const entities = [entity, ...Array.from({ length: 44 }, (_, i) => queue('queue' + i))];
+  for (const subject of entities) submit(ledger, agentic(), [{ key: 'definitions', attributes: Array.from({ length: 256 }, (_, i) => ({
+    key: 'key' + i, entity: subject, type: 'concern', label: 'Question', meaning: 'Explore processing latency for element ' + i + ' in the waiting queue',
+  })) }]);
+  const expected = entities.map(subject => ledger.attributes(subject, 'architecture'));
+  const invocation = ledger.invoke({ operation: 'summarize',
+    subjects: entities.map(entity => ({ role: null, subject: { kind: 'entity', entity } })),
+    context: entities.slice(40).map(entity => ({ kind: 'entity', entity })), parameters: {}, resultContract: null }).invocation;
+  const agent = new ScriptedContributionAgent([input => {
+    assert.equal(input.responses.length, entities.length);
+    const pages = input.responses.map((response, i) => {
+      assert.ok(response.tool === 'contribution' && response.kind === 'entity-context');
+      const { catalogue } = response.value as ReturnType<ProductionHandle['entityContext']>;
+      assert.ok(catalogue.next && !catalogue.complete && catalogue.entries.length > 0);
+      assert.deepEqual(catalogue.entries, expected[i]!.slice(0, catalogue.entries.length));
+      assert.deepEqual(response.purposes, ['support']);
+      return catalogue;
+    });
+    const sizes = pages.map(page => page.entries.reduce((size, entry) => size + JSON.stringify(entry).length + 1, 0));
+    const total = sizes.reduce((sum, size) => sum + size, 0);
+    assert.ok(total > 95_000 && total <= 96_000);
+    assert.ok(Math.max(...sizes) - Math.min(...sizes) < 800);
+    define('later');
+    return { kind: 'tools', requests: pages.map(page => ({
+      kind: 'attribute-catalogue', informand: page.informand, continuation: page.next!,
+    })) };
+  }, input => {
+    assert.equal(input.responses.length, entities.length);
+    input.responses.forEach((response, i) => {
+      assert.ok(response.tool === 'contribution' && response.kind === 'attribute-catalogue');
+      const page = response.value as ReturnType<ProductionHandle['catalogue']>;
+      assert.equal(page.total, 256);
+      assert.deepEqual(page.entries, expected[i]!.slice(page.offset, page.offset + 32));
+    });
+    assert.equal(input.notices[0]?.operation, 'establish');
+    return { kind: 'submit', contribution: proseContribution(input) };
+  }]);
+  const operation = { id: 'summarize', method: 'test/summary@1', objective: 'Compare subjects.' };
+  const { outcome, production } = await conductDialog({ ...offline, ledger, invocation: invocation.id, operation, agent });
+  assert.equal(outcome.kind, 'accepted');
+  const receipts = production.deliveries.filter(event => event.kind === 'attribute-catalogue');
+  assert.deepEqual(receipts.map(event => event.informand), [...entities, ...entities]);
+  entities.forEach((_, i) => {
+    const first = receipts[i]!, next = receipts[entities.length + i]!;
+    assert.equal(next.coverage.population, first.coverage.population);
+    assert.equal(next.coverage.capturedAt, first.position);
+    assert.equal(next.coverage.offset, first.listed.length);
+  });
+});
+
+test('startup redistributes spare space from small, empty and compact catalogues across subjects and context', async () => {
+  const { ledger, entity, define, queue } = fixture();
+  define('short');
+  const large = queue('large'), compact = queue('compact'), empty = queue('empty');
+  submit(ledger, agentic(), [{ key: 'definitions', attributes: [
+    ...Array.from({ length: 50 }, (_, i) => ({ key: 'key' + i, entity: large, type: 'concern' as const, label: 'Question', meaning: 'x'.repeat(170) + i })),
+    { key: 'oversized', entity: compact, type: 'concern', label: 'Long', meaning: 'x'.repeat(50_000) },
+    { key: 'after', entity: compact, type: 'concern', label: 'After', meaning: 'Next question' },
+  ] }]);
+  const invocation = ledger.invoke({ operation: 'summarize', subjects: [{ role: null, subject: { kind: 'entity', entity } }],
+    context: [large, compact, empty, entity].map(entity => ({ kind: 'entity', entity })), parameters: {}, resultContract: null }).invocation;
+  const agent = new ScriptedContributionAgent([input => {
+    const pages = input.responses.map(response => {
+      assert.ok(response.tool === 'contribution' && response.kind === 'entity-context');
+      assert.ok(JSON.stringify(response).length <= 60_000);
+      return (response.value as ReturnType<ProductionHandle['entityContext']>).catalogue;
+    });
+    assert.deepEqual(pages.map(page => [page.informand, page.entries.length, page.complete]),
+      [[entity, 1, true], [large, 50, true], [compact, 1, false], [empty, 0, true]]);
+    assert.ok(JSON.stringify(pages[1]!.entries).length > 40_000);
+    const page = pages[2]!;
+    assert.ok('omitted' in page.entries[0]! && page.next);
+    return { kind: 'tools', requests: [{ kind: 'attribute-catalogue', informand: compact, continuation: page.next }] };
+  }, input => {
+    const response = input.responses[0]!;
+    assert.ok(response.tool === 'contribution' && response.kind === 'attribute-catalogue');
+    const page = response.value as ReturnType<ProductionHandle['catalogue']>;
+    assert.deepEqual(page.entries, ledger.attributes(compact, 'architecture').slice(1));
+    assert.equal(page.next, null);
+    return { kind: 'submit', contribution: proseContribution(input) };
+  }]);
+  const operation = { id: 'summarize', method: 'test/summary@1', objective: 'Compare subjects.' };
+  const { outcome, production } = await conductDialog({ ...offline, ledger, invocation: invocation.id, operation, agent });
+  assert.equal(outcome.kind, 'accepted');
+  const receipts = production.deliveries.filter(event => event.kind === 'attribute-catalogue');
+  assert.equal(receipts.length, 5);
+  assert.deepEqual(receipts[2]!.compact, [ledger.attributes(compact, 'architecture')[0]!.key]);
+});
+
+test('a deferred first definition preserves Entity context, support and a frozen continuation from zero', async () => {
+  const { ledger, entity, define, queue } = fixture();
+  const entities = [entity, queue('other'), queue('last')];
+  entities.forEach((subject, i) => submit(ledger, agentic(), [{ key: 'owner', attributes: [
+    { key: 'question', entity: subject, type: 'concern', label: 'Question', meaning: 'x'.repeat(i === 0 ? 45_000 : 33_000) },
+  ] }]));
+  const original = ledger.attributes(entity, 'architecture');
+  const invocation = ledger.invoke({ operation: 'summarize', subjects: entities.map(entity => ({ role: null, subject: { kind: 'entity', entity } })),
+    context: [], parameters: {}, resultContract: null }).invocation;
+  const agent = new ScriptedContributionAgent([input => {
+    const pages = input.responses.map((response, i) => {
+      assert.ok(response.tool === 'contribution' && response.kind === 'entity-context');
+      const context = response.value as ReturnType<ProductionHandle['entityContext']>;
+      assert.equal(context.entity, entities[i]);
+      assert.equal(context.entityKind, 'queue');
+      return context.catalogue;
+    });
+    assert.deepEqual(pages.map(page => [page.total, page.entries.length, page.complete]), [[1, 0, false], [1, 1, true], [1, 1, true]]);
+    const next = pages[0]!.next;
+    assert.ok(next);
+    define('later');
+    return { kind: 'tools', requests: [
+      { kind: 'attribute-catalogue', informand: entity, continuation: next },
+      { kind: 'entity-context', entity, limit: 0 },
+    ] };
+  }, input => {
+    const response = input.responses[0]!;
+    assert.ok(response.tool === 'contribution' && response.kind === 'attribute-catalogue');
+    const page = response.value as ReturnType<ProductionHandle['catalogue']>;
+    assert.deepEqual(page.entries, original);
+    assert.deepEqual([page.offset, page.complete, page.next], [0, true, null]);
+    assert.equal(input.responses[1]!.tool, 'unavailable');
+    assert.equal(input.notices[0]?.operation, 'establish');
+    return { kind: 'submit', contribution: proseContribution(input) };
+  }]);
+  const operation = { id: 'summarize', method: 'test/summary@1', objective: 'Compare subjects.' };
+  const { outcome, production } = await conductDialog({ ...offline, ledger, invocation: invocation.id, operation, agent });
+  assert.equal(outcome.kind, 'accepted');
+  const receipts = production.deliveries.filter(event => event.kind === 'attribute-catalogue');
+  assert.equal(receipts.length, 4);
+  assert.deepEqual(receipts[0]!.listed, []);
+  assert.deepEqual(receipts[0]!.purposes, ['support']);
+  assert.equal(receipts[3]!.coverage.population, receipts[0]!.coverage.population);
+  assert.equal(receipts[3]!.coverage.capturedAt, receipts[0]!.position);
 });
 
 test('startup pages a large visible catalogue by size and continues the captured population', async () => {
