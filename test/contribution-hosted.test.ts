@@ -252,6 +252,60 @@ test('hosted requests and submissions reject retired Entity selectors and intern
   codec.close();
 });
 
+test('interpreted module items require retained claims of the right family and Session through repair', async () => {
+  const { discover } = await import('./helpers.js');
+  const { evaluateModules } = await import('../src/lib/evaluation.js');
+  const { sessionLedger, moduleEntity } = await import('../src/lib/contributions/modules.js');
+  const { agentic, caveat, session: otherSession } = await import('./contribution-helpers.js');
+  const { InvalidContribution } = await import('../src/lib/contributions/model.js');
+  const { default: path } = await import('node:path');
+  const { store, analysis, evaluation, claims } = await discover(path.resolve('fixtures/exports/tsconfig.json'));
+  evaluateModules(store, analysis, ['exports']);
+  const ledger = sessionLedger(store, evaluation.session), foreign = sessionLedger(store, otherSession);
+  const subject = claims.find(claim => claim.information.handle === 'barrel')!.subject;
+  const named = claims.find(claim => claim.information.name !== null)!;
+  const name = named.information.name!;
+  const codec = contributionProtocol.codec();
+  const reader = ledger.begin({ producer: agentic() });
+  const handles = ['name', 'exports'].map(attribute => {
+    const entity = moduleEntity(store, attribute === 'name' ? named.subject : subject)!;
+    const entry = reader.association(ledger.entries(entity, attribute)[0]!.address, { content: true });
+    const encoded = codec.message({ ...input, responses: [{ tool: 'contribution', kind: 'entry', value: entry }] });
+    const item = (encoded.responses as { value: typeof entry }[])[0]!.value.content[0]!.item!;
+    return { type: item.type, body: item.body as Record<string, unknown>, claim: item.evidence[0]!, context: item.qualification!.contexts[0]! };
+  });
+  for (const { type, body, claim, context } of handles) {
+    const identification = type === 'module-identification';
+    const proposal = (reference: string) => {
+      const value = reference === claim ? body : identification ? { ...body, claim: reference } : { ...body, exports: [claim, reference] };
+      const decoded = codec.submission({ investigrams: [{ key: 'copy', qualification: caveat,
+        entities: [{ key: 'queue', entityKind: 'queue' }],
+        attributes: [{ key: 'role', entity: { local: 'queue' }, type: 'concern', label: identification ? 'name' : 'exports', meaning: 'Controlled reuse', itemType: type }],
+        items: [{ key: 'copy', type, body: value }],
+        declarations: [{ key: 'use', operation: 'add', target: { kind: 'entity', entity: { local: 'queue' }, attribute: { local: 'role' } },
+          members: [{ kind: 'item', item: { investigram: { local: 'copy' }, item: 'copy' } }] }] }] }, false);
+      assert.equal(decoded.kind, 'submit');
+      return decoded.contribution;
+    };
+    assert.ok(claim && context);
+    const production = ledger.begin({ producer: agentic() }), before = ledger.position;
+    const names = ledger.lookupName(name);
+    for (const invalid of ['made-up', context, handles.find(other => other.type !== type)!.claim]) {
+      assert.throws(() => ledger.accept([{ production, contribution: proposal(invalid) }]), InvalidContribution);
+      assert.equal(ledger.position, before);
+      assert.deepEqual(ledger.lookupName(name), names);
+    }
+    const other = foreign.begin({ producer: agentic() });
+    assert.throws(() => foreign.accept([{ production: other, contribution: proposal(claim) }]), InvalidContribution);
+    foreign.abandon(other, 'Foreign claim rejected.');
+    ledger.accept([{ production, contribution: proposal(claim) }]);
+    assert.equal(ledger.position, before + 1);
+    if (identification) assert.equal(ledger.lookupName(name).matches.length, names.matches.length + 1);
+  }
+  codec.close();
+  ledger.abandon(reader, 'Finished collecting wire handles.');
+});
+
 test('real retained export bodies supply usable handles and copy back without changing literal text', async () => {
   const { discover } = await import('./helpers.js');
   const { evaluateModules } = await import('../src/lib/evaluation.js');

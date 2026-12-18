@@ -1,5 +1,5 @@
 import type { Informand } from './attributes.js';
-import type { Coverage } from './acquisition.js';
+import type { Coverage, InventoryCoverage } from './acquisition.js';
 import type { DiscoveryScope, RegistrationAddress } from './discovery.js';
 import type { RecordId, SessionId } from '../records.js';
 
@@ -297,7 +297,7 @@ export type DeliveryRecord =
     readonly disclosed: readonly DeclarationAddress[]; readonly causes: readonly ChangeAddress[] }
   | { readonly kind: 'declaration'; readonly position: number; readonly declaration: DeclarationAddress; readonly causes: readonly ChangeAddress[] }
   | { readonly kind: 'scope'; readonly position: number; readonly scope: SelectionScope; readonly domain: InvestigationDomain;
-    readonly inventory: 'current-only' | 'all-history'; readonly coverage?: Coverage; readonly listed: readonly AssociationAddress[]; readonly complete: boolean }
+    readonly inventory: 'current-only' | 'all-history'; readonly coverage?: InventoryCoverage; readonly listed: readonly AssociationAddress[]; readonly complete: boolean }
   /** An exact change notice; not delivery of replacement content. */
   | (NoticeRoutes & { readonly kind: 'notice'; readonly position: number; readonly change: DeclarationAddress })
   | { readonly kind: 'metadata'; readonly position: number; readonly address: MetadataAddress; readonly causes: readonly ChangeAddress[] }

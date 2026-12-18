@@ -306,8 +306,9 @@ export async function conductDialog(options: DialogOptions): Promise<DialogExecu
       if (tool.kind === 'review-inventory' && !reviewCursors.has(tool.continuation)) {
         throw new InvalidAcquisition('Only a prior-answer history continuation is available for review');
       }
-      if (tool.kind === 'examine-parts') return partResponse(handle.parts(tool.investigram, tool),
-        value => ({ tool: 'contribution', kind: tool.kind, purposes, value }));
+      const wrap = (value: unknown): DialogResponse => ({ tool: 'contribution', kind: tool.kind, purposes, value });
+      const fits = (value: unknown) => JSON.stringify(wrap(value)).length <= responseCharacters;
+      if (tool.kind === 'examine-parts') return partResponse(handle.parts(tool.investigram, tool), wrap);
       const selection = { ...(component ? { component } : {}),
         ...('excerptCharacters' in tool && tool.excerptCharacters !== undefined ? { excerptCharacters: tool.excerptCharacters } : {}) };
       const value = tool.kind === 'discovery' ? handle.discoverScope(tool.scope, { ...(tool.limit === undefined ? {} : { limit: tool.limit }), ...(tool.continuation === undefined ? {} : { continuation: tool.continuation }) })
@@ -316,8 +317,8 @@ export async function conductDialog(options: DialogOptions): Promise<DialogExecu
         : tool.kind === 'entity-context' ? handle.entityContext(tool.entity, tool)
         : tool.kind === 'attribute-catalogue' ? handle.catalogue(tool.informand, tool)
         : tool.kind === 'definition' || tool.kind === 'examine-definition' ? handle.definition(tool.informand, tool.attribute)
-        : tool.kind === 'review-inventory' ? handle.inventory({ kind: 'result', result: invocation.result }, 'all-history', tool)
-        : tool.kind === 'inventory' ? handle.inventory(tool.scope, tool.inventory, tool)
+        : tool.kind === 'review-inventory' ? handle.inventory({ kind: 'result', result: invocation.result }, 'all-history', tool, fits)
+        : tool.kind === 'inventory' ? handle.inventory(tool.scope, tool.inventory, tool, fits)
         : tool.kind === 'entry' || tool.kind === 'review-entry' || tool.kind === 'examine-entry' ? handle.association(tool.entry, { content: tool.content === true })
         : tool.kind === 'declaration' || tool.kind === 'examine-declaration' ? handle.declaration(tool.declaration)
         : tool.kind === 'item' || tool.kind === 'examine-item' ? handle.item(tool.item, selection)
@@ -327,7 +328,7 @@ export async function conductDialog(options: DialogOptions): Promise<DialogExecu
         : tool.kind === 'metadata' || tool.kind === 'examine-metadata' ? handle.metadata(tool.address)
         : tool.kind === 'referents' ? { ...handle.discover(tool.entity), limitation: 'Discovery handles only. No content was delivered.' }
         : undefined;
-      return { tool: 'contribution', kind: tool.kind, purposes, value };
+      return wrap(value);
     }), fixedWhole);
     if (fixedWhole && (response.tool === 'contribution' || response.tool === 'unavailable' && response.recovery)) {
       const owner = ledger.investigram(fixedWhole);
@@ -520,6 +521,7 @@ export async function conductDialog(options: DialogOptions): Promise<DialogExecu
     for (const address of new Map(context.map(address => [JSON.stringify([address.investigram, address.metadata, address.key]), address])).values()) responses.push(contribution({ kind: 'metadata', address }));
     // A repeated question is supplied with the answers currently designated for it.
     const focused = isFocusedInvestigation(operation.id);
+    const revisiting = invocation.fresh || priorAnswers.length > 0;
     if (focused) {
       const scope = { kind: 'result' as const, result: invocation.result };
       responses.push(contribution({ kind: 'inventory', scope, inventory: 'all-history' }, ['historical-review']));
@@ -552,7 +554,7 @@ export async function conductDialog(options: DialogOptions): Promise<DialogExecu
         if (uses.length > 3) responses.push({ tool: 'unavailable', limitations: ['Only the first three current node attributes were requested at startup. Further uses are identified in the attribute inventory.'] });
       }
     }
-    if (!focused && (invocation.fresh || priorAnswers.length)) {
+    if (!focused && revisiting) {
       responses.push(contribution({ kind: 'designations', result: invocation.result, content: true }, ['historical-review']));
       if (priorAnswers.some(value => ledger.displacements(value.address).length) || responses.at(-1)?.tool === 'unavailable') {
         responses.push(contribution({ kind: 'inventory', scope: { kind: 'result', result: invocation.result }, inventory: 'all-history' }, ['historical-review']));
@@ -590,7 +592,8 @@ export async function conductDialog(options: DialogOptions): Promise<DialogExecu
       await appendStartup(() => contribution({ kind: 'discovery', scope: { kind: 'questions', investigation: 'organizing-focus' }, limit: 8 }));
       await appendStartup(() => contribution({ kind: 'discovery', scope: { kind: 'questions', investigation: 'book-survey' }, limit: 1 }));
       const survey = ledger.questions('book-survey')[0];
-      if (survey && !(invocation.fresh && survey.result === invocation.result)) await appendStartup(() => contribution({ kind: 'designations', result: survey.result, content: true }));
+      // A retry can have interim coverage even without an explicit fresh request.
+      if (survey && !(revisiting && survey.result === invocation.result)) await appendStartup(() => contribution({ kind: 'designations', result: survey.result, content: true }));
     }
     startup = false;
     conversation = options.agent.open();

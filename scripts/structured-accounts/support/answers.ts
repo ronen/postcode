@@ -95,6 +95,8 @@ export function arrangeContributionAnswer(content: ContributionAnswerContent, ti
       const owner = projection.support.owners.find(owner => owner.investigram === source.address.investigram)!;
       return { kind, source, label, statements: [...new Set(statements)], owner: kind === 'result-contract' ? null : { investigram: owner.investigram,
         statements: [...qualify(owner.qualification),
+          // Uses carry their own status. A literal item carries provenance alone.
+          ...(source.kind === 'declaration' || kind === 'inconsistency' ? concernText(owner.producing) : []),
           ...(owner.report?.inability ? [`Producer-reported inability: ${owner.report.inability}`] : []), ...(owner.report?.statement ? [owner.report.statement] : [])] } };
     };
     const selectedKeys = new Set(alternative.items.map(item => itemKey(item.address)));

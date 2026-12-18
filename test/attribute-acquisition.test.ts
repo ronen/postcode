@@ -259,6 +259,43 @@ test('whole examination pages expose only authorized addresses through private h
   assert.deepEqual(production.deliveries.map(receipt => [receipt.kind, ...receipt.purposes]), [['definition', 'fixed-examination']]);
 });
 
+for (const inventory of ['current-only', 'all-history'] as const) for (const limit of [1, 32]) {
+  test('oversized inventory address preserves the frozen remainder: ' + inventory + ', limit ' + limit, async () => {
+    const { ledger, entity, define, publish } = fixture(), attribute = define('observations');
+    const scope = { kind: 'entity' as const, entity, attribute };
+    const oversized = 'x'.repeat(60_001);
+    publish(attribute, oversized);
+    const short = publish(attribute, 'short');
+    const invocation = summaryInvocation(ledger, entity).invocation, capturedAt = ledger.position;
+    const request = { kind: 'inventory', scope, inventory, limit };
+    const agent = new ScriptedContributionAgent([() => ({ kind: 'tools', requests: [request] }), input => {
+      const response = input.responses[0];
+      assert.ok(response?.tool === 'contribution' && response.kind === 'inventory');
+      assert.ok(JSON.stringify(response).length <= 60_000);
+      const page = response.value as import('../src/lib/contributions/production.js').DeliveredInventory;
+      assert.deepEqual([page.scope, page.inventory, page.listed, page.complete], [scope, inventory, [], false]);
+      assert.ok(page.coverage?.next && page.coverage.omitted);
+      assert.deepEqual([page.coverage.offset, page.coverage.total, page.coverage.capturedAt, page.coverage.complete], [0, 2, capturedAt, false]);
+      publish(attribute, 'later');
+      return { kind: 'tools', requests: [{ ...request, continuation: page.coverage.next }] };
+    }, input => {
+      const response = input.responses[0];
+      assert.ok(response?.tool === 'contribution' && response.kind === 'inventory');
+      const page = response.value as import('../src/lib/contributions/production.js').DeliveredInventory;
+      assert.deepEqual(page.listed, [short]);
+      assert.deepEqual([page.coverage?.offset, page.coverage?.total, page.coverage?.capturedAt, page.coverage?.next], [1, 2, capturedAt, null]);
+      return { kind: 'ended' };
+    }]);
+    const { production } = await conductDialog({ ...offline, ledger, invocation: invocation.id,
+      operation: { id: 'summarize', method: 'test/summary@1', objective: 'List entries.' }, agent });
+    const receipts = production.deliveries.filter(event => event.kind === 'scope');
+    assert.deepEqual(receipts.map(event => [event.scope, event.inventory, event.listed, event.coverage?.capturedAt]),
+      [[scope, inventory, [], capturedAt], [scope, inventory, [short], capturedAt]]);
+    assert.equal(receipts[0]!.coverage?.population, receipts[1]!.coverage?.population);
+    assert.ok(!JSON.stringify(production.deliveries).includes(oversized));
+  });
+}
+
 test('an oversized locator leaves the remaining fixed parts accessible without inventing a shorter key', async () => {
   const { ledger } = fixture();
   const owner = submit(ledger, agentic(), [{ key: 'source', qualification: caveat, items: [

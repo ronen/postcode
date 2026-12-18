@@ -96,6 +96,39 @@ test('answers retain cross-owner use paths, prior displacement, precise conflict
   assert.deepEqual(arrangeContributionAnswer(structuredClone(content), 'Claim'), view);
 });
 
+test('displayed withdrawal and inconsistency grounds retain their own captured warning without qualifying literal items', async () => {
+  const { store, ledger, entity, result, select } = await setup();
+  const source = submit(ledger, agentic(), [{ key: 'source', qualification: q('Fixture'),
+    attributes: [{ key: 'list', entity, type: 'collection', label: 'List', meaning: 'Independent entries' }],
+    items: ['E', 'P'].map(key => ({ key, type: 'prose', body: { text: key } })),
+    declarations: ['E', 'P'].map(key => ({ key, operation: 'add', target: { kind: 'entity', entity, attribute: { local: 'list' } },
+      members: [{ kind: 'item', item: { investigram: { local: 'source' }, item: key } }] })) }]);
+  const judgment = submit(ledger, agentic(), reader => {
+    reader.association(source.use('source', 'P'));
+    return [{ key: 'X', qualification: q('Dependent judgment'),
+      items: [{ key: 'literal', type: 'prose', body: { text: 'Literal' } }],
+      declarations: [{ key: 'withdraw', operation: 'withdraw', displaces: [source.use('source', 'E')], grounds: { text: 'X grounds' } }],
+      inconsistencies: [{ key: 'conflict', endpoints: ['E', 'P'].map(key => ({ kind: 'item', item: source.item('source', key) })),
+        grounds: { text: 'X report' } }] }];
+  });
+  submit(ledger, agentic(), [{ key: 'selection', qualification: q('Selection'), declarations: [{ key: 'answer', operation: 'add',
+    target: { kind: 'result', result: result.id }, members: [{ kind: 'association', association: source.use('source', 'E') },
+      { kind: 'item', item: judgment.item('X', 'literal') }] }] }]);
+  const warnings = (projection: ReturnType<typeof select>) => arrangeContributionAnswer(resolveContributionAnswer(store, projection), 'Claim')
+    .alternatives[0]!.qualifications.filter(group => statements(group).some(text => text.includes('Needs reconsideration')));
+  const earlier = select();
+  assert.deepEqual(warnings(earlier), []);
+  submit(ledger, agentic(), [{ key: 'later', qualification: q('Independent'), declarations: [{ key: 'withdraw', operation: 'withdraw',
+    displaces: [source.use('source', 'P')], grounds: { text: 'Premise withdrawn' } }] }]);
+  const current = select();
+  assert.notEqual(current.id, earlier.id);
+  assert.deepEqual(current.alternatives[0]!.membership, []);
+  assert.equal(current.support.owners.find(owner => owner.investigram === judgment.investigram('X'))!.producing.length, 1);
+  assert.deepEqual(warnings(current).map(group => [group.kind, group.statements.find(value => value.includes('X '))]),
+    [['displacement', 'withdraw: X grounds'], ['inconsistency', 'Unresolved inconsistency: X report']]);
+  assert.deepEqual(warnings(earlier), []);
+});
+
 test('multiple state models preserve their distinct role and Entity bearers without accompanying prose', async () => {
   const { store, ledger, entity, result, select } = await setup();
   const model = (bearer: unknown) => ({ bearer, states: [{ key: 'idle', label: 'Idle' }], initial: { kind: 'unknown' }, transitions: [], coverage: { states: 'some', transitions: 'unknown' } });

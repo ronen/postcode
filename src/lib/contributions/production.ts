@@ -1,4 +1,4 @@
-import { AcquisitionPages, type Coverage, type PageRequest, type PartRequest } from './acquisition.js';
+import { AcquisitionPages, type InventoryCoverage, type PageRequest, type PartRequest } from './acquisition.js';
 import type { Attribute, Informand } from './attributes.js';
 import type { DeliveryPurpose, DeliveryRecord, NoticeRoutes, CauseRoute } from './model.js';
 import type { DiscoveryScope } from './discovery.js';
@@ -99,7 +99,7 @@ export interface DeliveredAssociation {
   readonly undeliveredMembers: readonly AssociationAddress[];
 }
 export interface DeliveredInventory {
-  readonly coverage?: Coverage;
+  readonly coverage?: InventoryCoverage;
   readonly scope: SelectionScope;
   readonly inventory: 'current-only' | 'all-history';
   /** Addresses only. Listing does not deliver the listed content. */
@@ -411,7 +411,8 @@ export class ProductionHandle {
   }
 
   /** An explicitly scoped inventory of addresses. It records the acquired scope without delivering listed content. */
-  inventory(scope: SelectionScope, inventory: 'current-only' | 'all-history', page?: PageRequest): DeliveredInventory {
+  inventory(scope: SelectionScope, inventory: 'current-only' | 'all-history', page?: PageRequest,
+    fits?: (delivery: DeliveredInventory) => boolean): DeliveredInventory {
     this.#open();
     scope = this.#scope(scope);
     if (inventory !== 'current-only' && inventory !== 'all-history') throw new InvalidAcquisition('Unknown inventory kind.');
@@ -419,8 +420,15 @@ export class ProductionHandle {
       const { entries: listed, ...coverage } = this.#inventories.page({ scope, inventory }, this.domain, this.#ledger.position, page,
         () => this.#ledger.associations(scope, inventory === 'current-only' ? 'current' : 'all')
           .filter(entry => this.#allowed(entry.declaration.domain)).map(entry => entry.address));
-      this.#record({ kind: 'scope', position: this.#ledger.position, scope, domain: this.domain, inventory, listed, complete: coverage.complete, coverage });
-      return { scope, domain: this.domain, inventory, listed, complete: coverage.complete, coverage };
+      let delivery: DeliveredInventory = { scope, domain: this.domain, inventory, listed, complete: coverage.complete, coverage };
+      // Paging isolates an oversized locator. Preserve its population and next
+      // offset while recording the requested scope and only delivered addresses.
+      if (listed.length === 1 && fits && !fits(delivery)) {
+        delivery = { ...delivery, listed: [], complete: false,
+          coverage: { ...coverage, complete: false, omitted: 'One entry address exceeds the response bound.' } };
+      }
+      this.#record({ kind: 'scope', position: this.#ledger.position, ...delivery });
+      return delivery;
     }
     const entries = this.#ledger.associations(scope, inventory === 'current-only' ? 'current' : 'all');
     const listed = entries.filter(entry => this.#allowed(entry.declaration.domain)).map(entry => entry.address), withheld = entries.length - listed.length;

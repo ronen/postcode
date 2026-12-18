@@ -20,18 +20,30 @@ import { nativeFindingContract } from './native-contract.js';
 import { stateModelContract } from './state-model.js';
 import type { EntityId, NativeIdentity, SubmittedInvestigram } from './model.js';
 
+const identificationType = 'module-identification', exportsType = 'module-exports';
+
+// Typed references must resolve even when an interpretation uses a dynamic
+// attribute and no provider organizing policy is involved.
+function claimReference(store: ProgramRecordStore, session: SessionId, type: 'module' | 'export', value: unknown): RecordId {
+  const id = text(value, type + ' claim reference') as RecordId, claim = store.lookup(id);
+  if (claim?.session !== session || claim.kind !== 'claim' || claim.information.type !== type) {
+    throw new InvalidContribution('Expected a retained ' + type + ' claim in this Session.');
+  }
+  return id;
+}
+
 /**
  * The module discovery method's identifying finding for one module: its name where the
  * language establishes one, and its generated navigation handle. The retained module claim
  * record remains the finding's full statement; this item identifies and references it.
  */
-export const moduleIdentificationContract: ContentTypeContract = {
-  type: 'module-identification', method: 'postcode/content-module-identification@1',
+const moduleIdentificationContract = (store: ProgramRecordStore, session: SessionId): ContentTypeContract => ({
+  type: identificationType, method: 'postcode/content-module-identification@2',
   meaning: 'A module as identified by module discovery: its established name, or honest anonymity, and its generated handle.',
   accept(body) {
     const value = record(body, ['claim', 'name', 'handle', 'handleProvenance'], 'module identification');
     if (value.name !== null && typeof value.name !== 'string') throw new InvalidContribution('Expected a module name or explicit anonymity.');
-    return { body: { claim: text(value.claim, 'module claim reference'), name: value.name, handle: text(value.handle, 'module handle'),
+    return { body: { claim: claimReference(store, session, 'module', value.claim), name: value.name, handle: text(value.handle, 'module handle'),
       handleProvenance: text(value.handleProvenance, 'handle provenance') }, entities: [], content: [], components: [] };
   },
   identifying(body) {
@@ -39,7 +51,7 @@ export const moduleIdentificationContract: ContentTypeContract = {
     const names: IdentifyingName[] = value.name === null ? [] : [{ text: value.name, origin: 'system-under-study' }];
     return value.handle === value.name ? names : [...names, { text: value.handle, origin: 'generated-handle' }];
   },
-};
+});
 
 const publisher = providerPublisher();
 type ResolveContract = NonNullable<LedgerOptions['resultContract']>;
@@ -60,7 +72,7 @@ export function sessionLedger(store: ProgramRecordStore, session: SessionId, ope
       validate: use => validateFinding(store, use),
       owns: (handle, raw) => publisher.owns(handle, raw) || ownsNativeFinding(handle, raw),
       ...(revisions ? { revisions } : {}),
-    }, resultContract: resolver, investigations: operations ? operationContracts(operations) : {}, capture: value => store.capture(value), catalog: new ContentCatalog([proseContract, identificationContract, moduleIdentificationContract, moduleExportsContract, nativeFindingContract(store, session), stateModelContract, ...bookContentContracts, ...bookAccountContent, ...organizingContent]),
+    }, resultContract: resolver, investigations: operations ? operationContracts(operations) : {}, capture: value => store.capture(value), catalog: new ContentCatalog([proseContract, identificationContract, moduleIdentificationContract(store, session), moduleExportsContract(store, session), nativeFindingContract(store, session), stateModelContract, ...bookContentContracts, ...bookAccountContent, ...organizingContent]),
       authorizesNativeIdentity: (authority, native) => authorizesNativeIdentity(store, session, authority, native),
       resolvesRecord: id => store.lookup(id)?.session === session,
       qualifiesContext: (id, producer) => { const context = store.lookup(id); return context?.kind === 'claim-context' && context.session === session && context.method === producer.method; } });
@@ -91,17 +103,17 @@ export function entityModule(store: ProgramRecordStore, session: SessionId, enti
 }
 
 /** The export method's finding for one module under one evaluation state: its export claims, or an explicit non-established surface. */
-export const moduleExportsContract: ContentTypeContract = {
-  type: 'module-exports', method: 'postcode/content-module-exports@1',
+const moduleExportsContract = (store: ProgramRecordStore, session: SessionId): ContentTypeContract => ({
+  type: exportsType, method: 'postcode/content-module-exports@2',
   meaning: 'The effective exports established for a module by the export method, with the evaluation state that says whether the listing is complete. An empty listing establishes no exports only when materialization is full.',
   accept(body) {
     const value = record(body, ['exports', 'applicability', 'availability', 'execution', 'materialization', 'reason'], 'module exports');
     if (!Array.isArray(value.exports) || (value.reason !== null && typeof value.reason !== 'string')) throw new InvalidContribution('Expected export claim references and an evaluation reason.');
-    return { body: { exports: value.exports.map(item => text(item, 'export claim reference')), applicability: text(value.applicability, 'applicability'),
+    return { body: { exports: value.exports.map(item => claimReference(store, session, 'export', item)), applicability: text(value.applicability, 'applicability'),
       availability: text(value.availability, 'availability'), execution: text(value.execution, 'execution'), materialization: text(value.materialization, 'materialization'),
       reason: value.reason }, entities: [], content: [], components: [] };
   },
-};
+});
 
 interface Finding {
   readonly module: ModuleRecord;
@@ -183,7 +195,7 @@ export function contributeModuleFindings(store: ProgramRecordStore, submitted: E
     return { module, method: module.method, providerKey: `module-identification ${reference(claim.id)}`, policyKey: `module-identification-policy ${reference(claim.id)}`,
       policyMethod: methods.moduleIdentificationPolicy, attribute: 'name',
       policyStatement: 'Deterministic wrapper policy: a module discovery finding is used as the identification of the module it was discovered as. This is an organizing use, not a further finding about the module.',
-      item: { key: 'identification', type: moduleIdentificationContract.type, evidence: [claim.id],
+      item: { key: 'identification', type: identificationType, evidence: [claim.id],
         body: { claim: claim.id, name: claim.information.name, handle: claim.information.handle, handleProvenance: claim.information.handleProvenance },
         qualification: { status: context.status, scope: context.scope === 'configured-project' ? context.scope : reference(context.scope),
           guarantee: context.guarantee, limitations: context.limitations, contexts: [context.id] } } };
@@ -194,7 +206,7 @@ export function contributeModuleFindings(store: ProgramRecordStore, submitted: E
       const module = moduleRecord(id), { method, claims, own, key } = exportBasis(store, id, outcome);
       return { module, method, providerKey: key, policyKey: `module-exports-policy ${key}`, policyMethod: methods.moduleExportsPolicy, attribute: 'exports',
         policyStatement: 'Deterministic wrapper policy: an export finding is used as information about the exports of the module it was established for. This is an organizing use, not a further finding about the module.',
-        item: { key: 'exports', type: moduleExportsContract.type, evidence: claims.map(claim => claim.id),
+        item: { key: 'exports', type: exportsType, evidence: claims.map(claim => claim.id),
           body: { exports: claims.map(claim => claim.id), applicability: outcome.applicability, availability: outcome.availability, execution: outcome.execution,
             materialization: outcome.materialization, reason: outcome.reason },
           qualification: { status: 'mechanically-derived', scope: reference(id), guarantee: null,

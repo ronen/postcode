@@ -13,6 +13,10 @@ export interface Coverage {
   readonly next: string | null;
   readonly complete: boolean;
 }
+export interface InventoryCoverage extends Coverage {
+  /** A single address at this offset could not be delivered, even on its own. */
+  readonly omitted?: string;
+}
 /** Addresses only. Each request acquires one part under the original examination. */
 export type PartRequest =
   | { readonly kind: 'examine-item'; readonly item: ItemAddress; readonly excerptCharacters?: number }
