@@ -86,6 +86,10 @@ On completing the plan and task and publishing the closing commits to draft PR #
 
 > Complete the plan and task and push the closing commits
 
+On merging PR #18 after publication of the closing commits
+
+> when that's done go ahead and merge the PR.  i grant you the necessary permissions to do that hopefully you won't need to prompt me
+
 ## Outcome
 
 ## Verification
