@@ -122,6 +122,7 @@ export interface EvidenceWork {
     readonly supportReferences?: EvidenceResponse['supportReferences'];
     readonly page?: EvidenceResponse['page'];
     readonly repositories?: EvidenceResponse['repositories'];
+    readonly purposes?: readonly import('./contributions/model.js').DeliveryPurpose[];
     readonly contributions?: readonly import('./contributions/model.js').Delivery[];
   } | null;
   readonly delivery: 'not-delivered' | 'delivered' | 'withheld';
@@ -131,7 +132,7 @@ export interface EvidenceWork {
 export interface EvidenceWorkHandle {
   readonly scope: WorkScope;
   acquired(response: EvidenceResponse): void;
-  acquiredContributions(deliveries: readonly import('./contributions/model.js').Delivery[], limitations: readonly string[], available: boolean): void;
+  acquiredContributions(deliveries: readonly import('./contributions/model.js').Delivery[], limitations: readonly string[], available: boolean, purposes: readonly import('./contributions/model.js').DeliveryPurpose[]): void;
   withheld(reason: string): void;
   delivered(): void;
 }
@@ -205,18 +206,18 @@ export class RequestWork {
     update({ current, query, outcome: null, delivery: 'not-delivered', reason: null });
     const scope = this.scope(purpose, attempt, 'interpretation-evidence', query, index);
     return { scope, acquired: response => {
-      update({ outcome: { status: response.status, records: response.records.map(item => item.id), selected: response.selected, limitations: response.limitations, evaluations: response.evaluations ?? [],
+      update({ outcome: { purposes: ['support'], status: response.status, records: response.records.map(item => item.id), selected: response.selected, limitations: response.limitations, evaluations: response.evaluations ?? [],
         ...(response.page ? { page: response.page } : {}), ...(response.repositories ? { repositories: response.repositories } : {}),
         ...(response.supportReferences ? { supportReferences: response.supportReferences } : {}) } });
       scope.record('evidence-retrieval', this.evidenceWork[index]?.outcome?.status === 'unavailable' ? 'unavailable' : 'consumed', {
         records: [...new Set([...(this.evidenceWork[index]?.outcome?.records ?? []),
           ...(this.evidenceWork[index]?.outcome?.evaluations.map(item => item.id) ?? [])])], limitations: response.limitations,
       });
-    }, acquiredContributions: (deliveries, limitations, available) => {
+    }, acquiredContributions: (deliveries, limitations, available, purposes) => {
       const records = [...new Set(deliveries.flatMap(delivery => delivery.kind === 'item' ? [delivery.item.investigram]
         : delivery.kind === 'association' ? [delivery.association.investigram] : delivery.kind === 'declaration' ? [delivery.declaration.investigram]
           : delivery.kind === 'metadata' ? [delivery.address.investigram] : []))];
-      update({ outcome: { status: available ? 'available' : 'unavailable', records, selected: records, limitations, evaluations: [], contributions: deliveries } });
+      update({ outcome: { purposes, status: available ? 'available' : 'unavailable', records, selected: records, limitations, evaluations: [], contributions: deliveries } });
       scope.record('evidence-retrieval', available ? 'consumed' : 'unavailable', { records, limitations });
     }, withheld: reason => update({ delivery: 'withheld', reason }), delivered: () => {
       if (this.evidenceWork[index]?.delivery !== 'withheld') update({ delivery: 'delivered' });

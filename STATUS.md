@@ -1,6 +1,6 @@
 # Project Status
 
-Last reviewed: 2026-11-29
+Last reviewed: 2026-12-18
 
 PostCode currently supplies an internal in-process application for investigating
 one configured TypeScript project. The CLI provides authentication/help only;
@@ -29,7 +29,14 @@ there is no current human investigation interface. See the
   qualified support. Ordinary/fresh investigations, exact item/designation subjects,
   state-dependent behavior and retained follow-up options preserve standing
   alternatives and actual-delivery reconsideration causes. Exact answers keep their
-  independently captured historical content and status.
+  independently captured historical content and status. The ledger now protects
+  predefined method findings from agentic amendment and accepts independent
+  interpretations on the same Entity. Investigators discover attributes
+  through visible catalogues and acquire qualified entries separately.
+  [Reconsideration warnings](docs/architecture/contributions.md) trace
+  later changes through the supporting inputs each judgment received
+  before publication and the current references it selects. Historical
+  review and examination preserve the original selection.
 - **Operational reporting.** Request work, reuse, attempt outcomes and known provider
   usage remain separate from answer meaning. Unknown usage is not zero.
 - **Terminal lifecycle.** Interruption, active close and detected invalidation preserve
@@ -47,6 +54,12 @@ there is no current human investigation interface. See the
   answer availability do not establish a useful explanation. Organizing quality and
   context cost vary with the project and requested scope. Reconsideration identifies
   changed inputs but does not automatically revise the book.
+- Subject catalogues share a [startup allowance](docs/architecture/contributions.md#startup-catalogue)
+  of 96,000 characters. In a [single-subject repeat](records/validation/information-model/crowded-startup.md),
+  investigators found a previously missed conflict but used more than twice
+  the input tokens. Relevant accounts can still fall beyond the first page.
+  Several judgments sharing supporting inputs can receive the same warning
+  even when only one warrants another look.
 - There is no GUI, replacement investigation CLI, save/resume, multi-state analysis,
   general participant-material ingestion, public transport or stable package API.
   TypeScript analysis covers one configured project with explicit qualified limits.

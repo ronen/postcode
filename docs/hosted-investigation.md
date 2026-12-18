@@ -151,6 +151,14 @@ response still requires explicit result submission and domain validation. Partia
 streamed output never becomes an accepted investigram. The SDK's inference retries
 and logging are disabled; token renewal is separate from inference retry.
 
+Subject Entity context can transmit visible attribute definitions, including
+empty ones. Investigators can request more definitions, inventory addresses
+and exact qualified entries. A supporting read of a displaced entry includes
+its permitted displacement grounds. The host distinguishes support, historical
+review and fixed examination in the delivery record. A restricted warning
+can identify an affected input without disclosing the underlying Book change.
+See [dialog delivery and limits](architecture/contributions.md#agentic-dialog).
+
 Both routes give the investigator short references scoped to one dialogue.
 PostCode resolves reference fields back to canonical IDs before validation; source
 and prose stay literal. A reference does not mean its content was supplied.
@@ -197,8 +205,9 @@ when local prerequisites are missing; the caller handles it before project openi
 Protected hosted credentials currently require macOS; there is no plaintext,
 environment-key or alternate-endpoint fallback.
 
-The domain guard allows 180 seconds, 32 model exchanges, 96 evidence requests and
-2,000,000 serialized UTF-16 code units. Aborting discards local dialogue state; it
+The default dialog guard allows 180 seconds and 96 tool requests.
+Book Survey and Page Situation allow 480 seconds and 128 tool requests.
+Both defaults allow 32 model exchanges and 2,000,000 serialized UTF-16 code units. Aborting discards local dialogue state; it
 cannot guarantee that provider computation, allowance consumption or billing
 stops, or recover usage not returned before closure. Exact retained access performs
 no inference. Session cancellation is cooperative and cannot preempt synchronous

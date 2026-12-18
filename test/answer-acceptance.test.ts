@@ -1,3 +1,4 @@
+import { InvalidContribution } from '../src/lib/contributions/model.js';
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { ContentCatalog, identificationContract, proseContract } from '../src/lib/contributions/catalog.js';
@@ -69,6 +70,9 @@ test('an invalid or unauthorized last repair retains the most recent eligible su
     assert.deepEqual([partial.submission, partial.deliveries, partial.evidence, partial.retained.length], [2, 0, [], 1]);
     assert.ok(failed.production.deliveries.length > 0);
     assert.deepEqual(failed.production.evidence, [evidenceRecord]);
+    const retained = partial.retained[0]!.investigram;
+    const inputs = ledger.publicationInputs(retained);
+    assert.deepEqual([inputs.deliveries, inputs.evidence, ledger.status.investigram(retained).producing], [[], [], []]);
     assert.deepEqual(ledger.investigrams().map(owner => owner.key), ['seed', 'eligible-2']);
     assert.deepEqual(ledger.item(partial.retained[0]!).body, { text: 'eligible-2' });
   }
@@ -78,10 +82,12 @@ test('a mixed pool retains reference-closed content across producers and withhol
   const { ledger, result } = fixture();
   const prior = submit(ledger, mechanical(), [observation('standing', result, true)]).use('standing', 'answer');
   const a = ledger.begin({ producer: mechanical() }), b = ledger.begin({ producer: agentic() });
-  const first: SubmittedInvestigram = { ...observation('a', result), providerKey: 'stable-provider', entities: [{ key: 'new', entityKind: 'concept' }],
+  const initial = ledger.establishments();
+  const first: SubmittedInvestigram = { ...observation('a', result),
+    attributes: [{ key: 'naming', type: 'concern', label: 'name', meaning: 'Candidate name', entity: { local: 'new' } }], providerKey: 'stable-provider', entities: [{ key: 'new', entityKind: 'concept' }],
     items: [...observation('a', result).items!, { key: 'name', type: 'identification', referents: [{ local: 'new' }],
       body: { name: 'New', nameOrigin: 'assigned', designation: 'Candidate identity' } }],
-    declarations: [...observation('a', result).declarations!, { key: 'identity', operation: 'add', target: { kind: 'entity', entity: { local: 'new' }, role: 'identification' },
+    declarations: [...observation('a', result).declarations!, { key: 'identity', operation: 'add', target: { kind: 'entity', entity: { local: 'new' }, attribute: { local: 'naming' } },
       members: [{ kind: 'item', item: local('a', 'name') }] }] };
   const other = { key: 'b', qualification: caveat, items: [
     { key: 'supported', type: 'prose', body: { text: 'Independent.' }, support: [local('a', 'finding')] },
@@ -92,8 +98,19 @@ test('a mixed pool retains reference-closed content across producers and withhol
   assert.throws(() => ledger.accept([{ production: a, contribution: { investigrams: [first] } }, { production: b, contribution: { investigrams: [other] } }]), error => {
     assert.ok(error instanceof SubmissionShortfall);
     assert.equal(ledger.investigrams().length, 1);
-    const repairs = new SubmissionRepairs(0);
-    const two = repairs.finish(ledger, b, repairs.reject(error)), one = ledger.production(a.id);
+    const repairs = new SubmissionRepairs(1);
+    repairs.reject(error);
+    assert.throws(() => ledger.accept([{ production: b, contribution: { investigrams: [{
+      key: 'invalid', attributes: [{ key: 'wrong' }],
+    }] } }]), invalid => {
+      assert.ok(invalid instanceof InvalidContribution);
+      const failure = repairs.reject(invalid);
+      assert.equal(failure.kind, 'invalid-submission');
+      repairs.finish(ledger, b, failure);
+      return true;
+    });
+    assert.deepEqual(ledger.establishments(), initial);
+    const two = ledger.production(b.id), one = ledger.production(a.id);
     assert.equal(two.id, b.id);
     assert.deepEqual(one!.partial!.excluded.map(e => e.address.item), ['name']);
     assert.deepEqual(two!.partial!.excluded.map(e => e.address.item), ['blocked', 'transitive']);
@@ -145,7 +162,8 @@ test('coverage alone withholds declarations and coverage plus authority never pe
 function withheldOwner(result: QueryResultId): SubmittedInvestigram {
   const owner: SubmittedInvestigram = { key: 'new', qualification: derived, entities: [{ key: 'e', entityKind: 'concept' }],
     items: [{ key: 'id', type: 'identification', referents: [{ local: 'e' }], body: { name: 'X', nameOrigin: 'assigned', designation: 'Candidate' } }],
-    declarations: [{ key: 'identifies', operation: 'add', target: { kind: 'entity', entity: { local: 'e' }, role: 'identification' },
+    attributes: [{ key: 'name', entity: { local: 'e' }, type: 'concern', label: 'name', meaning: 'Identifying description', itemType: 'identification' }],
+    declarations: [{ key: 'identifies', operation: 'add', target: { kind: 'entity', entity: { local: 'e' }, attribute: { local: 'name' } },
       members: [{ kind: 'item', item: local('new', 'id') }] }, { key: 'answer', operation: 'add', target: { kind: 'result', result },
       members: [{ kind: 'association', association: { investigram: { local: 'new' }, declaration: 'identifies' } }] }] };
   return owner;

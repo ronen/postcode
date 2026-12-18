@@ -34,8 +34,10 @@ function accept(body: unknown) {
     items: [{ key: 'model', type: 'state-model', body },
       { key: 'b', type: 'identification', body: { name: 'Breaker', nameOrigin: 'assigned', designation: 'The circuit breaker' } },
       { key: 'h', type: 'identification', body: { name: 'Half-open', nameOrigin: 'assigned', designation: 'Probing state' } }],
-    declarations: [{ key: 'ib', operation: 'add', target: { kind: 'entity', entity: { local: 'breaker' }, role: 'identification' }, members: [{ kind: 'item', item: { investigram: { local: 'a' }, item: 'b' } }] },
-      { key: 'ih', operation: 'add', target: { kind: 'entity', entity: { local: 'half-open' }, role: 'identification' }, members: [{ kind: 'item', item: { investigram: { local: 'a' }, item: 'h' } }] }] }] } }]);
+    attributes: [{ key: 'name', entity: { local: 'breaker' }, type: 'concern', label: 'name', meaning: 'Identifying description', itemType: 'identification' },
+      { key: 'name1', entity: { local: 'half-open' }, type: 'concern', label: 'name', meaning: 'Identifying description', itemType: 'identification' }],
+    declarations: [{ key: 'ib', operation: 'add', target: { kind: 'entity', entity: { local: 'breaker' }, attribute: { local: 'name' } }, members: [{ kind: 'item', item: { investigram: { local: 'a' }, item: 'b' } }] },
+      { key: 'ih', operation: 'add', target: { kind: 'entity', entity: { local: 'half-open' }, attribute: { local: 'name1' } }, members: [{ kind: 'item', item: { investigram: { local: 'a' }, item: 'h' } }] }] }] } }]);
   const production = accepted.productions[0]!;
   return { store, entities: production.entities, item: store.item({ investigram: production.investigrams.a!, item: 'model' }) };
 }
@@ -108,7 +110,8 @@ test('an explicit state-diagram request is fulfilled only by state-model content
   const store = ledger(), seed = store.begin({ producer: agent });
   const entity = store.accept([{ production: seed, contribution: { investigrams: [{ key: 's', qualification: caveat, entities: [{ key: 'm', entityKind: 'module' }],
     items: [{ key: 'id', type: 'identification', body: { name: 'Breaker', nameOrigin: 'assigned', designation: 'The breaker' } }],
-    declarations: [{ key: 'i', operation: 'add', target: { kind: 'entity', entity: { local: 'm' }, role: 'identification' }, members: [{ kind: 'item', item: { investigram: { local: 's' }, item: 'id' } }] }] }] } }]).productions[0]!.entities.m as EntityId;
+    attributes: [{ key: 'name', entity: { local: 'm' }, type: 'concern', label: 'name', meaning: 'Identifying description', itemType: 'identification' }],
+    declarations: [{ key: 'i', operation: 'add', target: { kind: 'entity', entity: { local: 'm' }, attribute: { local: 'name' } }, members: [{ kind: 'item', item: { investigram: { local: 's' }, item: 'id' } }] }] }] } }]).productions[0]!.entities.m as EntityId;
   const { result } = store.invoke({ operation: 'state-behavior', subjects: [{ role: null, subject: { kind: 'entity', entity } }], parameters: {}, context: [], resultContract: stateDiagramContract.id });
   const answer = (key: string, type: string, body: unknown, target: QueryResultId = result.id) => {
     const handle = store.begin({ producer: agent });

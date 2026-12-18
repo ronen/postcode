@@ -1,3 +1,4 @@
+import { controlledHost, organizing, revision } from './method-revisions.js';
 import { entityRecord } from '../src/lib/contributions/subjects.js';
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
@@ -14,8 +15,9 @@ import { evaluateOrganization } from '../src/lib/organization/evaluate.js';
 import { inspectOrganization, organization } from '../src/lib/organization/projections.js';
 import { modules } from '../src/lib/projections.js';
 import { contributeNativeFindings, nativeEntity, nativeFindingRecords, nativeItem } from '../src/lib/contributions/native.js';
+import { selectNativeContributions } from '../src/lib/contributions/native-selection.js';
 import { sessionLedger } from '../src/lib/contributions/modules.js';
-import { addressKey, InvalidContribution, itemKey } from '../src/lib/contributions/model.js';
+import { addressKey, InvalidContribution, itemKey, UnauthorizedContribution } from '../src/lib/contributions/model.js';
 import type { AssociationAddress } from '../src/lib/contributions/model.js';
 import type { EvaluationRecord, RecordId } from '../src/lib/records.js';
 import { discover } from './helpers.js';
@@ -30,7 +32,7 @@ async function dependencyFixture(t: TestContext) {
   writeFileSync(path.join(root, 'README.md'), 'Recorded repository documentation.\n');
   appendFileSync(path.join(root, 'src/entry.ts'), "\nimport './missing.js';\n");
   execFileSync('git', ['init', '--quiet', root]);
-  const found = await discover(path.join(root, 'tsconfig.json'));
+  const found = await discover(path.join(root, 'tsconfig.json'), [], controlledHost);
   const dependency = evaluateDependencies(found.store, found.analysis);
   const basis = found.store.get(dependency.moduleEvaluation) as EvaluationRecord;
   const layout = evaluateOrganization(found.store, basis);
@@ -99,7 +101,7 @@ test('dependency organization delivers only the exact retained findings it reads
 });
 
 test('a deriving producer refuses an input whose common finding was never contributed', async () => {
-  const { store, analysis, evaluation } = await discover(path.resolve('fixtures/exports/tsconfig.json'));
+  const { store, analysis, evaluation } = await discover(path.resolve('fixtures/exports/tsconfig.json'), [], controlledHost);
   const raw = analysis.discover(store, ['exports', 'documentation']);
   const findings = nativeFindingRecords(store, raw.expansions!.flatMap(value => value.claims));
   const assertion = findings.find(value => value.kind === 'recorded-assertion')!;
@@ -114,8 +116,8 @@ test('organization inspection renders module concerns once and retains both stru
   const { store, dependency, layout } = await dependencyFixture(t);
   const basis = store.get(dependency.moduleEvaluation) as EvaluationRecord, subject = basis.modules[0]!;
   const ledger = sessionLedger(store, dependency.session), use = ledger.identifications(nativeEntity(store, subject)!)[0]!.address;
-  const production = ledger.begin({ producer: agent });
-  ledger.accept([{ production, contribution: { investigrams: [{ key: 'withdraw', qualification,
+  const production = revision(ledger, [use]);
+  ledger.accept([{ production, contribution: { investigrams: [{ key: 'withdraw', qualification: organizing,
     declarations: [{ key: 'use', operation: 'withdraw', displaces: [use], grounds: { text: 'Controlled module identification withdrawal.' } }] }] } }]);
   const projection = inspectOrganization(store, layout, [subject]);
   assert.match(JSON.stringify(projection.contributions.support.changes), /Controlled module identification withdrawal/);
@@ -125,7 +127,7 @@ test('organization inspection renders module concerns once and retains both stru
 });
 
 test('all module expansions retain exact symbols, exports, assertions and composition through contributions', async () => {
-  const { store, analysis, evaluation } = await discover(path.resolve('fixtures/exports/tsconfig.json'));
+  const { store, analysis, evaluation } = await discover(path.resolve('fixtures/exports/tsconfig.json'), [], controlledHost);
   const complete = evaluateModules(store, analysis, ['exports', 'documentation', 'composition']);
   const ledger = sessionLedger(store, evaluation.session), answer = modules(store, complete);
   const retained = store.get(answer.id);
@@ -161,7 +163,7 @@ test('all module expansions retain exact symbols, exports, assertions and compos
 });
 
 test('native contracts reject fabricated provider statements atomically', async () => {
-  const { store, analysis, evaluation } = await discover(path.resolve('fixtures/exports/tsconfig.json'));
+  const { store, analysis, evaluation } = await discover(path.resolve('fixtures/exports/tsconfig.json'), [], controlledHost);
   const complete = evaluateModules(store, analysis, ['exports']);
   const ledger = sessionLedger(store, evaluation.session), answer = modules(store, complete);
   const native = answer.contributions.support.items.find(value => value.item.type === 'native-finding')!;
@@ -173,14 +175,14 @@ test('native contracts reject fabricated provider statements atomically', async 
 });
 
 test('mechanical selections expose exact displacement without changing earlier captures', async () => {
-  const { store, analysis, evaluation } = await discover(path.resolve('fixtures/exports/tsconfig.json'));
+  const { store, analysis, evaluation } = await discover(path.resolve('fixtures/exports/tsconfig.json'), [], controlledHost);
   const complete = evaluateModules(store, analysis, ['exports', 'documentation', 'composition']);
   const ledger = sessionLedger(store, evaluation.session), before = modules(store, complete);
   const selected = before.contributions.findings.find(value => value.record && store.get(value.record).kind === 'claim'
     && (store.get(value.record) as { information: { type: string } }).information.type === 'module-composition')!;
   assert.ok(selected.uses.length);
-  const production = ledger.begin({ producer: agent });
-  ledger.accept([{ production, contribution: { investigrams: [{ key: 'review', qualification, declarations: [
+  const production = revision(ledger, selected.uses);
+  ledger.accept([{ production, contribution: { investigrams: [{ key: 'review', qualification: organizing, declarations: [
     { key: 'withdraw', operation: 'withdraw', displaces: selected.uses, grounds: { text: 'Use is withdrawn for the controlled account.' } },
   ] }] } }]);
   const after = modules(store, complete), concerns = after.contributions.support;
@@ -195,12 +197,68 @@ test('mechanical selections expose exact displacement without changing earlier c
   assert.equal(modules(store, complete).id, after.id);
 });
 
+test('competing revisions of an individual export require both grants and preserve the exact original claim', async () => {
+  const { store, analysis, evaluation, claims } = await discover(path.resolve('fixtures/exports/tsconfig.json'), [], controlledHost);
+  const complete = evaluateModules(store, analysis, ['exports', 'documentation']);
+  const ledger = sessionLedger(store, evaluation.session);
+  const barrel = claims.find(claim => claim.information.handle === 'barrel')!.subject;
+  const entity = nativeEntity(store, barrel)!;
+  const initial = ledger.entries(entity, 'export');
+  const [old, left, right] = initial;
+  assert.ok(old && left && right);
+  const findings = [old, left, right].map(entry => {
+    const [member] = entry.declaration.members;
+    assert.ok(member?.kind === 'item');
+    return member.item;
+  });
+  assert.equal(new Set(findings.map(itemKey)).size, 3);
+  const claim = ledger.item(findings[0]!).evidence[0]!;
+  const select = () => selectNativeContributions(store, evaluation.session, [claim]);
+  const before = modules(store, complete), fixed = structuredClone(before);
+  const replace = (key: string, next: typeof left, grants: AssociationAddress[]) => {
+    const production = revision(ledger, grants);
+    const accepted = ledger.accept([{ production, contribution: { investigrams: [{ key, qualification: organizing,
+      declarations: [{ key: 'revise', operation: 'supersede', target: old.declaration.target, members: next.declaration.members,
+        displaces: [old.address], grounds: { text: `Prefer the ${key} claim for this comparison.` } }] }] } }]);
+    return { investigram: accepted.productions[0]!.investigrams[key]!, declaration: 'revise' };
+  };
+  assert.throws(() => replace('source-only', left, [old.address]), UnauthorizedContribution);
+  assert.throws(() => replace('destination-only', left, [left.address]), UnauthorizedContribution);
+  assert.deepEqual(ledger.entries(entity, 'export'), initial);
+  const a = replace('left', left, [old.address, left.address]);
+  const b = replace('right', right, [old.address, right.address]);
+  const competing = modules(store, complete), captured = structuredClone(competing);
+  assert.notEqual(competing.id, before.id);
+  assert.deepEqual(ledger.standing(old.address).displacedBy, [a, b]);
+  const narrow = select();
+  assert.deepEqual(narrow.findings.find(value => value.record === claim)?.uses, [old.address]);
+  assert.deepEqual(narrow.support.changes.map(change => change.address), [a, b]);
+  for (const [index, replacement] of [a, b].entries()) {
+    const item = findings[index + 1]!;
+    assert.ok(!narrow.support.items.some(value => itemKey(value.address) === itemKey(item)));
+    const entry = competing.contributions.findings.find(value => itemKey(value.item) === itemKey(item));
+    assert.ok(entry?.uses.some(use => addressKey(use) === addressKey(replacement)));
+    assert.equal(ledger.standing(replacement).state, 'standing');
+  }
+  ledger.accept([{ production: revision(ledger, [a, b]), contribution: { investigrams: [{ key: 'retire', qualification: organizing,
+    declarations: [{ key: 'both', operation: 'withdraw', displaces: [a, b], grounds: { text: 'End both controlled comparisons.' } }] }] } }]);
+  const position = ledger.position, after = modules(store, complete);
+  assert.notEqual(after.id, competing.id);
+  evaluateModules(store, analysis, ['exports']);
+  assert.equal(ledger.standing(old.address).state, 'displaced');
+  assert.deepEqual(ledger.entries(entity, 'export'), initial.slice(1));
+  assert.deepEqual(store.get(before.id), fixed);
+  assert.deepEqual(store.get(competing.id), captured);
+  assert.equal(modules(store, complete).id, after.id);
+  assert.equal(ledger.position, position);
+});
+
 test('organization and dependency families preserve qualified findings and actual retained-input exposure', async t => {
   const root = mkdtempSync(path.join(os.tmpdir(), 'postcode-native-'));
   t.after(() => rmSync(root, { recursive: true, force: true }));
   cpSync(path.resolve('fixtures/organization'), root, { recursive: true });
   execFileSync('git', ['init', '--quiet', root]);
-  const { store, analysis, evaluation } = await discover(path.join(root, 'tsconfig.json'));
+  const { store, analysis, evaluation } = await discover(path.join(root, 'tsconfig.json'), [], controlledHost);
   const dependency = evaluateDependencies(store, analysis, ['exports', 'documentation', 'composition']);
   const basis = store.get(dependency.moduleEvaluation) as EvaluationRecord;
   const layout = evaluateOrganization(store, basis), expansion = evaluateDependencyOrganization(store, dependency, layout);
@@ -228,8 +286,8 @@ test('organization and dependency families preserve qualified findings and actua
     assert.deepEqual(ledger.production(ledger.investigram(nativeItem(store, id)!.investigram).production).deliveries, []);
   }
   const use = selected.contributions.findings.find(value => value.record === placement.id)!.uses[0]!;
-  const change = ledger.begin({ producer: agent });
-  ledger.accept([{ production: change, contribution: { investigrams: [{ key: 'review', qualification,
+  const change = revision(ledger, [use]);
+  ledger.accept([{ production: change, contribution: { investigrams: [{ key: 'review', qualification: organizing,
     declarations: [{ key: 'withdraw', operation: 'withdraw', displaces: [use], grounds: { text: 'Controlled placement-use withdrawal.' } }] }] } }]);
   const position = ledger.position;
   assert.equal(evaluateOrganization(store, basis).id, layout.id);
@@ -250,12 +308,12 @@ test('organization and dependency families preserve qualified findings and actua
   assert.equal(selected.contributions.support.uses.find(value => addressKey(value.address) === addressKey(use))!.status.standing.state, 'standing');
   assert.equal(dependencyStructure(store, dependency, expansion.id).id, edges.id, 'Unrelated organizing-use withdrawal does not alter bare finding inputs');
   const groupUse = selected.contributions.support.uses.find(value => value.declaration.target.kind === 'entity'
-    && ledger.entity(value.declaration.target.entity).entityKind === 'group' && value.declaration.target.role === 'identification'
+    && ledger.entity(value.declaration.target.entity).entityKind === 'group' && value.declaration.target.attribute === 'name'
     && value.declaration.members.some(member => member.kind === 'item' && selected.contributions.support.items.find(item => itemKey(item.address) === itemKey(member.item))!.identifyingNames.length > 0))!;
   const oldName = ledger.item(groupUse.declaration.members[0]!.kind === 'item' ? groupUse.declaration.members[0]!.item : assert.fail()).body as { finding: { information: { name: string | null } } };
   if (oldName.finding.information.name) {
-    const withdraw = ledger.begin({ producer: agent });
-    ledger.accept([{ production: withdraw, contribution: { investigrams: [{ key: 'name', qualification,
+    const withdraw = revision(ledger, [groupUse.address]);
+    ledger.accept([{ production: withdraw, contribution: { investigrams: [{ key: 'name', qualification: organizing,
       declarations: [{ key: 'withdraw', operation: 'withdraw', displaces: [groupUse.address as AssociationAddress], grounds: { text: 'Historical name control.' } }] }] } }]);
     assert.ok(ledger.lookupName(oldName.finding.information.name, { history: true }).matches.some(match => match.standing.state === 'displaced'));
   }

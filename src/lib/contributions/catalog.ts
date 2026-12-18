@@ -10,7 +10,7 @@ export interface IdentifyingName { readonly text: string; readonly origin: 'syst
 export interface ReferenceResolver {
   association(reference: unknown): AssociationAddress;
   /** Declare a change-sensitive reference. The host checks the exact qualified target after assembling the pool. */
-  dependency(reference: unknown, target: AssociationTarget, meaning: string): AssociationAddress;
+  dependency(reference: unknown, target: AssociationTarget, meaning: string, component?: string): AssociationAddress;
   result(reference: unknown): QueryResultId;
   bookObject(reference: unknown): BookObject;
   entity(reference: unknown): EntityId;
@@ -36,7 +36,7 @@ export interface ContentTypeContract {
   readonly method: string;
   readonly meaning: string;
   accept(body: unknown, resolve: ReferenceResolver): AcceptedBody;
-  /** Present for types able to carry identifying information for the identification role. */
+  /** Extracts candidate names for lookup from items selected under an attribute labelled `name`. */
   identifying?(body: unknown): readonly IdentifyingName[];
 }
 

@@ -18,7 +18,8 @@ function identify(ledger: ContributionLedger, native: NativeIdentity, entityKind
   return submit(ledger, agentic(), [{ key: 'alternative', qualification: caveat,
     entities: [{ key: 'alternative', entityKind, modality, native }],
     items: [{ key: 'name', type: 'identification', body: { name: 'Alternative', nameOrigin: 'assigned', designation: 'A separately identified Entity.' } }],
-    declarations: [{ key: 'identify', operation: 'add', target: { kind: 'entity', entity: { local: 'alternative' }, role: 'identification' },
+    attributes: [{ key: 'name', entity: { local: 'alternative' }, type: 'concern', label: 'name', meaning: 'Identifying description', itemType: 'identification' }],
+    declarations: [{ key: 'identify', operation: 'add', target: { kind: 'entity', entity: { local: 'alternative' }, attribute: { local: 'name' } },
       members: [{ kind: 'item', item: { investigram: { local: 'alternative' }, item: 'name' } }] }] }], { nativeIdentityAuthority: authority }).entity('alternative');
 }
 
@@ -49,6 +50,7 @@ test('forward and reverse mapping require the matching Entity kind and implement
     const ledger = sessionLedger(isolated, evaluation.session);
     const entity = identify(ledger, moduleNativeIdentity(module), kind, modality, programProviderIdentityAuthority);
     const matches = kind === 'module' && modality === 'implemented';
+    assert.equal(ledger.attributes(entity, 'architecture').some(a => a.origin.kind === 'predefined'), matches);
     assert.equal(entityRecord(isolated, ledger, entity), matches ? module.id : undefined);
     assert.equal(entityModule(isolated, evaluation.session, entity), matches ? module.id : undefined);
     assert.equal(nativeRecordEntity(ledger, module), matches ? entity : undefined);

@@ -33,11 +33,16 @@ export interface ArrangedAlternative {
     readonly bearer: string | null; readonly stateModel: StateModel | null }[];
   readonly options: readonly { readonly address: MetadataAddress; readonly meaning: string; readonly operation: string; readonly resultContract: string | null; readonly qualification: ArrangedQualification }[];
 }
+type HistoricalChange = ContributionAnswer['history'][number]['displacedBy'][number];
+interface ArrangedHistoryEntry {
+  readonly designation: AssociationAddress;
+  readonly displacedBy: readonly (HistoricalChange & { readonly qualification: ArrangedQualification })[];
+}
 export interface ContributionAnswerView {
   readonly answer: RecordId;
   readonly title: string;
   /** Present when the Query result has no standing designated answer; historical answers remain exactly accessible. */
-  readonly noCurrentAnswer: { readonly explanation: string; readonly withdrawn: ContributionAnswer['history'] } | null;
+  readonly noCurrentAnswer: { readonly explanation: string; readonly withdrawn: readonly ArrangedHistoryEntry[] } | null;
   readonly alternatives: readonly ArrangedAlternative[];
   readonly notices: readonly string[];
 }
@@ -52,16 +57,30 @@ const statusPhrase: Readonly<Record<Qualification['status'], string>> = { 'mecha
  */
 export function arrangeContributionAnswer(content: ContributionAnswerContent, title: string): ContributionAnswerView {
   const { projection } = content;
+  const ownerSupport = new Map(projection.support.owners.map(value => [value.investigram, value]));
   const useSupport = new Map(projection.support.uses.map(value => [addressKey(value.address), value]));
   const itemSupport = new Map(projection.support.items.map(value => [itemKey(value.address), value]));
   const changeSupport = new Map(projection.support.changes.map(value => [addressKey(value.address), value]));
   const bearerSupport = new Map(projection.support.bearers.map(value => [value.entity, value]));
+  const qualify = (qualification: Qualification | null) => qualification ? [`${statusPhrase[qualification.status]} (${qualification.method})${qualification.scope ? `, scope: ${qualification.scope}` : ''}.`,
+    ...(qualification.guarantee ? [qualification.guarantee] : []), ...qualification.limitations] : [];
+  const concernText = (causes: readonly Cause[]) => causes.length ? [`Needs reconsideration: ${new Set(causes.map(cause => addressKey(cause.change))).size} later change(s) to selected or received information. This does not establish an error.`] : [];
+  const group = (kind: ArrangedQualification['kind'], source: ArrangedQualification['source'], label: string,
+    statements: readonly string[]): ArrangedQualification => {
+    const owner = ownerSupport.get(source.address.investigram)!;
+    return { kind, source, label, statements: [...new Set(statements)], owner: kind === 'result-contract' ? null : { investigram: owner.investigram,
+      statements: [...qualify(owner.qualification),
+        // Uses carry their own status. A literal item carries provenance alone.
+        ...(source.kind === 'declaration' || kind === 'inconsistency' ? concernText(owner.producing) : []),
+        ...(owner.report?.inability ? [`Producer-reported inability: ${owner.report.inability}`] : []), ...(owner.report?.statement ? [owner.report.statement] : [])] } };
+  };
+  const changeGroup = (change: AnswerSupport['changes'][number], kind: 'displacement' | 'reconsideration', label: string) =>
+    group(kind, { kind: 'declaration', address: change.address }, label,
+      [...qualify(change.declaration.qualification), `${change.declaration.operation}: ${change.declaration.grounds?.text ?? ''}`]);
   const alternatives = projection.alternatives.map((alternative, index): ArrangedAlternative => {
     const modelItems = alternative.items.filter(item => item.type === 'state-model');
     const models = modelItems.map(item => item.body as StateModel);
     const drawable = modelItems.filter(item => stateDiagramIncompatibility(item.body as StateModel) === null);
-    const qualify = (qualification: Qualification | null) => qualification ? [`${statusPhrase[qualification.status]} (${qualification.method})${qualification.scope ? `, scope: ${qualification.scope}` : ''}.`,
-      ...(qualification.guarantee ? [qualification.guarantee] : []), ...qualification.limitations] : [];
     const uses = alternative.uses.map(address => useSupport.get(addressKey(address))!);
     const selected = new Map<string, AnswerSupport['items'][number]>();
     const include = (address: ItemAddress) => {
@@ -71,15 +90,12 @@ export function arrangeContributionAnswer(content: ContributionAnswerContent, ti
     };
     alternative.items.forEach(item => include(item.address));
     const selectedItems = [...selected.values()];
-    const ownerIds = new Set([...uses.map(use => use.address.investigram), ...selectedItems.map(item => item.address.investigram)]);
     const bearerUses = models.flatMap(model => model.bearer.kind === 'entity' ? bearerSupport.get(model.bearer.entity)?.identifications ?? [] : [])
       .map(address => useSupport.get(addressKey(address))!);
-    bearerUses.forEach(use => { ownerIds.add(use.address.investigram); use.declaration.members.forEach(member => { if (member.kind === 'item') ownerIds.add(member.item.investigram); }); });
-    const owners = projection.support.owners.filter(owner => ownerIds.has(owner.investigram));
-    const concerns = [...uses.flatMap(use => [...use.status.membership, ...use.status.producing]), ...owners.flatMap(owner => owner.producing)];
+    const concerns = [...uses, ...bearerUses].flatMap(use => [...use.status.membership, ...use.status.producing]);
     const conflicts = new Set([...uses.flatMap(use => use.status.inconsistencies), ...selectedItems.flatMap(item => item.inconsistencies)].map(address => JSON.stringify(address)));
     const displacements = uses.flatMap(use => use.status.standing.displacedBy.map(address => changeSupport.get(addressKey(address))!));
-    const changes = [...new Map([...displacements, ...concerns.flatMap(cause => cause.operation === 'register' ? [] : [changeSupport.get(addressKey(cause.change))!])].map(change => [addressKey(change.address), change])).values()];
+    const changes = [...new Map([...displacements, ...concerns.flatMap(cause => cause.operation === 'register' || cause.operation === 'establish' ? [] : [changeSupport.get(addressKey(cause.change))!])].map(change => [addressKey(change.address), change])).values()];
     const reports = projection.support.metadata.filter(meta => conflicts.has(JSON.stringify(meta.address)));
     const bearer = (model: StateModel): string => {
       if (model.bearer.kind === 'role') return model.bearer.role;
@@ -92,14 +108,6 @@ export function arrangeContributionAnswer(content: ContributionAnswerContent, ti
       }) ?? [];
       return labels.length ? [...new Set(labels)].join(' / ') : 'Unlabelled Entity';
     };
-    const concernText = (causes: readonly Cause[]) => causes.length ? [`Needs reconsideration: ${new Set(causes.map(cause => addressKey(cause.change))).size} later change(s) to selected or received information. This does not establish an error.`] : [];
-    const group = (kind: ArrangedQualification['kind'], source: ArrangedQualification['source'], label: string,
-      statements: readonly string[]): ArrangedQualification => {
-      const owner = projection.support.owners.find(owner => owner.investigram === source.address.investigram)!;
-      return { kind, source, label, statements: [...new Set(statements)], owner: kind === 'result-contract' ? null : { investigram: owner.investigram,
-        statements: [...qualify(owner.qualification), ...concernText(owner.producing),
-          ...(owner.report?.inability ? [`Producer-reported inability: ${owner.report.inability}`] : []), ...(owner.report?.statement ? [owner.report.statement] : [])] } };
-    };
     const selectedKeys = new Set(alternative.items.map(item => itemKey(item.address)));
     const displacedKeys = new Set(displacements.map(change => addressKey(change.address)));
     const options = alternative.options.map(({ address, option }) => ({ address, meaning: option.meaning, operation: option.request.operation,
@@ -109,15 +117,15 @@ export function arrangeContributionAnswer(content: ContributionAnswerContent, ti
       ...selectedItems.map(item => group(selectedKeys.has(itemKey(item.address)) ? 'selected-content' : 'supporting-item',
         { kind: 'item', address: item.address }, `${selectedKeys.has(itemKey(item.address)) ? 'Selected content' : 'Supporting item'}: ${item.item.key}`, qualify(item.item.qualification))),
       ...uses.map(use => group('selected-use', { kind: 'association', address: use.address }, `Selected use: ${use.address.declaration}`,
-        [...qualify(use.declaration.qualification), ...concernText(use.status.membership)])),
+        [...qualify(use.declaration.qualification), ...concernText([...use.status.membership, ...use.status.producing])])),
       ...bearerUses.flatMap(use => [group('bearer-identification', { kind: 'association', address: use.address }, 'Bearer identification use',
-        [...qualify(use.declaration.qualification), ...concernText(use.status.membership)]),
+        [...qualify(use.declaration.qualification), ...concernText([...use.status.membership, ...use.status.producing])]),
         ...use.declaration.members.flatMap(member => member.kind === 'item' ? [group('bearer-identification', { kind: 'item', address: member.item },
           'Bearer identification content', [...qualify(itemSupport.get(itemKey(member.item))!.item.qualification),
             ...itemSupport.get(itemKey(member.item))!.identifyingNames.map(name => `${name.origin === 'generated-handle' ? 'Generated handle' : name.origin === 'assigned' ? 'Assigned name' : 'Name in the system under study'}: ${name.text}.`)])] : [])]),
-      ...changes.map(change => group(displacedKeys.has(addressKey(change.address)) ? 'displacement' : 'reconsideration',
-        { kind: 'declaration', address: change.address }, displacedKeys.has(addressKey(change.address)) ? 'Displacement of selected use' : 'Change requiring reconsideration',
-        [...qualify(change.declaration.qualification), `${change.declaration.operation}: ${change.declaration.grounds?.text ?? ''}`])),
+      ...changes.map(change => displacedKeys.has(addressKey(change.address))
+        ? changeGroup(change, 'displacement', 'Displacement of selected use')
+        : changeGroup(change, 'reconsideration', 'Change requiring reconsideration')),
       ...reports.map(report => group('inconsistency', { kind: 'metadata', address: report.address }, 'Inconsistency report',
         [...qualify(report.value.qualification), ...('grounds' in report.value ? [`Unresolved inconsistency: ${report.value.grounds.text}`] : [])])),
       ...(alternative.unmet.length ? [group('result-contract', { kind: 'association', address: alternative.designation }, 'Requested result',
@@ -149,7 +157,11 @@ export function arrangeContributionAnswer(content: ContributionAnswerContent, ti
   const drawn = alternatives.filter(item => item.diagrams.length).length;
   const unmet = projection.fulfillment === null ? 0 : projection.alternatives.filter(item => item.unmet.length).length;
   return freezeOwned({ answer: projection.id, title, alternatives,
-    noCurrentAnswer: alternatives.length ? null : { withdrawn: projection.history,
+    noCurrentAnswer: alternatives.length ? null : {
+      withdrawn: projection.history.map(({ designation, displacedBy }) => ({ designation,
+        displacedBy: displacedBy.map(event => ({ ...event,
+          qualification: changeGroup(changeSupport.get(addressKey(event.change))!, 'displacement', 'Displacement of historical answer') })),
+      })),
       explanation: projection.history.length ? 'Every designated answer to this question has been withdrawn or superseded without a standing replacement. This is not a finding that nothing can be established, and no earlier answer is restored. Historical answers remain exactly accessible; a fresh investigation can be requested explicitly.'
         : 'No answer has been designated for this question.' },
     notices: [...(alternatives.length > 1 ? [`${alternatives.length} equally standing alternative answers are shown separately. Their order implies no preference, and they are not reconciled.`] : []),

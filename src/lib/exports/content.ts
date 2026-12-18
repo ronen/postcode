@@ -42,8 +42,8 @@ export function moduleExports(store: ProgramRecordStore, basis: EvaluationRecord
 
 /** Capture one use of a finding with its standing and displacement grounds as they are now. */
 function useSnapshot(ledger: ContributionLedger, support: ReturnType<typeof answerSupport>, entry: AssociationEntry, item: ItemAddress): UseSnapshot {
+  support.use(entry.address);
   const displacements = ledger.standing(entry.address).displacedBy.map(change => {
-    support.change(change);
     const declaration = ledger.declaration(change);
     if (declaration.operation === 'add') throw new Error('Expected a displacing declaration');
     return { change, operation: declaration.operation, grounds: declaration.grounds.text };
@@ -61,11 +61,14 @@ function selectContributions(store: ProgramRecordStore, module: RecordId, discov
   const support = answerSupport(store, ledger);
   const members = (entry: AssociationEntry) => entry.declaration.members.flatMap(member => member.kind === 'item' ? [member.item] : []);
   const naming = ledger.identifications(entity, { method: discoveryMethod }).flatMap(entry =>
-    members(entry).filter(item => ledger.production(ledger.investigram(item.investigram).production).producer.method === discoveryMethod).map(item => useSnapshot(ledger, support, entry, item)));
+    members(entry).filter(item => {
+      const record = store.get(module), value = ledger.item(item);
+      return record.kind === 'module' && value.type === 'module-identification' && (value.body as { claim: RecordId }).claim === record.claim;
+    }).map(item => useSnapshot(ledger, support, entry, item)));
   const finding = exportsOutcome ? ledger.established(moduleExportsKey(store, module, exportsOutcome)) : undefined;
   if (exportsOutcome && !finding) throw new Error('Expected a contributed export finding');
   const item = finding ? { investigram: finding, item: 'exports' } : null;
-  const surface = item ? { item, uses: ledger.associations({ kind: 'entity', entity, role: 'topic', topic: 'exports' }, 'all')
+  const surface = item ? { item, uses: ledger.entries(entity, 'exports', 'all')
     .filter(entry => members(entry).some(member => member.investigram === item.investigram && member.item === item.item)).map(entry => useSnapshot(ledger, support, entry, item)) } : null;
   return { entity, naming, surface, support: support.finish() };
 }

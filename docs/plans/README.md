@@ -4,11 +4,9 @@ Plans in this directory describe future work that the human has explicitly appro
 
 Use descriptive, unnumbered filenames, such as `initial-product-slice.md` or `agent-context-exchange.md`. Do not encode priority or sequence in filenames. Express dependencies and ordering in the plan itself or in a current roadmap when one becomes necessary.
 
-## Approved work
-
-- [Information model and dependency tracking](information-model.md) — organize qualified entries by attribute, separate discovery from acquisition and trace reconsideration causes to publication inputs and current references.
-
 ## Completed work
+
+- [Information model and dependency tracking](information-model.md) — implemented qualified attribute entries, purpose-specific acquisition and reconsideration warnings traced to publication inputs and current references. The [implementation task](../../records/tasks/2026-12-17-information-model.md) closed on 2026-12-18.
 
 - [Focused book organization](focused-book-organization.md) — implemented explicit inquiry establishment, qualified answer acceptance and dependencies, and independently executable focused book assessments. The [implementation task](../../records/tasks/2026-12-09-focused-book-organization.md) closed on 2026-12-13.
 

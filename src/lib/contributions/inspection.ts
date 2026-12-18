@@ -3,6 +3,7 @@ import type { ProgramRecordStore, RecordContext, RecordId } from '../records.js'
 import { answerSupportIdentity } from './support-identity.js';
 import { answerSupport } from './answer-support.js';
 import type { AnswerSupport } from './answer-support.js';
+import type { Attribute } from './attributes.js';
 import type { ContributionLedger } from './ledger.js';
 import { addressKey, itemKey } from './model.js';
 import type { AssociationAddress, Invocation, ItemAddress } from './model.js';
@@ -19,6 +20,7 @@ export interface ContributionInspection extends RecordContext {
   readonly mechanical: RecordId | null;
   /** Defining requests of directly selected inquiries, including unevaluated registrations. */
   readonly questions?: readonly Invocation[];
+  readonly attributes: readonly Attribute[];
   readonly uses: readonly AssociationAddress[];
   readonly items: readonly ItemAddress[];
   readonly support: AnswerSupport;
@@ -32,7 +34,15 @@ export function selectContributionInspection(store: ProgramRecordStore, ledger: 
   const support = answerSupport(store, ledger), uses = new Map<string, AssociationAddress>(), items = new Map<string, ItemAddress>();
   const item = (address: ItemAddress) => { items.set(itemKey(address), address); support.item(address); };
   const use = (address: AssociationAddress) => { uses.set(addressKey(address), address); support.use(address); designatedItems(ledger, address).forEach(item); };
+  const attributes = new Set<Attribute>();
   for (const subject of subjects) {
+    // Client inspection has access to both Domains. Capture definitions even
+    // when their last entry was withdrawn, or no entry was ever published.
+    const definitions = subject.kind === 'entity' ? ledger.attributes(subject.entity, 'book')
+      : subject.kind === 'book-object' ? ledger.attributes(subject.object, 'book')
+      : subject.kind === 'result' ? ledger.attributes(subject.result, 'book')
+      : subject.kind === 'investigram' ? ledger.definedBy(subject.investigram) : [];
+    definitions.forEach(value => attributes.add(value));
     switch (subject.kind) {
       case 'result': ledger.designations(subject.result, 'all').forEach(entry => use(entry.address)); break;
       case 'book-object': ledger.associations({ kind: 'book-object', object: subject.object, role: 'any' }, 'all').forEach(entry => use(entry.address)); break;
@@ -53,7 +63,7 @@ export function selectContributionInspection(store: ProgramRecordStore, ledger: 
   }
   const questions = subjects.flatMap(subject => subject.kind === 'result' ? [ledger.invocation(ledger.result(subject.result).origin)] : []);
   const payload: Omit<ContributionInspection, 'id'> = store.capture({ kind: 'contribution-inspection-projection', session: ledger.session,
-    method: methods.contributionInspection, lens: 'inspect', parameters: {}, subjects, mechanical, ...(questions.length ? { questions } : {}), uses: [...uses.values()], items: [...items.values()],
+    method: methods.contributionInspection, lens: 'inspect', parameters: {}, subjects, mechanical, ...(questions.length ? { questions } : {}), attributes: [...attributes], uses: [...uses.values()], items: [...items.values()],
     support: support.finish(), investigations: [...new Map(subjects.flatMap(subject => subject.kind === 'result' ? ledger.executionsOf(subject.result) : ledger.investigationsOf(subject)).map(invocation => [invocation.id, invocation])).values()],
     coverage: subjects.every(subject => subject.kind === 'entity') ? 'all-retained-associated-uses' : 'exact-selection' });
   // Immutable exact references identify selected content. Hash captured standing,
@@ -64,6 +74,7 @@ export function selectContributionInspection(store: ProgramRecordStore, ledger: 
     subjects: subjects.map(subject => subject.kind === 'result' ? { ...subject, result: ref(subject.result) } : subject.kind === 'book-object' ? { ...subject, object: ref(subject.object) } : subject.kind === 'entity' ? { ...subject, entity: ref(subject.entity) }
       : subject.kind === 'investigram' ? { ...subject, investigram: ref(subject.investigram) }
         : subject.kind === 'content' ? { ...subject, item: address(subject.item) } : { ...subject, association: address(subject.association) }),
+    attributes: payload.attributes.map(value => [ref(value.informand), value.key]),
     mechanical: ref(mechanical), uses: payload.uses.map(address), items: payload.items.map(address),
     support: answerSupportIdentity(ledger.session, payload.support), investigations: payload.investigations.map(value => ref(value.id)), coverage: payload.coverage };
   const answer = { ...payload, id: recordId(ledger.session, payload.kind, [identityReference(ledger.session, ledger.session), identity]) };

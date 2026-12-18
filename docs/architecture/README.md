@@ -21,16 +21,17 @@ page maps at the plan's M1–M2 review checkpoint. Organizing and account execut
 remain unimplemented pending the later milestones.
 
 The [common analysis contribution mechanism](contributions.md) is implemented under
-`src/lib/contributions/` and verified with controlled producers. It retains Session
-identities, immutable investigrams, exact association declarations, Query-result
-designations and recorded producer input, and derives standing and reconsideration
-from them. Module/symbol identification, expansions, dependencies and repository organization
+`src/lib/contributions/` and exercised with controlled producers and
+[hosted investigations](../../records/validation/information-model/complete-system.md).
+It retains Session identities, immutable investigrams, attribute definitions,
+qualified entries, Query-result designations and actual deliveries. It derives
+standing and reconsideration separately for each publication. Module/symbol identification, expansions, dependencies and repository organization
 now contribute their findings to the Session ledger. Mechanical answers capture their
 selected findings with organizing status and exact qualified support. Fresh selections
 show later changes while exact retained answers preserve their earlier snapshots.
 The application interface also exposes `state-behavior` and `follow-up` Lenses over
 this ledger, with contribution evaluation, investigating-agent dialogs and retained
-answers. Application hosted configuration select the common dialog
+answers. Application hosted configuration selects the common dialog
 protocol under the existing explicit enablement and credential contracts.
 See the [application route](contributions.md#application-route) and
 [hosted transport](contributions.md#hosted-transport) for those boundaries.

@@ -1,3 +1,5 @@
+import type { DependencyEvaluationRecord } from '../dependencies/records.js';
+import { providerPublisher } from './method-authority.js';
 import { nativeIdentity, nativeRecordEntity, programProviderIdentityAuthority } from './native-identity.js';
 import { digest, identityReference, methods, recordId } from '../identity.js';
 import type { ClaimContextRecord, ProgramRecord, ProgramRecordStore, RecordId, SessionId } from '../records.js';
@@ -5,6 +7,9 @@ import { sessionLedger } from './modules.js';
 import type { EntityId, ItemAddress, SubmittedInvestigram } from './model.js';
 import type { ProductionHandle } from './production.js';
 import { isNativeFinding } from './native-contract.js';
+
+const publisher = providerPublisher();
+export const ownsNativeFinding = publisher.owns;
 
 type NativeEntity = Extract<ProgramRecord, { kind: 'module' | 'symbol' | 'group' }>;
 export function nativeEntity(store: ProgramRecordStore, id: RecordId): EntityId | undefined {
@@ -106,10 +111,12 @@ export function nativeFindingRecords(store: ProgramRecordStore, ids: readonly Re
  * acquired evolving inventory and a recomputation never renews a displaced use.
  */
 export function contributeNativeFindings(store: ProgramRecordStore, session: SessionId, ids: readonly RecordId[],
-  inputs: readonly RecordId[] = []): void {
+  inputs: readonly RecordId[] = [], dependency?: DependencyEvaluationRecord): void {
   const ledger = sessionLedger(store, session);
-  const pending = nativeFindingRecords(store, ids).filter(value => !nativeItem(store, value.id));
-  if (!pending.length) return;
+  if (dependency && (dependency.session !== session || store.lookup(dependency.id) !== dependency)) {
+    throw new Error('Expected the retained dependency evaluation');
+  }
+  const pending = nativeFindingRecords(store, dependency ? [...ids, ...dependency.coverage] : ids).filter(value => !nativeItem(store, value.id));
   const key = (id: RecordId) => nativeFindingKey(store, id);
   const localEntity = (id: RecordId) => `native ${identityReference(session, id)}`;
   const context = (value: ProgramRecord): ClaimContextRecord => {
@@ -118,6 +125,31 @@ export function contributeNativeFindings(store: ProgramRecordStore, session: Ses
     if (result.kind !== 'claim-context') throw new Error('Expected native Claim context');
     return result;
   };
+  // A coverage record describes a single request. The policy selects the complete
+  // module population on this evaluation, including already contributed records.
+  const groups = new Map<RecordId, RecordId[]>();
+  for (const id of dependency?.coverage ?? []) {
+    const record = store.get(id);
+    if (record.kind !== 'dependency-coverage') throw new Error('Expected dependency coverage');
+    if (!record.owner) continue;
+    const records = groups.get(record.owner) ?? [];
+    records.push(id);
+    groups.set(record.owner, records);
+  }
+  const organizing: SubmittedInvestigram[] = [];
+  for (const [module, records] of groups) {
+    const entity = nativeEntity(store, module);
+    if (!entity) throw new Error('Expected a module for recognition coverage');
+    const method = context(store.get(records[0]!)).method;
+    if (records.some(id => context(store.get(id)).method !== method)) throw new Error('Mixed dependency recognition methods');
+    const providerKey = 'coverage ' + digest([method, identityReference(session, module), records.map(key)]);
+    if (ledger.established(providerKey)) continue;
+    organizing.push({ key: providerKey, providerKey,
+      qualification: { status: 'organizing-policy', limitations: ['Groups the exact recognition coverage records for this module and method. No additional recognition guarantee.'] },
+      declarations: [{ key: 'use', operation: 'add', target: { kind: 'entity', entity, attribute: 'dependency-coverage' },
+        members: records.map(id => ({ kind: 'item', item: nativeItem(store, id) ?? { investigram: { local: key(id) }, item: 'finding' } })) }] });
+  }
+  if (!pending.length && !organizing.length) return;
   const inputItems = [...new Map(inputs.map(id => {
     const item = nativeItem(store, id);
     if (!item) throw new Error(`Expected contributed native input: ${id}`);
@@ -140,12 +172,11 @@ export function contributeNativeFindings(store: ProgramRecordStore, session: Ses
     if (value.kind !== 'module' && value.kind !== 'symbol' && value.kind !== 'group') return undefined;
     return nativeEntity(store, id) ?? { local: localEntity(id) };
   };
-  const organizing: SubmittedInvestigram[] = [];
   for (const value of pending) {
     const own = context(value), producer = batch(own.method);
     producer.production.supplied([value.id, own.id, ...own.evidence]);
     const identification = value.kind === 'claim' && (value.information.type === 'symbol' || value.information.type === 'group');
-    const subject = value.kind === 'claim' ? value.subject : value.kind === 'dependency-occurrence' || value.kind === 'dependency-coverage' ? value.owner : null;
+    const subject = value.kind === 'claim' ? value.subject : value.kind === 'dependency-occurrence' ? value.owner : null;
     const entity = subject ? targetEntity(subject) : undefined;
     const native = identification ? store.get(value.subject) as NativeEntity : null;
     const item: SubmittedInvestigram = { key: key(value.id), providerKey: key(value.id),
@@ -161,11 +192,11 @@ export function contributeNativeFindings(store: ProgramRecordStore, session: Ses
     if (entity) organizing.push({ key: `use ${key(value.id)}`, providerKey: `use ${key(value.id)}`,
       qualification: { status: 'organizing-policy', limitations: ['Deterministic wrapper use of a provider finding about its explicit subject; this organizing use adds no provider guarantee.'] },
       declarations: [{ key: 'use', operation: 'add', target: { kind: 'entity', entity,
-        ...(identification ? { role: 'identification' as const } : { role: 'topic' as const, topic: value.kind === 'claim' ? value.information.type : value.kind }) },
+        attribute: identification ? 'name' : value.kind === 'claim' ? value.information.type : value.kind },
       members: [{ kind: 'item', item: { investigram: { local: key(value.id) }, item: 'finding' } }] }] });
   }
   const policy = organizing.length ? ledger.begin({ producer: { mechanism: 'mechanical', method: methods.nativeFindingPolicy, agent: null },
-    id: recordId(session, 'production', [methods.nativeFindingPolicy, pending.map(value => identityReference(session, value.id))]) }) : null;
-  ledger.accept([...productions.values()].map(value => ({ production: value.production, contribution: { investigrams: value.investigrams } }))
+    id: recordId(session, 'production', [methods.nativeFindingPolicy, organizing.map(owner => owner.key)]) }) : null;
+  publisher.publish(ledger, [...productions.values()].map(value => ({ production: value.production, contribution: { investigrams: value.investigrams } }))
     .concat(policy ? [{ production: policy, contribution: { investigrams: organizing } }] : []));
 }

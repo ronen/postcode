@@ -19,7 +19,7 @@ export interface UseSnapshot {
  * and never changes this capture.
  */
 export interface ExportsContributions {
-  /** Fixed qualified displacement context and its evidence/support; not replacement content. */
+  /** Exact uses, inconsistency reports and qualified grounds. Displacements alone supply no replacement content. */
   readonly support: AnswerSupport;
   readonly entity: EntityId;
   /** Uses of the discovery method's identifying finding for the module. */

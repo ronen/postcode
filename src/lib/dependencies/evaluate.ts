@@ -36,7 +36,7 @@ export function evaluateDependencies(store: ProgramRecordStore, analysis: Module
   store.put([outcome]);
   const owned = store.get(outcome.id);
   if (owned.kind !== 'dependency-evaluation') throw new Error('Expected retained dependency-evaluation');
-  contributeNativeFindings(store, owned.session, [...owned.relationships, ...owned.occurrences, ...owned.coverage]);
+  contributeNativeFindings(store, owned.session, [...owned.relationships, ...owned.occurrences], [], owned);
   // This path derives and validates an outcome on every call, even when insertion
   // returns an equal retained object. Provider reuse is reported independently.
   work?.record('dependency-evaluation', 'established', { records: [owned.id], state: workState(owned) }, firstRetention ? [owned.id] : []);

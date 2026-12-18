@@ -75,6 +75,7 @@ test('the state-behavior investigation, its diagram, exact access and a retained
       const [selected, option] = input.responses as { tool: string; kind?: string; value: { coverage?: string; item?: { type: string }; value?: { key: string; meaning: string } } }[];
       // The exact selected content arrives as the subject, and the invoked option arrives as substantive input.
       assert.deepEqual([selected!.kind, selected!.value.item?.type, option!.kind, option!.value.value?.key], ['item', 'state-model', 'metadata', 'reopen']);
+      assert.deepEqual(input.responses.map(value => value.tool === 'contribution' && value.purposes), [['fixed-examination'], ['support']]);
       assert.deepEqual([input.request.operation, input.request.resultContract], ['examine-content', null]);
       const owner = (input.request.subjects[0] as { subject: { item: { investigram: string } } }).subject.item.investigram;
       return { kind: 'tools', requests: [{ kind: 'contribution', investigram: owner }] };
@@ -89,7 +90,7 @@ test('the state-behavior investigation, its diagram, exact access and a retained
     // 4. An explicit fresh investigation of the first question: supplied the current answer, it adds an alternative.
     [input => {
       assert.equal(input.request.fresh, true);
-      assert.deepEqual(input.responses.map(response => (response as { kind?: string }).kind), ['baseline', 'designations']);
+      assert.deepEqual(input.responses.map(response => (response as { kind?: string }).kind), ['entity-context', 'designations']);
       return stateAccount('again', ['closed', 'open', 'half-open'])(input);
     }],
   ]);
@@ -607,7 +608,12 @@ for (const lens of ['state-behavior', 'summarize']) test(`${lens}: returned with
   assert.equal(reporting.answers[0]!.standing.displacedBy[0]!.operation, 'withdraw');
   if (reporting.fulfillment) assert.deepEqual(reporting.fulfillment.alternatives, reporting.answers.map(answer => ({ ...answer, unmet: [] })));
   const reportSnapshot = structuredClone(returned.result.reporting);
-  assert.ok(arrangeContributionAnswer(returned.content, returned.result.title).noCurrentAnswer);
+  const empty = arrangeContributionAnswer(returned.content, returned.result.title).noCurrentAnswer;
+  assert.ok(empty);
+  assert.deepEqual(empty.withdrawn.map(entry => entry.designation), [original]);
+  const withdrawal = empty.withdrawn[0]!.displacedBy[0]!;
+  assert.deepEqual(withdrawal.qualification.source, { kind: 'declaration', address: reporting.answers[0]!.standing.displacedBy[0]!.change });
+  assert.ok(withdrawal.qualification.owner!.statements.includes(caveat.limitations[0]!));
   const readopted = answer(await session.execute({ ...request, fresh: true }));
   assert.equal(readopted.projection.fulfillment, lens === 'state-behavior' ? 'fulfilled' : null);
   assert.notDeepEqual(readopted.projection.alternatives[0]!.designation, original);
@@ -654,7 +660,8 @@ test('a dialog cannot claim native identity and can repair with an independently
       entities: [{ key: 'distinct', entityKind: 'module', ...(claimNative ? { native: { provider: 'typescript', rule: 'different-discovery@1', scope: 'configured-project',
         key: module.replace(/^session:[^:]+/, 'session') } } : {}) }],
       items: [{ key: 'name', type: 'identification', body: { name: 'Distinct module', nameOrigin: 'assigned', designation: 'An independently identified module.' } }],
-      declarations: [{ key: 'identify', operation: 'add', target: { kind: 'entity', entity: { local: 'distinct' }, role: 'identification' },
+      attributes: [{ key: 'name', entity: { local: 'distinct' }, type: 'concern', label: 'name', meaning: 'Identifying description', itemType: 'identification' }],
+      declarations: [{ key: 'identify', operation: 'add', target: { kind: 'entity', entity: { local: 'distinct' }, attribute: { local: 'name' } },
         members: [{ kind: 'item', item: { investigram: { local: 'distinct' }, item: 'name' } }] },
       { key: 'answer', operation: 'add', target: { kind: 'result', result: input.request.result },
         members: [{ kind: 'item', item: { investigram: { local: 'distinct' }, item: 'name' } }] }],

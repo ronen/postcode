@@ -17,7 +17,7 @@ conformance transition and the separately backlogged research-support gap.
 
 The [focused book organization plan](plans/focused-book-organization.md) coordinates explicit inquiry establishment, contract-conforming answers with terminal partial-content retention, declared association dependencies and focused organizing assessments. It records conformance gaps and verification before the new guarantees can be advertised.
 
-The [information model plan](plans/information-model.md) coordinates attribute structure, production authority, discovery and dependency tracking. It identifies the implementation gaps and verification needed before relying on the revised contracts.
+The [information model plan](plans/information-model.md) covers attribute structure, production authority, discovery and dependency tracking. The [integrated assessment](../records/validation/information-model/complete-system.md) describes discovery limits, the breadth of reconsideration warnings and the cost of the trials.
 
 <a id="application-specification"></a>
 ### Application specification

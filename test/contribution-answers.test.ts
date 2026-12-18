@@ -1,3 +1,4 @@
+import { organizing, revision, revisionPolicy } from './method-revisions.js';
 import { arrangeContributionAnswer } from '../scripts/structured-accounts/support/answers.js';
 import { stateDiagramContract } from '../src/lib/contributions/state-model.js';
 import type { ResultContract } from '../src/lib/contributions/outcomes.js';
@@ -27,7 +28,7 @@ function assertNoSessionInDiagramLabels(diagrams: readonly StateDiagram[], sessi
 }
 async function setup(contract: ResultContract | null = null) {
   const { store, evaluation, claims } = await discover(path.resolve('fixtures', 'exports', 'tsconfig.json'), [], (store, session) =>
-    sessionLedger(store, session, undefined, id => contract?.id === id ? contract : undefined));
+    sessionLedger(store, session, undefined, id => contract?.id === id ? contract : undefined, revisionPolicy));
   const ledger = sessionLedger(store, evaluation.session), subject = claims.find(claim => claim.information.handle === 'barrel')!.subject;
   const entity = moduleEntity(store, subject)!;
   const { result, invocation } = ledger.invoke({ operation: 'test-answer', subjects: [{ role: null, subject: { kind: 'entity', entity } }], parameters: {}, context: [], resultContract: contract?.id ?? null });
@@ -43,7 +44,8 @@ test('answers retain cross-owner use paths, prior displacement, precise conflict
     { key: 'support', type: 'prose', body: { text: 'RETAINED_SUPPORT_BODY' }, qualification: q('SUPPORT_LIMIT') },
     { key: 'p', type: 'prose', body: { text: 'A qualified claim.' }, evidence: [module.claim],
       support: [{ investigram: { local: 'source' }, item: 'support' }] }],
-    declarations: [{ key: 'use', operation: 'add', target: { kind: 'entity', entity, role: 'topic', topic: 'claim' }, qualification: q('MEMBER_USE_LIMIT'),
+    attributes: [{ key: 'claim', entity, type: 'concern', label: 'claim', meaning: 'Claim' }],
+    declarations: [{ key: 'use', operation: 'add', target: { kind: 'entity', entity, attribute: { local: 'claim' } }, qualification: q('MEMBER_USE_LIMIT'),
       members: [{ kind: 'item', item: { investigram: { local: 'source' }, item: 'p' } }] }] }]; });
   const withdrawn = submit(ledger, agentic(), [{ key: 'withdraw', qualification: q('WITHDRAWAL_LIMIT'), declarations: [{ key: 'w', operation: 'withdraw',
     displaces: [source.use('source', 'use')], grounds: { text: 'WITHDRAWAL_REASON', support: [source.item('source', 'support')] } }] }]);
@@ -94,6 +96,85 @@ test('answers retain cross-owner use paths, prior displacement, precise conflict
   assert.deepEqual(arrangeContributionAnswer(structuredClone(content), 'Claim'), view);
 });
 
+test('displayed withdrawal and inconsistency grounds retain their own captured warning without qualifying literal items', async () => {
+  const { store, ledger, entity, result, select } = await setup();
+  const source = submit(ledger, agentic(), [{ key: 'source', qualification: q('Fixture'),
+    attributes: [{ key: 'list', entity, type: 'collection', label: 'List', meaning: 'Independent entries' }],
+    items: ['E', 'P'].map(key => ({ key, type: 'prose', body: { text: key } })),
+    declarations: ['E', 'P'].map(key => ({ key, operation: 'add', target: { kind: 'entity', entity, attribute: { local: 'list' } },
+      members: [{ kind: 'item', item: { investigram: { local: 'source' }, item: key } }] })) }]);
+  const judgment = submit(ledger, agentic(), reader => {
+    reader.association(source.use('source', 'P'));
+    return [{ key: 'X', qualification: q('Dependent judgment'),
+      items: [{ key: 'literal', type: 'prose', body: { text: 'Literal' } }],
+      declarations: [{ key: 'withdraw', operation: 'withdraw', displaces: [source.use('source', 'E')], grounds: { text: 'X grounds' } }],
+      inconsistencies: [{ key: 'conflict', endpoints: ['E', 'P'].map(key => ({ kind: 'item', item: source.item('source', key) })),
+        grounds: { text: 'X report' } }] }];
+  });
+  submit(ledger, agentic(), [{ key: 'selection', qualification: q('Selection'), declarations: [{ key: 'answer', operation: 'add',
+    target: { kind: 'result', result: result.id }, members: [{ kind: 'association', association: source.use('source', 'E') },
+      { kind: 'item', item: judgment.item('X', 'literal') }] }] }]);
+  const warnings = (projection: ReturnType<typeof select>) => arrangeContributionAnswer(resolveContributionAnswer(store, projection), 'Claim')
+    .alternatives[0]!.qualifications.filter(group => statements(group).some(text => text.includes('Needs reconsideration')));
+  const earlier = select();
+  assert.deepEqual(warnings(earlier), []);
+  submit(ledger, agentic(), [{ key: 'later', qualification: q('Independent'), declarations: [{ key: 'withdraw', operation: 'withdraw',
+    displaces: [source.use('source', 'P')], grounds: { text: 'Premise withdrawn' } }] }]);
+  const current = select();
+  assert.notEqual(current.id, earlier.id);
+  assert.deepEqual(current.alternatives[0]!.membership, []);
+  assert.equal(current.support.owners.find(owner => owner.investigram === judgment.investigram('X'))!.producing.length, 1);
+  assert.deepEqual(warnings(current).map(group => [group.kind, group.statements.find(value => value.includes('X '))]),
+    [['displacement', 'withdraw: X grounds'], ['inconsistency', 'Unresolved inconsistency: X report']]);
+  assert.deepEqual(warnings(earlier), []);
+});
+
+test('withdrawal of the last answer shows captured qualifications and warnings for each historical change', async () => {
+  const { store, ledger, entity, result, select } = await setup();
+  const target = { kind: 'result' as const, result: result.id };
+  const source = submit(ledger, agentic(), [{ key: 'source', qualification: q('Original'),
+    attributes: [{ key: 'list', entity, type: 'collection', label: 'List', meaning: 'Independent entries' }],
+    items: ['premise', 'answer'].map(key => ({ key, type: 'prose', body: { text: key } })),
+    declarations: [
+      { key: 'P', operation: 'add', target: { kind: 'entity', entity, attribute: { local: 'list' } },
+        members: [{ kind: 'item', item: { investigram: { local: 'source' }, item: 'premise' } }] },
+      { key: 'original', operation: 'add', target,
+        members: [{ kind: 'item', item: { investigram: { local: 'source' }, item: 'answer' } }] },
+    ] }]);
+  const original = source.use('source', 'original'), premise = source.use('source', 'P');
+  const replacement = submit(ledger, agentic(), [{ key: 'revision', qualification: q('REVISION_LIMIT'), declarations: [
+    { key: 'E', operation: 'supersede', target, displaces: [original], grounds: { text: 'Revised selection' },
+      qualification: q('REVISION_GROUND_LIMIT'), members: [{ kind: 'item', item: source.item('source', 'answer') }] },
+  ] }]).use('revision', 'E');
+  const withdrawal = submit(ledger, agentic(), reader => {
+    reader.association(premise);
+    return [{ key: 'X', qualification: q('X_LIMIT'), declarations: [{ key: 'withdraw', operation: 'withdraw', displaces: [replacement],
+      qualification: q('GROUND_LIMIT'), grounds: { text: 'X grounds' } }] }];
+  }).use('X', 'withdraw');
+  const arrange = (projection: ReturnType<typeof select>) => arrangeContributionAnswer(resolveContributionAnswer(store, projection), 'Claim');
+  const earlier = select(), first = arrange(earlier);
+  submit(ledger, agentic(), [{ key: 'later', qualification: q('Independent'), declarations: [
+    { key: 'withdraw', operation: 'withdraw', displaces: [premise], grounds: { text: 'Premise withdrawn' } },
+  ] }]);
+  const current = select(), second = arrange(current);
+  assert.notEqual(current.id, earlier.id);
+  for (const view of [first, second]) {
+    assert.deepEqual(view.alternatives, []);
+    const history = view.noCurrentAnswer!.withdrawn;
+    assert.deepEqual(history.map(entry => entry.designation), [original, replacement]);
+    const changes = history.flatMap(entry => entry.displacedBy);
+    assert.deepEqual(changes.map(({ change, operation, grounds }) => [change, operation, grounds]),
+      [[replacement, 'supersede', 'Revised selection'], [withdrawal, 'withdraw', 'X grounds']]);
+    const groups = changes.map(change => change.qualification);
+    assert.deepEqual(groups.map(group => group.source), [replacement, withdrawal].map(address => ({ kind: 'declaration', address })));
+    assert.deepEqual(groups.map(group => group.statements.filter(text => text.endsWith('_LIMIT'))), [['REVISION_GROUND_LIMIT'], ['GROUND_LIMIT']]);
+    assert.deepEqual(groups.map(group => group.owner!.statements.filter(text => text.endsWith('_LIMIT'))), [['REVISION_LIMIT'], ['X_LIMIT']]);
+    assert.deepEqual(groups.filter(group => group.owner!.statements.some(text => text.includes('Needs reconsideration')))
+      .map(group => group.owner!.investigram), view === first ? [] : [withdrawal.investigram]);
+  }
+  assert.deepEqual(arrange(earlier), first);
+});
+
 test('multiple state models preserve their distinct role and Entity bearers without accompanying prose', async () => {
   const { store, ledger, entity, result, select } = await setup();
   const model = (bearer: unknown) => ({ bearer, states: [{ key: 'idle', label: 'Idle' }], initial: { kind: 'unknown' }, transitions: [], coverage: { states: 'some', transitions: 'unknown' } });
@@ -102,9 +183,10 @@ test('multiple state models preserve their distinct role and Entity bearers with
     { key: 'connection', type: 'state-model', body: model({ role: 'one connection' }) },
     { key: 'entity', type: 'state-model', body: model({ entity }) },
     { key: 'label', type: 'identification', body: { name: 'barrel', nameOrigin: 'assigned', designation: 'The barrel module' } }],
+    attributes: [{ key: 'name', entity, type: 'concern', label: 'name', meaning: 'Identifying description', itemType: 'identification' }],
     declarations: [{ key: 'answer', operation: 'add', target: { kind: 'result', result: result.id },
       members: ['cache', 'connection', 'entity'].map(item => ({ kind: 'item', item: { investigram: { local: 'models' }, item } })) },
-      { key: 'identify', operation: 'add', target: { kind: 'entity', entity, role: 'identification' }, members: [{ kind: 'item', item: { investigram: { local: 'models' }, item: 'label' } }] }],
+      { key: 'identify', operation: 'add', target: { kind: 'entity', entity, attribute: { local: 'name' } }, members: [{ kind: 'item', item: { investigram: { local: 'models' }, item: 'label' } }] }],
     illustrations: [{ key: 'cache-picture', diagramType: 'state-transition', inputs: [{ investigram: { local: 'models' }, item: 'cache' }], qualification: q('ILLUSTRATION_LIMIT') }] }]);
   const projection = select();
   const illustration = projection.support.metadata.find(value => value.address.metadata === 'illustration');
@@ -157,8 +239,9 @@ test('discovered module bearers retain distinct qualified labels without supplem
   assertNoSessionInDiagramLabels(alternative.diagrams, ledger.session);
   assert.deepEqual(ledger.productions().map(production => production.deliveries), deliveries);
   // Presentation of the old answer cannot refresh its identification after a withdrawal.
-  submit(ledger, agentic(), [{ key: 'withdraw', qualification: q('WITHDRAWAL_LIMIT'), declarations: [{ key: 'w', operation: 'withdraw',
-    displaces: uses[0]!, grounds: { text: 'Withdraw the first module identifying use.' } }] }]);
+  ledger.accept([{ production: revision(ledger, uses[0]!), contribution: { investigrams: [{ key: 'withdraw',
+    qualification: organizing, declarations: [{ key: 'w', operation: 'withdraw',
+      displaces: uses[0]!, grounds: { text: 'Withdraw the first module identifying use.' } }] }] } }]);
   assert.deepEqual(arrangeContributionAnswer(resolveContributionAnswer(store, projection), 'Modules'), view);
   const current = arrangeContributionAnswer(resolveContributionAnswer(store, select()), 'Modules');
   assert.ok(current.alternatives[0]!.diagrams[0]!.text.startsWith('States of Unlabelled Entity\n'));

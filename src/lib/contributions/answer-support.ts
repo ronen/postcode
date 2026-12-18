@@ -1,3 +1,4 @@
+import type { Attribute } from './attributes.js';
 import type { RegistrationEvent } from './discovery.js';
 import { evidenceDelivery } from '../evidence-delivery.js';
 import type { ProgramRecord, ProgramRecordStore } from '../records.js';
@@ -27,6 +28,7 @@ export interface AnswerUse {
 }
 /** Fixed, resolved support. Links retain their exact meaning; inclusion is not selection or exposure. */
 export interface AnswerSupport {
+  readonly establishments: readonly Attribute[];
   readonly registrations: readonly RegistrationEvent[];
   readonly owners: readonly AnswerOwner[];
   readonly items: readonly { readonly address: ItemAddress; readonly item: ContentItem; readonly identifyingNames: readonly IdentifyingName[]; readonly inconsistencies: readonly MetadataAddress[] }[];
@@ -42,25 +44,33 @@ export function answerSupport(store: ProgramRecordStore, ledger: ContributionLed
   const owners = new Map<InvestigramId, AnswerOwner>(), items = new Map<string, AnswerSupport['items'][number]>();
   const uses = new Map<string, AnswerUse>(), changes = new Map<string, AnswerSupport['changes'][number]>();
   const metadata = new Map<string, AnswerSupport['metadata'][number]>(), bearers = new Map<EntityId, AnswerSupport['bearers'][number]>();
+  const establishments = new Map<string, Attribute>();
   const registrations = new Map<string, RegistrationEvent>();
   const evidence = new Set<ProgramRecord['id']>();
   const qualification = (value: Qualification | null) => value?.contexts.forEach(id => evidence.add(id));
   const grounds = (value: Grounds | null) => { value?.evidence.forEach(id => evidence.add(id)); value?.support.forEach(item); };
-  const causes = (values: readonly Cause[]) => values.forEach(value => { if (value.operation === 'register') registrations.set(addressKey(value.change), value.event); else change(value.change); });
-  function owner(id: InvestigramId): void {
-    if (owners.has(id)) return;
+  const causes = (values: readonly Cause[]) => values.forEach(value => {
+    if (value.operation === 'register') registrations.set(addressKey(value.change), value.event);
+    else if (value.operation === 'establish') establishments.set(addressKey(value.change), ledger.attribute(value.change.informand, value.change.attribute));
+    else change(value.change);
+  });
+  const assessed = new Set<InvestigramId>();
+  function owner(id: InvestigramId, provenanceOnly = false): void {
+    if (assessed.has(id) || provenanceOnly && owners.has(id)) return;
+    if (!provenanceOnly) assessed.add(id);
     const source = ledger.investigram(id), production = ledger.production(source.production);
     const value: AnswerOwner = { investigram: id, production: production.id, producer: production.producer, qualification: source.qualification,
       origin: production.invocation ? originatingQuestion(ledger, production.invocation) : null, report: production.report,
-      producing: ledger.status.investigram(id).producing };
+      producing: provenanceOnly ? [] : ledger.status.investigram(id).producing };
     owners.set(id, value);
     qualification(value.qualification); causes(value.producing);
   }
-  function meta(address: MetadataAddress): void {
+  function meta(address: MetadataAddress, provenanceOnly = false): void {
+    owner(address.investigram, provenanceOnly);
     const key = JSON.stringify(address);
     if (metadata.has(key)) return;
     const value = ledger.metadata(address);
-    metadata.set(key, { address, value }); owner(address.investigram); qualification(value.qualification);
+    metadata.set(key, { address, value }); qualification(value.qualification);
     if ('grounds' in value) {
       grounds(value.grounds);
       value.endpoints.forEach(endpoint => endpoint.kind === 'item' ? item(endpoint.item) : use(endpoint.association));
@@ -83,9 +93,9 @@ export function answerSupport(store: ProgramRecordStore, ledger: ContributionLed
     const value = ledger.item(address), inconsistencies = ledger.inconsistencies({ kind: 'item', item: address });
     // Resolve the contract's identifying information now; arrangement has no catalog or ledger access.
     const identifyingNames = ledger.catalog.get(value.type)?.identifying?.(value.body) ?? [];
-    items.set(key, { address, item: value, identifyingNames, inconsistencies }); owner(address.investigram);
+    items.set(key, { address, item: value, identifyingNames, inconsistencies }); owner(address.investigram, true);
     qualification(value.qualification); value.evidence.forEach(id => evidence.add(id));
-    value.support.forEach(item); value.dependencies.forEach(item); value.associationDependencies.forEach(dependency => use(dependency.association)); inconsistencies.forEach(meta);
+    value.support.forEach(item); value.dependencies.forEach(item); value.associationDependencies.forEach(dependency => use(dependency.association)); inconsistencies.forEach(address => meta(address));
     if (value.type === 'state-model') {
       const model = value.body as import('./state-model.js').StateModel;
       if (model.bearer.kind === 'entity' && !bearers.has(model.bearer.entity)) {
@@ -103,7 +113,7 @@ export function answerSupport(store: ProgramRecordStore, ledger: ContributionLed
     owner(address.investigram); qualification(declaration.qualification); grounds(declaration.grounds);
     declaration.members.forEach(member => member.kind === 'item' ? item(member.item) : use(member.association));
     status.standing.displacedBy.forEach(change); causes(status.membership); causes(status.producing);
-    status.content.forEach(value => causes(value.producing)); status.inconsistencies.forEach(meta);
+    status.inconsistencies.forEach(address => meta(address));
   }
   return { owner, use, item, change, metadata: meta,
     finish(): AnswerSupport {
@@ -113,7 +123,7 @@ export function answerSupport(store: ProgramRecordStore, ledger: ContributionLed
       const records = new Map(composed.records.map(record => [record.id, record]));
       for (const record of [...records.values()]) if ('inputs' in record && typeof record.inputs === 'string') records.set(record.inputs, store.get(record.inputs));
       for (const repository of composed.repositories ?? []) records.set(repository.id, store.get(repository.id));
-      return { registrations: [...registrations.values()], owners: [...owners.values()], items: [...items.values()], uses: [...uses.values()], changes: [...changes.values()],
+      return { establishments: [...establishments.values()], registrations: [...registrations.values()], owners: [...owners.values()], items: [...items.values()], uses: [...uses.values()], changes: [...changes.values()],
         metadata: [...metadata.values()], bearers: [...bearers.values()], evidence: [...records.values()] };
     } };
 }

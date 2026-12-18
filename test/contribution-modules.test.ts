@@ -1,9 +1,10 @@
+import { controlledHost, organizing, policy, revision } from './method-revisions.js';
 import assert from 'node:assert/strict';
 import path from 'node:path';
 import { test } from 'node:test';
 import { entityModule, moduleEntity, sessionLedger } from '../src/lib/contributions/modules.js';
-import { InvalidContribution } from '../src/lib/contributions/model.js';
-import { evaluateModules } from '../src/lib/evaluation.js';
+import { InvalidContribution, UnauthorizedContribution } from '../src/lib/contributions/model.js';
+import { evaluateModules, recordModuleEvaluation } from '../src/lib/evaluation.js';
 import { methods, recordId } from '../src/lib/identity.js';
 import type { ClaimContextRecord, ModuleClaim, ModuleRecord, RecordId } from '../src/lib/records.js';
 import { moduleExports, resolveModuleExports } from '../src/lib/exports/content.js';
@@ -50,20 +51,44 @@ test('module discovery contributes one common Entity per module, resolving to an
   assert.deepEqual(ledger.productions().flatMap(production => production.deliveries), []);
 });
 
+test('only the predefined name use identifies a module for its discovery method', async () => {
+  const { store, evaluation } = await discover(fixture('exports'));
+  const ledger = sessionLedger(store, evaluation.session), id = evaluation.modules[0]!, entity = moduleEntity(store, id)!;
+  const method = (store.get(id) as ModuleRecord).method;
+  const [name] = ledger.entries(entity, 'name'), members = name!.declaration.members;
+  ledger.accept([{ production: ledger.begin({ producer: agent }), contribution: { investigrams: [{
+    key: 'interpretation', qualification: caveat,
+    attributes: [{ key: 'description', type: 'concern', label: 'name', meaning: 'Name used by downstream readers', entity, itemType: 'module-identification' },
+      { key: 'working', type: 'concern', label: 'name', meaning: 'Working name', entity }],
+    declarations: [
+      { key: 'also', operation: 'add', target: { kind: 'entity', entity, attribute: { local: 'description' } }, members },
+      { key: 'working', operation: 'add', target: { kind: 'entity', entity, attribute: { local: 'working' } }, members },
+    ],
+  }] } }]);
+  assert.ok(ledger.identifications(entity).some(entry => entry.address.declaration === 'working'));
+  assert.deepEqual(ledger.identifications(entity, { method }), [name]);
+  assert.deepEqual(ledger.identifications(entity, { method, standing: 'current' }), [name]);
+});
+
 test('equivalent recomputation reuses the established findings and never renews a withdrawn identification', async () => {
-  const { store, evaluation, analysis } = await discover(fixture('exports'));
+  const { store, evaluation, analysis } = await discover(fixture('exports'), [], controlledHost);
   const ledger = sessionLedger(store, evaluation.session);
   const module = evaluation.modules[0]!, entity = moduleEntity(store, module)!, use = ledger.identifications(entity)[0]!.address;
   const discoveryMethod = (store.get(module) as ModuleRecord).method;
   const identifying = () => ledger.entities().filter(item => item.entityKind === 'module').flatMap(item => ledger.identifications(item.id, { standing: 'all' })).length;
   const before = [ledger.position, ledger.entities().length, identifying()];
-  // An interpreted identification is added and the mechanical one withdrawn.
+  // The agent can add a separate interpretation. Only the delegated policy may withdraw the finding.
   const handle = ledger.begin({ producer: agent });
-  handle.baseline(entity);
+  handle.entityContext(entity);
+  const withdrawal = { key: 'withdraw', operation: 'withdraw', displaces: [use], grounds: { text: 'The file name does not describe the responsibility.' } };
+  assert.throws(() => ledger.accept([{ production: handle, contribution: { investigrams: [{ key: 'attempt', qualification: caveat,
+    declarations: [withdrawal] }] } }]), /designated production authority/);
+  assert.equal(ledger.position, before[0]);
   ledger.accept([{ production: handle, contribution: { investigrams: [{ key: 'i', qualification: caveat,
     items: [{ key: 'id', type: 'identification', body: { name: 'Barrel', nameOrigin: 'assigned', designation: 'Re-exporting entry module' } }],
-    declarations: [{ key: 'identify', operation: 'add', target: { kind: 'entity', entity, role: 'identification' }, members: [{ kind: 'item', item: { investigram: { local: 'i' }, item: 'id' } }] },
-      { key: 'withdraw', operation: 'withdraw', displaces: [use], grounds: { text: 'The file name does not describe the responsibility.' } }] }] } }]);
+    attributes: [{ key: 'name', entity, type: 'concern', label: 'name', meaning: 'Identifying description', itemType: 'identification' }],
+    declarations: [{ key: 'identify', operation: 'add', target: { kind: 'entity', entity, attribute: { local: 'name' } }, members: [{ kind: 'item', item: { investigram: { local: 'i' }, item: 'id' } }] }] }] } },
+    { production: revision(ledger, [use]), contribution: { investigrams: [{ key: 'policy', qualification: organizing, declarations: [withdrawal] }] } }]);
   const after = [ledger.position, ledger.entities().length, identifying()];
   // New evaluations with further requirements re-examine the same modules through the provider.
   const exports = evaluateModules(store, analysis, ['exports', 'documentation']);
@@ -82,14 +107,16 @@ test('equivalent recomputation reuses the established findings and never renews 
   assert.deepEqual(ledger.identifications(entity, { method: discoveryMethod }).map(entry => [entry.address, ledger.standing(entry.address).state]), [[use, 'displaced']]);
   const claim = store.get((store.get(module) as ModuleRecord).claim) as ModuleClaim;
   assert.equal(ledger.lookupName(claim.information.handle).matches.length, 0);
-  assert.deepEqual(ledger.lookupName(claim.information.handle, { history: true }).matches.map(match => [match.entity, match.standing.state]), [[entity, 'displaced']]);
+  const history = ledger.lookupName(claim.information.handle, { history: true }).matches;
+  assert.deepEqual(history.map(match => [match.entity, match.standing.state, match.name.origin]),
+    claim.information.name === claim.information.handle ? [[entity, 'displaced', 'system-under-study']] : []);
   // The deterministic handle and module claim are untouched by the interpreted identification.
   assert.equal((store.get(claim.id) as ModuleClaim).information.handle, claim.information.handle);
 });
 
 test('common module identities and identifying findings are independent of the order in which evaluations arrive', async () => {
   const describe = async (expansionsFirst: boolean) => {
-    const { store, evaluation, analysis } = await discover(fixture('exports'));
+    const { store, evaluation, analysis } = await discover(fixture('exports'), [], controlledHost);
     if (expansionsFirst) evaluateModules(store, analysis, ['exports']);
     const ledger = sessionLedger(store, evaluation.session);
     return evaluation.modules.map(id => {
@@ -104,7 +131,7 @@ test('common module identities and identifying findings are independent of the o
 });
 
 test('a mechanical qualification can name only a Claim context of its own producing method', async () => {
-  const { store, evaluation } = await discover(fixture('exports'));
+  const { store, evaluation } = await discover(fixture('exports'), [], controlledHost);
   const ledger = sessionLedger(store, evaluation.session);
   const module = store.get(evaluation.modules[0]!) as ModuleRecord, claim = store.get(module.claim) as ModuleClaim;
   const submit = (method: string, context: RecordId) => {
@@ -120,19 +147,21 @@ test('a mechanical qualification can name only a Claim context of its own produc
 });
 
 async function exportsSession(order: 'direct' | 'contributions-first' | 'contributions-after' = 'direct') {
-  const { store, evaluation, analysis, claims } = await discover(fixture('exports'));
+  const { store, evaluation, analysis, claims } = await discover(fixture('exports'), [], controlledHost);
   const barrel = claims.find(claim => claim.information.handle === 'barrel')!.subject, other = claims.find(claim => claim.information.handle === 'origin')!.subject;
   const ledger = sessionLedger(store, evaluation.session), entity = moduleEntity(store, barrel)!;
   // Independent contributions: an interpreted identification and topical account of the same module, and an account of another.
   const independent = () => {
     for (const [key, target] of [['other', moduleEntity(store, other)!], ['same', entity]] as const) {
       const handle = ledger.begin({ producer: agent });
-      handle.baseline(target);
+      handle.entityContext(target);
       ledger.accept([{ production: handle, contribution: { investigrams: [{ key, qualification: caveat,
         items: [{ key: 'id', type: 'identification', body: { name: `Interpreted ${key}`, nameOrigin: 'assigned', designation: 'An interpreted identification' } },
           { key: 'p', type: 'prose', body: { text: 'An interpreted account.' } }],
-        declarations: [{ key: 'identify', operation: 'add', target: { kind: 'entity', entity: target, role: 'identification' }, members: [{ kind: 'item', item: { investigram: { local: key }, item: 'id' } }] },
-          { key: 'topic', operation: 'add', target: { kind: 'entity', entity: target, role: 'topic', topic: 'exports' }, members: [{ kind: 'item', item: { investigram: { local: key }, item: 'p' } }] }] }] } }]);
+        attributes: [{ key: 'name', entity: target, type: 'concern', label: 'name', meaning: 'Identifying description', itemType: 'identification' },
+          { key: 'exports', entity: target, type: 'concern', label: 'exports', meaning: 'Exports' }],
+        declarations: [{ key: 'identify', operation: 'add', target: { kind: 'entity', entity: target, attribute: { local: 'name' } }, members: [{ kind: 'item', item: { investigram: { local: key }, item: 'id' } }] },
+          { key: 'topic', operation: 'add', target: { kind: 'entity', entity: target, attribute: { local: 'exports' } }, members: [{ kind: 'item', item: { investigram: { local: key }, item: 'p' } }] }] }] } }]);
     }
   };
   if (order === 'contributions-first') independent();
@@ -170,11 +199,13 @@ test('a withdrawn use of a method\'s finding is captured by a fresh answer, show
   // Establish the complete expansion population before testing equivalent recomputation.
   evaluateModules(store, analysis, ['exports', 'documentation', 'composition']);
   const before = answer(), use = before.contributions.naming[0]!.association, exportsUse = before.contributions.surface!.uses[0]!.association;
-  // An agentic producer consumes the retained export finding, then withdraws both mechanical uses.
-  const handle = ledger.begin({ producer: agent });
-  handle.baseline(entity);
+  // Authorization is independent of delivery and checked for every target.
+  const handle = revision(ledger, [use, exportsUse]);
+  const naming = handle.inventory({ kind: 'entity', entity, attribute: 'name' }, 'current-only');
+  assert.deepEqual(naming.listed, [use]);
+  handle.association(use, { content: true });
   assert.equal(handle.member(exportsUse, before.contributions.surface!.item).item.qualification?.status, 'mechanically-derived');
-  ledger.accept([{ production: handle, contribution: { investigrams: [{ key: 'w', qualification: caveat, declarations: [
+  ledger.accept([{ production: handle, contribution: { investigrams: [{ key: 'w', qualification: organizing, declarations: [
     { key: 'name', operation: 'withdraw', displaces: [use], grounds: { text: 'The file name does not describe the responsibility.' } },
     { key: 'exports', operation: 'withdraw', displaces: [exportsUse], grounds: { text: 'The listing omits the dynamic registrations.' } }] }] } }]);
   assert.deepEqual(ledger.production(handle.id).deliveries.map(delivery => delivery.kind), ['scope', 'association', 'item', 'association', 'item']);
@@ -192,7 +223,7 @@ test('a withdrawn use of a method\'s finding is captured by a fresh answer, show
   assert.equal(before.contributions.naming[0]!.standing, 'standing');
   const nativeUse = after.native.findings.find(finding => finding.record && finding.uses.length
     && store.get(finding.record).kind === 'claim' && (store.get(finding.record) as { information: { type: string } }).information.type === 'export')!.uses[0]!;
-  ledger.accept([{ production: ledger.begin({ producer: agent }), contribution: { investigrams: [{ key: 'native', qualification: caveat,
+  ledger.accept([{ production: revision(ledger, [nativeUse]), contribution: { investigrams: [{ key: 'native', qualification: organizing,
     declarations: [{ key: 'withdraw', operation: 'withdraw', displaces: [nativeUse], grounds: { text: 'Independent individual-export use withdrawn.' } }] }] } }]);
   assert.match(JSON.stringify(answer().native.support.changes), /Independent individual-export use withdrawn/);
   assert.equal(before.native.support.changes.length, 0);
@@ -220,41 +251,82 @@ test('equivalent exports answers are identical when findings arrive in a differe
 
 test('export displacement snapshots retain separately qualified evidence and support through later changes', async () => {
   const run = async () => {
-    const { store, ledger, entity, answer } = await exportsSession();
-    const before = answer(), naming = before.contributions.naming[0]!.association, surface = before.contributions.surface!.uses[0]!.association;
-    const producer = ledger.begin({ producer: agent, id: recordId(ledger.session, 'production', 'qualified-export-displacement') });
+    const { store, ledger, analysis, barrel, entity, answer } = await exportsSession();
+    const before = answer(), original = structuredClone(before);
+    const naming = before.contributions.naming[0]!.association, surface = before.contributions.surface!.uses[0]!.association;
+    // A controlled partial evaluation uses one real claim. The normal adapter must
+    // have established both findings before the organizing policy gets its grant.
+    const discovery = analysis.discover(store, ['exports']);
+    const expansion = discovery.expansions!.find(value => value.requirement === 'exports' && value.modules.includes(barrel))!;
+    assert.ok(before.exports.length > 1 && expansion.claims.includes(before.exports[0]!));
+    const limited = { ...discovery, expansions: [{ ...expansion, modules: [barrel], claims: [before.exports[0]!],
+      materialization: 'partial' as const, reason: 'Controlled single-claim surface.' }] };
+    const basis = recordModuleEvaluation(store, limited);
+    const partial = () => moduleExports(store, basis, [barrel], 'exports');
+    const replacement = partial().contributions.surface!;
+    const prior = replacement.uses[0]!.association;
+    assert.notDeepEqual(replacement.item, before.contributions.surface!.item);
+    assert.deepEqual(partial().exports, before.exports.slice(0, 1));
+    assert.equal(resolveModuleExports(store, partial()).complete, false);
+    assert.equal(answer().id, before.id);
+    const producer = revision(ledger, [naming, surface, prior], recordId(ledger.session, 'production', 'qualified-export-displacement'));
+    // Even a byte-for-byte copy in this production is outside the grant.
+    assert.throws(() => ledger.accept([{ production: producer, contribution: { investigrams: [{
+      key: 'copy', qualification: organizing,
+      items: [{ key: 'new', type: 'module-exports', body: ledger.item(replacement.item).body }],
+      declarations: [{ key: 'replace', operation: 'supersede', target: { kind: 'entity', entity, attribute: 'exports' },
+        displaces: [surface], members: [{ kind: 'item', item: { investigram: { local: 'copy' }, item: 'new' } }],
+        grounds: { text: 'Attempt to publish a newly supplied replacement.' } }],
+    }] } }]), UnauthorizedContribution);
+    assert.equal(ledger.standing(surface).state, 'standing');
     // The controlled producer is supplied the actual retained export claim before citing it.
     producer.supplied([store.get(before.exports[0]!).id]);
     const accepted = ledger.accept([{ production: producer, contribution: { investigrams: [{ key: 'change',
-      qualification: { scope: 'hypothetical comparison only', limitations: ['OWNER_LIMIT: this organizing judgment is hypothetical.'] },
+      qualification: { ...organizing, scope: 'hypothetical comparison only', limitations: ['OWNER_LIMIT: this organizing judgment is hypothetical.'] },
       items: [{ key: 'grounds', type: 'prose', body: { text: 'SUPPORT_BODY: the comparison uses one hypothetical scenario.' },
-        qualification: { limitations: ['SUPPORT_LIMIT: not a mechanically established fact.'] }, evidence: [before.exports[0]!] },
-        { key: 'replacement', type: 'prose', body: { text: 'REPLACEMENT_CONTENT_NOT_SELECTED' } }],
+        qualification: { ...organizing, limitations: ['SUPPORT_LIMIT: not a mechanically established fact.'] }, evidence: [before.exports[0]!] }],
       declarations: [
         { key: 'withdraw-name', operation: 'withdraw', displaces: [naming],
-          qualification: { scope: 'naming only', limitations: ['DECLARATION_LIMIT: applies only to the hypothetical naming use.'] },
+          qualification: { ...organizing, scope: 'naming only', limitations: ['DECLARATION_LIMIT: applies only to the hypothetical naming use.'] },
           grounds: { text: 'Compare the name in the hypothetical scenario.', evidence: [before.exports[0]!], support: [{ investigram: { local: 'change' }, item: 'grounds' }] } },
-        { key: 'replace-exports', operation: 'supersede', target: { kind: 'entity', entity, role: 'topic', topic: 'exports' }, displaces: [surface],
-          members: [{ kind: 'item', item: { investigram: { local: 'change' }, item: 'replacement' } }],
-          qualification: { limitations: ['EXPORT_LIMIT: replacement use is conditional.'] },
+        { key: 'replace-exports', operation: 'supersede', target: { kind: 'entity', entity, attribute: 'exports' }, displaces: [surface],
+          members: [{ kind: 'item', item: replacement.item }],
+          qualification: { ...organizing, limitations: ['EXPORT_LIMIT: replacement use is conditional.'] },
           grounds: { text: 'Compare another export account.', support: [{ investigram: { local: 'change' }, item: 'grounds' }] } },
       ] }] } }]);
     const owner = accepted.productions[0]!.investigrams.change!;
     const selected = answer(), fixed = structuredClone(selected), support = selected.contributions.support;
-    assert.deepEqual(support.owners.find(item => item.investigram === owner)?.producer, agent);
+    assert.deepEqual(support.owners.find(item => item.investigram === owner)?.producer, policy);
     assert.equal(support.owners.find(item => item.investigram === owner)?.qualification?.scope, 'hypothetical comparison only');
     assert.equal(support.changes.find(item => item.address.declaration === 'withdraw-name')?.declaration.qualification?.scope, 'naming only');
     assert.ok(support.evidence.some(record => record.id === before.exports[0]));
     assert.ok(support.evidence.some(record => record.kind === 'claim-context'));
     assert.ok(support.items.some(item => item.address.item === 'grounds' && item.item.qualification?.limitations.includes('SUPPORT_LIMIT: not a mechanically established fact.')));
-    assert.ok(!support.items.some(item => item.address.item === 'replacement'), 'displacement context does not select replacement content');
+    const change = support.changes.find(item => item.address.declaration === 'replace-exports')!;
+    assert.ok(change.declaration.operation === 'supersede');
+    assert.deepEqual(change.declaration.members, [{ kind: 'item', item: replacement.item }]);
+    assert.deepEqual(change.declaration.qualification?.limitations, ['EXPORT_LIMIT: replacement use is conditional.']);
+    assert.deepEqual(partial().contributions.surface!.uses.map(use => use.association), [prior, change.address]);
+    assert.ok(ledger.item(replacement.item).qualification?.limitations.some(text => text.includes(limited.expansions[0]!.reason)));
+    for (const capture of [support, selected.native.support]) {
+      assert.ok(!capture.items.some(item => item.address.investigram === replacement.item.investigram));
+      assert.ok(!capture.owners.some(value => value.investigram === replacement.item.investigram));
+    }
+    assert.ok(selected.native.support.items.some(item => item.address.investigram === before.contributions.surface!.item.investigram));
     const displacement = support.changes.find(item => item.address.declaration === 'withdraw-name')!.declaration.grounds!;
     assert.deepEqual(displacement.evidence, [before.exports[0]]);
     assert.deepEqual(displacement.support, [{ investigram: owner, item: 'grounds' }]);
-    const later = ledger.begin({ producer: agent });
-    ledger.accept([{ production: later, contribution: { investigrams: [{ key: 'later', qualification: caveat, declarations: [{ key: 'w', operation: 'withdraw',
+    const later = revision(ledger, [{ investigram: owner, declaration: 'replace-exports' }]);
+    ledger.accept([{ production: later, contribution: { investigrams: [{ key: 'later', qualification: organizing, declarations: [{ key: 'w', operation: 'withdraw',
       displaces: [{ investigram: owner, declaration: 'replace-exports' }], grounds: { text: 'Later withdrawal of the replacement use.' } }] }] } }]);
     assert.deepEqual(resolveModuleExports(store, selected).projection, fixed);
+    assert.deepEqual(resolveModuleExports(store, before).projection, original);
+    const position = ledger.position;
+    recordModuleEvaluation(store, limited);
+    evaluateModules(store, analysis, ['exports']);
+    assert.equal(ledger.position, position);
+    assert.equal(ledger.standing(surface).state, 'displaced');
+    assert.deepEqual(ledger.entries(entity, 'exports').map(entry => entry.address), [prior]);
     assert.equal(before.contributions.support.changes.length, 0);
     const fresh = answer();
     assert.notEqual(fresh.id, selected.id);
@@ -269,12 +341,13 @@ test('fresh exports disclose reconsideration of the displacing production withou
   const initial = answer(), naming = initial.contributions.naming[0]!.association, surface = initial.contributions.surface!.uses[0]!.association;
   const premise = ledger.accept([{ production: ledger.begin({ producer: agent }), contribution: { investigrams: [{ key: 'premise', qualification: caveat,
     items: [{ key: 'p', type: 'prose', body: { text: 'A limited organizing premise.' } }],
-    declarations: [{ key: 'use', operation: 'add', target: { kind: 'entity', entity, role: 'topic', topic: 'organizing-premise' },
+    attributes: [{ key: 'organizing-premise', entity, type: 'concern', label: 'organizing-premise', meaning: 'Organizing premise' }],
+    declarations: [{ key: 'use', operation: 'add', target: { kind: 'entity', entity, attribute: { local: 'organizing-premise' } },
       members: [{ kind: 'item', item: { investigram: { local: 'premise' }, item: 'p' } }] }] }] } }]);
   const premiseUse = { investigram: premise.productions[0]!.investigrams.premise!, declaration: 'use' };
-  const displacer = ledger.begin({ producer: agent });
+  const displacer = revision(ledger, [naming, surface]);
   displacer.association(premiseUse);
-  const withdrawn = ledger.accept([{ production: displacer, contribution: { investigrams: [{ key: 'w', qualification: caveat,
+  const withdrawn = ledger.accept([{ production: displacer, contribution: { investigrams: [{ key: 'w', qualification: organizing,
     declarations: [{ key: 'withdraw', operation: 'withdraw', displaces: [naming, surface], grounds: { text: 'Organizing judgment based on the received premise.' } }] }] } }]);
   const owner = withdrawn.productions[0]!.investigrams.w!;
   const earlier = answer(), fixed = structuredClone(earlier);
@@ -300,4 +373,62 @@ test('fresh exports disclose reconsideration of the displacing production withou
   assert.equal(fresh.contributions.support.changes.some(item => item.address.investigram === cause.investigram && item.address.declaration === cause.declaration), true);
   assert.deepEqual(resolveModuleExports(store, earlier).projection, fixed);
   assert.equal(answer().id, fresh.id);
+});
+
+test('reusing the exact provider item under a like-labelled interpretation cannot change the method answer', async () => {
+  const { ledger, entity, answer } = await exportsSession();
+  const before = answer(), surface = before.contributions.surface!;
+  const producer = ledger.begin({ producer: agent });
+  const acceptance = ledger.accept([{ production: producer, contribution: { investigrams: [{
+    key: 'challenge', qualification: caveat,
+    attributes: [{ key: 'other', type: 'concern', entity, label: 'Exports', meaning: 'Runtime registrations outside the compiler surface' }],
+    declarations: [{ key: 'reuse', operation: 'add', target: { kind: 'entity', entity, attribute: { local: 'other' } },
+      members: [{ kind: 'item', item: surface.item }] }],
+  }] } }]);
+  const key = acceptance.productions[0]!.attributes!.other!;
+  assert.notEqual(key, 'exports');
+  assert.equal(ledger.entries(entity, key).length, 1);
+  assert.deepEqual(answer(), before);
+});
+
+test('a runtime-registration account is discoverable alongside exports with independent revision and conflict history', async () => {
+  const { submit } = await import('./contribution-helpers.js');
+  const { ledger, entity, answer } = await exportsSession();
+  const before = answer(), snapshot = structuredClone(before), reserved = before.contributions.surface!.uses[0]!.association;
+  const reader = () => ledger.begin({ producer: agent });
+  const early = reader(), exportsOnly = reader();
+  early.catalogue(entity);
+  exportsOnly.association(reserved);
+  const account = submit(ledger, agent, [{ key: 'runtime', qualification: caveat,
+    attributes: [{ key: 'dynamic', label: 'Runtime registrations', type: 'concern', meaning: 'Registrations missed by static exports', entity }],
+    items: [{ key: 'text', type: 'prose', body: { text: 'Runtime registration needs investigation.' } }],
+    declarations: [{ key: 'use', operation: 'add', target: { kind: 'entity', entity, attribute: { local: 'dynamic' } },
+      members: [{ kind: 'item', item: { investigram: { local: 'runtime' }, item: 'text' } }] }] }]);
+  const starter = reader(), dynamic = reader();
+  const definition = starter.entityContext(entity).catalogue.entries.find(entry => entry.label === 'Runtime registrations')!;
+  const target = { kind: 'entity' as const, entity, attribute: definition.key };
+  const use = starter.inventory(target, 'current-only', {}).listed[0]!;
+  assert.deepEqual(use, account.use('runtime', 'use'));
+  dynamic.association(use);
+  const revision = submit(ledger, agent, [{ key: 'challenge', qualification: caveat, items: [
+    { key: 'text', type: 'prose', body: { text: 'Registration at startup.' } }],
+    declarations: [{ key: 'update', operation: 'supersede', target, displaces: [use], grounds: { text: 'Narrow the proposed mechanism.' },
+      members: [{ kind: 'item', item: { investigram: { local: 'challenge' }, item: 'text' } }] }] }]).use('challenge', 'update');
+  const endpoints = [reserved, revision].map(association => ({ kind: 'association' as const, association }));
+  const report = submit(ledger, agent, [{ key: 'comparison', qualification: caveat,
+    inconsistencies: [{ key: 'scope', endpoints, grounds: { text: 'The accounts imply different available registrations.' } }] }]);
+  const address = { investigram: report.investigram('comparison'), metadata: 'inconsistency' as const, key: 'scope' };
+  for (const association of [revision, reserved]) {
+    const status = ledger.status.association(association);
+    assert.equal(status.standing.state, 'standing');
+    assert.deepEqual(status.inconsistencies, [address]);
+  }
+  assert.deepEqual((reader().metadata(address).value as { endpoints: unknown }).endpoints, endpoints);
+  assert.deepEqual(early.pending().map(c => c.change), [{ informand: entity, attribute: definition.key }]);
+  assert.deepEqual(exportsOnly.pending(), []);
+  for (const observer of [starter, dynamic]) assert.deepEqual(observer.pending().map(c => c.change), [revision]);
+  const fresh = answer();
+  assert.deepEqual(fresh.contributions.surface!.item, before.contributions.surface!.item);
+  assert.deepEqual(fresh.contributions.support.metadata.map(entry => entry.address), [address]);
+  assert.deepEqual(before, snapshot);
 });

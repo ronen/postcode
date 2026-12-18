@@ -80,11 +80,12 @@ test('designated membership is exact, finite and may span investigrams', () => {
   const target = { kind: 'result' as const, result: result.id };
   rejects(ledger, agentic(), [{ key: 'x', qualification: caveat, declarations: [
     { key: 'a', operation: 'add', target, members: [own('b')] }, { key: 'b', operation: 'add', target, members: [own('a')] }] }], /circular membership/);
-  rejects(ledger, agentic(), [{ key: 'x', qualification: caveat, declarations: [{ key: 'a', operation: 'add', target, members: [own('missing')] }] }], /association use/);
+  rejects(ledger, agentic(), [{ key: 'x', qualification: caveat, declarations: [{ key: 'a', operation: 'add', target, members: [own('missing')] }] }], /reference to an entry/);
   const before = snapshot(ledger);
-  const nested = submit(ledger, agentic('nested'), [{ key: 'x', qualification: caveat, items: [{ key: 'p', type: 'prose', body: { text: 'Extra.' } }], declarations: [
+  const nested = submit(ledger, agentic('nested'), [{ key: 'x', qualification: caveat, items: [{ key: 'p', type: 'prose', body: { text: 'Extra.' } }], attributes: [{ key: 'extra', entity: module, type: 'concern', label: 'extra', meaning: 'Extra' }],
+  declarations: [
     { key: 'outer', operation: 'add', target, members: [own('inner'), { kind: 'association', association: summary.use('summary', 'answer') }] },
-    { key: 'inner', operation: 'add', target: { kind: 'entity', entity: module, role: 'topic', topic: 'extra' }, members: [{ kind: 'item', item: { investigram: { local: 'x' }, item: 'p' } }] }] }]);
+    { key: 'inner', operation: 'add', target: { kind: 'entity', entity: module, attribute: { local: 'extra' } }, members: [{ kind: 'item', item: { investigram: { local: 'x' }, item: 'p' } }] }] }]);
   assert.notEqual(snapshot(ledger), before);
   assert.deepEqual(ledger.memberAssociations(nested.use('x', 'outer')), [nested.use('x', 'inner'), summary.use('summary', 'answer'), summary.use('summary', 'admission')]);
   assert.deepEqual(designatedItems(ledger, nested.use('x', 'outer')), [nested.item('x', 'p'), summary.item('summary', 'admission')]);
@@ -176,10 +177,11 @@ test('production outcomes separate invalid submissions, content-only retention a
   assert.equal(ledger.investigrams().length, 2);
   // Prose designated as the answer does not silently fulfill the required specialized form; the entire declaration set is withheld.
   const prose = await produce(ledger, request, production => {
-    production.baseline(module);
+    production.entityContext(module);
     return { report: { inability: 'I could not construct the requested table, but here is what I established.' },
       investigrams: [{ key: 'partial', qualification: caveat, items: [{ key: 'p', type: 'prose', body: { text: 'States: Closed and Open.' } }],
-        declarations: [answer(result.id, 'partial', 'p'), { key: 'topic', operation: 'add', target: { kind: 'entity', entity: module, role: 'topic', topic: 'states' },
+        attributes: [{ key: 'states', entity: module, type: 'concern', label: 'states', meaning: 'States' }],
+        declarations: [answer(result.id, 'partial', 'p'), { key: 'topic', operation: 'add', target: { kind: 'entity', entity: module, attribute: { local: 'states' } },
           members: [{ kind: 'item', item: { investigram: { local: 'partial' }, item: 'p' } }] }] }] };
   });
   assert.equal(prose.kind, 'contract-shortfall');
@@ -189,7 +191,7 @@ test('production outcomes separate invalid submissions, content-only retention a
   assert.match(retained.problems[0]!.reason, /no test-table/);
   assert.match(retained.reportedInability!, /could not construct/);
   assert.deepEqual(current(ledger, result.id), []);
-  assert.equal(ledger.associations({ kind: 'entity', entity: module, role: 'topic', topic: 'states' }, 'current').length, 0);
+  assert.equal(ledger.attributes(module, 'architecture').filter(attribute => attribute.label === 'states').length, 0);
   const structured = await produce(ledger, request, () => ({ investigrams: table(result.id, 'structured', ['Closed', 'Open']) }));
   assert.deepEqual(structured.kind === 'accepted' && [structured.fulfillment?.status, structured.fulfillment?.alternatives.length], ['fulfilled', 1]);
   assert.equal(assessFulfillment(ledger, tableContract, result.id).status, 'fulfilled');

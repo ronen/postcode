@@ -8,7 +8,7 @@ import { hostedAgent } from './adapter.js';
 import type { OpenAIExchange, WireProtocol } from './adapter.js';
 import { InvestigatorReferences } from './references.js';
 
-export const contributionWireProtocol = 'postcode/contribution-dialog-wire@15';
+export const contributionWireProtocol = 'postcode/contribution-dialog-wire@19';
 
 /**
  * Reference positions of the contribution dialog. A string at one of these keys is an exact
@@ -16,36 +16,52 @@ export const contributionWireProtocol = 'postcode/contribution-dialog-wire@15';
  * Everything else is literal: names, local keys, prose, labels, qualification text and scope
  * descriptions are never searched or substituted, even when they contain an identity.
  */
-const referenceKeys = new Set(['entity', 'investigram', 'production', 'result', 'invocation', 'attempt', 'record', 'moduleRecord', 'referent', 'claim',
+const referenceKeys = new Set(['session', 'informand', 'owner', 'from', 'introducedBy', 'entity', 'investigram', 'production', 'result', 'invocation', 'attempt', 'record', 'moduleRecord', 'referent', 'claim',
   'referents', 'evidence', 'contexts', 'exports', 'subject', 'cursor', 'object', 'endpoint', 'other', 'endpoints', 'tag', 'identity', 'population', 'next', 'continuation', 'registration']);
 const depthLimit = 64;
 
-function translate(value: unknown, key: string, path: string, map: (value: string, path: string) => string, special: (value: Record<string, unknown>, path: string) => unknown, depth = 0): unknown {
+function translate(value: unknown, key: string, path: string, map: (value: string, path: string) => string, special: (value: Record<string, unknown>, path: string) => unknown, direction: 'output' | 'input' = 'output', depth = 0): unknown {
   // Request parameters are opaque literal question context, even when their keys resemble references.
   if (key === 'parameters' || key === 'body') return value;
   if (typeof value === 'string') return referenceKeys.has(key) ? map(value, path) : value;
   // Domain validation rejects whatever lies beyond the structural bound, untouched.
   if (depth > depthLimit || value === null || typeof value !== 'object') return value;
-  if (Array.isArray(value)) return value.map((item, index) => translate(item, key, `${path}[${index}]`, map, special, depth + 1));
+  if (Array.isArray(value)) return value.map((item, index) => translate(item, key, `${path}[${index}]`, map, special, direction, depth + 1));
   if ('production' in value && 'investigrams' in value && 'entities' in value && 'bookObjects' in value) {
-    const { investigrams, entities, bookObjects, inquiries, ...rest } = value as Record<string, unknown>;
+    const { investigrams, entities, bookObjects, inquiries, attributes, ...rest } = value as Record<string, unknown>;
     const receipt = (entries: unknown, field: string) => entries && typeof entries === 'object' && !Array.isArray(entries)
       ? Object.fromEntries(Object.entries(entries).map(([name, reference]) => [name, typeof reference === 'string' ? map(reference, `${path}.${field}.${name}`) : reference])) : entries;
-    return { ...translate(rest, key, path, map, special, depth + 1) as object,
-      investigrams: receipt(investigrams, 'investigrams'), entities: receipt(entities, 'entities'), bookObjects: receipt(bookObjects, 'bookObjects'), ...(inquiries ? { inquiries: receipt(inquiries, 'inquiries') } : {}) };
+    return { ...translate(rest, key, path, map, special, direction, depth + 1) as object,
+      ...(attributes ? { attributes } : {}), investigrams: receipt(investigrams, 'investigrams'), entities: receipt(entities, 'entities'), bookObjects: receipt(bookObjects, 'bookObjects'), ...(inquiries ? { inquiries: receipt(inquiries, 'inquiries') } : {}) };
   }
   if ('id' in value && 'kind' in value && ['invocation', 'query-result', 'page-node', 'account-node', 'book-tag', 'book-relationship'].includes(String(value.kind))) {
     const { id, ...rest } = value;
-    return { ...translate(rest, key, path, map, special, depth + 1) as object, id: typeof id === 'string' ? map(id, `${path}.id`) : id };
+    return { ...translate(rest, key, path, map, special, direction, depth + 1) as object, id: typeof id === 'string' ? map(id, `${path}.id`) : id };
   }
   if ('operation' in value && value.operation === 'page-situation' && 'parameters' in value && value.parameters && typeof value.parameters === 'object') {
     const { parameters, ...rest } = value;
-    return { ...translate(rest, key, path, map, special, depth + 1) as object, parameters: { ...parameters,
-      ...('answers' in parameters ? { answers: translate(parameters.answers, 'answers', `${path}.parameters.answers`, map, special, depth + 1) } : {}) } };
+    return { ...translate(rest, key, path, map, special, direction, depth + 1) as object, parameters: { ...parameters,
+      ...('answers' in parameters ? { answers: translate(parameters.answers, 'answers', `${path}.parameters.answers`, map, special, direction, depth + 1) } : {}) } };
   }
   const replaced = special(value as Record<string, unknown>, path);
   if (replaced !== undefined) return replaced;
-  return Object.fromEntries(Object.entries(value).map(([name, item]) => [name, translate(item, name, `${path}.${name}`, map, special, depth + 1)]));
+  const fields = Object.fromEntries(Object.entries(value).map(([name, item]) => [name, translate(item, name, `${path}.${name}`, map, special, direction, depth + 1)]));
+  if (direction === 'output') {
+    if (fields.kind === 'association') fields.kind = 'entry';
+    if ('association' in fields) { fields.entry = fields.association; delete fields.association; }
+    if ('associationDependencies' in fields) { fields.entryDependencies = fields.associationDependencies; delete fields.associationDependencies; }
+    if (fields.kind === 'predefined') delete fields.policy;
+  } else {
+    // An internal member spelling is never a hosted alias.
+    if (fields.kind === 'association' || 'association' in fields ||
+        fields.kind === 'entity' && ('topic' in fields || fields.role === 'identification' || fields.role === 'topic')) return null;
+    if (fields.kind === 'designation' || fields.kind === 'entry' && !path.startsWith('$.requests[')) {
+      fields.association = fields.entry;
+      delete fields.entry;
+      if (fields.kind === 'entry') fields.kind = 'association';
+    }
+  }
+  return fields;
 }
 
 const exact = { type: 'string', description: 'An exact handle supplied in this dialogue.' };
@@ -58,15 +74,18 @@ const local = { type: 'object', additionalProperties: false, required: ['local']
 const reference = { description: 'A supplied handle, or { local: <key> } for something in this submission.', anyOf: [{ type: 'string' }, local] };
 const content = { type: 'object', additionalProperties: false, required: ['investigram', 'item'], properties: { investigram: reference, item: { type: 'string' } } };
 const use = { type: 'object', additionalProperties: false, required: ['investigram', 'declaration'], properties: { investigram: reference, declaration: { type: 'string' } } };
+const attribute = { type: 'object', additionalProperties: false, required: ['key', 'entity', 'type', 'label', 'meaning'], properties: {
+  key: { type: 'string' }, entity: reference, type: { enum: ['concern', 'collection'] }, label: { type: 'string' }, meaning: { type: 'string' },
+  itemType: { type: 'string' }, acceptanceContract } };
 const member = { anyOf: [
   { type: 'object', additionalProperties: false, required: ['kind', 'item'], properties: { kind: { const: 'item' }, item: content } },
-  { type: 'object', additionalProperties: false, required: ['kind', 'association'], properties: { kind: { const: 'association' }, association: use } }] };
+  { type: 'object', additionalProperties: false, required: ['kind', 'entry'], properties: { kind: { const: 'entry' }, entry: use } }] };
 const grounds = { type: 'object', additionalProperties: false, required: ['text'], properties: { text: { type: 'string' }, evidence: strings, support: { type: 'array', items: content } } };
 const subject = { anyOf: [
   { type: 'object', additionalProperties: false, required: ['kind', 'object'], properties: { kind: { const: 'book-object' }, object: reference } },
   { type: 'object', additionalProperties: false, required: ['kind', 'scope'], properties: { kind: { const: 'scope' }, scope: { type: 'string' } } },
   { type: 'object', additionalProperties: false, required: ['kind', 'investigram'], properties: { kind: { const: 'investigram' }, investigram: reference } },
-  { type: 'object', additionalProperties: false, required: ['kind', 'association'], properties: { kind: { const: 'designation' }, association: use } },
+  { type: 'object', additionalProperties: false, required: ['kind', 'entry'], properties: { kind: { const: 'designation' }, entry: use } },
   { type: 'object', additionalProperties: false, required: ['kind', 'entity'], properties: { kind: { const: 'entity' }, entity: reference } },
   { type: 'object', additionalProperties: false, required: ['kind', 'item'], properties: { kind: { const: 'content' }, item: content, component: { type: 'string', description: componentSelectorGuidance } } }] };
 const investigram = { type: 'object', additionalProperties: false, required: ['key', 'qualification'], properties: {
@@ -75,13 +94,14 @@ const investigram = { type: 'object', additionalProperties: false, required: ['k
     key: { type: 'string' }, kind: { type: 'string', enum: ['page-node', 'account-node', 'book-tag', 'book-relationship'] }, result: reference,
     endpoints: { type: 'array', items: reference, minItems: 2, maxItems: 2 } } } },
   entities: { type: 'array', items: { type: 'object', additionalProperties: false, required: ['key', 'entityKind'], properties: { key: { type: 'string' }, entityKind: { type: 'string' } } } },
+  attributes: { type: 'array', items: attribute },
   referents: { type: 'array', items: reference },
   items: { type: 'array', items: { type: 'object', additionalProperties: false, required: ['key', 'type', 'body'], properties: {
     key: { type: 'string' }, type: { type: 'string' }, body: { type: 'object', description: 'Always an object; for prose { text }.' },
     acceptanceContract, referents: { type: 'array', items: reference }, evidence: strings, support: { type: 'array', items: content }, qualification } } },
   declarations: { type: 'array', items: { type: 'object', additionalProperties: false, required: ['key', 'operation'], properties: {
     key: { type: 'string' }, operation: { type: 'string', enum: ['add', 'supersede', 'withdraw'] },
-    target: { type: 'object', description: '{ kind: "entity", entity, role: "identification" }, { kind: "entity", entity, role: "topic", topic } or { kind: "result", result }. Omitted for a withdrawal.' },
+    target: { type: 'object', description: '{ kind: "entity", entity, attribute: exact key or { local: key } } or { kind: "result", result }. Omitted for a withdrawal.' },
     acceptanceContract, members: { type: 'array', items: member }, displaces: { type: 'array', items: use }, grounds, qualification } } },
   options: { type: 'array', items: { type: 'object', additionalProperties: false, required: ['key', 'meaning', 'request'], properties: {
     key: { type: 'string' }, meaning: { type: 'string' },
@@ -101,15 +121,18 @@ export const contributionFunctions: FunctionTool[] = [
     description: [
       'Request qualified information. Results correspond to requests in order. Use exact supplied handles, never paths or names.',
       'Program evidence, by record handle: { kind: "orientation", subject?: group } gives a bounded configured-module hierarchy; navigate with orientation(group). { kind: "modules" | "organization" }, or { kind: "inspect" | "exports" | "dependencies" | "dependents" | "membership" | "group" | "source", subject }. Follow page.next by repeating the request with cursor.',
-      'Retained analysis, by exact identity: { kind: "baseline", entity } for the standing identifications of a thing; { kind: "inventory", scope, inventory: "current-only" | "all-history" } for addresses only, where scope is { kind: "entity", entity, role: "identification" | "any" }, { kind: "entity", entity, role: "topic", topic: <key or null> } or { kind: "result", result };',
-      '{ kind: "association", association: { investigram, declaration }, content?: true } for one exact use with its grounds, standing and optionally its content; { kind: "declaration", declaration: { investigram, declaration } }; { kind: "item", item: { investigram, item }, excerptCharacters? } for content on its own; { kind: "member", association, item } for content as part of a use;',
+      'Retained analysis by exact identity. Use { kind: "entity-context", entity } or { kind: "attribute-catalogue", informand } for an Entity, result or accessible book object. Read { kind: "definition", informand, attribute } by exact key.',
+      'Request { kind: "inventory", scope, inventory: "current-only" | "all-history" } for addresses only. Scope is { kind: "entity", entity, role: "any" }, { kind: "entity", entity, attribute } or { kind: "result", result }. For inventories and attribute catalogues set limit (1–256, default 32) and use next as continuation on the same scope for the frozen remainder.',
+      'Use { kind: "entry", entry: { investigram, declaration }, content?: true } for one exact use with its grounds, standing and optionally direct content. Use { kind: "declaration", declaration: { investigram, declaration } } for a declaration, { kind: "item", item: { investigram, item }, excerptCharacters? } for content alone or { kind: "member", entry, item, excerptCharacters? } for content through an entry.',
+      'For historical review only, follow a prior-answer history page with { kind: "review-inventory", continuation, limit? }. Use review-entry and review-member with the same arguments as entry and member for that inquiry’s earlier answers and their membership. Ordinary requests acquire support. For the exact object of examination use examine-entry, examine-member or examine-item to recover omitted material or an excerpt.',
+      'For a fixed whole contribution, recovery.entries gives requests including examine-definition, examine-declaration and examine-metadata. Use { kind: "examine-parts", investigram, continuation?, limit? } with recovery.next as continuation. Addresses alone deliver no content. Follow continuations within this dialog.',
       '{ kind: "contribution", investigram } for a whole contribution; { kind: "designations", result, content?: true } for the current answers of a question; { kind: "metadata", address: { investigram, metadata: "option" | "illustration" | "inconsistency", key } }; { kind: "referents", entity } for handles of content that names a thing.',
       'An inventory, a handle or a notice is not the content it refers to. Unavailable or omitted information is not evidence of absence.',
       'Book/account capabilities, when authorized by the inquiry: { kind: "book-object", object }; { kind: "discovery", scope, limit?, continuation? }; { kind: "register-inquiry", request: { operation, subjects, parameters?, resultContract? } }. Follow the operation guidance and captured declarations. Registration retains identity only; it never executes the registered question.',
     ].join(' '),
     parameters: { type: 'object', additionalProperties: false, required: ['requests'], properties: { requests: { type: 'array', items: { type: 'object', additionalProperties: true, required: ['kind'],
       properties: { kind: { type: 'string' }, subject: exact, cursor: { type: 'string' }, entity: exact, investigram: exact, result: exact,
-        association: address('declaration'), declaration: address('declaration'), item: address('item'), content: { type: 'boolean' }, excerptCharacters: { type: 'integer', minimum: 0 },
+        informand: exact, attribute: { type: 'string' }, entry: address('declaration'), declaration: address('declaration'), item: address('item'), content: { type: 'boolean' }, excerptCharacters: { type: 'integer', minimum: 0 },
         object: exact, continuation: exact, limit: { type: 'integer' }, request: { type: 'object' },
         inventory: { type: 'string', enum: ['current-only', 'all-history'] }, scope: { type: 'object' }, address: { type: 'object' } } } } } } },
   { type: 'function', name: 'submit_contribution', strict: false,
@@ -133,7 +156,7 @@ export const contributionProtocol: WireProtocol<DialogInput, DialogReply> = {
     const item = (object: Record<string, unknown>, path: string, map: (value: string, path: string) => string, encodeNative: boolean): unknown => {
       if (typeof object.type !== 'string' || !Object.hasOwn(object, 'body')) return undefined;
       const { body, ...rest } = object;
-      const fields = translate(rest, '', path, map, () => undefined) as Record<string, unknown>;
+      const fields = translate(rest, '', path, map, () => undefined, encodeNative ? 'output' : 'input') as Record<string, unknown>;
       if (!body || typeof body !== 'object' || Array.isArray(body)) return { ...fields, body };
       const value = body as Record<string, unknown>;
       const reference = (value: unknown, at: string) => typeof value === 'string' ? map(value, at) : value;
@@ -142,7 +165,7 @@ export const contributionProtocol: WireProtocol<DialogInput, DialogReply> = {
         for (const [field, key] of [['tags', 'tag'], ['destinations', 'page'], ['relationships', 'relationship']] as const) if (Array.isArray(value[field])) mapped[field] = value[field].map((entry: Record<string, unknown>, index: number) => ({ ...entry, [key]: reference(entry[key], `${path}.body.${field}[${index}].${key}`) }));
         return { ...fields, body: mapped };
       }
-      const tagSelection = (selection: unknown, at: string) => translate(selection, '', at, map, () => undefined);
+      const tagSelection = (selection: unknown, at: string) => translate(selection, '', at, map, () => undefined, encodeNative ? 'output' : 'input');
       if (object.type === 'book-tag-assignment') return { ...fields, body: tagSelection(value, `${path}.body`) };
       if (object.type === 'book-relationship-assertion') return { ...fields, body: { ...value,
         broader: reference(value.broader, `${path}.body.broader`), narrower: reference(value.narrower, `${path}.body.narrower`),
@@ -161,13 +184,15 @@ export const contributionProtocol: WireProtocol<DialogInput, DialogReply> = {
       // Unknown content types and literal bodies have no inferred reference positions.
       return { ...fields, body };
     };
+    // Translate structural vocabulary at the transport boundary. Local keys, program
+    // records, parameters, typed bodies and receipt dictionaries keep literal spelling.
     const encode = (value: unknown, path: string): unknown => translate(value, '', path, reference => references.handle(reference),
       // A program-evidence response is translated by its typed record structure; the wrapper's own fields by key.
       (object, at): unknown => object.tool === 'evidence' && 'response' in object ? { ...object, response: references.evidenceResponse(object.response, `${at}.response`),
         entities: encode(object.entities, `${at}.entities`), retained: encode(object.retained, `${at}.retained`), retainedOmitted: encode(object.retainedOmitted, `${at}.retainedOmitted`) }
         : item(object, at, reference => references.handle(reference), true));
     const decode = (value: unknown, path: string) => translate(value, '', path, (handle, at) => references.resolve(handle, at),
-      (object, at) => item(object, at, (handle, where) => references.resolve(handle, where), false));
+      (object, at) => item(object, at, (handle, where) => references.resolve(handle, where), false), 'input');
     return {
       message(input) {
         references.begin();

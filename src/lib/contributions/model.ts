@@ -1,3 +1,5 @@
+import type { Informand } from './attributes.js';
+import type { Coverage, InventoryCoverage } from './acquisition.js';
 import type { DiscoveryScope, RegistrationAddress } from './discovery.js';
 import type { RecordId, SessionId } from '../records.js';
 
@@ -30,7 +32,8 @@ export interface ItemAddress { readonly investigram: InvestigramId; readonly ite
 /** Every declaration is addressed through its owner. Additions and supersessions establish an association at that address. */
 export interface DeclarationAddress { readonly investigram: InvestigramId; readonly declaration: string }
 export type AssociationAddress = DeclarationAddress;
-export type ChangeAddress = DeclarationAddress | RegistrationAddress;
+export interface EstablishmentAddress { readonly informand: Informand; readonly attribute: string }
+export type ChangeAddress = DeclarationAddress | RegistrationAddress | EstablishmentAddress;
 export interface MetadataAddress {
   readonly investigram: InvestigramId;
   readonly metadata: 'option' | 'illustration' | 'inconsistency';
@@ -109,7 +112,12 @@ export interface Invocation {
 export interface QueryResult { readonly kind: 'query-result'; readonly id: QueryResultId; readonly session: SessionId; readonly origin: InvocationId }
 
 /** A content contract's explicit reason to reconsider uses when this exact association changes. */
-export interface AssociationDependency { readonly association: AssociationAddress; readonly meaning: string }
+export interface AssociationDependency { readonly component?: string; readonly association: AssociationAddress; readonly meaning: string }
+
+export function dependenciesFor(item: ContentItem, component?: string): readonly AssociationDependency[] {
+  return component === undefined ? item.associationDependencies
+    : item.associationDependencies.filter(dependency => dependency.component === undefined || dependency.component === component);
+}
 
 export interface ContentItem {
   readonly domain: InvestigationDomain;
@@ -132,8 +140,7 @@ export interface ContentItem {
 
 export type AssociationTarget =
   | { readonly kind: 'book-object'; readonly object: BookObjectId; readonly role: BookRole }
-  | { readonly kind: 'entity'; readonly entity: EntityId; readonly role: 'identification' }
-  | { readonly kind: 'entity'; readonly entity: EntityId; readonly role: 'topic'; readonly topic: string }
+  | { readonly kind: 'entity'; readonly entity: EntityId; readonly attribute: string }
   | { readonly kind: 'result'; readonly result: QueryResultId };
 export type Member =
   | { readonly kind: 'item'; readonly item: ItemAddress }
@@ -212,22 +219,21 @@ export interface Producer {
 }
 
 export type SelectionScope =
+  | { readonly kind: 'entity'; readonly entity: EntityId; readonly attribute: string; readonly role?: never }
   | { readonly kind: 'book-object'; readonly object: BookObjectId; readonly role: BookRole | 'any' }
-  | { readonly kind: 'entity'; readonly entity: EntityId; readonly role: 'identification' }
-  /** Every association of the Entity, whatever its role. */
+  /** Every entry across the Entity’s visible attributes. */
   | { readonly kind: 'entity'; readonly entity: EntityId; readonly role: 'any' }
-  /** Topical associations; a null topic selects every topic key. */
-  | { readonly kind: 'entity'; readonly entity: EntityId; readonly role: 'topic'; readonly topic: string | null }
   | { readonly kind: 'result'; readonly result: QueryResultId };
 
 /** Only references already delivered to this producer; no restricted change identity or details. */
 export type AffectedInput =
+  | { readonly kind: 'scope'; readonly scope: SelectionScope }
   | { readonly kind: 'item'; readonly item: ItemAddress }
   | { readonly kind: 'association'; readonly association: AssociationAddress }
   | { readonly kind: 'declaration'; readonly declaration: DeclarationAddress }
   | { readonly kind: 'metadata'; readonly address: MetadataAddress };
 export interface RestrictedConcernNotice {
-  readonly operation: 'restricted-concerns';
+  readonly operation: 'restricted-warning';
   readonly change: null;
   readonly count: number;
   readonly affected: readonly AffectedInput[];
@@ -236,32 +242,65 @@ export interface RestrictedConcernNotice {
 }
 /**
  * Substantive information actually supplied to one producing execution, with its delivery position.
- * `concerns` records the exact changes disclosed with a delivery as concerns: producing-context
- * causes of the owner and, for a use, its membership and content-owner causes. They reached the
+ * `causes` records the exact changes disclosed with a delivery as causes: producing-context
+ * causes of the declaring owner and, for a use, its membership causes. They reached the
  * producer identified exactly, so the history must show them.
  */
-export type Delivery =
+export type DeliveryPurpose = 'support' | 'historical-review' | 'fixed-examination';
+export type Delivery = DeliveryRecord & { readonly purposes: readonly DeliveryPurpose[] };
+
+/** The exact selection remains visible even when an alternative supplied the cause. */
+export type EntryRoute = (
+  | { readonly kind: 'membership'; readonly association: AssociationAddress }
+  | { readonly kind: 'declared-dependency'; readonly association: AssociationAddress; readonly item: ItemAddress; readonly meaning: string }
+  | { readonly kind: 'through-entry'; readonly association: AssociationAddress }
+) & { readonly via?: AssociationAddress };
+
+/** How a recorded change reached the status bearer. Proximal references; not an enumeration of every path. */
+export type CauseRoute =
+  | { readonly kind: 'attribute-catalogue'; readonly informand: Informand }
+  | { readonly kind: 'discovery-scope'; readonly scope: DiscoveryScope; readonly effect: 'addition' | 'removal' }
+  /** Later displacement of an exact association use that was received. */
+  | { readonly kind: 'exact'; readonly association: AssociationAddress }
+  /** Later addition within, or removal from, an acquired inventory or selection scope. */
+  | { readonly kind: 'scope'; readonly scope: SelectionScope; readonly effect: 'addition' | 'removal'; readonly association: AssociationAddress }
+  /** A producing-context concern of supplied information's generating investigram. */
+  | { readonly kind: 'inherited'; readonly from: InvestigramId }
+  | { readonly kind: 'value'; readonly scope: SelectionScope; readonly association: AssociationAddress }
+  | EntryRoute;
+
+export interface NoticeRoutes {
+  readonly routes: readonly CauseRoute[];
+  /** Total omitted for size or Domain, including the withheld subset below. */
+  readonly omittedRoutes: number;
+  readonly withheldRoutes?: number;
+}
+export type DeliveryRecord =
+  | (NoticeRoutes & { readonly kind: 'establishment-notice'; readonly position: number; readonly change: EstablishmentAddress })
+  | { readonly kind: 'attribute-catalogue'; readonly informand: Informand; readonly position: number; readonly domain: InvestigationDomain;
+      readonly listed: readonly string[]; readonly compact: readonly string[]; readonly coverage: Coverage }
+  | { readonly kind: 'definition'; readonly informand: Informand; readonly attribute: string; readonly position: number; readonly domain: InvestigationDomain }
   | { readonly kind: 'restricted-concern-notice'; readonly position: number; readonly notice: RestrictedConcernNotice }
-  | { readonly kind: 'discovery-scope'; readonly position: number; readonly scope: DiscoveryScope; readonly domain: InvestigationDomain; readonly population: RecordId; readonly listed: readonly (QueryResultId | BookObjectId)[]; readonly assignments: readonly AssociationAddress[]; readonly complete: boolean }
-  | { readonly kind: 'registration-notice'; readonly position: number; readonly change: RegistrationAddress }
+  | { readonly kind: 'discovery-scope'; readonly position: number; readonly coverage: Coverage; readonly withheld: number; readonly scope: DiscoveryScope; readonly domain: InvestigationDomain; readonly population: RecordId; readonly listed: readonly (QueryResultId | BookObjectId)[]; readonly assignments: readonly AssociationAddress[]; readonly complete: boolean }
+  | (NoticeRoutes & { readonly kind: 'registration-notice'; readonly position: number; readonly change: RegistrationAddress })
   | { readonly kind: 'item'; readonly position: number; readonly item: ItemAddress;
     /** The exact association route when delivered as a particular use. */
-    readonly route: AssociationAddress | null; readonly coverage: 'complete' | 'excerpt';
+    readonly route: AssociationAddress | null; readonly component?: string; readonly coverage: 'complete' | 'excerpt';
     /**
      * The portion actually delivered when bounded: a prefix of the item's serialized body, by
      * UTF-16 code units. With the immutable item this identifies exactly what arrived. Null for complete delivery.
      */
     readonly excerpt: { readonly deliveredCharacters: number; readonly omittedCharacters: number } | null;
-    readonly concerns: readonly ChangeAddress[] }
+    readonly causes: readonly ChangeAddress[] }
   | { readonly kind: 'association'; readonly position: number; readonly association: AssociationAddress;
     /** Displacements already accepted and disclosed with this delivery. */
-    readonly disclosed: readonly DeclarationAddress[]; readonly concerns: readonly ChangeAddress[] }
-  | { readonly kind: 'declaration'; readonly position: number; readonly declaration: DeclarationAddress; readonly concerns: readonly ChangeAddress[] }
+    readonly disclosed: readonly DeclarationAddress[]; readonly causes: readonly ChangeAddress[] }
+  | { readonly kind: 'declaration'; readonly position: number; readonly declaration: DeclarationAddress; readonly causes: readonly ChangeAddress[] }
   | { readonly kind: 'scope'; readonly position: number; readonly scope: SelectionScope; readonly domain: InvestigationDomain;
-    readonly inventory: 'current-only' | 'all-history'; readonly listed: readonly AssociationAddress[]; readonly complete: boolean }
+    readonly inventory: 'current-only' | 'all-history'; readonly coverage?: InventoryCoverage; readonly listed: readonly AssociationAddress[]; readonly complete: boolean }
   /** An exact change notice; not delivery of replacement content. */
-  | { readonly kind: 'notice'; readonly position: number; readonly change: DeclarationAddress }
-  | { readonly kind: 'metadata'; readonly position: number; readonly address: MetadataAddress; readonly concerns: readonly ChangeAddress[] }
+  | (NoticeRoutes & { readonly kind: 'notice'; readonly position: number; readonly change: DeclarationAddress })
+  | { readonly kind: 'metadata'; readonly position: number; readonly address: MetadataAddress; readonly causes: readonly ChangeAddress[] }
   /** Discovery-only handles; no content exposure. */
   | { readonly kind: 'discovery'; readonly position: number; readonly referent: EntityId; readonly handles: readonly ItemAddress[]; readonly complete: boolean; readonly withheld: number };
 
@@ -323,7 +362,7 @@ export interface Production {
   readonly investigrams: readonly InvestigramId[];
   readonly partial?: PartialRetention;
   /** Accepted organizer submissions and their knowledge boundaries (delivery counts), independent of terminal outcome. */
-  readonly submissions?: readonly { readonly position: number; readonly deliveries: number; readonly investigrams: readonly InvestigramId[]; readonly report: ProducerReport | null }[];
+  readonly submissions?: readonly { readonly position: number; readonly deliveries: number; readonly evidence: readonly RecordId[]; readonly investigrams: readonly InvestigramId[]; readonly report: ProducerReport | null }[];
 }
 
 // Submission shapes. References are either retained identities or submission-local keys.
@@ -343,9 +382,8 @@ export interface SubmittedQualification {
 }
 export interface SubmittedGrounds { readonly text: string; readonly evidence?: readonly RecordId[]; readonly support?: readonly SubmittedItemRef[] }
 export type SubmittedTarget =
+  | { readonly kind: 'entity'; readonly entity: EntityRef; readonly attribute: string | { readonly local: string } }
   | { readonly kind: 'book-object'; readonly object: BookObjectId | { readonly local: string }; readonly role: BookRole }
-  | { readonly kind: 'entity'; readonly entity: EntityRef; readonly role: 'identification' }
-  | { readonly kind: 'entity'; readonly entity: EntityRef; readonly role: 'topic'; readonly topic: string }
   | { readonly kind: 'result'; readonly result: QueryResultId | { readonly local: string } };
 export type SubmittedDeclaration = { readonly acceptanceContract?: string } & (
   | { readonly key: string; readonly operation: 'add'; readonly target: SubmittedTarget; readonly members: readonly SubmittedMember[];
@@ -372,6 +410,10 @@ export interface SubmittedInvestigram {
   readonly providerKey?: string | null;
   readonly qualification?: SubmittedQualification | null;
   readonly entities?: readonly SubmittedEntity[];
+  readonly attributes?: readonly {
+    readonly key: string; readonly entity: EntityRef; readonly type: 'concern' | 'collection';
+    readonly label: string; readonly meaning: string; readonly itemType?: string; readonly acceptanceContract?: string;
+  }[];
   readonly bookObjects?: readonly (
     | { readonly key: string; readonly kind: 'book-tag' }
     | { readonly key: string; readonly kind: 'page-node' | 'account-node'; readonly result: QueryResultId | { readonly local: string } }
@@ -414,17 +456,15 @@ export class UnknownReference extends Error {}
 /** A malformed acquisition request. Nothing is delivered or recorded for it. */
 export class InvalidAcquisition extends Error {}
 
-export const addressKey = (address: ChangeAddress): string => 'registration' in address ? `registration ${address.registration}` : `${address.investigram}#${address.declaration}`;
+export const addressKey = (address: ChangeAddress): string => 'informand' in address ? `attribute ${address.informand} ${address.attribute}` : 'registration' in address ? `registration ${address.registration}` : `${address.investigram}#${address.declaration}`;
 export const itemKey = (address: ItemAddress): string => `${address.investigram}#${address.item}`;
 export function targetKey(target: AssociationTarget): string {
   return target.kind === 'book-object' ? `book ${target.object} ${target.role}` : target.kind === 'result' ? `result ${target.result}`
-    : target.role === 'identification' ? `entity ${target.entity} identification` : `entity ${target.entity} topic ${JSON.stringify(target.topic)}`;
+    : `entity ${target.entity} attribute ${JSON.stringify(target.attribute)}`;
 }
 export function inScope(scope: SelectionScope, target: AssociationTarget): boolean {
   if (scope.kind === 'book-object') return target.kind === 'book-object' && target.object === scope.object && (scope.role === 'any' || target.role === scope.role);
   if (scope.kind === 'result') return target.kind === 'result' && target.result === scope.result;
   if (target.kind !== 'entity' || target.entity !== scope.entity) return false;
-  if (scope.role === 'any') return true;
-  if (scope.role === 'identification') return target.role === 'identification';
-  return target.role === 'topic' && (scope.topic === null || scope.topic === target.topic);
+  return scope.role === 'any' || target.attribute === scope.attribute;
 }

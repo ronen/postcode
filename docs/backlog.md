@@ -20,6 +20,26 @@ Describe the need, why it matters, and relevant constraints without designing th
 
 ## Candidates
 
+<a id="crowded-attribute-catalogues"></a>
+## Assess discovery in crowded attribute catalogues
+
+Added: 2026-12-18
+Origin: [Information model trials](../records/validation/information-model/complete-system.md#finding-runtime-values) and [integrated review](../records/reviews/information-model/2026-12-18-integrated-round-5-claude-findings.md#observations)
+Area: investigator context and discovery
+
+Two investigations missed a conflicting account beyond the first 32 definitions. In a [repeat with the same questions and operation](../records/validation/information-model/crowded-startup.md), all 47 definitions fit at startup. The investigator read the competing entries on concern 47 and the follow-up refined concern 46. The pair used ten requests instead of six and more than twice the input tokens. A [multi-subject review](../records/reviews/information-model/2026-12-18-integrated-round-6-claude-findings.md) found that expanded pages could together prevent the first exchange. Distinct Entities now share a [provisional 96,000-character allowance](../records/validation/information-model/crowded-startup.md#shared-startup-allowance) for startup definitions.
+
+A single repeat cannot establish reliable discovery, selective revision or typical cost. Reassess the allowance in representative multi-Entity investigations. Measure which entries investigators find through shorter pages, the cost of resending history and how much room remains for later work. Revisit ordering and other ways to discover relevant accounts. During operational reassessment, check how often warnings from unrelated catalogue additions lead to useful work and what reviewing them costs.
+
+<a id="restricted-warning-cost"></a>
+## Assess restricted warning counts and processing cost
+
+Added: 2026-12-18
+Origin: [Integrated review](../records/reviews/information-model/2026-12-18-integrated-round-5-claude-findings.md#observations) and [controlled measurements](../records/validation/information-model/complete-system.md)
+Area: reconsideration and Domain disclosure
+
+Withheld details on an entry and its owner can overlap. Assess how to make that overlap clear without disclosing restricted information. Repeated checks on an open production can revisit many of the same receipts and assignments. Measure representative larger workloads before relying on this behavior for recursive reassessment. Preserve exact attribution and the limits on what an Architecture reader can learn about Book changes.
+
 <a id="audit-retained-content-client-access"></a>
 ## Audit retained-content client access
 
