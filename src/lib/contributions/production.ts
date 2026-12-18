@@ -319,12 +319,15 @@ export class ProductionHandle {
    */
   member(route: AssociationAddress, address: ItemAddress, options: { readonly excerptCharacters?: number; readonly component?: string } = {}):
   { readonly association: DeliveredAssociation; readonly item: DeliveredItem } {
-    // The whole request is checked before either part is delivered or recorded.
     this.#bound(options.excerptCharacters);
     if (!this.#ledger.association(route).declaration.members.some(member => member.kind === 'item'
       && member.item.investigram === address.investigram && member.item.item === address.item)) throw new InvalidAcquisition('Item is not a member of the stated entry.');
     this.#access(this.#ledger.item(address).domain);
-    return { association: this.association(route), item: this.#item(address, { investigram: route.investigram, declaration: route.declaration }, options.excerptCharacters, options.component) };
+    // A failed item selection must also discard the entry and any displacement grounds.
+    return this.#atomic(() => ({
+      association: this.association(route),
+      item: this.#item(address, { investigram: route.investigram, declaration: route.declaration }, options.excerptCharacters, options.component),
+    }));
   }
 
   #change(change: DeclarationAddress): DeliveredChange {

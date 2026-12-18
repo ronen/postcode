@@ -422,6 +422,36 @@ test('content delivered as a member of a use arrives with that use\'s known disp
   assert.deepEqual(known.pending(), []);
 });
 
+test('a failed member component read cannot add support to a publication', () => {
+  const ledger = createLedger(), module = discoverModule(ledger).entity('module');
+  const a = account(ledger, module, 'a'), use = a.use('a', 'u'), item = a.item('a', 'p');
+  const reader = account(ledger, module, 'reader', handle => {
+    handle.item(item);
+    assert.throws(() => handle.member(use, item, { component: 'missing' }), InvalidAcquisition);
+  });
+  withdraw(ledger, 'withdraw', use);
+  assert.deepEqual(causes(ledger, reader.investigram('reader')), []);
+  assert.deepEqual(ledger.production(reader.handle.id).deliveries.map(d => d.kind), ['item']);
+});
+
+test('a failed member component read cannot disclose a pending displacement or its grounds', () => {
+  const ledger = createLedger(), module = discoverModule(ledger).entity('module');
+  const a = account(ledger, module, 'a'), use = a.use('a', 'u'), item = a.item('a', 'p');
+  const reader = ledger.begin({ producer: agentic('reader') });
+  reader.association(use);
+  const change = withdraw(ledger, 'withdraw', use).use('withdraw', 'w');
+  const before = reader.deliveries, pending = reader.pending();
+  assert.deepEqual(pending.map(cause => cause.change), [change]);
+  assert.throws(() => reader.member(use, item, { component: 'missing' }), InvalidAcquisition);
+  assert.deepEqual(reader.pending(), pending);
+  assert.deepEqual(reader.deliveries, before);
+  // Only a successful retry supplies the displaced entry and its qualified grounds.
+  reader.member(use, item);
+  assert.deepEqual(reader.pending(), []);
+  assert.deepEqual(reader.deliveries.slice(before.length).map(d => d.kind), ['association', 'declaration', 'item']);
+  ledger.abandon(reader, 'not-submitted');
+});
+
 test('recorded deliveries are owned immutable captures that a caller cannot rewrite', () => {
   const ledger = createLedger(), module = discoverModule(ledger).entity('module');
   const a = account(ledger, module, 'a'), original = a.item('a', 'p'), use = a.use('a', 'u');
