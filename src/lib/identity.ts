@@ -18,7 +18,7 @@ export const methods = {
   expansions: 'postcode/typescript-expansions@3',
   handles: 'postcode/module-handles@5',
   organization: 'postcode/organization@3',
-  contributions: 'postcode/contributions@24',
+  contributions: 'postcode/contributions@25',
   contributionStatus: 'postcode/contribution-status@9',
   moduleIdentificationPolicy: 'postcode/module-identification-policy@2',
   nativeFindingPolicy: 'postcode/native-finding-policy@2',

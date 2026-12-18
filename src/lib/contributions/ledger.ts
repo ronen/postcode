@@ -51,14 +51,20 @@ export interface NamePopulation {
   readonly position: number;
   readonly history: boolean;
 }
-export interface NameMatch {
+interface IndexedName {
   readonly attribute: string;
-  readonly qualification: Qualification | null;
-  readonly itemQualification: Qualification | null;
   readonly entity: EntityId;
   readonly association: AssociationAddress;
   readonly item: ItemAddress;
   readonly name: IdentifyingName;
+}
+export interface NameMatch extends IndexedName {
+  /** The declaration and item each fall back to their own visible owner's qualification. */
+  readonly qualification: Qualification | null;
+  readonly itemQualification: Qualification | null;
+  /** Owner limitations also apply when a narrower qualification is present. */
+  readonly ownerQualification: Qualification | null;
+  readonly itemOwnerQualification: Qualification | null;
   readonly standing: Standing;
 }
 export interface LedgerOptions {
@@ -155,7 +161,7 @@ export class ContributionLedger {
   readonly #referencing = new Map<EntityId, ItemAddress[]>();
   readonly #inconsistencies = new Map<string, MetadataAddress[]>();
   readonly #inconsistenciesWithin = new Map<InvestigramId, MetadataAddress[]>();
-  readonly #names = new Map<string, Omit<NameMatch, 'standing'>[]>();
+  readonly #names = new Map<string, IndexedName[]>();
 
   constructor(options: LedgerOptions) {
     const ownership = options.capture ? undefined : new ImmutableCapture();
@@ -362,11 +368,23 @@ export class ContributionLedger {
    */
   lookupName(name: string, options: { readonly history?: boolean; readonly domain?: InvestigationDomain } = {}): NamePopulation & {
     readonly name: string; readonly matches: readonly NameMatch[] } {
-    const matches = (this.#names.get(name) ?? [])
-      .filter(match => options.domain === 'book' || this.association(match.association).declaration.domain === 'architecture')
-      .map(match => ({ ...match, standing: this.standing(match.association) }))
-      .filter(match => options.history || match.standing.state === 'standing');
-    return freezeOwned({ name, history: options.history ?? false, population: 'structured-name-entries', domain: options.domain ?? 'architecture', position: this.position, matches });
+    const domain = options.domain ?? 'architecture';
+    const visible = (source: InvestigationDomain) => domain === 'book' || source === 'architecture';
+    const matches: NameMatch[] = [];
+    for (const match of this.#names.get(name) ?? []) {
+      const { declaration, owner } = this.association(match.association);
+      if (!visible(declaration.domain)) continue;
+      const standing = this.standing(match.association);
+      if (!options.history && standing.state !== 'standing') continue;
+      // An architectural output can belong to a Book producer on either side of the use.
+      const itemOwner = this.investigram(match.item.investigram);
+      const ownerQualification = visible(owner.domain) ? owner.qualification : null;
+      const itemOwnerQualification = visible(itemOwner.domain) ? itemOwner.qualification : null;
+      matches.push({ ...match, standing, ownerQualification, itemOwnerQualification,
+        qualification: declaration.qualification ?? ownerQualification,
+        itemQualification: this.item(match.item).qualification ?? itemOwnerQualification });
+    }
+    return freezeOwned({ name, history: options.history ?? false, population: 'structured-name-entries', domain, position: this.position, matches });
   }
 
   #subject(value: SubjectRef, basis: InquiryBasis): void {
@@ -1168,7 +1186,7 @@ export class ContributionLedger {
       for (const report of owner.inconsistencies) if (report.domain === 'architecture' && (!compatible(report.domain, report.endpoints) || !architecturalSupport(report.grounds.support))) deny('Architectural inconsistency cannot disclose book content');
     }
     for (const object of createdBooks.values()) if (object.kind === 'book-tag' && !retained.some(owner => owner.declarations.some(declaration => declaration.operation !== 'withdraw' && declaration.target.kind === 'book-object' && declaration.target.object === object.id && declaration.target.role === 'description'))) fail('A new tag requires a qualified name and description in the same submission');
-    const names: (Omit<NameMatch, 'standing'>)[] = [];
+    const names: IndexedName[] = [];
     for (const investigram of retained) for (const declaration of investigram.declarations) {
       if (declaration.operation === 'withdraw' || declaration.target.kind !== 'entity' || attributes.resolve(declaration.target.entity, declaration.target.attribute).label !== 'name') continue;
       for (const entry of declaration.members) {
@@ -1176,9 +1194,7 @@ export class ContributionLedger {
         const item = stagedItems.get(itemKey(entry.item)) ?? this.item(entry.item);
         for (const name of this.catalog.get(item.type)?.identifying?.(item.body) ?? []) {
           if (name.origin === 'generated-handle') continue;
-          const itemOwner = retainedById.get(entry.item.investigram) ?? this.investigram(entry.item.investigram);
           names.push(this.capture({ entity: declaration.target.entity, attribute: declaration.target.attribute,
-            qualification: declaration.qualification ?? investigram.qualification, itemQualification: item.qualification ?? itemOwner.qualification,
             association: { investigram: investigram.id, declaration: declaration.key }, item: entry.item, name }));
         }
       }

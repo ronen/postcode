@@ -723,6 +723,38 @@ test('assignments and relationship perspectives retain the exact definition whil
   assert.deepEqual(reader.member(result.use('map', 'assignment'), result.item('map', 'assignment')).item.dependencyDisplacements.map(c => c.change), [renamed]);
 });
 
+test('name lookup checks each owner independently for architectural outputs from Book producers', () => {
+  const ledger = create(), { module, survey, architecture } = mixed(ledger);
+  for (const [bookSource, bookNaming] of [[true, false], [false, true], [true, true]] as const) {
+    const name = 'Controller ' + bookSource + ' ' + bookNaming;
+    const source = submit(ledger, agentic(), [{ key: 'source', qualification: { limitations: [bookSource ? 'Private source' : 'Visible source'] },
+      items: [{ key: 'id', type: 'identification', qualification: { limitations: ['Visible item'] },
+        ...(bookSource ? { acceptanceContract: 'architectural-survey' } : {}), body: { name, nameOrigin: 'assigned', designation: name } }] }],
+    { invocation: (bookSource ? survey : architecture).invocation.id });
+    const item = source.item('source', 'id');
+    const classification = bookNaming ? { acceptanceContract: 'architectural-survey' } : {};
+    const naming = submit(ledger, agentic(), [{ key: 'naming', qualification: { limitations: [bookNaming ? 'Private naming' : 'Visible naming'] },
+      attributes: [{ key: 'role', entity: module, type: 'concern', label: 'name', meaning: 'Working name', ...classification }],
+      declarations: [{ key: 'identify', operation: 'add', ...classification, qualification: { limitations: ['Visible use'] },
+        target: { kind: 'entity', entity: module, attribute: { local: 'role' } }, members: [{ kind: 'item', item }] }] }],
+    { invocation: (bookNaming ? survey : architecture).invocation.id });
+    const association = naming.use('naming', 'identify');
+    const owner = ledger.investigram(association.investigram).qualification, itemOwner = ledger.investigram(item.investigram).qualification;
+    const specific = { qualification: ledger.declaration(association).qualification, itemQualification: ledger.item(item).qualification };
+    const privateUse = submit(ledger, agentic(), [{ key: 'editorial', qualification: { limitations: ['Private editorial use'] },
+      attributes: [{ key: 'title', entity: module, type: 'concern', label: 'name', meaning: 'Book title' }],
+      declarations: [{ key: 'title', operation: 'add', target: { kind: 'entity', entity: module, attribute: { local: 'title' } },
+        members: [{ kind: 'item', item }] }] }], { invocation: survey.invocation.id });
+    const broad = ledger.lookupName(name, { domain: 'book' }).matches;
+    assert.deepEqual(broad.map(match => match.association), [association, privateUse.use('editorial', 'title')]);
+    assert.partialDeepStrictEqual(broad[0], { ...specific, ownerQualification: owner, itemOwnerQualification: itemOwner });
+    const restricted = ledger.lookupName(name).matches;
+    assert.deepEqual(restricted.map(match => match.association), [association]);
+    assert.partialDeepStrictEqual(restricted[0], { ...specific, ownerQualification: bookNaming ? null : owner, itemOwnerQualification: bookSource ? null : itemOwner });
+    assert.doesNotMatch(JSON.stringify(restricted), /Private/);
+  }
+});
+
 test('Book and Architecture definitions keep separate populations even with equal labels and shared items', () => {
   const ledger = create(), { module, architecture, survey, result } = mixed(ledger);
   const visible = ledger.attributes(module, 'architecture');

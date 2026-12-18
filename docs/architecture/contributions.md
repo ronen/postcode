@@ -87,7 +87,7 @@ permission inferred from producer-declared metadata or the hosted submission sch
 Forward and reverse mapping both require the expected Entity kind and implemented
 modality. A host-authorized but incompatible mapping therefore cannot become a
 module-operation subject. Contribution acceptance uses
-`postcode/contributions@23`. The native tuple and common-ID formulas are unchanged.
+`postcode/contributions@25`. The native tuple and common-ID formulas are unchanged.
 
 
 Organization providers can emit new record IDs when a requested module requirement
@@ -131,7 +131,12 @@ associations for every selected item.
 
 The historical-name index includes structured names under the exact label
 `name` on modules, symbols, groups and interpreted Entities. Generated
-handles remain available for navigation. Architecture lookup excludes Book entries.
+handles remain available for navigation. Name lookup and subject resolution
+preserve separate qualifications for the declaration, the identifying
+item and their respective owners. When a declaration or item lacks its
+own qualification, it inherits its visible owner's qualification.
+Architecture lookup excludes Book entries and withholds each Book owner's
+qualification even when the declaration or item itself is architectural.
 Method-specific identification requires a use on the predefined `name`
 key and checks the producer of the selected finding. It includes displaced
 uses by default. General identification still includes independent accounts.

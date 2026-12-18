@@ -18,6 +18,8 @@ import { dependencyChildren, dependencyParents } from './projection-helpers.js';
 import { inspectOrganization } from './projection-helpers.js';
 import { inspect } from './projection-helpers.js';
 import { resolveSubjects } from '../src/lib/subject-resolution.js';
+import { sessionLedger } from '../src/lib/contributions/modules.js';
+import { agentic, session, submit } from './contribution-helpers.js';
 import { recordId } from '../src/lib/identity.js';
 import { moduleStandardExpansions } from '../src/lib/records.js';
 import type { EvaluationRecord } from '../src/lib/records.js';
@@ -45,6 +47,39 @@ test('missing and unknown subjects return self-contained reports without request
     assert.deepEqual(report.resolution.prerequisites, []);
   }
   assert.equal(put.mock.calls.length, 0);
+});
+
+test('name resolution preserves both owners alongside declaration and item qualifications through withdrawal', () => {
+  const store = new MemoryProgramRecordStore(), ledger = sessionLedger(store, session);
+  const name = 'Recovery controller';
+  const source = submit(ledger, agentic('source'), [{ key: 'source', qualification: { limitations: ['Source scope'] },
+    entities: [{ key: 'queue', entityKind: 'queue' }],
+    items: [{ key: 'id', type: 'identification', qualification: { limitations: ['Item scope'] },
+      body: { name, nameOrigin: 'assigned', designation: 'Coordinate retries' } }] }]);
+  const entity = source.entity('queue'), item = source.item('source', 'id');
+  const naming = submit(ledger, agentic('namer'), [{ key: 'naming', qualification: { limitations: ['Naming scope'] },
+    attributes: [{ key: 'role', entity, type: 'concern', label: 'name', meaning: 'Working name' }],
+    declarations: [{ key: 'identify', operation: 'add', qualification: { limitations: ['Declaration scope'] },
+      target: { kind: 'entity', entity, attribute: { local: 'role' } }, members: [{ kind: 'item', item }] }] }]);
+  const association = naming.use('naming', 'identify');
+  const resolve = () => resolveSubjects(store, session, lenses.inspect, { kind: 'name', value: name });
+  const first = resolve();
+  assert.equal(first.status, 'resolved');
+  const qualifications = {
+    qualification: ledger.declaration(association).qualification, ownerQualification: ledger.investigram(association.investigram).qualification,
+    itemQualification: ledger.item(item).qualification, itemOwnerQualification: ledger.investigram(item.investigram).qualification,
+  };
+  const matches = ledger.lookupName(name).matches;
+  assert.equal(matches.length, 1);
+  assert.partialDeepStrictEqual(matches[0], { association, item, ...qualifications });
+  assert.deepEqual(first.identifications, matches);
+  submit(ledger, agentic(), [{ key: 'retire', qualification: { limitations: ['Reconsider naming'] },
+    declarations: [{ key: 'withdraw', operation: 'withdraw', displaces: [association], grounds: { text: 'Name no longer used.' } }] }]);
+  assert.deepEqual(ledger.lookupName(name).matches, []);
+  assert.equal(first.identifications![0]!.standing.state, 'standing');
+  const historical = resolve();
+  assert.partialDeepStrictEqual(historical.identifications![0], { standing: { state: 'displaced' }, ...qualifications });
+  assert.ok(Object.isFrozen(historical.identifications![0]));
 });
 
 test('qualified name lookup preserves incomplete support and frozen candidates independently of subsequent work', async () => {
