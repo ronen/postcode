@@ -11,7 +11,8 @@ governs establishment and amendment. The dialog implements
 for exercised paths and limits. The status method implements
 [publication dependencies](../decisions/publication-dependencies.md).
 The [derivation audit](../../records/validation/information-model/derive-and-disclose.md)
-covers the controlled comparisons. Integrated trials remain outstanding.
+covers the controlled comparisons. The [complete-system report](../../records/validation/information-model/complete-system.md)
+compares earlier histories, live discovery and direct and supplied assessments.
 
 Module discovery is the first real producer. Each Session's record store has one contribution ledger paired with it and released with it. When a module evaluation is first recorded, each module's identifying finding is contributed once, under the discovery method, and a separately attributed deterministic policy uses that finding as the module's identification. A module record and its common Entity resolve to each other; equivalent recomputation recognizes the established finding and adds nothing, so a withdrawn identification is not renewed. A mechanical qualification can name only a Claim context of its own producing method.
 
@@ -19,7 +20,7 @@ Export evaluation is the second real producer. Each module's export finding is c
 
 The internal exports answer is the first consumer. It selects the discovery method's own identifying finding and the export method's own finding from the ledger, and captures each selected use's standing, causes, inconsistency reports and qualified displacement context in the retained answer. Fixed support retains each displacing declaration, its producer and owner/declaration qualifications, grounds evidence and supporting content. Export presentation labels these organizing judgments separately from the mechanical finding's qualification; raw evidence bodies stay in internal support, while optional source detail exposes declaration locations. Captured producing-context causes are shown under the displacing production, with exact cause references, routes, grounds and qualifications in the structured View. The warning does not reverse the displacement, reinstate an earlier use or qualify the mechanical finding as erroneous. Earlier exact answers keep their captured causes. This is read-only assembly and records no producer exposure. A finding stays selected after a use of it is displaced; a fresh answer then shows the displacement with its grounds, and an earlier answer keeps what it captured. The answer fails if a finding it needs was never contributed, so a producer that bypasses the ledger is detected.
 
-The implementation routes `summarize`, `explain`, `decompose` and `examine`, together with the M2 contribution Lenses, through the common dialog. Application configuration select the common hosted protocol; verification of this migration is offline only. The earlier M2 live trials do not verify the revised M3 guidance.
+The implementation routes `summarize`, `explain`, `decompose` and `examine`, together with the M2 contribution Lenses, through the common dialog. Application configuration selects the common hosted protocol. The complete-system report distinguishes hosted operations from those exercised only by controlled comparisons.
 
 The caller path accepts exact contribution, item/component and result-designation subjects. Inspection captures explicit associated uses and their standing, or an exact selected contribution, without running a dialog. A mixed inspection retains a separate native answer alongside its common selection. Name lookup also considers accumulated identifying contributions, including historical names with their standing disclosed; a match is not a claim of canonical naming or a complete program-wide Entity population. The application returns complete fixed content and precise identities. CLI paging/continuations and compact aliases have retired. Exact replay and detached arrangement use the captured selection and support.
 
@@ -80,7 +81,7 @@ permission inferred from producer-declared metadata or the hosted submission sch
 Forward and reverse mapping both require the expected Entity kind and implemented
 modality. A host-authorized but incompatible mapping therefore cannot become a
 module-operation subject. Contribution acceptance uses
-`postcode/contributions@20`. The native tuple and common-ID formulas are unchanged.
+`postcode/contributions@23`. The native tuple and common-ID formulas are unchanged.
 
 
 Organization providers can emit new record IDs when a requested module requirement
@@ -251,7 +252,7 @@ Four responsibilities are kept apart:
 | Derived status | Standing and needs-reconsideration are computed from retained declarations, deliveries and membership under a versioned method. They are never written back into contributions. |
 | Outcome and fulfillment | What an attempt returned (nothing, an unrepaired invalid submission, or an accepted contribution) is reported separately from whether the selected answer meets its requested result contract. |
 
-Values returned by read access are immutable or fresh copies, so a caller cannot alter retained declarations, standing or indexes. General identification access returns the standing uses; a method-specific request selects by the method that produced the identifying content, not by the producer of the organizing declaration that uses it, and by default returns every use of that method's findings whatever its standing, with the use and its standing available separately.
+Values returned by read access are immutable or fresh copies, so a caller cannot alter retained declarations, standing or indexes. General identification access defaults to standing entries labelled `name` with identifying content. A method-specific request requires the predefined `name` key and checks the method that produced the identifying content. By default it returns the matching entries with their standing, including displaced entries.
 
 Read access to the ledger — identity resolution, name lookup, association and designation selection, status — involves no production and therefore records no exposure. This is the structural basis for answer assembly, browsing and host identity bookkeeping creating no producer exposure.
 

@@ -19,7 +19,25 @@ Agents can add independent accounts of a module and report inconsistencies
 with mechanical findings. They cannot supersede or withdraw a method's
 predefined entry. Reusing its data in another account leaves the mechanical
 answer unchanged. The [host acceptance rules](architecture/contributions.md#identities)
-currently coexist with role and topic selection in the investigation dialog.
+require an exact attribute key or an explicit local definition. Matching
+labels can describe different questions. A module subject supplies a page
+of visible definitions at startup. The investigator can continue the
+catalogue, list entries for a key and request selected content.
+
+For example, a module can have both the provider’s `exports` concern and
+an interpretation labelled “Exports” about runtime availability. Opening
+the mechanical finding alone can miss the interpretation. Supporting use
+of a concern follows changes to its standing alternatives, including
+unread ones. A reader of one independent collection entry needs a separate
+route, such as the assignment inventory, to follow additions to the set.
+The [trial observations](../records/validation/information-model/complete-system.md)
+show where investigators looked and what they missed.
+
+A later change can reach an answer through an earlier judgment’s supporting
+inputs up to publication. Historical review, fixed examination and bare
+literal text have different effects from acquiring an entry as support.
+A warning leaves standing and ordinary reuse intact. An already affected
+input may warrant inspection even if its reader has no new warning.
 
 The internal `inspect` Lens accepts a retained Query result as an exact reference or a
 typed `{ kind: 'result', result }` selection. The capture includes the defining
@@ -57,7 +75,7 @@ items and declarations retain their own acceptance classification. Architecture
 investigators cannot acquire book content through exact selections, mixed owners,
 support or metadata. Restricted owner qualification and change grounds are withheld
 with explicit limitations while standing remains visible. Architectural uses can be
-displaced only under architectural acceptance contracts. Restricted transitive concerns
+displaced only under architectural acceptance contracts. Restricted transitive warnings
 are disclosed during production without exposing or marking the hidden change as known.
 Book investigators may
 acquire architectural material. Client book access is inspection, not investigator

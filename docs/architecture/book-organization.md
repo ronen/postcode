@@ -82,9 +82,14 @@ Direct execution acquires qualified prior answers with their standing and expose
 historical designations through an inventory. A focus interprets competing briefs
 and explains refinements or unavailable context. If every answer has been displaced,
 startup supplies up to four historical answers, keeping the original brief and
-the most recent refinements. Startup requests up to three distinct association members
-from the selected focus answers or three current attributes of the characterized
-node. It reports when more are available for exact acquisition. Focus can create
+the most recent refinements. Startup requests up to three distinct entry members
+from the selected focus answers for historical review. A node investigator
+receives the current node inventory and up to three current entries as support.
+It reports when more are available for exact acquisition. A separate supporting
+read of an earlier answer can carry the effect of a member’s displacement
+into the new assessment even when the investigator made the change.
+A survey supplying an assessment shares its own supporting inputs through
+publication. It acquires no automatic inputs from the direct assessment path. Focus can create
 tags and relationships. Characterization can create relationships involving its
 subject and revise its own node's assignments.
 Both publish map changes together with a conforming assessment in a final
@@ -256,7 +261,10 @@ contributes an organizing assertion. Broad organizers can place eligible account
 All submission-borne book objects require a permitted book-domain production.
 Host mechanical registration/establishment remain the explicit non-producer routes.
 
-Book object roles use the existing association machinery. `book-description`
+Book object roles address predefined attributes. Map labels and descriptions
+are separate concerns, including on relationships. A relationship has a third
+concern for its operative assertion. Tag assignments form a collection on
+each node. A tag’s description supplies its qualified definition. `book-description`
 retains a name and meaning, `book-tag-assignment` is one independently revisable
 assignment, and `book-relationship-assertion` retains type, direction, perspectives
 and grounds together. Acceptance checks operative assertions against fixed endpoints.
