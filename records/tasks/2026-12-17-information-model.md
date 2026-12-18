@@ -26,6 +26,17 @@ Please implement the approved plan at docs/plans/information-model.md following 
 > If the existing providers cannot supply suitably distinct findings for a comparison, use a controlled schema where appropriate and record the limits of the resulting evidence. Don't manufacture a new production capability solely to support the comparison.
 > Record this as a task clarification within the accepted decision. Revisit newly validated replacement findings when a mechanical provider has an actual requirement for them.
 
+2026-12-18, clarification of existing displacement grounds semantics under MODEL’s delivery-role distinction, in response to Derive and disclose round 1 Q1
+
+> Choose option 1. Keep qualified displacement grounds as support for both supersessions and withdrawals, subject to the ordinary delivery-role rules.
+> When an investigator acquires a displaced entry as support, its accompanying displacement grounds constitute a supporting acquisition of the qualified judgment explaining the displacement. Later changes to the declaring producer’s supporting inputs through publication can therefore reach the reader. Preserve this behavior even when the grounds are supplied automatically.
+> Three qualifications apply:
+> - If the displaced entry is supplied solely for historical review or as a fixed object of examination, its accompanying displacement grounds retain that role. Separate supporting acquisition establishes the ordinary dependencies.
+> - Receiving displacement grounds does not establish acquisition of the replacement entry, its content or its membership. Those require an independent dependency route.
+> - Mere notification of a displacement, with access to its grounds but without delivery of them, does not establish supporting acquisition of those grounds.
+> Add controlled comparisons isolating these distinctions for supersession and withdrawal. Include a collection member so that concern-wide sensitivity cannot obscure the result. Preserve independent routes and the ordinary timing rules.
+> Record this as a task clarification preserving existing semantics under MODEL’s delivery-role distinction. Assess the usefulness and breadth of warnings inherited through displacement grounds during integrated trials, particularly given the extension to transitive propagation.
+
 ## Outcome
 
 ## Verification
