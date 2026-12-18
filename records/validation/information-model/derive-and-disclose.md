@@ -86,3 +86,79 @@ now explicitly acquire the relevant entry. Separate literal controls
 check that the removed inheritance stays absent. The integrated milestone
 still needs the remaining adapter audit, authorized live comparisons and
 independent review of the complete system.
+
+## Round 1 corrections and comparisons
+
+2026-12-18 · [Review findings](../../reviews/information-model/2026-12-18-derive-and-disclose-round-1-findings.md)
+
+The reviewer ran all 668 tests on the original target. Three additional
+regressions failed on that implementation before correction.
+
+- [Dialog disclosure](../../../test/contribution-dialog.test.ts) acquires
+  E and C based on E. E is withdrawn before another read of X based on E.
+  X discloses the withdrawal. The next exchange now warns once through
+  C. The published judgment retains that route. There is no direct
+  warning through E and no new route through X.
+- [Restricted routes](../../../test/book-foundation.test.ts) compares
+  Book and Architecture reads of the same permitted change. The latter
+  retains the public route and reports one withheld route without its
+  private identity. A second case exercises a dialog notice. The initial
+  fix produced a redundant restricted warning when notice removed the
+  direct route. The corrected notice and receipt count the private route
+  once. Its full derivation survives for authorized inspection.
+  A separate offline probe extended the dialog case with 25 additional
+  collection entries from a producer that acquired the same premise.
+  Reading all 25 alongside the original entry and withdrawal grounds
+  yielded 26 permitted routes and one private route. The notice and its
+  receipt showed 24 routes, three omitted including one withheld, and
+  no private identity. The subsequent exchange had no repeated notice.
+  The 25 indirect public routes and one private route survived in status.
+- [Cache recovery](../../../test/publication-dependencies.test.ts) injects
+  an exception during lookup, retries the same publication at the same
+  position and compares against a fresh calculation. Only completed
+  traversals populate the shared cache. Delivery and derivation also use
+  the same component applicability rule. Route types now live alongside
+  receipt types.
+
+### Displacement grounds
+
+The [task clarification](../../tasks/2026-12-17-information-model.md#follow-ups)
+preserves the existing delivery roles. The [controlled cases](../../../test/association-dependencies.test.ts)
+use one collection member, isolating the explanation for displacement
+from any concern-wide sensitivity. Both supersession and withdrawal
+supply qualified grounds with an ordinary read of that displaced member.
+
+| Reader | Effect of a later change to the displacing producer's support |
+| --- | --- |
+| Automatic grounds with a supporting read | One inherited route through the declaring investigram. A downstream reader can receive the same change through this reader's published judgment. |
+| Historical review or fixed examination only | No route. Both the entry and grounds receipts have the original purpose. |
+| Review or examination followed by separate support | The second acquisition establishes the inherited route. |
+| Original entry followed by exact notice alone | No grounds receipt or inherited route. |
+| Supporting read of both the displaced member and the producer's premise | Direct and inherited routes. Exact notice of the changed premise leaves the inherited route. |
+| First read after that change | The grounds disclose the existing cause. No later-change warning starts from that disclosure. |
+
+For supersession the replacement has an independent typed reference.
+Changing that reference and then withdrawing the replacement leaves the
+grounds-only path unaffected. Opening the replacement as a judgment
+exposes both changes. Reading its body separately follows just the
+current reference.
+
+During integrated trials, trace warnings through automatically supplied
+grounds separately from explicit reads of replacement entries and
+collection or concern sensitivity. Compare the affected decision with
+the displacing producer's actual inputs and the number of downstream
+judgments reached. Record whether the changed input undermines the
+reason for displacement or reflects unrelated exploration. Include
+cases with no additional warning and measure the cost of checking
+restricted inputs over long dialogs. The scripted comparisons establish
+the paths only. No live trial has been run for this checkpoint.
+
+### Verification after correction
+
+On Node 26.11.0, `npm run check`, `npm run build` and
+`git diff --check` passed. The full offline run passed 672 tests before
+the grounds comparisons. With both comparisons and the separate body
+control, `node --test --test-concurrency=2 _build/test/*.test.js` passed
+all 674 tests with no skips. Authentication fixtures used loopback.
+The edited trial runner passed `node --check`. Dialog version 39 and
+wire version 19 distinguish the changed notice behavior and counts.

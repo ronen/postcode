@@ -1,7 +1,6 @@
 import { canonical } from '../identity.js';
 import { addressKey } from './model.js';
-import type { ChangeAddress } from './model.js';
-import type { CauseRoute } from './status.js';
+import type { ChangeAddress, CauseRoute } from './model.js';
 
 export interface RoutedChange { readonly change: ChangeAddress; readonly routes: Map<string, CauseRoute> }
 export interface CauseNode {
@@ -25,15 +24,15 @@ export class AssociationCauses {
     const cached = root.key && this.#memo.get(root.key);
     if (cached) return cached.values();
     const nodes: { node: CauseNode; destination: Changes }[] = [];
-    const expanding = new Set<Changes>();
+    // Keep cycles local to this traversal until expansion and propagation succeed.
+    const expanding = new Map<string, Changes>();
     const parents = new Map<Changes, Parent[]>();
     const events: { source: Changes; change: ChangeAddress; position: number }[] = [];
     const visit = (node: CauseNode) => {
-      const known = node.key && this.#memo.get(node.key);
+      const known = node.key && (this.#memo.get(node.key) ?? expanding.get(node.key));
       if (known) return known;
       const destination: Changes = new Map();
-      if (node.key) this.#memo.set(node.key, destination);
-      expanding.add(destination);
+      if (node.key) expanding.set(node.key, destination);
       nodes.push({ node, destination });
       return destination;
     };
@@ -58,7 +57,7 @@ export class AssociationCauses {
         let incoming = parents.get(source);
         if (!incoming) {
           parents.set(source, incoming = []);
-          if (!expanding.has(source)) for (const { change } of source.values()) events.push({ source, change, position: this.positionOf(change) });
+          if (node.key && this.#memo.has(node.key)) for (const { change } of source.values()) events.push({ source, change, position: this.positionOf(change) });
         }
         incoming.push({ destination, route, after, through });
       },
@@ -70,6 +69,7 @@ export class AssociationCauses {
         if (position > edge.after && position <= edge.through) add(edge.destination, change, edge.route, position);
       }
     }
+    for (const [key, changes] of expanding) this.#memo.set(key, changes);
     return result.values();
   }
 }

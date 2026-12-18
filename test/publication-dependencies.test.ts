@@ -183,3 +183,15 @@ test('simultaneous publication accounts only for the establishment made by each 
     assert.deepEqual(ledger.status.investigram(own).producing.map(c => c.change), [{ informand: entity, attribute: other }]);
   }
 });
+
+test('a failed graph expansion cannot leave a partial publication in the cache', t => {
+  const { ledger, define, add, withdraw } = queue();
+  const key = define('basis'), basis = add('basis', key), selected = add('selected', key, basis);
+  const change = withdraw(basis);
+  const status = new ContributionStatus(ledger);
+  t.mock.method(ledger, 'association', () => { throw Error('Interrupted expansion'); }, { times: 1 });
+  assert.throws(() => status.investigram(selected.investigram), /Interrupted expansion/);
+  const retried = status.investigram(selected.investigram);
+  assert.deepEqual(retried.producing.map(cause => cause.change), [change]);
+  assert.deepEqual(retried, ledger.status.investigram(selected.investigram));
+});

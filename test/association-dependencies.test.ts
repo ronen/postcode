@@ -9,7 +9,7 @@ import { answerSupport } from '../src/lib/contributions/answer-support.js';
 import { ContributionLedger } from '../src/lib/contributions/ledger.js';
 import type { AssociationAddress, QueryResultId, SubmittedDeclarationRef, SubmittedInvestigram, SubmittedMember } from '../src/lib/contributions/model.js';
 import { MemoryProgramRecordStore } from '../src/lib/memory-store.js';
-import { derived, mechanical, rejects, session, submit } from './contribution-helpers.js';
+import { agentic, caveat, derived, mechanical, rejects, session, submit } from './contribution-helpers.js';
 
 const meaning = 'Reconsider this assessment if its selected premise changes.';
 const assessment: ContentTypeContract = {
@@ -247,4 +247,83 @@ test('a direct item selection follows only current references applicable to its 
   assert.deepEqual(appendix.pending(), []);
   for (const reader of [primary, whole]) assert.deepEqual(reader.pending().map(value => value.change), [change]);
   assert.deepEqual(ledger.status.association(published.use('report', 'use')).membership.map(value => value.change), [change]);
+});
+
+for (const operation of ['supersede', 'withdraw'] as const) test(operation + ' grounds inherit the delivery role without selecting a replacement', () => {
+  const { ledger, question, premises, answers } = fixture();
+  const entity = submit(ledger, agentic(), [{ key: 'queue', qualification: caveat, entities: [{ key: 'q', entityKind: 'queue' }] }]).entity('q');
+  // A collection isolates the judgment about displacement from concern-wide sensitivity.
+  const initial = submit(ledger, agentic(), [{ key: 'original', qualification: caveat,
+    attributes: [{ key: 'notes', entity, type: 'collection', label: 'Notes', meaning: 'Independent observations.' }],
+    items: [{ key: 'text', ...prose('Previously accepted account') }],
+    declarations: [{ key: 'use', operation: 'add', target: { kind: 'entity', entity, attribute: { local: 'notes' } },
+      members: [{ kind: 'item', item: { investigram: { local: 'original' }, item: 'text' } }] }] }]);
+  const original = initial.use('original', 'use');
+  const sources = submit(ledger, mechanical(), [
+    account('support', question('grounds'), prose('Reason to displace')),
+    account('member', premises, prose('Independent current reference')),
+  ]);
+  const support = sources.use('support', 'use'), member = sources.use('member', 'use');
+  const reader = () => ledger.begin({ producer: agentic() });
+  const notified = reader();
+  notified.association(original);
+  const change = submit(ledger, agentic(), handle => {
+    handle.association(support);
+    const reason = { key: 'decision', displaces: [original], grounds: { text: 'The earlier account omitted cancellation.' } };
+    return [{ key: 'revision', qualification: caveat, ...(operation === 'withdraw' ? {
+      declarations: [{ ...reason, operation }],
+    } : {
+      items: [{ key: 'new', ...assess(premises, [member]) }],
+      declarations: [{ ...reason, operation, target: ledger.association(original).declaration.target,
+        members: [{ kind: 'item', item: { investigram: { local: 'revision' }, item: 'new' } }] }],
+    }) }];
+  }).use('revision', 'decision');
+  assert.deepEqual(notified.pending().map(c => c.change), [change]);
+  notified.notify(change);
+  assert.deepEqual(notified.deliveries.map(d => d.kind), ['association', 'notice']);
+  const automatic = reader(), explicit = reader(), both = reader(), bodyOnly = reader();
+  const received = automatic.association(original);
+  assert.equal(received.displacements[0]!.declaration.grounds!.text, 'The earlier account omitted cancellation.');
+  assert.deepEqual(received.displacements[0]!.owner.qualification, ledger.investigram(change.investigram).qualification);
+  assert.deepEqual(automatic.deliveries.map(d => d.kind === 'association' ? d.association : d.kind === 'declaration' ? d.declaration : d.kind), [original, change]);
+  explicit.declaration(change);
+  if (operation === 'supersede') bodyOnly.item({ investigram: change.investigram, item: 'new' });
+  both.association(original);
+  both.association(support);
+  const isolated = [notified], reacquired = [automatic];
+  for (const purpose of ['historical-review', 'fixed-examination'] as const) {
+    const only = reader(), again = reader();
+    for (const handle of [only, again]) {
+      handle.forPurposes([purpose], () => handle.association(original));
+      assert.deepEqual(handle.deliveries.map(d => [d.kind, d.purposes]), [['association', [purpose]], ['declaration', [purpose]]]);
+    }
+    again.association(original);
+    assert.deepEqual(again.deliveries.slice(2).map(d => d.purposes), [['support'], ['support']]);
+    isolated.push(only);
+    reacquired.push(again);
+  }
+  const published = submit(ledger, agentic(), handle => {
+    handle.association(original);
+    return [{ ...account('reader', answers, prose('Based on the qualified history')), qualification: caveat }];
+  }).use('reader', 'use');
+  const downstream = reader();
+  downstream.association(published);
+  const changed = withdraw(ledger, support);
+  const inherited = { kind: 'inherited', from: change.investigram };
+  const later = reader();
+  assert.deepEqual(later.association(original).displacements[0]!.owner.causes.map(c => c.change), [changed]);
+  isolated.push(later);
+  assert.deepEqual(both.pending().map(c => c.routes), [[{ kind: 'exact', association: support }, inherited]]);
+  both.notify(changed);
+  assert.deepEqual(both.pending().map(c => c.routes), [[inherited]]);
+  assert.deepEqual(ledger.status.association(published).producing.map(c => c.routes), [[inherited]]);
+  assert.deepEqual(downstream.pending().map(c => c.routes), [[{ kind: 'through-entry', association: published }]]);
+  if (operation === 'supersede') {
+    const memberChange = withdraw(ledger, member), removed = withdraw(ledger, change);
+    assert.deepEqual(explicit.pending().map(c => c.change), [changed, memberChange, removed]);
+    assert.deepEqual(bodyOnly.pending().map(c => c.change), [memberChange]);
+    assert.deepEqual(ledger.status.association(change).membership.map(c => c.change), [memberChange]);
+  } else assert.deepEqual(explicit.pending().map(c => c.routes), [[inherited]]);
+  for (const handle of isolated) assert.deepEqual(handle.pending(), []);
+  for (const handle of reacquired) assert.deepEqual(handle.pending().map(c => [c.change, c.routes]), [[changed, [inherited]]]);
 });

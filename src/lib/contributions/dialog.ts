@@ -1,5 +1,4 @@
 import type { Informand } from './attributes.js';
-import { disclosedChanges } from './status.js';
 import type { DeliveryPurpose, NoticeRoutes } from './model.js';
 import type { PageRequest, PartRequest } from './acquisition.js';
 import { addressKey, itemKey } from './model.js';
@@ -599,10 +598,14 @@ export async function conductDialog(options: DialogOptions): Promise<DialogExecu
       alive();
       if (calls >= bounds.calls) throw new LimitStop('Provider call guard reached.');
       // Exact notices for changes accepted since this production's deliveries. Each is recorded as actually delivered with this exchange.
-      const known = disclosedChanges(handle.deliveries);
-      const pending = handle.pending().filter(cause => !known.has(addressKey(cause.change))).slice(0, noticesPerExchange);
+      // Status already excludes known direct effects. A delivery that disclosed
+      // the change may still leave a route through a different, earlier input.
+      const noticed = handle.noticed();
+      const pending = handle.pending().filter(cause => !noticed.has(addressKey(cause.change))).slice(0, noticesPerExchange);
       const notices: ChangeNotice[] = pending.map(cause => {
-        const routes = cause.routes.slice(0, 24), details = { routes, omittedRoutes: cause.routes.length - routes.length };
+        const routes = cause.routes.slice(0, 24), withheld = cause.withheldRoutes ?? 0;
+        const details: NoticeRoutes = { routes, omittedRoutes: cause.routes.length - routes.length + withheld,
+          ...(withheld ? { withheldRoutes: withheld } : {}) };
         const notice = cause.operation === 'establish' ? handle.notifyEstablishment(cause.change, details) : cause.operation === 'register'
           ? { change: cause.change, operation: 'register' as const, event: handle.notifyRegistration(cause.change, details) } : handle.notify(cause.change, details);
         return { ...notice, ...details };

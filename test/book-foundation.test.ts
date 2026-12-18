@@ -762,3 +762,75 @@ test('Book and Architecture definitions keep separate populations even with equa
   assert.equal(ledger.entries(module, book).length, 1);
   assert.deepEqual(ledger.attributes(module, 'architecture'), visible);
 });
+
+test('one visible change through both public and private judgments discloses the restricted route count', () => {
+  const ledger = create(), { architecture, survey, result } = mixed(ledger);
+  const premise = result.use('mixed', 'entity-account');
+  const page = ledger.registerPage(request('overview', [project], { perspective: 'responsibility' }));
+  const hidden = submit(ledger, agentic(), handle => {
+    handle.association(premise);
+    return [{ key: 'private', qualification: caveat, declarations: [{ key: 'label', operation: 'add',
+      target: { kind: 'book-object', object: page.id, role: 'label' }, members: [{ kind: 'item', item: result.item('mixed', 'book') }] }] }];
+  }, { invocation: survey.invocation.id }).use('private', 'label');
+  const output = submit(ledger, agentic(), handle => {
+    handle.association(premise);
+    handle.association(hidden);
+    return [{ key: 'account', qualification: caveat, declarations: [{ key: 'answer', operation: 'add',
+      target: { kind: 'result', result: architecture.result.id }, acceptanceContract: 'architectural-survey', qualification: caveat,
+      members: [{ kind: 'item', item: result.item('mixed', 'architecture') }] }] }];
+  }, { invocation: survey.invocation.id }).use('account', 'answer');
+  const change = submit(ledger, agentic(), [{ key: 'revision', qualification: caveat, declarations: [
+    { key: 'withdraw', operation: 'withdraw', displaces: [premise], grounds: { text: 'Withdraw the public premise.' } }] }],
+  { invocation: architecture.invocation.id }).use('revision', 'withdraw');
+  const book = ledger.begin({ producer: agentic(), invocation: survey.invocation.id }).association(output);
+  const full = ledger.status.association(output).producing;
+  assert.deepEqual(book.status.producing, full);
+  assert.deepEqual(full.map(cause => cause.routes), [[{ kind: 'exact', association: premise }, { kind: 'through-entry', association: hidden }]]);
+  const delivered = ledger.begin({ producer: agentic(), invocation: architecture.invocation.id }).association(output);
+  assert.deepEqual(delivered.status.producing, [{ ...full[0], change, routes: [{ kind: 'exact', association: premise }], withheldRoutes: 1 }]);
+  assert.deepEqual(delivered.owner.causes, delivered.status.producing);
+  assert.ok(!JSON.stringify(delivered).includes(hidden.investigram));
+});
+
+test('a dialog notice counts a private route to a visible withdrawal without identifying it', async () => {
+  const { conductDialog } = await import('../src/lib/contributions/dialog.js');
+  const { MemoryProgramRecordStore } = await import('../src/lib/memory-store.js');
+  const { ScriptedContributionAgent } = await import('./contribution-agent.js');
+  const ledger = create(), { architecture, survey, result } = mixed(ledger);
+  const premise = result.use('mixed', 'entity-account');
+  const grounds = submit(ledger, agentic(), handle => {
+    handle.association(premise);
+    return [{ key: 'organizer', qualification: caveat, declarations: [
+      { key: 'remove', operation: 'withdraw', acceptanceContract: 'architectural-survey', qualification: caveat,
+        displaces: [result.use('mixed', 'account')], grounds: { text: 'An incomplete account.' } }] }];
+  }, { invocation: survey.invocation.id }).use('organizer', 'remove');
+  const agent = new ScriptedContributionAgent([
+    () => ({ kind: 'tools', requests: [{ kind: 'entry', entry: premise }, { kind: 'declaration', declaration: grounds }] }),
+    () => {
+      submit(ledger, agentic(), [{ key: 'revision', qualification: caveat, declarations: [
+        { key: 'withdraw', operation: 'withdraw', displaces: [premise], grounds: { text: 'Withdraw the public premise.' } }] }],
+      { invocation: architecture.invocation.id });
+      return { kind: 'tools', requests: [] };
+    },
+    () => ({ kind: 'tools', requests: [] }),
+    input => {
+      assert.deepEqual(input.notices, []);
+      return { kind: 'submit', contribution: { investigrams: [], report: { inability: 'Controlled notice exercise only.' } } };
+    },
+  ]);
+  const execution = await conductDialog({ ledger, agent, store: new MemoryProgramRecordStore(), invocation: architecture.invocation.id,
+    operation: { id: 'architectural-survey', method: 'test/account@1', objective: 'Inspect retained context.' },
+    evidence: { lookup: () => undefined, query: () => assert.fail() }, check: async () => {} });
+  assert.equal(execution.outcome.kind, 'accepted');
+  const notices = agent.inputs[0]![2]!.notices;
+  assert.equal(notices.length, 1);
+  const notice = notices[0]!;
+  assert.ok(notice.operation === 'withdraw');
+  assert.deepEqual(notice.routes, [{ kind: 'exact', association: premise }]);
+  assert.deepEqual([notice.omittedRoutes, notice.withheldRoutes], [1, 1]);
+  assert.ok(!JSON.stringify(notice).includes(grounds.investigram));
+  const receipt = execution.production.deliveries.at(-1)!;
+  assert.ok(receipt.kind === 'notice');
+  assert.deepEqual([receipt.routes, receipt.omittedRoutes, receipt.withheldRoutes], [notice.routes, 1, 1]);
+  assert.deepEqual(ledger.status.production(execution.production.id).map(cause => cause.routes), [[{ kind: 'inherited', from: grounds.investigram }]]);
+});

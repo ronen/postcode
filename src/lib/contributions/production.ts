@@ -1,6 +1,6 @@
 import { AcquisitionPages, type Coverage, type PageRequest, type PartRequest } from './acquisition.js';
 import type { Attribute, Informand } from './attributes.js';
-import type { DeliveryPurpose, DeliveryRecord, NoticeRoutes } from './model.js';
+import type { DeliveryPurpose, DeliveryRecord, NoticeRoutes, CauseRoute } from './model.js';
 import type { DiscoveryScope } from './discovery.js';
 import type { RecordId } from '../records.js';
 import { canonical } from '../identity.js';
@@ -8,8 +8,8 @@ import type { ContributionLedger } from './ledger.js';
 import type { ChangeAddress, AssociationAddress, AssociationDeclaration, ContentItem, Declaration, DeclarationAddress, Delivery, EntityId, FollowUpOption,
   Illustration, InconsistencyReport, InvestigramId, Invocation, InvocationId, ItemAddress, MetadataAddress, Producer, ProductionId, ProductionTermination, Qualification,
   AffectedInput, RestrictedConcernNotice, BookObjectId, BookRole, InvestigationDomain, QueryResultId, SelectionScope } from './model.js';
-import { InvalidAcquisition, addressKey } from './model.js';
-import type { AssociationStatus, Cause, CauseRoute, Standing } from './status.js';
+import { InvalidAcquisition, addressKey, dependenciesFor } from './model.js';
+import type { AssociationStatus, Cause, Standing } from './status.js';
 
 /** The recorded question only; never a guessed navigation origin or current-answer lookup. */
 export interface OriginatingQuestion {
@@ -256,7 +256,9 @@ export class ProductionHandle {
       if (!this.#allowed(domain)) return [];
       // A visible original change can also have reached a survey through private work.
       const routes = cause.routes.filter(route => this.#visibleRoute(route));
-      return routes.length ? [{ ...cause, routes }] : [];
+      if (!routes.length) return [];
+      const withheldRoutes = cause.routes.length - routes.length;
+      return withheldRoutes ? [{ ...cause, routes, withheldRoutes }] : [cause];
     });
   }
   #atomic<T>(run: () => T): T { const checkpoint = this.checkpoint(); try { return run(); } catch (error) { this.discard(checkpoint); throw error; } }
@@ -286,7 +288,7 @@ export class ProductionHandle {
     const coverage = bounded ? 'excerpt' : 'complete';
     if (component !== undefined && !item.components.includes(component)) throw new InvalidAcquisition('Unknown item component');
     const owner = this.#owner(address.investigram, true);
-    const associationDependencies = item.associationDependencies.filter(value => !component || !value.component || component === value.component).map(dependency => {
+    const associationDependencies = dependenciesFor(item, component).map(dependency => {
       const source = this.#ledger.association(dependency.association);
       this.#access(source.declaration.domain);
       return { ...dependency, standing: this.#ledger.standing(dependency.association), qualification: source.declaration.qualification,
@@ -522,21 +524,21 @@ export class ProductionHandle {
     readonly displaces: readonly AssociationAddress[]; readonly establishes: AssociationAddress | null } {
     const declaration = this.#ledger.declaration(change);
     this.#access(declaration.domain);
-    this.#record({ kind: 'notice', position: this.#ledger.position, change, routes: details.routes, omittedRoutes: details.omittedRoutes });
+    this.#record({ ...details, kind: 'notice', position: this.#ledger.position, change });
     return { change, operation: declaration.operation, displaces: declaration.operation === 'add' ? [] : declaration.displaces,
       establishes: declaration.operation === 'withdraw' ? null : change };
   }
 
   notifyEstablishment(change: import('./model.js').EstablishmentAddress, details: NoticeRoutes = { routes: [], omittedRoutes: 0 }) {
     const value = this.#definition(change.informand, change.attribute);
-    this.#record({ kind: 'establishment-notice', position: this.#ledger.position, change, routes: details.routes, omittedRoutes: details.omittedRoutes });
+    this.#record({ ...details, kind: 'establishment-notice', position: this.#ledger.position, change });
     return { change, operation: 'establish' as const, position: value.position };
   }
 
   notifyRegistration(change: import('./discovery.js').RegistrationAddress, details: NoticeRoutes = { routes: [], omittedRoutes: 0 }) {
     const event = this.#ledger.registration(change);
     this.#access(event.domain);
-    this.#record({ kind: 'registration-notice', position: this.#ledger.position, change, routes: details.routes, omittedRoutes: details.omittedRoutes });
+    this.#record({ ...details, kind: 'registration-notice', position: this.#ledger.position, change });
     return event;
   }
 
@@ -546,8 +548,18 @@ export class ProductionHandle {
    */
   notifyRestricted(): RestrictedConcernNotice | null {
     this.#open();
+    if (this.domain === 'book') return null;
     const pending = this.#ledger.status.pending(this), permitted = new Set(this.#visible(pending).map(cause => addressKey(cause.change)));
-    const restricted = pending.filter(cause => !permitted.has(addressKey(cause.change)));
+    if (permitted.size === pending.length) return null;
+    // An exact notice can account for the last visible direct route while
+    // leaving a private route in status. Its withheld count already warned
+    // about that route. Preserve the cause without a second warning.
+    const warned = new Map<string, number>();
+    for (const delivery of this.#deliveries) {
+      if ('withheldRoutes' in delivery && delivery.withheldRoutes) warned.set(addressKey(delivery.change), delivery.withheldRoutes);
+    }
+    const restricted = pending.filter(cause => !permitted.has(addressKey(cause.change))
+      && (warned.get(addressKey(cause.change)) ?? 0) < cause.routes.length);
     if (!restricted.length) return null;
     // Attribute a hidden cause to the actual receipt. An unseen alternative
     // or an unread inventory member must never appear in the warning.

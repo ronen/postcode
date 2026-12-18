@@ -2,39 +2,21 @@ import type { Informand } from './attributes.js';
 import type { EstablishmentAddress } from './model.js';
 import { AssociationCauses } from './association-causes.js';
 import type { CauseEdges, CauseNode, RoutedChange } from './association-causes.js';
-import type { DiscoveryScope, RegistrationAddress, RegistrationEvent } from './discovery.js';
+import type { RegistrationAddress, RegistrationEvent } from './discovery.js';
 import { compare, methods } from '../identity.js';
 import { freezeOwned } from '../immutable.js';
 import type { AssociationEntry, ContributionLedger } from './ledger.js';
-import type { ItemAddress, AssociationAddress, ChangeAddress, Declaration, DeclarationAddress, Delivery, InvestigramId, MetadataAddress, ProductionId, SelectionScope } from './model.js';
-import { addressKey } from './model.js';
+import type { ItemAddress, AssociationAddress, ChangeAddress, Declaration, DeclarationAddress, Delivery, InvestigramId, MetadataAddress, ProductionId, CauseRoute, EntryRoute } from './model.js';
+import { addressKey, dependenciesFor } from './model.js';
 
 /** An association is displaced once an accepted supersession or withdrawal targets it; otherwise it is standing. */
 export interface Standing { readonly state: 'standing' | 'displaced'; readonly displacedBy: readonly DeclarationAddress[] }
 
-/** The exact selection remains visible even when an alternative supplied the cause. */
-type EntryRoute = (
-  | { readonly kind: 'membership'; readonly association: AssociationAddress }
-  | { readonly kind: 'declared-dependency'; readonly association: AssociationAddress; readonly item: ItemAddress; readonly meaning: string }
-  | { readonly kind: 'through-entry'; readonly association: AssociationAddress }
-) & { readonly via?: AssociationAddress };
-
-/** How a recorded change reached the status bearer. Proximal references; not an enumeration of every path. */
-export type CauseRoute =
-  | { readonly kind: 'attribute-catalogue'; readonly informand: Informand }
-  | { readonly kind: 'discovery-scope'; readonly scope: DiscoveryScope; readonly effect: 'addition' | 'removal' }
-  /** Later displacement of an exact association use that was received. */
-  | { readonly kind: 'exact'; readonly association: AssociationAddress }
-  /** Later addition within, or removal from, an acquired inventory or selection scope. */
-  | { readonly kind: 'scope'; readonly scope: SelectionScope; readonly effect: 'addition' | 'removal'; readonly association: AssociationAddress }
-  /** A producing-context concern of supplied information's generating investigram. */
-  | { readonly kind: 'inherited'; readonly from: InvestigramId }
-  | { readonly kind: 'value'; readonly scope: SelectionScope; readonly association: AssociationAddress }
-  | EntryRoute;
-
 export type Cause = {
   readonly position: number;
   readonly routes: readonly CauseRoute[];
+  /** Present on a permitted cause when Domain rules hide some immediate routes. */
+  readonly withheldRoutes?: number;
   readonly standing: Standing | null;
 } & (
   | { readonly change: DeclarationAddress; readonly operation: Declaration['operation'] }
@@ -68,7 +50,7 @@ export interface AssociationStatus {
 }
 
 /** Exact disclosures account for direct effects only. An address in a listing is insufficient. */
-export function disclosedChanges(deliveries: readonly Delivery[]): Set<string> {
+function disclosedChanges(deliveries: readonly Delivery[]): Set<string> {
   return new Set(deliveries.flatMap(delivery => (delivery.kind === 'establishment-notice' || delivery.kind === 'notice' || delivery.kind === 'registration-notice' ? [delivery.change]
     : delivery.kind === 'declaration' ? [delivery.declaration, ...delivery.causes]
     : delivery.kind === 'association' ? [delivery.association, ...delivery.disclosed, ...delivery.causes]
@@ -131,8 +113,7 @@ export class ContributionStatus {
   }
 
   #item(edges: CauseEdges, item: ItemAddress, after: number, component?: string) {
-    for (const dependency of this.#ledger.item(item).associationDependencies) {
-      if (component && dependency.component && dependency.component !== component) continue;
+    for (const dependency of dependenciesFor(this.#ledger.item(item), component)) {
       this.#select(edges, { kind: 'declared-dependency', item, association: dependency.association, meaning: dependency.meaning }, after);
     }
   }

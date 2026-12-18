@@ -114,6 +114,11 @@ export interface QueryResult { readonly kind: 'query-result'; readonly id: Query
 /** A content contract's explicit reason to reconsider uses when this exact association changes. */
 export interface AssociationDependency { readonly component?: string; readonly association: AssociationAddress; readonly meaning: string }
 
+export function dependenciesFor(item: ContentItem, component?: string): readonly AssociationDependency[] {
+  return component === undefined ? item.associationDependencies
+    : item.associationDependencies.filter(dependency => dependency.component === undefined || dependency.component === component);
+}
+
 export interface ContentItem {
   readonly domain: InvestigationDomain;
   readonly acceptanceContract: string | null;
@@ -247,9 +252,32 @@ export interface RestrictedConcernNotice {
  */
 export type DeliveryPurpose = 'support' | 'historical-review' | 'fixed-examination';
 export type Delivery = DeliveryRecord & { readonly purposes: readonly DeliveryPurpose[] };
+
+/** The exact selection remains visible even when an alternative supplied the cause. */
+export type EntryRoute = (
+  | { readonly kind: 'membership'; readonly association: AssociationAddress }
+  | { readonly kind: 'declared-dependency'; readonly association: AssociationAddress; readonly item: ItemAddress; readonly meaning: string }
+  | { readonly kind: 'through-entry'; readonly association: AssociationAddress }
+) & { readonly via?: AssociationAddress };
+
+/** How a recorded change reached the status bearer. Proximal references; not an enumeration of every path. */
+export type CauseRoute =
+  | { readonly kind: 'attribute-catalogue'; readonly informand: Informand }
+  | { readonly kind: 'discovery-scope'; readonly scope: DiscoveryScope; readonly effect: 'addition' | 'removal' }
+  /** Later displacement of an exact association use that was received. */
+  | { readonly kind: 'exact'; readonly association: AssociationAddress }
+  /** Later addition within, or removal from, an acquired inventory or selection scope. */
+  | { readonly kind: 'scope'; readonly scope: SelectionScope; readonly effect: 'addition' | 'removal'; readonly association: AssociationAddress }
+  /** A producing-context concern of supplied information's generating investigram. */
+  | { readonly kind: 'inherited'; readonly from: InvestigramId }
+  | { readonly kind: 'value'; readonly scope: SelectionScope; readonly association: AssociationAddress }
+  | EntryRoute;
+
 export interface NoticeRoutes {
-  readonly routes: readonly import('./status.js').CauseRoute[];
+  readonly routes: readonly CauseRoute[];
+  /** Total omitted for size or Domain, including the withheld subset below. */
   readonly omittedRoutes: number;
+  readonly withheldRoutes?: number;
 }
 export type DeliveryRecord =
   | (NoticeRoutes & { readonly kind: 'establishment-notice'; readonly position: number; readonly change: EstablishmentAddress })

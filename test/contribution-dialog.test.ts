@@ -743,3 +743,41 @@ test('exact initial subject/context duplicates share delivery while roles, compo
   assert.deepEqual(stopped.execution.production.deliveries, []);
   assert.deepEqual(stopped.execution.production.evidence, []);
 });
+
+test('a change disclosed with a later delivery is still noticed once through an earlier judgment', async () => {
+  const { agentic, submit } = await import('./contribution-helpers.js');
+  const { ledger, entity, invoke, run, account } = await setup();
+  const subject = entity('barrel'), inquiry = invoke(subject);
+  const publish = (key: string, premise?: AssociationAddress) => submit(ledger, agentic(), handle => {
+    if (premise) handle.association(premise);
+    return [account(key, subject, inquiry.result.id)];
+  }).use(key, 'use');
+  const e = publish('e'), c = publish('c', e), x = publish('x', e);
+  let change: AssociationAddress;
+  const routes = [{ kind: 'through-entry', association: c }];
+  const { execution } = await run([
+    () => ({ kind: 'tools', requests: [{ kind: 'entry', entry: e }, { kind: 'entry', entry: c }] }),
+    input => {
+      assert.deepEqual(input.notices, []);
+      change = submit(ledger, agentic(), [{ key: 'revise', qualification: caveat, declarations: [
+        { key: 'remove', operation: 'withdraw', displaces: [e], grounds: { text: 'The premise no longer applies.' } }] }]).use('revise', 'remove');
+      return { kind: 'tools', requests: [{ kind: 'entry', entry: x }] };
+    },
+    input => {
+      const response = input.responses[0]!;
+      assert.ok(response.tool === 'contribution' && response.kind === 'entry');
+      const delivered = response.value as DeliveredAssociation;
+      assert.deepEqual(delivered.status.producing.map(cause => cause.change), [change]);
+      assert.deepEqual(input.notices, [{ change, operation: 'withdraw', displaces: [e], establishes: null, routes, omittedRoutes: 0 }]);
+      return { kind: 'tools', requests: [] };
+    },
+    input => {
+      assert.deepEqual(input.notices, []);
+      return { kind: 'submit', contribution: proseContribution(input) };
+    },
+  ], invoke(entity('origin')).invocation);
+  assert.equal(execution.outcome.kind, 'accepted');
+  const receipts = execution.production.deliveries;
+  assert.deepEqual(receipts.filter(d => d.kind === 'notice').map(d => d.routes), [routes]);
+  assert.deepEqual(ledger.status.investigram(execution.production.investigrams[0]!).producing.map(cause => [cause.change, cause.routes]), [[change!, routes]]);
+});

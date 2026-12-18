@@ -224,7 +224,17 @@ supporting read of a previously reviewed entry.
 
 Tool requests are either program-evidence queries, answered by the existing evidence boundary with exact record references, or acquisitions of retained contributions. Evidence responses carry the host's mapping from module records to common Entities, which is not content. When a requested evidence query obtains mechanical work, that work keeps its own producers, and what it retained reaches the dialog as a separate recorded delivery through the dialog's own production. Export evidence selects current entries on the module's predefined `exports` key for findings established on the delivered evaluation basis. The host discloses omitted retained findings and provides addresses when they fit. If the evidence and necessary limitations cannot fit together, the host withholds the response and rolls back its receipts.
 
-Malformed tool shapes are refused before acquisition; internal defects still propagate. An acquisition is recorded only if its response is actually dispatched to the agent. Dispatch advances the delivery checkpoint before waiting for the response, so a timeout cannot erase context already received. A response withheld by the response bound, a refused request, and anything acquired after the last dispatched exchange are discarded from the recorded history. Before each exchange the dialog sends up to 24 previously undisclosed permitted changes, each with up to 24 immediate routes and a count of omitted routes. The notice receipt preserves that selection. A separate restricted warning can identify affected inputs already delivered to the producer.
+Malformed tool shapes are refused before acquisition; internal defects still propagate. An acquisition is recorded only if its response is actually dispatched to the agent. Dispatch advances the delivery checkpoint before waiting for the response, so a timeout cannot erase context already received. A response withheld by the response bound, a refused request, and anything acquired after the last dispatched exchange are discarded from the recorded history.
+
+Before each exchange the dialog sends exact notices for up to 24
+permitted pending changes. A delivery that identified a change can
+leave a route through a different judgment. That route still warrants
+a notice. The dialog sends only one exact notice per originating change.
+Each notice and its receipt retain up to 24 permitted immediate routes.
+`omittedRoutes` counts all routes left out. Where access rules hide
+some routes, `withheldRoutes` counts that subset without identifying
+them. A separate restricted warning can identify affected inputs already
+delivered to the producer.
 
 The dialog distinguishes an accepted contribution with its attempt fulfillment and any reported inability, a terminal coverage or fulfillment shortfall, an unrepaired invalid submission, a limit stop, a dialog that ended without submitting, and communication or configuration failure. Each concludes the production, so nothing can be submitted late. Interruption, invalidation and defects propagate, with final attributed usage reporting from the dialog’s terminal cleanup. These exits accept no late contribution. Supported agentic capabilities use common contributions, explicit organizing declarations and actual-delivery reconsideration. The legacy tree/correction route has been removed. The state-behavior investigation, diagram arrangement and follow-up-option invocation are available through the application route below.
 
@@ -297,8 +307,18 @@ replacement and shows its standing. Later displacement of that replacement
 can appear as a reference without disclosing the later operation and grounds.
 This history alone supplies neither the replacement as a judgment nor its
 content. A concern or a separately acquired inventory can independently
-make subsequent changes to the replacement relevant. Qualified declaration
-grounds have their own producing context.
+make subsequent changes to the replacement relevant.
+
+Under the [task clarification](../../records/tasks/2026-12-17-information-model.md#follow-ups),
+automatically supplied supersession and withdrawal grounds follow the
+role of the displaced entry. For a supporting read, the grounds convey
+the declaring producer's judgment about displacement. Later changes to
+that producer's supporting inputs through publication can reach the
+reader, including through intervening judgments. The receipt identifies
+the declaration separately. Historical review and fixed examination
+alone create no such path. An ordinary supporting read establishes its
+own path at its delivery position. Mere notice gives access to the
+grounds without supplying them.
 
 Malformed acquisition requests are refused whole, before any part is delivered or recorded: a scope must be well formed and name an existing Entity, Query result or book object, and an excerpt bound must be a non-negative whole number. Each recorded delivery is an owned immutable capture, so later changes to a caller's objects cannot rewrite the history.
 
@@ -360,7 +380,8 @@ At each ledger position the dependency traversal expands the reachable
 graph of publication inputs and entry memberships. It forwards each
 originating event once per node, applying each edge's timing before
 combining routes. A cycle cannot generate an unbounded route history.
-Completed results share the production and publication position or the
+Only a successful traversal adds results to the cache. Completed results
+share the production and publication position or the
 exact entry address. An evolving input list is evaluated afresh. Advancing
 the ledger position replaces the graph and displacement cache.
 
@@ -411,7 +432,7 @@ Application reporting carries the producing attempt’s outcome, its own fulfill
 <a id="hosted-transport"></a>
 ## Hosted transport
 
-The contribution wire protocol at version 18 names exact qualified uses
+The contribution wire protocol at version 19 names exact qualified uses
 `entry` and their creating addresses `{ investigram, declaration }`.
 Qualified owners disclose `causes`. A `restricted-warning` withholds
 change identity. Attribute keys are literal within the informand. The

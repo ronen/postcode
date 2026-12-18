@@ -48,6 +48,10 @@ actual producer attribution, omits book owner context and discloses the omission
 Restricted causes can propagate through the shared inputs of an
 organizer's architectural account, including through a standing alternative
 that a reader never acquired. Acquisition discloses bounded withheld counts.
+When the same permitted change has public and private routes, the
+delivered cause includes the public routes and a count of withheld
+routes. An exact notice with this count covers the restriction even
+if only the private route survives after the notice.
 Mid-production notices identify the affected previously acquired references, with
 explicit bounds on that list, without revealing restricted change identities,
 operations, grounds or content. Such notices do not make the hidden changes known;
