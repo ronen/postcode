@@ -41,6 +41,29 @@ Please implement the approved plan at docs/plans/information-model.md following 
 
 > Authorize the live trials with a 180-request cap
 
+2026-12-18, after acceptance of the integrated review, on catalogue delivery, the next planning discussion and task status. Brackets expand temporary work labels.
+
+> Retain automatic acquisition of the visible attribute catalogue as support provisionally. No further architectural decision is required at present.
+> Before [information model] closure, undertake one bounded investigation of the startup paging behavior identified in integrated review round 5, observation O1.
+> Change startup catalogue delivery to supply the complete visible catalogue whenever it fits within existing resource bounds, retaining paging as a fallback. Preserve visibility, dependency scope, captured populations, continuation semantics and the ability to accommodate multiple subject Entities. Limit the change to startup catalogue delivery.
+> Repeat the original two-operation crowded trial in a fresh Session, preserving the original fixture, definition ordering, operation, questions, instructions and provider configuration as closely as possible. I authorize this additional hosted verification.
+> Compare with the original crowded trial:
+> - Which definitions were delivered and subsequently inspected.
+> - Whether the investigator acquired the relevant entries, recognized the competing interpretations and appropriately reused or revised the existing concerns.
+> - The quality and qualification of the resulting judgments.
+> - Startup and cumulative delivery sizes, provider requests, token consumption and elapsed time.
+>
+> Distinguish successful delivery from successful discovery and substantive use. Record the tested versions and any limitations on the comparison. Verify the delivery change with appropriate offline coverage, including fallback paging and resource bounds.
+> Assess whether to retain the delivery change in light of the results. Defer relevance ordering, alternative discovery mechanisms and broader catalogue optimization. Update the existing backlog entry to reflect what was learned and what remains unresolved.
+> If the trial is inconclusive, record the limitation and proceed toward closure without extending the investigation. The practical usefulness and cost of catalogue-triggered warnings remain questions for operational reassessment.
+> Treat this as a bounded implementation and verification follow-up within the accepted [information model] decisions.
+
+> Record that planning returns to [reconsideration] after [the information model]. Prioritize the distinction between actual delivery and eligible supporting evidence for each assessment, particularly for mixed survey publications.
+> Revisit evidence eligibility, Mechanism classification, Book function, maintenance authority, initial supply and advisory handling together when choosing the next planning boundary. Consider their combined implementation with manually sequenced trials before operational recursive reassessment.
+> Leave the exact division into plans and their sequence for that discussion. Carry forward [the information model’s] evidence on broad warnings, shared production inputs and restricted causes. No further design or implementation of these capabilities is required for [information model] closure.
+
+> Keep the task active for now
+
 ## Outcome
 
 ## Verification
