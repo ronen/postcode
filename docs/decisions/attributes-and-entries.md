@@ -1,9 +1,13 @@
 # Attributes and qualified entries
 
-Status: accepted
+Status: partially superseded
 Decided: 2026-12-17
 Arising from: [Information model and dependency tracking](../plans/information-model.md)
 Scope: Session information structure, establishment, amendment, classification and method authority
+Superseded in part:
+
+- [Inquiry and book attributes](#inquiry-and-book-attributes), only the Book relationship row, by [Separate relationship attributes](book-relationship-descriptions.md#separate-relationship-attributes).
+
 Supersedes:
 
 - [Identified things and inquiry results](common-analysis-contributions.md#identified-things-and-inquiry-results), the identifying-description requirement and organization of identification, by [Informands and definitions](#informands-and-definitions).

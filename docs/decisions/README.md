@@ -61,7 +61,11 @@ This directory's `README.md` is also the entry point for decisions. Once decisio
 
 ## Accepted decisions
 
-- [Attributes and qualified entries](attributes-and-entries.md)
+- [Delivery of displacement grounds](displacement-grounds.md)
+- [Dependency recognition coverage by module and method](dependency-recognition-coverage.md)
+- [Book relationship descriptions](book-relationship-descriptions.md)
+
+- [Attributes and qualified entries](attributes-and-entries.md) — partially superseded for the list of Book relationship attributes.
 - [Attribute discovery and qualified acquisition](attribute-acquisition.md)
 - [Publication inputs and causes for reconsideration](publication-dependencies.md)
 
