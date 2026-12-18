@@ -20,6 +20,24 @@ Describe the need, why it matters, and relevant constraints without designing th
 
 ## Candidates
 
+<a id="crowded-attribute-catalogues"></a>
+## Assess discovery in crowded attribute catalogues
+
+Added: 2026-12-18
+Origin: [Information model trials](../records/validation/information-model/complete-system.md#finding-runtime-values) and [integrated review](../records/reviews/information-model/2026-12-18-integrated-round-5-claude-findings.md#observations)
+Area: investigator context and discovery
+
+Two investigations stopped at 32 definitions and missed a conflicting account. The two relevant definitions were at positions 46 and 47. All definitions fit in a single page when requested. Compare startup page size and ordering with the same question and operation. Check whether investigators actually open relevant entries, how much context they receive and which catalogue changes warrant a warning.
+
+<a id="restricted-warning-cost"></a>
+## Assess restricted warning counts and processing cost
+
+Added: 2026-12-18
+Origin: [Integrated review](../records/reviews/information-model/2026-12-18-integrated-round-5-claude-findings.md#observations) and [controlled measurements](../records/validation/information-model/complete-system.md)
+Area: reconsideration and Domain disclosure
+
+Withheld details on an entry and its owner can overlap. Assess how to make that overlap clear without disclosing restricted information. Repeated checks on an open production can revisit many of the same receipts and assignments. Measure representative larger workloads before relying on this behavior for recursive reassessment. Preserve exact attribution and the limits on what an Architecture reader can learn about Book changes.
+
 <a id="audit-retained-content-client-access"></a>
 ## Audit retained-content client access
 

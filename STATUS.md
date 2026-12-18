@@ -1,6 +1,6 @@
 # Project Status
 
-Last reviewed: 2026-12-17
+Last reviewed: 2026-12-18
 
 PostCode currently supplies an internal in-process application for investigating
 one configured TypeScript project. The CLI provides authentication/help only;
@@ -33,8 +33,10 @@ there is no current human investigation interface. See the
   predefined method findings from agentic amendment and accepts independent
   interpretations on the same Entity. Investigators discover attributes
   through visible catalogues and acquire qualified entries separately.
-  [Publication-specific change tracking](docs/plans/information-model.md)
-  remains in progress.
+  [Reconsideration warnings](docs/architecture/contributions.md) trace
+  later changes through the supporting inputs each judgment received
+  before publication and the current references it selects. Historical
+  review and examination preserve the original selection.
 - **Operational reporting.** Request work, reuse, attempt outcomes and known provider
   usage remain separate from answer meaning. Unknown usage is not zero.
 - **Terminal lifecycle.** Interruption, active close and detected invalidation preserve
@@ -52,6 +54,11 @@ there is no current human investigation interface. See the
   answer availability do not establish a useful explanation. Organizing quality and
   context cost vary with the project and requested scope. Reconsideration identifies
   changed inputs but does not automatically revise the book.
+- A relevant account can fall beyond the first page of an attribute catalogue.
+  In [hosted trials](records/validation/information-model/complete-system.md),
+  two investigations missed a conflicting interpretation. A directed
+  comparison recovered it. Several judgments sharing supporting inputs
+  can receive the same warning even when only one warrants another look.
 - There is no GUI, replacement investigation CLI, save/resume, multi-state analysis,
   general participant-material ingestion, public transport or stable package API.
   TypeScript analysis covers one configured project with explicit qualified limits.
