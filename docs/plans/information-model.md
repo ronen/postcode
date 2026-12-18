@@ -1,8 +1,8 @@
 # Information model and dependency tracking
 
-Status: active
+Status: completed
 Created: 2026-12-17
-Updated: 2026-12-17
+Updated: 2026-12-18
 Superseded by:
 
 ## What the work should make possible
