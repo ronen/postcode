@@ -1,8 +1,8 @@
 # Information model and dependency tracking
 
-Status: active
+Status: completed
 Opened: 2026-12-17
-Closed:
+Closed: 2026-12-18
 
 ## Task
 
@@ -92,4 +92,50 @@ On merging PR #18 after publication of the closing commits
 
 ## Outcome
 
+Completed all four milestones of the [plan](../../docs/plans/information-model.md)
+on unchanged Session inputs. Investigators can discover attributes, acquire
+qualified entries for a stated purpose and distinguish competing accounts
+from independent collection members. Reconsideration warnings trace changes
+through supporting deliveries up to publication and through current references.
+Displacement grounds inherit the delivery role. They confer no acquisition
+of the replacement. Warnings leave standing and earlier captures intact.
+
+The agreed clarifications preserve separate Book relationship descriptions
+and group exact recognition coverage records by module and method. Controlled
+mechanical revisions exercise authorized withdrawal and reselection of
+validated findings. Production authority for replacement content is unchanged.
+No further scope changes were required.
+
+Visible catalogues remain supporting acquisitions provisionally. Distinct
+Entities share a startup allowance of 96,000 UTF-16 code units for definitions.
+Reassess [discovery and warning costs](../../docs/backlog.md#crowded-attribute-catalogues)
+and [restricted warning counts and cost](../../docs/backlog.md#restricted-warning-cost)
+in representative use. The [planning handoff](../validation/information-model/crowded-startup.md#planning-handoff)
+returns to reconsideration, prioritizing which delivered inputs qualify as
+evidence for each assessment. Shared survey inputs gave two covering answers
+the same four warnings. Restricted causes can reach readers who cannot
+inspect their origin.
+Recursive reassessment remains outside this task.
+
 ## Verification
+
+- The human accepted the three intermediate reviews and the
+  [nine-round integrated review](../reviews/information-model/2026-12-18-integrated-disposition.md).
+  After the final owner disclosure correction at `4fc8e9b7`, the build,
+  type check, 60 focused tests and all 695 offline tests passed. The final
+  correction was verified without another independent review.
+- The [hosted trials](../validation/information-model/complete-system.md)
+  at `eb414553` used 91 requests across six Sessions. The
+  [crowded repeat](../validation/information-model/crowded-startup.md)
+  at `b3dcf6dc` brought the total to 101 of 180 authorized requests.
+  Startup delivered all 47 definitions instead of 32. The investigator
+  recognized the conflict and revised existing concerns. The pair used ten
+  requests versus six and 414,283 input tokens versus 192,413. One repeat
+  cannot establish typical benefit or cost.
+- Subsequent checks were offline. With 45 crowded subjects, startup used
+  95,436 units for definitions and every continuation retained its captured
+  population after a later establishment. Checks also covered redistribution,
+  duplicate Entities, oversized definitions and restricted owner qualifications.
+- Checked the review targets, hosted receipt totals and relative links in
+  changed Markdown. Product and test files remained unchanged through
+  review acceptance at `90a697fb` and plan completion at `b515ef6c`.
