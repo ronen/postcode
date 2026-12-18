@@ -608,7 +608,12 @@ for (const lens of ['state-behavior', 'summarize']) test(`${lens}: returned with
   assert.equal(reporting.answers[0]!.standing.displacedBy[0]!.operation, 'withdraw');
   if (reporting.fulfillment) assert.deepEqual(reporting.fulfillment.alternatives, reporting.answers.map(answer => ({ ...answer, unmet: [] })));
   const reportSnapshot = structuredClone(returned.result.reporting);
-  assert.ok(arrangeContributionAnswer(returned.content, returned.result.title).noCurrentAnswer);
+  const empty = arrangeContributionAnswer(returned.content, returned.result.title).noCurrentAnswer;
+  assert.ok(empty);
+  assert.deepEqual(empty.withdrawn.map(entry => entry.designation), [original]);
+  const withdrawal = empty.withdrawn[0]!.displacedBy[0]!;
+  assert.deepEqual(withdrawal.qualification.source, { kind: 'declaration', address: reporting.answers[0]!.standing.displacedBy[0]!.change });
+  assert.ok(withdrawal.qualification.owner!.statements.includes(caveat.limitations[0]!));
   const readopted = answer(await session.execute({ ...request, fresh: true }));
   assert.equal(readopted.projection.fulfillment, lens === 'state-behavior' ? 'fulfilled' : null);
   assert.notDeepEqual(readopted.projection.alternatives[0]!.designation, original);

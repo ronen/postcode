@@ -129,6 +129,52 @@ test('displayed withdrawal and inconsistency grounds retain their own captured w
   assert.deepEqual(warnings(earlier), []);
 });
 
+test('withdrawal of the last answer shows captured qualifications and warnings for each historical change', async () => {
+  const { store, ledger, entity, result, select } = await setup();
+  const target = { kind: 'result' as const, result: result.id };
+  const source = submit(ledger, agentic(), [{ key: 'source', qualification: q('Original'),
+    attributes: [{ key: 'list', entity, type: 'collection', label: 'List', meaning: 'Independent entries' }],
+    items: ['premise', 'answer'].map(key => ({ key, type: 'prose', body: { text: key } })),
+    declarations: [
+      { key: 'P', operation: 'add', target: { kind: 'entity', entity, attribute: { local: 'list' } },
+        members: [{ kind: 'item', item: { investigram: { local: 'source' }, item: 'premise' } }] },
+      { key: 'original', operation: 'add', target,
+        members: [{ kind: 'item', item: { investigram: { local: 'source' }, item: 'answer' } }] },
+    ] }]);
+  const original = source.use('source', 'original'), premise = source.use('source', 'P');
+  const replacement = submit(ledger, agentic(), [{ key: 'revision', qualification: q('REVISION_LIMIT'), declarations: [
+    { key: 'E', operation: 'supersede', target, displaces: [original], grounds: { text: 'Revised selection' },
+      qualification: q('REVISION_GROUND_LIMIT'), members: [{ kind: 'item', item: source.item('source', 'answer') }] },
+  ] }]).use('revision', 'E');
+  const withdrawal = submit(ledger, agentic(), reader => {
+    reader.association(premise);
+    return [{ key: 'X', qualification: q('X_LIMIT'), declarations: [{ key: 'withdraw', operation: 'withdraw', displaces: [replacement],
+      qualification: q('GROUND_LIMIT'), grounds: { text: 'X grounds' } }] }];
+  }).use('X', 'withdraw');
+  const arrange = (projection: ReturnType<typeof select>) => arrangeContributionAnswer(resolveContributionAnswer(store, projection), 'Claim');
+  const earlier = select(), first = arrange(earlier);
+  submit(ledger, agentic(), [{ key: 'later', qualification: q('Independent'), declarations: [
+    { key: 'withdraw', operation: 'withdraw', displaces: [premise], grounds: { text: 'Premise withdrawn' } },
+  ] }]);
+  const current = select(), second = arrange(current);
+  assert.notEqual(current.id, earlier.id);
+  for (const view of [first, second]) {
+    assert.deepEqual(view.alternatives, []);
+    const history = view.noCurrentAnswer!.withdrawn;
+    assert.deepEqual(history.map(entry => entry.designation), [original, replacement]);
+    const changes = history.flatMap(entry => entry.displacedBy);
+    assert.deepEqual(changes.map(({ change, operation, grounds }) => [change, operation, grounds]),
+      [[replacement, 'supersede', 'Revised selection'], [withdrawal, 'withdraw', 'X grounds']]);
+    const groups = changes.map(change => change.qualification);
+    assert.deepEqual(groups.map(group => group.source), [replacement, withdrawal].map(address => ({ kind: 'declaration', address })));
+    assert.deepEqual(groups.map(group => group.statements.filter(text => text.endsWith('_LIMIT'))), [['REVISION_GROUND_LIMIT'], ['GROUND_LIMIT']]);
+    assert.deepEqual(groups.map(group => group.owner!.statements.filter(text => text.endsWith('_LIMIT'))), [['REVISION_LIMIT'], ['X_LIMIT']]);
+    assert.deepEqual(groups.filter(group => group.owner!.statements.some(text => text.includes('Needs reconsideration')))
+      .map(group => group.owner!.investigram), view === first ? [] : [withdrawal.investigram]);
+  }
+  assert.deepEqual(arrange(earlier), first);
+});
+
 test('multiple state models preserve their distinct role and Entity bearers without accompanying prose', async () => {
   const { store, ledger, entity, result, select } = await setup();
   const model = (bearer: unknown) => ({ bearer, states: [{ key: 'idle', label: 'Idle' }], initial: { kind: 'unknown' }, transitions: [], coverage: { states: 'some', transitions: 'unknown' } });
