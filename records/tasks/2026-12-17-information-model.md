@@ -64,6 +64,20 @@ Please implement the approved plan at docs/plans/information-model.md following 
 
 > Keep the task active for now
 
+2026-12-18, on shared startup catalogue delivery after integrated review round 6
+
+> regarding the question you asked me:
+>
+> Choose option 1. Use a shared 96,000-character startup allowance for catalogue definition content, allocated fairly across distinct Entities with spare capacity redistributed. Preserve the existing individual page, response and dialog bounds.
+>
+> The rationale is to retain the demonstrated discovery benefit of expanded startup delivery while preserving investigative headroom, particularly because conversation history is resent on subsequent requests.
+>
+> Preserve structural Entity information, visibility, catalogue dependency scope, truthful coverage and usable continuation for every Entity. Keep ordinary on-demand paging unchanged.
+>
+> Include a controlled regression demonstrating successful startup and usable continuation under the crowded 45-subject conditions that triggered the finding. Also check mixed catalogue sizes, duplicate Entities and oversized definitions.
+>
+> Treat 96,000 as a provisional operational choice, subject to experience with representative multi-Entity investigations. Record the trade-off. No further hosted trial is required for this correction.
+
 ## Outcome
 
 ## Verification
