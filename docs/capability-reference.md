@@ -20,10 +20,11 @@ with mechanical findings. They cannot supersede or withdraw a method's
 predefined entry. Reusing its data in another account leaves the mechanical
 answer unchanged. The [host acceptance rules](architecture/contributions.md#identities)
 require an exact attribute key or an explicit local definition. Matching
-labels can describe different questions. Each subject Entity supplies all
-visible definitions that fit on one startup page. The investigator can
-continue a larger catalogue, list entries for a key and request selected
-content.
+labels can describe different questions. Each distinct Entity supplies a
+page of visible definitions at startup. The pages share space, so a
+nonempty catalogue can initially show only its total and a continuation.
+The investigator can continue the captured listing, list entries for a
+key and request selected content.
 
 For example, a module can have both the provider’s `exports` concern and
 an interpretation labelled “Exports” about runtime availability. Opening

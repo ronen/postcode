@@ -54,8 +54,8 @@ there is no current human investigation interface. See the
   answer availability do not establish a useful explanation. Organizing quality and
   context cost vary with the project and requested scope. Reconsideration identifies
   changed inputs but does not automatically revise the book.
-- Startup supplies all visible definitions that fit on each subject's first
-  page. In a [hosted repeat](records/validation/information-model/crowded-startup.md),
+- Subject catalogues share a [startup allowance](docs/architecture/contributions.md#startup-catalogue)
+  of 96,000 characters. In a [single-subject repeat](records/validation/information-model/crowded-startup.md),
   investigators found a previously missed conflict but used more than twice
   the input tokens. Relevant accounts can still fall beyond the first page.
   Several judgments sharing supporting inputs can receive the same warning

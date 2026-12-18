@@ -144,6 +144,48 @@ recovers the original population across a later establishment. Existing
 visibility and cursor isolation. Build, type checking, 95 focused tests
 and all 689 offline tests passed with no skips.
 
+<a id="shared-startup-allowance"></a>
+## Shared startup allowance after round 6
+
+The hosted repeat above used one subject and dialog 41. [Round 6](../../reviews/information-model/2026-12-18-integrated-round-6-claude-findings.md)
+found that independently expanded catalogues could exhaust the dialog
+guard before the first exchange. I reproduced the stop with 45 subjects.
+The earlier one-character check covered rollback alone.
+
+At `c6a293fb41c60a3f6b40c5676ada355eda3a5894` (dialog 42),
+distinct subject and context Entities share **96,000 UTF-16 code units**
+of definition content at startup. The provisional allowance protects room
+for investigation because the adapter resends conversation history on
+later requests. The [allocation rule](../../../docs/architecture/contributions.md#startup-catalogue)
+preserves order within each visible catalogue and redistributes unused
+space. One or two subject pages already fit within the allowance.
+
+The [offline regression](../../../test/attribute-acquisition.test.ts)
+used 45 subjects with 256 ordinary definitions each. Five subjects also
+appeared as context. This setup stopped before dispatch on dialog 41. On
+dialog 42 it received 132 definitions in total, two or three per Entity,
+using 95,436 units including separator allowances. The first complete
+dialog input was about 163,000 units. After a further establishment, all
+45 continuations delivered the next 32 definitions from their respective
+original populations. The second input was about 1.10 million units.
+The scripted answer was accepted under the ordinary two-million-unit
+guard. These input sizes include instructions and other fields excluded
+from the hosted response-array measures above.
+
+Additional checks covered redistribution to a 50-definition catalogue
+alongside small, empty and oversized cases, compact recovery and an
+Entity whose first definition could not fit. That Entity retained structural
+context, a supporting receipt with no listed keys, truthful coverage and
+a working continuation from the original first definition.
+
+The trade-off is less initial discovery on crowded multi-Entity requests.
+Structural context, other startup material and later acquisitions still
+consume the overall budget. The allowance cannot guarantee that any
+particular provider's context window will suffice. Reassess the value
+with representative multi-Entity investigations. Verification of this
+correction was offline only. On Node 26.11.0, the build, type check, 98
+focused tests and all 692 suite tests passed with no skips or cancellations.
+
 ## Planning handoff
 
 The human retained automatic visible catalogue acquisition as support

@@ -189,15 +189,26 @@ An explicit state-diagram request has a result contract requiring a designated a
 
 One dialog is one producing execution with a fresh agent conversation. The outer boundary opens a production for the invocation, supplies initial context, dispatches tool requests, delivers exact change notices, validates the submission with bounded submission repair, and returns one outcome. The agent-communication participant only exchanges messages; provider protocol and credentials stay behind it.
 
+<a id="startup-catalogue"></a>
 For a subject Entity or additional Entity context, the initial response
 gives its structural identity and visible attribute definitions, including
 empty ones. Each distinct Entity gets its own startup page in establishment
-order. Startup requests up to 256 definitions, subject to the existing
-48,000-character page budget and 60,000-character response bound. A
-catalogue that fits arrives in full. Larger catalogues retain a continuation,
-and an oversized individual definition can use a compact locator.
-Investigator requests still default to 32 definitions. The overall dialog
-guard applies across all responses.
+order. Together these pages share a provisional allowance of 96,000
+serialized UTF-16 code units for definition content. Each page still has
+a 48,000-unit budget and at most 256 definitions. Duplicate subjects and
+context share one allocation. Structural information and response envelopes
+remain subject to the 60,000-unit response bound and the overall dialog
+guard.
+
+When the pages compete for space, startup adds the next whole definition
+that gives the smallest resulting page by serialized size. Ties follow
+startup order. Small catalogues finish early, leaving space for others.
+An individually oversized definition can use a compact locator, counted
+at its delivered size. Each incomplete page supplies a continuation.
+If even the first definition cannot fit in the shared allowance, the
+Entity retains its structural information, the catalogue's actual total
+and a continuation from offset zero. Its support still covers the visible
+catalogue. Investigator requests still default to 32 definitions.
 
 A new listing captures a population at the current ledger position. A given scope, Domain and
 position identify the same population across productions. A continuation
