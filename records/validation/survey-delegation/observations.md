@@ -1,0 +1,48 @@
+# Survey evidence
+
+See the [procedure](method.md) and [execution and publication sample](trace.json). Positions belong to one Session. Turn numbers start at one per conversation. The JSON lists turns as `[shared dispatch number, requested work, input tokens, cached input within input, output tokens]` and contribution receipts as `[ledger position, kind, scope or key, listed count, complete]`. Null indicates a field absent on that receipt. All listed receipts had the support role. Program record counts include identity, context and source mapping records. A source file denotes a delivered captured body, regardless of how many mappings were available. The trace omits bodies, raw identifiers and provider metadata. Changes are pairs of position and operation. Membership counts are numbers of entries with at least one such cause. Page numbers follow registration order.
+
+## What crossed the boundary
+
+**Ordinary.** Startup supplied project orientation and Book discovery. On turn 1 the organizer requested additional orientation, modules, nodes and architectural questions. On turns 2–4 it continued exploring layout, then requested nine full files together on turn 5. It registered five prospective pages on turn 6, checked designations and node identities on turn 7, and submitted everything together on turn 8. The sole architectural question was the configured project. Its item cited nine source mappings. The Focus and all five characterizations selected that item as support. The answer, those Book judgments and coverage shared a producer and publication at position 15.
+
+**Delegated.** Startup and turn 1 were similar. On turn 2, having received orientation, a partial module listing and discovery, the organizer requested another orientation and one configured-project survey together. No file body or detailed inspection had arrived. Its lead asked how responsibilities divided across the project and how resilience policies, common execution and error handling cooperate, separating demonstrated behavior from inferred intent. No Book content passed in the hint.
+
+The investigator's separate statement endorsed that division after source inspection, singled out Bulkhead as an exception to uniform use of common execution, and left test and runtime intent open. The investigator used its own orientation and four subgroup requests. It tried to inspect eight Entities, corrected to module records, then requested source using eight source mappings, corrected to module records and added eight more files. The two unsuccessful batches returned explicit unavailability. Dispatches 16 and 18 alone consumed 165,079 input tokens in repeated history. This is a cost of this run. Its recurrence under delegation is unknown.
+
+The independent investigator read all nine files sampled by the ordinary organizer plus the event and abort utilities, error and package export surfaces and three breaker implementations. It cited 16 source mappings. At turn 3 the organizer received a current designation and complete account with no undelivered members. The owner production matched the independent investigation. The response statement was logged separately. The organizer immediately registered the responsibilities, interactions and state perspectives.
+
+Of 103 distinct program record IDs delivered to the organizer before it asked, 52 appeared again in the child evidence, including six module identities. Re-establishing subjects and checking source was appropriate. Repeating broad navigation from the root was partly a consequence of handing off only project identity and a lead. Established narrow subjects might reduce that search but could exclude a necessary collaborator. The nine source files common **across arms** are independent samples of the same project, not repeated reads within delegation.
+
+## Source checks
+
+The following paths are relative to [the fixture's source tree](https://github.com/connor4312/cockatiel/tree/80b5ed67966dfcc5410a912285fcb3eeb2dc5e5e/src).
+
+- `Policy.ts` 383–396 nests from the first policy, exposes that policy's events and merges each incoming context. A timeout layer can replace the signal with a derived one (`TimeoutPolicy.ts` 83–119). The ordinary summary's shared signal is too broad even though its detail recognizes derivation. Both accounts recognize order dependence.
+- `common/Executor.ts` 43–78 distinguishes handled returns and exceptions from success and escaping exceptions. `RetryPolicy.ts` 108–131 invokes first, checks cancellation on a handled failure **before** arranging delay and loops straight from the wait to invocation. Both accounts risk promising too much. The independent one specifically puts a signal gate after the wait. An abort during backoff can still leave one more invocation with an aborted signal. Whether that work cooperates is separate.
+- `CircuitBreakerPolicy.ts` 255–344 and 372–409 separates closed-state strategy decisions from sample admission, waiting and recovery. An exception escaping classification counts toward half-open success while still propagating. A sample over its failure threshold can reopen early. The independent account distinguishes sample behavior and concrete strategies better than the ordinary overview.
+- `BulkheadPolicy.ts` 20–35 and 67–109 exposes common events but invokes admitted work directly. The independent account flags the gap without inferring intent. An aborted queued call can wait until dequeue for rejection. Timeout can race the work or simply signal it. Neither mechanism guarantees that running work stops.
+
+## Publication paths and controlled change
+
+The following counts come from the actual publication cutoffs. Each pair of numbers gives the number of program evidence records and the number of contribution receipts. Citations are a separate selection.
+
+| Publication | Position | Records / receipts | Evidence and current references |
+| --- | ---: | ---: | --- |
+| Ordinary mixed submission | 15 | 400 / 11 | Nine files, five discovery populations, six current answer scopes. All 17 declarations shared that history. |
+| Independent project survey | 6 | 363 / 0 | Sixteen files plus exploration, inspection and mapping. No Book acquisitions. |
+| Delegated organizer's arrangement | 13 | 133 / 13 | No file bodies. Includes architectural answer scope, entry, item and a registration notice. |
+| Delegated organizer's coverage | 14 | 169 / 13 | Further layout records arrived after the arrangement. They cannot reach it through producer history. |
+
+The ordinary investigator's supporting discoveries at position 4 included empty tag, node and Focus populations, its Book Survey question and an empty architectural question listing. The Book Survey answer scope was empty, as were all five page answer scopes at 14. Even the architectural designation inherited those editorial exposures under [publication inputs](../../../docs/decisions/publication-dependencies.md#publication-inputs). Its content and designation carried Architecture authority within a Book production. The other arm's Architecture production wrote the sole architectural item and designation. Neither arm added an architectural Entity entry, so the comparison cannot test the effect on that route.
+
+The delegated organizer cited the delivered account in its Focus, three descriptions and three characterizations. Its state destination specifically separates retry and timeout progress from queue, circuit and sample state. It checked all three page answer scopes before publishing. It later finished the 33-entry source-directory orientation. This brought the overlap with the independent investigator to 118 of the organizer’s 169 program records, still with zero shared file bodies. Its coverage language about complete orientation deserves care. It received the configured total of 229 but only 17 entries of the module listing. Its first coverage submission cited nine supplied organization claims and a qualification context ID visible in evaluation metadata but absent from its supplied program evidence. Acceptance rejected the submission. The rejected proposal was dispatch 26. Repair at 27 dropped all ten direct citations and kept account and Focus support. No new evidence arrived. A successful repair did not establish equivalent grounding.
+
+The delegated arrangement already had a cause at capture. Adding the final coverage answer at 14 reached all seven earlier declarations through the empty Book Survey answer scope acquired at 4. It also reached each characterization through its selected description. Coverage did not warn itself. This is a consequence of the actual publication sequence, not intrinsic to delegation.
+
+Introducing a separate Focus after capture produced these results.
+
+- **Ordinary, position 16.** Focus registration reached the earlier empty Focus discovery scope. All 17 entries gained the production cause. The Focus and five characterizations also had membership routes via the four relationships and five descriptions they selected. The controlled Architecture reader of the project designation went from zero pending causes to one. It received one restricted warning identifying the affected input and withholding the change.
+- **Delegated, position 15.** The same kind of registration reached the Book arrangement and coverage. The three characterizations now had both changes through production and membership. The independent answer and its Architecture reader stayed at zero. No restricted notice was issued.
+
+These are derived causes and actual controlled reader notices. No model evaluated them. A reviewer might check the relevance of one new editorial question once across many outputs. Counts of affected entries cannot predict the number of investigations needed.
