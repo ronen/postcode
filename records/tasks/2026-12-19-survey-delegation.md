@@ -110,6 +110,10 @@ to planning.
 
 ## Follow-ups
 
+On accepting the experiment and authorizing closure
+
+> all's good, you can close the task
+
 ## Outcome
 
 ## Verification
