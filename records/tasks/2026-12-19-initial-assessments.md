@@ -1,8 +1,8 @@
 # Compare supplied and delegated initial book assessments
 
-Status: active
+Status: completed
 Opened: 2026-12-19
-Closed:
+Closed: 2026-12-19
 
 ## Task
 
@@ -155,4 +155,27 @@ for either. Leave the design decision to planning.
 
 ## Outcome
 
+The [matched Cockatiel experiment](../validation/initial-assessments/README.md)
+recommends retaining initial supply for both Organizing Focus and Node
+Characterization. Delegation realized all six proposed tag assignments,
+but repeated exploration and shared dependencies remained. Oversized
+returns left the organizer unable to verify the full arrangement it
+reported. Both evaluators preferred the supplied guide's more specific
+destinations. The organizers chose different Architecture work, and a
+620-second gap limits elapsed-time comparisons. This single pair leaves
+the design decision to planning. No plan was activated and no application
+or governing material changed.
+
 ## Verification
+
+Both fresh Sessions exercised both kinds of assessment and passed input
+checks. Verified producers, selected answers, all 55 standing declarations,
+publication inputs and warnings before and after a controlled change.
+Two independent evaluations reversed guide order. Checked consequential
+claims against the pinned source. All 81 inference requests returned usage
+under the shared cap of 160. One delegated characterization required repair.
+
+The two targeted regression files passed all 76 tests on serial repeat
+after one earlier Session invalidation. Checked the sanitized trace,
+usage totals, links and final diff. The human confirmed review was
+complete and authorized task closure. See [PR #21](https://github.com/ronen/postcode/pull/21).
