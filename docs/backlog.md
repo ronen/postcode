@@ -20,6 +20,17 @@ Describe the need, why it matters, and relevant constraints without designing th
 
 ## Candidates
 
+<a id="report-relevant-anomalies"></a>
+## Report relevant anomalies without inventing a rationale
+
+Added: 2026-12-19
+Origin: Strategy discussion of incidental findings and [shared investigator instructions](../src/lib/contributions/dialog.ts)
+Area: investigator guidance and explanation quality
+
+An investigator trying to explain a design can make an accidental behavior sound deliberate. Encourage investigators to point out possible mistakes, discrepancies and unexplained behavior when they matter to the question. Distinguish what the implementation does, what the documentation claims and what can be inferred about intent. Leave the rationale open when the evidence does not establish one.
+
+Evaluate the shared guidance on representative cases, including a documentation mismatch and a surprising but deliberate tradeoff. Check that explanations make the discrepancy clear without assuming which side is wrong, labeling every surprise a defect or expanding the investigation into a general audit. This can be evaluated independently of collecting and indexing potential issues.
+
 <a id="crowded-attribute-catalogues"></a>
 ## Assess discovery in crowded attribute catalogues
 

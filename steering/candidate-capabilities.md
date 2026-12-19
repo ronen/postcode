@@ -412,6 +412,41 @@ evidence that the subject has several or violates the single-responsibility
 principle. The useful query vocabulary and treatment of partial evaluation
 remain open.
 
+## Incidental discovery and collection of potential issues
+
+While explaining how software works, an investigator might notice a possible
+defect, discrepancy, risk or unresolved question worth acting on. PostCode
+could collect these findings in a separate index so readers can find them
+without first visiting the accounts where they arose. Each finding could link
+to the relevant accounts and explain what prompted the concern, why it matters
+and what remains uncertain. Each account could in turn link to related issues,
+including those raised by other investigations.
+
+For example, suppose a recovery attempt already in progress can undo manual
+isolation of a circuit breaker. The behavior might be well established. Whether
+it constitutes a defect depends on what isolation is meant to guarantee.
+Further investigation might establish that the behavior is intentional,
+leaving the architectural account intact while changing the assessment of
+the potential issue.
+
+Comments, TODOs and other project documentation may already identify a bug,
+acknowledge a limitation or describe unfinished work. An account could
+attribute the observation to its source and distinguish it from what the
+investigator independently verified. A TODO may have been fulfilled or
+abandoned. A documented limitation may help explain an architectural
+tradeoff, warrant attention as an issue, or both.
+
+The documentation itself may disagree with the implementation. Suppose the
+documentation says a full queue drops the oldest item, but the implementation
+rejects the incoming item. PostCode could establish the discrepancy and flag
+it for resolution even if the evidence leaves open which behavior was intended.
+
+What makes a finding worth surfacing? How much evidence should an investigator
+seek before flagging it, given the cost of distracting from the original
+question or overwhelming readers with speculation? Incidental discovery gives
+no assurance about what else was checked. A [scoped audit](#scoped-audits-across-subjects)
+could examine a concern systematically.
+
 ## Scoped audits across subjects
 
 An audit could ask a criterion-driven or exploratory question across a selected
