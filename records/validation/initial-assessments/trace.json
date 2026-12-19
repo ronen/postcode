@@ -1,0 +1,989 @@
+{
+  "a": {
+    "events": {"1": "25 account-node2", "2": "25 account-node3", "3": "25 account-node1", "4": "27 probe focus"},
+    "executions": {
+      "book": {
+        "inquiry": "book-survey1",
+        "elapsedMs": 537952,
+        "outcome": "accepted",
+        "fulfillment": "fulfilled",
+        "selected": ["i17.answer"],
+        "repairs": 0,
+        "unavailable": 0,
+        "sources": [],
+        "turns": [
+          [1, {"survey": 1, "orientation": 1, "modules": 1, "discovery": 1}, 11790, 0, 189],
+          [12, {"register-inquiry": 3, "orientation": 1, "survey": 1}, 33586, 0, 427],
+          [16, {"survey": 1, "register-inquiry": 2, "designations": 3}, 47880, 33792, 715],
+          [20, {"designations": 2, "book-object": 5}, 53879, 3456, 806],
+          [21, "interim", 55696, 0, 7104],
+          [22, "interim", 63304, 3456, 1990],
+          [23, "submit", 65632, 62592, 1163]
+        ],
+        "deliveries": [
+          [4, "discovery-scope", "tags", 0, true],
+          [4, "discovery-scope", "organizing-focus", 0, true],
+          [4, "discovery-scope", "book-survey", 1, true],
+          [6, "scope", "architectural-survey1", 1, true],
+          [6, "association", "i1.answer"],
+          [6, "item", "i1.account via i1.answer"],
+          [6, "discovery-scope", "nodes", 0, true],
+          [17, "scope", "architectural-survey2", 1, true],
+          [17, "association", "i2.answer"],
+          [17, "item", "i2.account via i2.answer"],
+          [19, "scope", "architectural-survey3", 1, true],
+          [19, "association", "i3.answer"],
+          [19, "item", "i3.account via i3.answer"],
+          [23, "scope", "page-node1 inquiry", 0, true],
+          [23, "scope", "page-node2 inquiry", 0, true],
+          [23, "scope", "page-node3 inquiry", 0, true],
+          [23, "scope", "page-node4 inquiry", 0, true],
+          [23, "scope", "page-node5 inquiry", 0, true]
+        ]
+      },
+      "survey1": {
+        "inquiry": "architectural-survey1",
+        "elapsedMs": 116898,
+        "outcome": "accepted",
+        "fulfillment": "fulfilled",
+        "selected": ["i1.answer"],
+        "repairs": 0,
+        "unavailable": 14,
+        "sources": [
+          "Policy.ts",
+          "RetryPolicy.ts",
+          "TimeoutPolicy.ts",
+          "CircuitBreakerPolicy.ts",
+          "BulkheadPolicy.ts",
+          "FallbackPolicy.ts",
+          "index.ts",
+          "common/Executor.ts",
+          "common/Event.ts",
+          "backoff/Backoff.ts",
+          "breaker/Breaker.ts"
+        ],
+        "turns": [
+          [2, {"orientation": 1}, 7552, 0, 36],
+          [3, {"orientation": 1}, 9525, 0, 46],
+          [4, {"orientation": 1}, 17978, 9344, 64],
+          [5, {"orientation": 1}, 27054, 17920, 51],
+          [6, {"inspect": 7}, 34277, 0, 188],
+          [7, {"inspect": 7}, 34923, 0, 176],
+          [8, {"source": 7}, 64422, 7424, 213],
+          [9, {"source": 7}, 65114, 26880, 158],
+          [10, {"source": 4, "orientation": 4}, 80313, 64512, 241],
+          [11, "submit", 119199, 34304, 3167]
+        ],
+        "parentRequestTurn": 1,
+        "returned": ["i1.answer"],
+        "deliveries": []
+      },
+      "survey2": {
+        "inquiry": "architectural-survey2",
+        "elapsedMs": 84572,
+        "outcome": "accepted",
+        "fulfillment": "fulfilled",
+        "selected": ["i2.answer"],
+        "repairs": 0,
+        "unavailable": 0,
+        "sources": ["CircuitBreakerPolicy.ts", "BulkheadPolicy.ts", "Policy.ts"],
+        "turns": [
+          [13, {"definition": 4, "inspect": 2, "source": 2, "dependencies": 2, "dependents": 2}, 9538, 0, 302],
+          [14, {"source": 1, "exports": 2}, 53186, 3456, 179],
+          [15, "submit", 71868, 3456, 3138]
+        ],
+        "parentRequestTurn": 2,
+        "returned": ["i2.answer"],
+        "deliveries": [
+          [7, "attribute-catalogue", "circuit-breaker-policy", 9, true],
+          [7, "attribute-catalogue", "bulkhead-policy", 9, true],
+          [7, "definition", "circuit-breaker-policy name"],
+          [7, "definition", "circuit-breaker-policy exports"],
+          [7, "definition", "bulkhead-policy name"],
+          [7, "definition", "bulkhead-policy exports"],
+          [10, "association", "mechanical.use"],
+          [10, "item", "mechanical.exports via mechanical.use"],
+          [10, "association", "mechanical.use"],
+          [10, "item", "mechanical.exports via mechanical.use"]
+        ]
+      },
+      "survey3": {
+        "inquiry": "architectural-survey3",
+        "elapsedMs": 86416,
+        "outcome": "accepted",
+        "fulfillment": "fulfilled",
+        "selected": ["i3.answer"],
+        "repairs": 0,
+        "unavailable": 0,
+        "sources": ["RetryPolicy.ts", "Policy.ts", "TimeoutPolicy.ts", "common/Executor.ts", "common/abort.ts", "common/Event.ts"],
+        "turns": [
+          [17, {"inspect": 3, "source": 3, "dependencies": 3, "dependents": 3}, 10334, 3456, 229],
+          [18, {"source": 3}, 70229, 3456, 412],
+          [19, "submit", 74681, 3456, 3400]
+        ],
+        "parentRequestTurn": 3,
+        "returned": ["i3.answer"],
+        "deliveries": [
+          [18, "attribute-catalogue", "retry-policy", 9, true],
+          [18, "attribute-catalogue", "policy", 9, true],
+          [18, "attribute-catalogue", "timeout-policy", 9, true]
+        ]
+      }
+    },
+    "publications": [
+      {
+        "id": "i1",
+        "stage": "survey1",
+        "position": 6,
+        "deliveriesThrough": 0,
+        "programRecords": 355,
+        "items": {"account": "architectural-survey"},
+        "entries": [["i1.answer", "architectural-survey1", ["i1.account"], [], [], [], []]],
+        "before": [],
+        "after": []
+      },
+      {
+        "id": "i2",
+        "stage": "survey2",
+        "position": 11,
+        "deliveriesThrough": 10,
+        "programRecords": 199,
+        "items": {"account": "architectural-survey"},
+        "entries": [["i2.answer", "architectural-survey2", ["i2.account"], [], [], [], []]],
+        "before": [],
+        "after": []
+      },
+      {
+        "id": "i3",
+        "stage": "survey3",
+        "position": 19,
+        "deliveriesThrough": 3,
+        "programRecords": 212,
+        "items": {"account": "architectural-survey"},
+        "entries": [["i3.answer", "architectural-survey3", ["i3.account"], [], [], [], []]],
+        "before": [],
+        "after": []
+      },
+      {
+        "id": "i4",
+        "stage": "book",
+        "position": 24,
+        "deliveriesThrough": 18,
+        "programRecords": 133,
+        "items": {"project-def": "book-description", "composition-def": "book-description", "shared-state-def": "book-description"},
+        "entries": [
+          ["i4.project-definition", "book-tag1.description", ["i4.project-def"], [], [], [], []],
+          ["i4.composition-definition", "book-tag2.description", ["i4.composition-def"], [], [], [], []],
+          ["i4.shared-state-definition", "book-tag3.description", ["i4.shared-state-def"], [], [], [], []]
+        ],
+        "before": [1, 2, 3],
+        "after": [1, 2, 3, 4]
+      },
+      {
+        "id": "i5",
+        "stage": "book",
+        "position": 24,
+        "deliveriesThrough": 18,
+        "programRecords": 133,
+        "items": {"account": "organizing-focus"},
+        "entries": [
+          [
+            "i5.answer",
+            "organizing-focus2",
+            ["i5.account"],
+            ["i4.project-definition", "i4.composition-definition", "i4.shared-state-definition"],
+            [],
+            [1, 2, 3],
+            [1, 2, 3, 4]
+          ]
+        ],
+        "before": [1, 2, 3],
+        "after": [1, 2, 3, 4]
+      },
+      {
+        "id": "i6",
+        "stage": "book",
+        "position": 24,
+        "deliveriesThrough": 18,
+        "programRecords": 133,
+        "items": {
+          "resp-desc": "book-description",
+          "resp-tag": "book-tag-assignment",
+          "interactions-desc": "book-description",
+          "interactions-project-tag": "book-tag-assignment",
+          "interactions-comp-tag": "book-tag-assignment",
+          "state-desc": "book-description",
+          "state-project-tag": "book-tag-assignment",
+          "state-shared-tag": "book-tag-assignment",
+          "shared-desc": "book-description",
+          "shared-tag": "book-tag-assignment",
+          "cancel-desc": "book-description",
+          "cancel-tag": "book-tag-assignment",
+          "rel-interactions-cancel-item": "book-relationship-assertion",
+          "rel-state-shared-item": "book-relationship-assertion"
+        },
+        "entries": [
+          ["i6.resp-description", "page-node1.description", ["i6.resp-desc"], [], [], [], []],
+          ["i6.resp-assignment", "page-node1.tag-assignment", ["i6.resp-tag"], [], ["i4.project-definition"], [1, 2, 3], [1, 2, 3, 4]],
+          ["i6.interactions-description", "page-node2.description", ["i6.interactions-desc"], [], [], [], []],
+          [
+            "i6.interactions-project-assignment",
+            "page-node2.tag-assignment",
+            ["i6.interactions-project-tag"],
+            [],
+            ["i4.project-definition"],
+            [1, 2, 3],
+            [1, 2, 3, 4]
+          ],
+          [
+            "i6.interactions-comp-assignment",
+            "page-node2.tag-assignment",
+            ["i6.interactions-comp-tag"],
+            [],
+            ["i4.composition-definition"],
+            [1, 2, 3],
+            [1, 2, 3, 4]
+          ],
+          ["i6.state-description", "page-node3.description", ["i6.state-desc"], [], [], [], []],
+          [
+            "i6.state-project-assignment",
+            "page-node3.tag-assignment",
+            ["i6.state-project-tag"],
+            [],
+            ["i4.project-definition"],
+            [1, 2, 3],
+            [1, 2, 3, 4]
+          ],
+          [
+            "i6.state-shared-assignment",
+            "page-node3.tag-assignment",
+            ["i6.state-shared-tag"],
+            [],
+            ["i4.shared-state-definition"],
+            [1, 2, 3],
+            [1, 2, 3, 4]
+          ],
+          ["i6.shared-description", "page-node4.description", ["i6.shared-desc"], [], [], [], []],
+          ["i6.shared-assignment", "page-node4.tag-assignment", ["i6.shared-tag"], [], ["i4.shared-state-definition"], [1, 2, 3], [1, 2, 3, 4]],
+          ["i6.cancel-description", "page-node5.description", ["i6.cancel-desc"], [], [], [], []],
+          ["i6.cancel-assignment", "page-node5.tag-assignment", ["i6.cancel-tag"], [], ["i4.composition-definition"], [1, 2, 3], [1, 2, 3, 4]],
+          [
+            "i6.rel-interactions-cancel-assert",
+            "book-relationship1.relationship",
+            ["i6.rel-interactions-cancel-item"],
+            [],
+            ["i4.composition-definition"],
+            [1, 2, 3],
+            [1, 2, 3, 4]
+          ],
+          [
+            "i6.rel-state-shared-assert",
+            "book-relationship2.relationship",
+            ["i6.rel-state-shared-item"],
+            [],
+            ["i4.shared-state-definition"],
+            [1, 2, 3],
+            [1, 2, 3, 4]
+          ]
+        ],
+        "before": [1, 2, 3],
+        "after": [1, 2, 3, 4]
+      },
+      {
+        "id": "i7",
+        "stage": "book",
+        "position": 24,
+        "deliveriesThrough": 18,
+        "programRecords": 133,
+        "items": {"account": "organizing-focus"},
+        "entries": [
+          [
+            "i7.answer",
+            "organizing-focus1",
+            ["i7.account"],
+            ["i6.rel-interactions-cancel-assert", "i6.rel-state-shared-assert"],
+            [],
+            [1, 2, 3],
+            [1, 2, 3, 4]
+          ]
+        ],
+        "before": [1, 2, 3],
+        "after": [1, 2, 3, 4]
+      },
+      {
+        "id": "i8",
+        "stage": "book",
+        "position": 24,
+        "deliveriesThrough": 18,
+        "programRecords": 133,
+        "items": {"account": "node-characterization"},
+        "entries": [["i8.answer", "on page-node1", ["i8.account"], ["i6.resp-description", "i6.resp-assignment"], [], [1, 2, 3], [1, 2, 3, 4]]],
+        "before": [1, 2, 3],
+        "after": [1, 2, 3, 4]
+      },
+      {
+        "id": "i9",
+        "stage": "book",
+        "position": 24,
+        "deliveriesThrough": 18,
+        "programRecords": 133,
+        "items": {"account": "node-characterization"},
+        "entries": [
+          [
+            "i9.answer",
+            "on page-node2",
+            ["i9.account"],
+            [
+              "i6.interactions-description",
+              "i6.interactions-project-assignment",
+              "i6.interactions-comp-assignment",
+              "i6.rel-interactions-cancel-assert"
+            ],
+            [],
+            [1, 2, 3],
+            [1, 2, 3, 4]
+          ]
+        ],
+        "before": [1, 2, 3],
+        "after": [1, 2, 3, 4]
+      },
+      {
+        "id": "i10",
+        "stage": "book",
+        "position": 24,
+        "deliveriesThrough": 18,
+        "programRecords": 133,
+        "items": {"account": "node-characterization"},
+        "entries": [
+          [
+            "i10.answer",
+            "on page-node3",
+            ["i10.account"],
+            ["i6.state-description", "i6.state-project-assignment", "i6.state-shared-assignment", "i6.rel-state-shared-assert"],
+            [],
+            [1, 2, 3],
+            [1, 2, 3, 4]
+          ]
+        ],
+        "before": [1, 2, 3],
+        "after": [1, 2, 3, 4]
+      },
+      {
+        "id": "i11",
+        "stage": "book",
+        "position": 24,
+        "deliveriesThrough": 18,
+        "programRecords": 133,
+        "items": {"account": "node-characterization"},
+        "entries": [
+          [
+            "i11.answer",
+            "on page-node4",
+            ["i11.account"],
+            ["i6.shared-description", "i6.shared-assignment", "i6.rel-state-shared-assert"],
+            [],
+            [1, 2, 3],
+            [1, 2, 3, 4]
+          ]
+        ],
+        "before": [1, 2, 3],
+        "after": [1, 2, 3, 4]
+      },
+      {
+        "id": "i12",
+        "stage": "book",
+        "position": 24,
+        "deliveriesThrough": 18,
+        "programRecords": 133,
+        "items": {"account": "node-characterization"},
+        "entries": [
+          [
+            "i12.answer",
+            "on page-node5",
+            ["i12.account"],
+            ["i6.cancel-description", "i6.cancel-assignment", "i6.rel-interactions-cancel-assert"],
+            [],
+            [1, 2, 3],
+            [1, 2, 3, 4]
+          ]
+        ],
+        "before": [1, 2, 3],
+        "after": [1, 2, 3, 4]
+      },
+      {
+        "id": "i13",
+        "stage": "book",
+        "position": 25,
+        "deliveriesThrough": 18,
+        "programRecords": 133,
+        "items": {"broad-desc": "book-description", "shared-desc": "book-description", "cancel-desc": "book-description"},
+        "entries": [
+          ["i13.broad-description", "account-node1.description", ["i13.broad-desc"], [], [], [], []],
+          ["i13.shared-description", "account-node2.description", ["i13.shared-desc"], [], [], [], []],
+          ["i13.cancel-description", "account-node3.description", ["i13.cancel-desc"], [], [], [], []]
+        ],
+        "before": [],
+        "after": [4]
+      },
+      {
+        "id": "i14",
+        "stage": "book",
+        "position": 25,
+        "deliveriesThrough": 18,
+        "programRecords": 133,
+        "items": {"account": "node-characterization"},
+        "entries": [["i14.answer", "on account-node1", ["i14.account"], ["i13.broad-description"], [], [], [4]]],
+        "before": [],
+        "after": [4]
+      },
+      {
+        "id": "i15",
+        "stage": "book",
+        "position": 25,
+        "deliveriesThrough": 18,
+        "programRecords": 133,
+        "items": {"account": "node-characterization"},
+        "entries": [["i15.answer", "on account-node2", ["i15.account"], ["i13.shared-description"], [], [], [4]]],
+        "before": [],
+        "after": [4]
+      },
+      {
+        "id": "i16",
+        "stage": "book",
+        "position": 25,
+        "deliveriesThrough": 18,
+        "programRecords": 133,
+        "items": {"account": "node-characterization"},
+        "entries": [["i16.answer", "on account-node3", ["i16.account"], ["i13.cancel-description"], [], [], [4]]],
+        "before": [],
+        "after": [4]
+      },
+      {
+        "id": "i17",
+        "stage": "book",
+        "position": 26,
+        "deliveriesThrough": 18,
+        "programRecords": 133,
+        "items": {"coverage": "book-survey-coverage"},
+        "entries": [["i17.answer", "book-survey1", ["i17.coverage"], [], [], [], []]],
+        "before": [],
+        "after": [4]
+      }
+    ]
+  },
+  "b": {
+    "events": {
+      "1": "16 i3.description-use",
+      "2": "16 i3.label-use",
+      "3": "16 i3.execution-tag-use",
+      "4": "16 i3.coordination-tag-use",
+      "5": "18 i4.description-use",
+      "6": "18 i4.label-use",
+      "7": "18 i4.execution-tag-use",
+      "8": "18 i4.call-control-tag-use",
+      "9": "20 i5.description-use",
+      "10": "20 i5.label-use",
+      "11": "20 i5.call-control-tag-use",
+      "12": "20 i5.coordination-tag-use",
+      "13": "22 probe focus"
+    },
+    "executions": {
+      "book": {
+        "inquiry": "book-survey1",
+        "elapsedMs": 1450128,
+        "outcome": "accepted",
+        "fulfillment": "fulfilled",
+        "selected": ["i6.answer"],
+        "repairs": 0,
+        "unavailable": 12,
+        "sources": [],
+        "turns": [
+          [24, {"modules": 1, "orientation": 1, "discovery": 2}, 10940, 0, 135],
+          [25, {"orientation": 1, "modules": 1}, 27564, 3456, 100],
+          [26, {"survey": 1}, 44125, 10880, 111],
+          [37, {"register-inquiry": 3}, 48744, 3456, 195],
+          [38, {"focus": 1, "characterize": 3}, 49844, 27520, 403],
+          [75, {"discovery": 6}, 50862, 50048, 215],
+          [76, {"designations": 7, "book-object": 3}, 52256, 3456, 223],
+          [77, {"designations": 4}, 52966, 50944, 129],
+          [78, {"item": 4}, 60699, 3456, 328],
+          [79, "submit", 66454, 48768, 1263]
+        ],
+        "deliveries": [
+          [4, "discovery-scope", "tags", 0, true],
+          [4, "discovery-scope", "organizing-focus", 0, true],
+          [4, "discovery-scope", "book-survey", 1, true],
+          [4, "discovery-scope", "nodes", 0, true],
+          [4, "discovery-scope", "architectural-survey", 0, true],
+          [6, "scope", "architectural-survey1", 1, true],
+          [6, "association", "i1.answer"],
+          [6, "item", "i1.survey via i1.answer"],
+          [6, "registration-notice", "notice"],
+          [20, "registration-notice", "notice"],
+          [20, "registration-notice", "notice"],
+          [20, "registration-notice", "notice"],
+          [20, "discovery-scope", "organizing-focus", 1, true],
+          [20, "discovery-scope", "node-characterization", 3, true],
+          [20, "discovery-scope", "tags", 3, true],
+          [20, "discovery-scope", "edges page-node1", 0, true],
+          [20, "discovery-scope", "edges page-node2", 0, true],
+          [20, "discovery-scope", "edges page-node3", 0, true],
+          [20, "scope", "page-node1 inquiry", 0, true],
+          [20, "scope", "page-node2 inquiry", 0, true],
+          [20, "scope", "page-node3 inquiry", 0, true],
+          [20, "scope", "on page-node3", 1, true],
+          [20, "association", "i5.answer"],
+          [20, "item", "i2.account"],
+          [20, "item", "i3.assessment"],
+          [20, "item", "i5.assessment"]
+        ]
+      },
+      "characterize1": {
+        "inquiry": "on page-node1",
+        "elapsedMs": 189228,
+        "outcome": "accepted",
+        "fulfillment": "fulfilled",
+        "selected": ["i3.answer"],
+        "repairs": 1,
+        "unavailable": 0,
+        "sources": ["Policy.ts", "RetryPolicy.ts", "TimeoutPolicy.ts", "BulkheadPolicy.ts", "CircuitBreakerPolicy.ts"],
+        "turns": [
+          [49, {"discovery": 5, "modules": 1, "organization": 1}, 8520, 0, 176],
+          [50, {"designations": 2, "book-object": 5, "inventory": 5}, 22445, 3456, 369],
+          [51, {"entry": 3, "orientation": 1, "group": 1, "inspect": 5}, 31717, 3456, 483],
+          [52, {"source": 5, "discovery": 5}, 55826, 3456, 323],
+          [53, "submit", 69724, 55936, 3912],
+          [54, "submit", 73792, 3456, 3730]
+        ],
+        "omittedCharacters": 127692,
+        "parentRequestTurn": 5,
+        "returned": [],
+        "deliveries": [
+          [15, "scope", "on page-node1", 0, true, ["historical-review"]],
+          [15, "scope", "page-node1.any", 0, true],
+          [15, "discovery-scope", "architectural-survey", 1, true],
+          [15, "discovery-scope", "organizing-focus", 1, true],
+          [15, "discovery-scope", "nodes", 3, true],
+          [15, "discovery-scope", "tags", 3, true],
+          [15, "discovery-scope", "edges page-node1", 0, true],
+          [15, "scope", "architectural-survey1", 1, true],
+          [15, "association", "i1.answer"],
+          [15, "item", "i1.survey via i1.answer"],
+          [15, "scope", "organizing-focus1", 1, true],
+          [15, "association", "i2.answer"],
+          [15, "item", "i2.account via i2.answer"],
+          [15, "scope", "page-node2.any", 0, true],
+          [15, "scope", "page-node3.any", 0, true],
+          [15, "scope", "book-tag1.description", 1, true],
+          [15, "scope", "book-tag2.description", 1, true],
+          [15, "scope", "book-tag3.description", 1, true],
+          [15, "association", "i2.execution-boundary-definition"],
+          [15, "item", "i2.execution-boundary-description via i2.execution-boundary-definition"],
+          [15, "association", "i2.call-scoped-control-definition"],
+          [15, "item", "i2.call-scoped-control-description via i2.call-scoped-control-definition"],
+          [15, "association", "i2.instance-coordination-definition"],
+          [15, "item", "i2.instance-coordination-description via i2.instance-coordination-definition"],
+          [15, "discovery-scope", "edges page-node2", 0, true],
+          [15, "discovery-scope", "edges page-node3", 0, true],
+          [15, "discovery-scope", "nodes for book-tag1", 0, true],
+          [15, "discovery-scope", "nodes for book-tag2", 0, true],
+          [15, "discovery-scope", "nodes for book-tag3", 0, true]
+        ]
+      },
+      "characterize2": {
+        "inquiry": "on page-node2",
+        "elapsedMs": 124757,
+        "outcome": "accepted",
+        "fulfillment": "fulfilled",
+        "selected": ["i4.answer"],
+        "repairs": 0,
+        "unavailable": 2,
+        "sources": ["Policy.ts", "RetryPolicy.ts", "TimeoutPolicy.ts", "common/Executor.ts", "common/Event.ts", "common/abort.ts"],
+        "turns": [
+          [55, {"discovery": 5, "modules": 1, "organization": 1}, 8496, 0, 184],
+          [56, {"designations": 2, "book-object": 5, "inventory": 5}, 21435, 3456, 346],
+          [57, {"entry": 7, "group": 1}, 31857, 3456, 376],
+          [58, {"source": 3, "group": 1}, 68361, 3456, 150],
+          [59, {"source": 3, "inventory": 2, "discovery": 3}, 84460, 8448, 272],
+          [60, "submit", 88736, 3456, 3828]
+        ],
+        "omittedCharacters": 131001,
+        "parentRequestTurn": 5,
+        "returned": [],
+        "deliveries": [
+          [17, "scope", "on page-node2", 0, true, ["historical-review"]],
+          [17, "scope", "page-node2.any", 0, true],
+          [17, "discovery-scope", "architectural-survey", 1, true],
+          [17, "discovery-scope", "organizing-focus", 1, true],
+          [17, "discovery-scope", "nodes", 3, true],
+          [17, "discovery-scope", "tags", 3, true],
+          [17, "discovery-scope", "edges page-node2", 0, true],
+          [17, "scope", "architectural-survey1", 1, true],
+          [17, "association", "i1.answer"],
+          [17, "item", "i1.survey via i1.answer"],
+          [17, "scope", "organizing-focus1", 1, true],
+          [17, "association", "i2.answer"],
+          [17, "item", "i2.account via i2.answer"],
+          [17, "scope", "page-node1.any", 4, true],
+          [17, "scope", "page-node3.any", 0, true],
+          [17, "scope", "book-tag1.description", 1, true],
+          [17, "scope", "book-tag2.description", 1, true],
+          [17, "scope", "book-tag3.description", 1, true],
+          [17, "association", "i3.description-use"],
+          [17, "item", "i3.description via i3.description-use"],
+          [17, "association", "i3.label-use"],
+          [17, "item", "i3.label via i3.label-use"],
+          [17, "association", "i3.execution-tag-use"],
+          [17, "item", "i3.execution-tag via i3.execution-tag-use"],
+          [17, "association", "i3.coordination-tag-use"],
+          [17, "item", "i3.coordination-tag via i3.coordination-tag-use"],
+          [17, "association", "i2.execution-boundary-definition"],
+          [17, "item", "i2.execution-boundary-description via i2.execution-boundary-definition"],
+          [17, "association", "i2.call-scoped-control-definition"],
+          [17, "item", "i2.call-scoped-control-description via i2.call-scoped-control-definition"],
+          [17, "association", "i2.instance-coordination-definition"],
+          [17, "item", "i2.instance-coordination-description via i2.instance-coordination-definition"],
+          [17, "discovery-scope", "nodes for book-tag1", 1, true],
+          [17, "discovery-scope", "nodes for book-tag2", 0, true],
+          [17, "discovery-scope", "nodes for book-tag3", 1, true]
+        ]
+      },
+      "characterize3": {
+        "inquiry": "on page-node3",
+        "elapsedMs": 159791,
+        "outcome": "accepted",
+        "fulfillment": "fulfilled",
+        "selected": ["i5.answer"],
+        "repairs": 0,
+        "unavailable": 15,
+        "sources": ["RetryPolicy.ts", "TimeoutPolicy.ts", "BulkheadPolicy.ts", "CircuitBreakerPolicy.ts", "index.ts", "common/Event.ts"],
+        "turns": [
+          [61, {"designations": 1, "discovery": 5, "orientation": 1}, 8500, 3456, 214],
+          [62, {"designations": 2, "book-object": 5}, 11277, 3456, 177],
+          [63, {"entry": 3, "inventory": 5, "discovery": 2}, 23881, 11264, 445],
+          [64, {"entry": 8, "inspect": 4}, 40838, 8576, 544],
+          [65, {"source": 4}, 51047, 24192, 131],
+          [66, {"modules": 1}, 51508, 3456, 57],
+          [67, {"orientation": 1}, 60202, 3456, 75],
+          [68, {"orientation": 1}, 68075, 3456, 60],
+          [69, {"source": 4}, 76466, 60160, 94],
+          [70, {"source": 4}, 76878, 76416, 124],
+          [71, {"source": 1}, 85585, 67968, 130],
+          [72, {"orientation": 1}, 86378, 3456, 57],
+          [73, {"source": 1}, 94408, 41216, 43],
+          [74, "submit", 96685, 50944, 3868]
+        ],
+        "omittedCharacters": 67873,
+        "parentRequestTurn": 5,
+        "returned": [],
+        "deliveries": [
+          [19, "scope", "on page-node3", 0, true, ["historical-review"]],
+          [19, "scope", "page-node3.any", 0, true],
+          [19, "scope", "page-node3 inquiry", 0, true],
+          [19, "discovery-scope", "architectural-survey", 1, true],
+          [19, "discovery-scope", "organizing-focus", 1, true],
+          [19, "discovery-scope", "tags", 3, true],
+          [19, "discovery-scope", "nodes", 3, true],
+          [19, "discovery-scope", "edges page-node3", 0, true],
+          [19, "scope", "architectural-survey1", 1, true],
+          [19, "association", "i1.answer"],
+          [19, "item", "i1.survey via i1.answer"],
+          [19, "scope", "organizing-focus1", 1, true],
+          [19, "association", "i2.answer"],
+          [19, "item", "i2.account via i2.answer"],
+          [19, "association", "i2.execution-boundary-definition"],
+          [19, "item", "i2.execution-boundary-description via i2.execution-boundary-definition"],
+          [19, "association", "i2.call-scoped-control-definition"],
+          [19, "item", "i2.call-scoped-control-description via i2.call-scoped-control-definition"],
+          [19, "association", "i2.instance-coordination-definition"],
+          [19, "item", "i2.instance-coordination-description via i2.instance-coordination-definition"],
+          [19, "scope", "page-node1.any", 4, true],
+          [19, "scope", "page-node2.any", 4, true],
+          [19, "scope", "book-tag1.description", 1, true],
+          [19, "scope", "book-tag2.description", 1, true],
+          [19, "scope", "book-tag3.description", 1, true],
+          [19, "discovery-scope", "edges page-node1", 0, true],
+          [19, "discovery-scope", "edges page-node2", 0, true],
+          [19, "association", "i4.label-use"],
+          [19, "item", "i4.label via i4.label-use"]
+        ]
+      },
+      "focus1": {
+        "inquiry": "organizing-focus1",
+        "elapsedMs": 128001,
+        "outcome": "accepted",
+        "fulfillment": "fulfilled",
+        "selected": ["i2.answer"],
+        "repairs": 0,
+        "unavailable": 8,
+        "sources": ["Policy.ts", "RetryPolicy.ts", "TimeoutPolicy.ts", "BulkheadPolicy.ts", "CircuitBreakerPolicy.ts"],
+        "turns": [
+          [39, {"discovery": 4}, 8377, 3456, 133],
+          [40, {"designations": 1, "book-object": 3}, 9231, 3456, 104],
+          [41, {"designations": 3, "inventory": 3, "discovery": 3}, 14076, 9216, 313],
+          [42, {"orientation": 1, "modules": 1, "organization": 1}, 15093, 3456, 182],
+          [43, {"orientation": 1}, 15523, 3456, 34],
+          [44, {"orientation": 1, "modules": 1}, 17422, 3456, 80],
+          [45, {"orientation": 1}, 33975, 8320, 73],
+          [46, {"source": 5}, 42470, 15104, 130],
+          [47, {"source": 5}, 42942, 15360, 128],
+          [48, "submit", 56639, 14208, 3694]
+        ],
+        "omittedCharacters": 83010,
+        "parentRequestTurn": 5,
+        "returned": [],
+        "deliveries": [
+          [13, "scope", "organizing-focus1", 0, true, ["historical-review"]],
+          [13, "discovery-scope", "architectural-survey", 1, true],
+          [13, "discovery-scope", "organizing-focus", 1, true],
+          [13, "discovery-scope", "nodes", 3, true],
+          [13, "discovery-scope", "tags", 0, true],
+          [13, "scope", "architectural-survey1", 1, true],
+          [13, "association", "i1.answer"],
+          [13, "item", "i1.survey via i1.answer"],
+          [13, "scope", "page-node1 inquiry", 0, true],
+          [13, "scope", "page-node2 inquiry", 0, true],
+          [13, "scope", "page-node3 inquiry", 0, true],
+          [13, "scope", "page-node1.any", 0, true],
+          [13, "scope", "page-node2.any", 0, true],
+          [13, "scope", "page-node3.any", 0, true],
+          [13, "discovery-scope", "edges page-node1", 0, true],
+          [13, "discovery-scope", "edges page-node2", 0, true],
+          [13, "discovery-scope", "edges page-node3", 0, true]
+        ]
+      },
+      "survey1": {
+        "inquiry": "architectural-survey1",
+        "elapsedMs": 752690,
+        "outcome": "accepted",
+        "fulfillment": "fulfilled",
+        "selected": ["i1.answer"],
+        "repairs": 0,
+        "unavailable": 0,
+        "sources": [
+          "Policy.ts",
+          "RetryPolicy.ts",
+          "CircuitBreakerPolicy.ts",
+          "BulkheadPolicy.ts",
+          "TimeoutPolicy.ts",
+          "FallbackPolicy.ts",
+          "common/Executor.ts",
+          "breaker/Breaker.ts",
+          "breaker/SamplingBreaker.ts",
+          "breaker/CountBreaker.ts",
+          "breaker/ConsecutiveBreaker.ts",
+          "backoff/Backoff.ts",
+          "common/Event.ts",
+          "common/abort.ts",
+          "backoff/ExponentialBackoff.ts",
+          "backoff/DelegateBackoff.ts",
+          "backoff/IterableBackoff.ts",
+          "backoff/ConstantBackoff.ts",
+          "NoopPolicy.ts",
+          "errors/Errors.ts"
+        ],
+        "turns": [
+          [27, {"orientation": 1}, 7548, 7296, 36],
+          [28, {"orientation": 1}, 9403, 3456, 44],
+          [29, {"orientation": 1}, 17226, 7296, 56],
+          [30, {"orientation": 1}, 25684, 3456, 47],
+          [31, {"orientation": 4}, 32455, 17152, 115],
+          [32, {"inspect": 8}, 64436, 7296, 214],
+          [33, {"source": 7}, 95655, 32384, 172],
+          [34, {"source": 7}, 111198, 7424, 152],
+          [35, {"source": 6}, 119357, 9216, 159],
+          [36, "submit", 123965, 119296, 3122]
+        ],
+        "parentRequestTurn": 3,
+        "returned": ["i1.answer"],
+        "deliveries": []
+      }
+    },
+    "publications": [
+      {
+        "id": "i1",
+        "stage": "survey1",
+        "position": 6,
+        "deliveriesThrough": 0,
+        "programRecords": 379,
+        "items": {"survey": "architectural-survey"},
+        "entries": [["i1.answer", "architectural-survey1", ["i1.survey"], [], [], [], []]],
+        "before": [],
+        "after": []
+      },
+      {
+        "id": "i2",
+        "stage": "focus1",
+        "position": 14,
+        "deliveriesThrough": 17,
+        "programRecords": 143,
+        "items": {
+          "execution-boundary-description": "book-description",
+          "call-scoped-control-description": "book-description",
+          "instance-coordination-description": "book-description",
+          "account": "organizing-focus"
+        },
+        "entries": [
+          ["i2.execution-boundary-definition", "book-tag1.description", ["i2.execution-boundary-description"], [], [], [], []],
+          ["i2.call-scoped-control-definition", "book-tag2.description", ["i2.call-scoped-control-description"], [], [], [], []],
+          ["i2.instance-coordination-definition", "book-tag3.description", ["i2.instance-coordination-description"], [], [], [], []],
+          [
+            "i2.answer",
+            "organizing-focus1",
+            ["i2.account"],
+            ["i2.execution-boundary-definition", "i2.call-scoped-control-definition", "i2.instance-coordination-definition"],
+            [],
+            [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12],
+            [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13]
+          ]
+        ],
+        "before": [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12],
+        "after": [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13]
+      },
+      {
+        "id": "i3",
+        "stage": "characterize1",
+        "position": 16,
+        "deliveriesThrough": 29,
+        "programRecords": 170,
+        "items": {
+          "assessment": "node-characterization",
+          "description": "book-description",
+          "label": "prose",
+          "execution-tag": "book-tag-assignment",
+          "coordination-tag": "book-tag-assignment"
+        },
+        "entries": [
+          ["i3.description-use", "page-node1.description", ["i3.description"], [], [], [], []],
+          ["i3.label-use", "page-node1.label", ["i3.label"], [], [], [], []],
+          [
+            "i3.execution-tag-use",
+            "page-node1.tag-assignment",
+            ["i3.execution-tag"],
+            [],
+            ["i2.execution-boundary-definition"],
+            [5, 6, 7, 8, 9, 10, 11, 12],
+            [5, 6, 7, 8, 9, 10, 11, 12, 13]
+          ],
+          [
+            "i3.coordination-tag-use",
+            "page-node1.tag-assignment",
+            ["i3.coordination-tag"],
+            [],
+            ["i2.instance-coordination-definition"],
+            [5, 6, 7, 8, 9, 10, 11, 12],
+            [5, 6, 7, 8, 9, 10, 11, 12, 13]
+          ],
+          [
+            "i3.answer",
+            "on page-node1",
+            ["i3.assessment"],
+            ["i3.description-use", "i3.label-use", "i3.execution-tag-use", "i3.coordination-tag-use"],
+            [],
+            [5, 6, 7, 8, 9, 10, 11, 12],
+            [5, 6, 7, 8, 9, 10, 11, 12, 13]
+          ]
+        ],
+        "before": [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12],
+        "after": [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13]
+      },
+      {
+        "id": "i4",
+        "stage": "characterize2",
+        "position": 18,
+        "deliveriesThrough": 35,
+        "programRecords": 205,
+        "items": {
+          "account": "node-characterization",
+          "description": "book-description",
+          "label": "prose",
+          "execution-tag": "book-tag-assignment",
+          "call-control-tag": "book-tag-assignment"
+        },
+        "entries": [
+          ["i4.description-use", "page-node2.description", ["i4.description"], [], [], [], []],
+          ["i4.label-use", "page-node2.label", ["i4.label"], [], [], [], []],
+          [
+            "i4.execution-tag-use",
+            "page-node2.tag-assignment",
+            ["i4.execution-tag"],
+            [],
+            ["i2.execution-boundary-definition"],
+            [9, 10, 11, 12],
+            [9, 10, 11, 12, 13]
+          ],
+          [
+            "i4.call-control-tag-use",
+            "page-node2.tag-assignment",
+            ["i4.call-control-tag"],
+            [],
+            ["i2.call-scoped-control-definition"],
+            [9, 10, 11, 12],
+            [9, 10, 11, 12, 13]
+          ],
+          [
+            "i4.answer",
+            "on page-node2",
+            ["i4.account"],
+            ["i4.description-use", "i4.label-use", "i4.execution-tag-use", "i4.call-control-tag-use"],
+            [],
+            [9, 10, 11, 12],
+            [9, 10, 11, 12, 13]
+          ]
+        ],
+        "before": [5, 6, 7, 8, 9, 10, 11, 12],
+        "after": [5, 6, 7, 8, 9, 10, 11, 12, 13]
+      },
+      {
+        "id": "i5",
+        "stage": "characterize3",
+        "position": 20,
+        "deliveriesThrough": 29,
+        "programRecords": 187,
+        "items": {
+          "assessment": "node-characterization",
+          "description": "book-description",
+          "label": "prose",
+          "call-control-tag": "book-tag-assignment",
+          "coordination-tag": "book-tag-assignment"
+        },
+        "entries": [
+          ["i5.description-use", "page-node3.description", ["i5.description"], [], [], [], []],
+          ["i5.label-use", "page-node3.label", ["i5.label"], [], [], [], []],
+          ["i5.call-control-tag-use", "page-node3.tag-assignment", ["i5.call-control-tag"], [], ["i2.call-scoped-control-definition"], [], [13]],
+          [
+            "i5.coordination-tag-use",
+            "page-node3.tag-assignment",
+            ["i5.coordination-tag"],
+            [],
+            ["i2.instance-coordination-definition"],
+            [],
+            [13]
+          ],
+          [
+            "i5.answer",
+            "on page-node3",
+            ["i5.assessment"],
+            ["i5.description-use", "i5.label-use", "i5.call-control-tag-use", "i5.coordination-tag-use"],
+            [],
+            [],
+            [13]
+          ]
+        ],
+        "before": [9, 10, 11, 12],
+        "after": [9, 10, 11, 12, 13]
+      },
+      {
+        "id": "i6",
+        "stage": "book",
+        "position": 21,
+        "deliveriesThrough": 26,
+        "programRecords": 181,
+        "items": {"coverage": "book-survey-coverage"},
+        "entries": [["i6.answer", "book-survey1", ["i6.coverage"], [], [], [], []]],
+        "before": [],
+        "after": [13]
+      }
+    ]
+  }
+}
