@@ -1,8 +1,8 @@
 # Correct Book Survey startup exposure to its own answers
 
-Status: active
+Status: completed
 Opened: 2026-12-19
-Closed:
+Closed: 2026-12-19
 
 ## Task
 
@@ -80,4 +80,29 @@ results. No live model trial is needed.
 
 ## Outcome
 
+Book Survey still discovers its registered inquiry at startup. It skips
+the redundant initial lookup of its empty answer listing and uses the
+existing historical review path for prior coverage. Page Situation still
+acquires current survey coverage as support. Explicit acquisitions retain
+their ordinary dependencies. Publication and change propagation are
+unchanged. No scope deviations or outstanding implementation work remain.
+
 ## Verification
+
+- Before the fix, a scripted survey published focused work and then
+  coverage. The coverage addition caused reconsideration through the
+  automatically acquired empty listing. The explicit control recorded
+  two supporting reads.
+- After the fix, the publication inputs for the Organizing Focus answer,
+  node description and Node Characterization answer showed inquiry
+  discovery and no automatic answer lookup. All three remained free of
+  causes. With one explicit supporting read of the empty listing, the
+  coverage addition reached all three through that scope.
+- Ordinary retry and fresh execution received retained interim coverage
+  for historical review after communication failure. Separate supporting
+  reads retained their direct and indirect effects. Page Situation
+  received current coverage as support.
+- At 611fd94f, `npm run check` passed and `npm test -- --test-concurrency=2`
+  passed all 698 tests with none skipped. No live model trial was run.
+- The human confirmed review was complete and authorized closure on
+  2026-12-19.
