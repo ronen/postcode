@@ -1,0 +1,235 @@
+{
+  "current": {
+    "execution": {
+      "book": {
+        "operation": "book-survey",
+        "wallMs": 214034,
+        "repairs": 0,
+        "turns": [
+          [1, "1 orientation, 1 modules, 2 discovery", 11661, 0, 113],
+          [2, "1 orientation, 1 modules", 28258, 0, 75],
+          [3, "1 orientation", 44793, 11648, 61],
+          [4, "4 orientation", 51466, 44672, 103],
+          [5, "9 source", 83205, 0, 203],
+          [6, "5 register-inquiry", 100006, 28160, 698],
+          [7, "5 designations, 5 book-object", 102300, 51456, 240],
+          [8, "final submission", 103591, 0, 7332]
+        ]
+      }
+    },
+    "publications": [
+      {
+        "key": "survey",
+        "publishedAt": 15,
+        "producer": "book-survey",
+        "items": {
+          "architectural-survey": 1,
+          "organizing-focus": 1,
+          "book-description": 5,
+          "book-relationship-assertion": 4,
+          "node-characterization": 5,
+          "book-survey-coverage": 1
+        },
+        "entries": {
+          "architecture result": 1,
+          "book book-object": 9,
+          "book result": 7
+        },
+        "programRecords": {
+          "organization-claim": 45,
+          "group": 6,
+          "organization-context": 45,
+          "repository-region": 6,
+          "module": 82,
+          "claim": 82,
+          "context": 82,
+          "repository-artifact": 34,
+          "captured-content": 9,
+          "source": 9
+        },
+        "sourceFiles": ["Policy.ts", "RetryPolicy.ts", "CircuitBreakerPolicy.ts", "BulkheadPolicy.ts", "TimeoutPolicy.ts", "FallbackPolicy.ts", "breaker/Breaker.ts", "backoff/Backoff.ts", "common/Executor.ts"],
+        "support": [
+          [4, "discovery-scope", "tags", 0, true],
+          [4, "discovery-scope", "organizing-focus", 0, true],
+          [4, "discovery-scope", "book-survey", 1, true],
+          [4, "scope", "book-survey", 0, true],
+          [4, "discovery-scope", "nodes", 0, true],
+          [4, "discovery-scope", "architectural-survey", 0, true],
+          [14, "scope", "page 1", 0, true],
+          [14, "scope", "page 2", 0, true],
+          [14, "scope", "page 3", 0, true],
+          [14, "scope", "page 4", 0, true],
+          [14, "scope", "page 5", 0, true]
+        ],
+        "changesBefore": [],
+        "changesAfter": [
+          [16, "register"]
+        ],
+        "membershipWarningsBefore": 0,
+        "membershipWarningsAfter": 6
+      }
+    ],
+    "restrictedNoticeCounts": [1]
+  },
+  "delegated": {
+    "execution": {
+      "book": {
+        "operation": "book-survey",
+        "wallMs": 303823,
+        "repairs": 1,
+        "turns": [
+          [9, "1 orientation, 1 modules, 2 discovery", 11806, 3456, 125],
+          [10, "1 orientation, 1 survey", 30328, 0, 125],
+          [22, "3 register-inquiry", 44505, 3456, 842],
+          [23, "3 designations, 3 book-object", 46349, 11776, 169],
+          [24, "interim submission", 47169, 46336, 3454],
+          [25, "1 orientation", 50887, 45184, 157],
+          [26, "final submission", 58335, 30336, 1336],
+          [27, "final submission", 59825, 3456, 1119]
+        ]
+      },
+      "survey1": {
+        "operation": "architectural-survey",
+        "wallMs": 150709,
+        "repairs": 0,
+        "turns": [
+          [11, "1 orientation", 7630, 3456, 36],
+          [12, "1 orientation", 9543, 0, 46],
+          [13, "1 orientation", 17681, 9472, 58],
+          [14, "1 orientation", 26445, 17536, 49],
+          [15, "4 orientation", 33441, 3456, 124],
+          [16, "8 inspect", 66620, 26368, 199],
+          [17, "8 inspect", 67321, 0, 188],
+          [18, "8 source", 98459, 3456, 205],
+          [19, "8 source", 99190, 67328, 180],
+          [20, "8 source", 114484, 66688, 213],
+          [21, "final submission", 123473, 99200, 3479]
+        ]
+      }
+    },
+    "publications": [
+      {
+        "key": "survey",
+        "publishedAt": 6,
+        "producer": "architectural-survey",
+        "items": {
+          "architectural-survey": 1
+        },
+        "entries": {
+          "architecture result": 1
+        },
+        "programRecords": {
+          "organization-claim": 46,
+          "group": 6,
+          "organization-context": 46,
+          "repository-region": 6,
+          "module": 49,
+          "claim": 49,
+          "context": 49,
+          "repository-artifact": 35,
+          "source": 61,
+          "captured-content": 16
+        },
+        "sourceFiles": ["Policy.ts", "common/Executor.ts", "RetryPolicy.ts", "TimeoutPolicy.ts", "BulkheadPolicy.ts", "CircuitBreakerPolicy.ts", "FallbackPolicy.ts", "breaker/Breaker.ts", "common/Event.ts", "common/abort.ts", "errors/Errors.ts", "index.ts", "backoff/Backoff.ts", "breaker/ConsecutiveBreaker.ts", "breaker/CountBreaker.ts", "breaker/SamplingBreaker.ts"],
+        "support": [],
+        "changesBefore": [],
+        "changesAfter": [],
+        "membershipWarningsBefore": 0,
+        "membershipWarningsAfter": 0
+      },
+      {
+        "key": "arrangement",
+        "publishedAt": 13,
+        "producer": "book-survey",
+        "items": {
+          "organizing-focus": 1,
+          "book-description": 3,
+          "node-characterization": 3
+        },
+        "entries": {
+          "book book-object": 3,
+          "book result": 4
+        },
+        "programRecords": {
+          "organization-claim": 13,
+          "group": 6,
+          "organization-context": 13,
+          "repository-region": 6,
+          "module": 31,
+          "claim": 31,
+          "context": 31,
+          "repository-artifact": 2
+        },
+        "sourceFiles": [],
+        "support": [
+          [4, "discovery-scope", "tags", 0, true],
+          [4, "discovery-scope", "organizing-focus", 0, true],
+          [4, "discovery-scope", "book-survey", 1, true],
+          [4, "scope", "book-survey", 0, true],
+          [4, "discovery-scope", "nodes", 0, true],
+          [4, "discovery-scope", "architectural-survey", 0, true],
+          [6, "scope", "architectural-survey", 1, true],
+          [6, "association", "answer", null, null],
+          [6, "item", "account", null, null],
+          [6, "registration-notice", "", null, null],
+          [12, "scope", "page 1", 0, true],
+          [12, "scope", "page 2", 0, true],
+          [12, "scope", "page 3", 0, true]
+        ],
+        "changesBefore": [
+          [14, "add"]
+        ],
+        "changesAfter": [
+          [14, "add"],
+          [15, "register"]
+        ],
+        "membershipWarningsBefore": 3,
+        "membershipWarningsAfter": 3
+      },
+      {
+        "key": "surveyCoverage",
+        "publishedAt": 14,
+        "producer": "book-survey",
+        "items": {
+          "book-survey-coverage": 1
+        },
+        "entries": {
+          "book result": 1
+        },
+        "programRecords": {
+          "organization-claim": 25,
+          "group": 6,
+          "organization-context": 25,
+          "repository-region": 6,
+          "module": 31,
+          "claim": 31,
+          "context": 31,
+          "repository-artifact": 14
+        },
+        "sourceFiles": [],
+        "support": [
+          [4, "discovery-scope", "tags", 0, true],
+          [4, "discovery-scope", "organizing-focus", 0, true],
+          [4, "discovery-scope", "book-survey", 1, true],
+          [4, "scope", "book-survey", 0, true],
+          [4, "discovery-scope", "nodes", 0, true],
+          [4, "discovery-scope", "architectural-survey", 0, true],
+          [6, "scope", "architectural-survey", 1, true],
+          [6, "association", "answer", null, null],
+          [6, "item", "account", null, null],
+          [6, "registration-notice", "", null, null],
+          [12, "scope", "page 1", 0, true],
+          [12, "scope", "page 2", 0, true],
+          [12, "scope", "page 3", 0, true]
+        ],
+        "changesBefore": [],
+        "changesAfter": [
+          [15, "register"]
+        ],
+        "membershipWarningsBefore": 0,
+        "membershipWarningsAfter": 0
+      }
+    ],
+    "restrictedNoticeCounts": []
+  }
+}
