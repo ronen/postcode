@@ -480,53 +480,44 @@ retain the earlier interpretation's provenance and limitations. Open questions
 include how to establish sufficiency, whether selection or further synthesis is
 needed, and whether checking costs less than performing the requested work.
 
-## Human contributions to interpretation and investigation
+<a id="human-contributions-to-interpretation-and-investigation"></a>
+## Human direction, challenges and supplied architectural material
 
-A human could challenge an explanation, contribute rationale or other program
-knowledge, choose a preferred working account, or clarify the focus of an
-investigation. These contributions have different meanings and should not all
-become undifferentiated feedback or program facts.
+### Understanding existing software
 
-For example:
+“What happens if I cancel while a retry is pending?” narrows the investigation.
+“Your explanation overlooks retries already scheduled” could prompt PostCode
+to re-examine a specific claim. A reader might also choose which of several
+explanations to explore further. Neither a challenge nor a preference settles
+which account is correct.
 
-- “That explanation is wrong” could prompt reconsideration without itself
-  establishing a correction.
-- “This exists because we needed X” could supply a recorded rationale assertion
-  with human provenance, not mechanically established truth or continuing purpose.
-- “Use this explanation as the current account” could select a working
-  interpretation without strengthening its epistemological status.
-- “I am interested in cancellation rather than scheduling” could refine the
-  investigation without making a claim about the program.
+To explain why the software behaves this way, PostCode could investigate
+project documentation, comments and development history. A maintainer could
+record missing rationale in the project so other readers and tools can use it.
+When would accepting a retrospective explanation directly in PostCode add
+enough value to justify maintaining it separately?
 
-### Provenance and subsequent use
+### Directing and evaluating development
 
-Preserve what the human contributed separately from what PostCode subsequently
-did with it. A contribution could identify its author, the relevant subject,
-result or explanation part, the program state, and enough conversational context
-to remain intelligible. Later interpretations could reference it as evidence;
-revisions and choices of a primary explanation would remain separate actions.
-Human endorsement does not turn an interpretation into a derived fact.
+The same human might go on to ask “What if cancellation prevented all further
+retry attempts?” After a coding agent makes the requested change, the question
+shifts to evaluation.
 
-A contribution could remain retrievable after code changes without automatically
-applying to the new state. Earlier assertions and preferences may be relevant
-context, but their continued applicability and subject correspondence need
-qualification rather than silent inheritance.
+> We intended cancellation to prevent any further retries. Does the implementation achieve that?
 
-### Storage and open questions
+The human could then ask “Can a previously scheduled retry still start after
+cancellation?”
 
-Possible homes include durable investigation context for feedback, focus and
-preferences; addressable assertions for contributed program explanations; and
-the observation stream for evidence of the interaction. These could share
-physical storage without sharing meaning, validity or retention policy. The
-current observation sink alone does not supply retrieval for later investigation
-or establish a durable program-knowledge lifecycle.
+PostCode could investigate the proposal, then compare the agreed intention
+with the implementation before and after the change. The intention may exist
+only in the design conversation. It gives PostCode a criterion for evaluating
+the change without establishing why the earlier implementation behaved as it did.
 
-Open questions include how the human targets a contribution, how contributions
-are retrieved and selected for later synthesis, how disagreement and revision
-are presented, what persists across investigations, and how stale applicability
-is detected or disclosed. Storage, retention, editing, and deletion policies
-remain unsettled. This is future capability exploration, not a requirement to
-add human-contribution storage to the first interpretive summary slice.
+For [participant-supplied material](../foundation/product-design.md#participant-supplied-architectural-material),
+what would PostCode need to retain about who supplied it, which decision or
+program state it concerned and whether it still applies? How could a reader
+distinguish a proposal, an accepted requirement and PostCode’s findings about
+the implementation?
 
 ## Historical summary
 
