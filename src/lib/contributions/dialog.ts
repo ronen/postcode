@@ -596,9 +596,11 @@ export async function conductDialog(options: DialogOptions): Promise<DialogExecu
       }
       await appendStartup(() => contribution({ kind: 'discovery', scope: { kind: 'questions', investigation: 'organizing-focus' }, limit: 8 }));
       await appendStartup(() => contribution({ kind: 'discovery', scope: { kind: 'questions', investigation: 'book-survey' }, limit: 1 }));
-      const survey = ledger.questions('book-survey')[0];
-      // A retry can have interim coverage even without an explicit fresh request.
-      if (survey && !(revisiting && survey.result === invocation.result)) await appendStartup(() => contribution({ kind: 'designations', result: survey.result, content: true }));
+      // Book Survey reviews its own prior answers above. Only Page Situation needs coverage as support.
+      if (operation.id === 'page-situation') {
+        const survey = ledger.questions('book-survey')[0];
+        if (survey) await appendStartup(() => contribution({ kind: 'designations', result: survey.result, content: true }));
+      }
     }
     startup = false;
     conversation = options.agent.open();
