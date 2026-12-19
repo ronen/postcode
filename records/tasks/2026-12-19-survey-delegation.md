@@ -1,8 +1,8 @@
 # Compare organizer-authored and delegated Architectural Surveys
 
-Status: active
+Status: completed
 Opened: 2026-12-19
-Closed:
+Closed: 2026-12-19
 
 ## Task
 
@@ -116,4 +116,33 @@ On accepting the experiment and authorizing closure
 
 ## Outcome
 
+Completed the [matched Cockatiel experiment](../validation/survey-delegation/README.md)
+and preserved its method, sanitized trace and source checks. The delegated
+organizer requested one project survey on turn two and read no source itself.
+Its independent investigator read 16 files. The ordinary organizer read nine.
+Delegation kept Book inputs out of the architectural account, but total work
+rose from eight to 19 inference calls and elapsed time rose by 42%.
+
+The report recommends independent authorship for reusable Architectural
+Surveys when avoiding hidden editorial dependencies justifies that cost.
+Both evaluators preferred the independent account's depth and the ordinary
+guide's mechanism-specific navigation. One pair cannot establish typical
+costs, fragmentation, reader success or future reassessment savings.
+The policy choice remains with planning. The experiment required no scope
+change and left production behavior and governing and planning material unchanged.
+
 ## Verification
+
+- Both Book Surveys and the independent Architectural Survey fulfilled their
+  contracts. The two evaluations brought total use to 29 of 100 allowed
+  requests. One coverage submission required repair. No provider retries
+  or failures occurred.
+- Checked the handoff, actual producers, evidence receipts and publication
+  boundaries. Adding a new Organizing Focus triggered one restricted warning
+  for the ordinary account's Architecture reader and none for the independent
+  account's reader. Book judgments remained sensitive in both Sessions.
+- Checked evaluator disagreement against the retry loop. Cancellation during
+  backoff can still be followed by another invocation.
+- The build and all 80 focused tests passed. Checked the published evidence
+  for private material, reconciled usage totals and verified local links.
+  The human accepted the results and authorized closure.
