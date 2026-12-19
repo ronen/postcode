@@ -142,42 +142,94 @@ test('page input rejects wrong designation and accepts displaced selections; col
   assert.equal(ledger.standing(a.designation).state, 'displaced');
 });
 
-for (const mode of ['ordinary', 'fresh', 'explicit support']) test('survey retry after interim coverage and lost communication: ' + mode, async () => {
+function surveyEvaluation(agent: DialogAgent) {
   const catalog = captureApplicationCatalog(configured()), store = new MemoryProgramRecordStore();
   const ledger = sessionLedger(store, sessionId, catalog.operations);
-  let phase = 'interim';
-  const { agent } = participant((input, index) => {
-    if (phase === 'interim') return index === 0 ? { ...answer(input, 'book-survey-coverage', coverage), intermediate: true }
-      : { kind: 'communication-failure', code: 'timeout', diagnostic: 'Lost connection.' };
-    if (phase === 'retry' && mode === 'explicit support' && !index) {
-      return { kind: 'tools', requests: [{ kind: 'designations', result: input.request.result, content: true }] };
-    }
-    return answer(input, 'book-survey-coverage', coverage);
-  });
   const evaluation = contributionEvaluation(store, ledger, { lookup: () => undefined, query: () => ({ status: 'available', records: [], selected: [], limitations: [] }) },
     new InvestigationUsage(), { agent, operations: catalog.operations }, async () => {}, new AbortController().signal);
   const run = (fresh: boolean) => evaluation.evaluate(request('book-survey', {}, surveyContract.id),
     catalog.operations['book-survey']!, surveyContract, { fresh, subject: sessionId });
+  return { ledger, run };
+}
+
+for (const explicit of [false, true]) test('first coverage after focused work with ' + (explicit ? 'explicit answer acquisition' : 'startup alone'), async () => {
+  const { agent } = participant((input, index) => {
+    if (explicit && index === 0) return { kind: 'tools', requests: [{ kind: 'designations', result: input.request.result, content: true }] };
+    if (index === (explicit ? 1 : 0)) return { kind: 'submit', intermediate: true, contribution: {
+      inquiries: [focusRequest, { key: 'placement', request: { operation: 'node-characterization',
+        subjects: [{ kind: 'book-object', object: { local: 'node' } }] } }],
+      investigrams: [
+        suppliedAssessment('focus', 'organizing-focus', { local: 'focus' }, []),
+        { key: 'map', qualification: caveat, bookObjects: [{ key: 'node', kind: 'account-node', result: { local: 'focus' } }],
+          items: [{ key: 'name', type: 'book-description', body: { name: 'Reader perspectives', description: 'Ways to approach the guide.' } }],
+          declarations: [{ key: 'description', operation: 'add', target: { kind: 'book-object', object: { local: 'node' }, role: 'description' },
+            members: [local('map', 'name')] }] },
+        suppliedAssessment('placement', 'node-characterization', { local: 'placement' }, [use('map', 'description')]),
+      ],
+    } };
+    return answer(input, 'book-survey-coverage', coverage);
+  });
+  const { ledger, run } = surveyEvaluation(agent);
+  const survey = await run(false);
+  assert.equal(survey.execution!.outcome.kind, 'accepted');
+  const production = survey.execution!.production;
+  assert.equal(production.submissions!.length, 2);
+  const earlier = production.submissions![0]!;
+  const designation = survey.attemptResult!.answers[0]!.designation;
+  assert.ok(earlier.position < ledger.publicationInputs(designation.investigram).position);
+  const scope = { kind: 'result', result: survey.result };
+  const expected = explicit ? [{ change: designation, routes: [{ kind: 'scope', scope, effect: 'addition', association: designation }] }] : [];
+  assert.equal(earlier.investigrams.length, 3);
+  for (const investigram of earlier.investigrams) {
+    const entry = ledger.investigram(investigram).declarations[0]!;
+    const status = ledger.status.association({ investigram, declaration: entry.key });
+    assert.deepEqual(status.producing.map(({ change, routes }) => ({ change, routes })), expected);
+    assert.deepEqual(status.producing, ledger.status.investigram(investigram).producing);
+    if (!explicit) assert.deepEqual(status.membership, []);
+
+    const inputs = ledger.publicationInputs(investigram);
+    assert.equal(inputs.production, production.id);
+    const discovery = inputs.deliveries.find(d => d.kind === 'discovery-scope' && d.scope.kind === 'questions' && d.scope.investigation === 'book-survey');
+    assert.ok(discovery?.kind === 'discovery-scope');
+    assert.deepEqual([discovery.purposes, discovery.listed], [['support'], [survey.result]]);
+    const listings = inputs.deliveries.filter(d => d.kind === 'scope').filter(d => d.scope.kind === 'result' && d.scope.result === survey.result);
+    assert.deepEqual(listings.map(d => [d.inventory, d.purposes, d.listed, d.complete]), explicit ? [['current-only', ['support'], [], true]] : []);
+    assert.ok(listings.every(d => d.position < inputs.position));
+  }
+  assert.deepEqual(ledger.status.association(designation).producing, []);
+});
+
+for (const mode of ['ordinary', 'fresh', 'support on retry', 'support on both attempts']) test('survey retry after interim coverage and lost communication: ' + mode, async () => {
+  const initialSupport = mode === 'support on both attempts';
+  const supporting = initialSupport || mode === 'support on retry';
+  let phase = 'interim';
+  const { agent } = participant((input, index) => {
+    if (!index && ((phase === 'interim' && initialSupport) || (phase === 'retry' && supporting))) {
+      return { kind: 'tools', requests: [{ kind: 'designations', result: input.request.result, content: true }] };
+    }
+    if (phase === 'interim') return index === (initialSupport ? 1 : 0) ? { ...answer(input, 'book-survey-coverage', coverage), intermediate: true }
+      : { kind: 'communication-failure', code: 'timeout', diagnostic: 'Lost connection.' };
+    return answer(input, 'book-survey-coverage', coverage);
+  });
+  const { ledger, run } = surveyEvaluation(agent);
   const first = await run(false);
   assert.equal(first.attemptResult?.outcome.kind, 'communication-failure');
-  const initial = first.execution!.production.deliveries.find(event => event.kind === 'scope');
-  assert.ok(initial && initial.scope.kind === 'result' && initial.scope.result === first.result);
-  assert.deepEqual([initial.purposes, initial.listed], [['support'], []]);
   const prior = ledger.designations(first.result, 'current')[0]!.address;
   phase = 'retry';
   const retry = await run(mode === 'fresh');
   assert.equal(retry.reused, false);
-  const supporting = mode === 'explicit support';
   const receipts = retry.execution!.production.deliveries.filter(event => event.kind === 'scope' || event.kind === 'association' || event.kind === 'item');
   const delivery = (role: string) => ['scope', 'association', 'item'].map(kind => [kind, role]);
   assert.deepEqual(receipts.map(event => [event.kind, ...event.purposes]), [...delivery('historical-review'), ...supporting ? delivery('support') : []]);
   assert.deepEqual(receipts.find(event => event.kind === 'association')?.association, prior);
   const address = retry.attemptResult!.answers[0]!.designation;
   const causes = () => ledger.status.association(address).producing.map(cause => cause.change);
-  assert.deepEqual(causes(), supporting ? [address] : []);
+  // The retry's own addition can return through the prior answer only if that answer depended on the listing.
+  assert.deepEqual(ledger.status.association(prior).producing.map(cause => cause.change), initialSupport ? [address] : []);
+  assert.deepEqual(causes(), initialSupport ? [address] : []);
   phase = 'later';
   const later = (await run(true)).attemptResult!.answers[0]!.designation;
-  assert.deepEqual(causes(), supporting ? [address, later] : []);
+  assert.deepEqual(causes(), initialSupport ? [address, later] : supporting ? [later] : []);
 });
 
 test('gate uses each standing coverage answer, including interim coverage followed by failure and a failed fresh attempt', async t => {
