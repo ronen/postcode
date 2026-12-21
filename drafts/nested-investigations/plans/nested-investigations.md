@@ -114,6 +114,9 @@ work took 19 inference calls against 8 and 93% more input tokens. It
 also misstated a cancellation condition. Subjects alone may give too
 little direction. Repeated exploration can consume the shared allowance
 before the organizer publishes useful work or qualifying coverage.
+If no compatible reusable outcome exists, repeated ordinary requests
+can each exhaust a new allowance without improving the result. Assess
+cumulative spending alongside any additional useful work.
 
 New Architecture registrations are visible changes. If independent
 surveys routinely acquire the registered-question scope, later requests
@@ -217,6 +220,12 @@ These are acceptance conditions for the replacement workflow.
   content-only retention cannot qualify. Without coverage, report the
   missing prerequisite before opening an agent. Never start the survey
   implicitly.
+- **Repeating either organizer.** Preserve reuse of individual execution
+  limit stops. [Shared exhaustion alone](../decisions/shared-request-budgets-and-stopping.md#stops)
+  creates no reusable failure, even without a nested call. A later
+  ordinary request reuses an earlier compatible outcome if available.
+  Otherwise it can run again under a newly authorized allowance, subject
+  to the usual prerequisites and Session validity.
 - **Page inputs and authority.** Preserve the originating PageNode, need
   and unordered, deduplicated collection of exact answers or selections,
   including displaced selections. Keep fixed examination separate from
@@ -288,6 +297,7 @@ Exercise the real authorization, accounting and delivery paths.
 | Delivery and timing | Separate each producer's supporting inputs. Exercise large-result recovery, omitted and undispatched content, standing answers with outstanding causes, and a child changing the caller's earlier catalogue. Trace the earlier publication, subsequent notice, later publication and surviving indirect routes separately. |
 | Dispatch with little remaining | Reuse an eligible outcome when a new run cannot fit. Exercise a permitted refusal for a mandatory input larger than the remainder, continuation by the caller, and a later ordinary request with no cached failure. Allow a feasible run below its typical cost. |
 | Coverage at exhaustion | Exhaust the shared budget in a child during an initial Book Survey, with and without qualifying intermediate coverage. In the same valid Session check that Page Situation can proceed only in the first case. Verify that unpublished changes never qualify. |
+| Organizer exhaustion without nesting | For each organizer, exhaust only the shared ceiling without making a nested call. With no earlier reusable outcome, repeat the ordinary request at the same ceiling. Verify a new execution, separate authorization and spending for each request, and no automatic retry. Repeat with an earlier compatible outcome and a fresh execution that exhausts the ceiling. Verify ordinary reuse of the earlier outcome. Contrast an individual guard reached first, where ordinary reuse returns that stop without another execution. |
 | Stopping and reuse | Exhaust the shared budget before dispatch, inside a child and after child acceptance. Repeat with and without earlier compatible outcomes for child and origin. Check subsequent ordinary and fresh evaluation of each. Contrast an individual guard, a service failure and a reusable investigation failure. |
 | Resources and lifecycle | Exercise uneven spending, repeated reuse and host-only loops. Pause and resume a justified local timer while shared time advances. Cancel and invalidate at depth. Check terminal cause, no late acceptance, usage counted once, cleanup, and attribution for every level. Fail the caller after child acceptance in a valid Session and acquire the retained work. |
 

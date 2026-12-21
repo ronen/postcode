@@ -19,7 +19,7 @@ Supersedes:
 - [Selecting values and history](attribute-acquisition.md#selecting-values-and-history), only the example of Book Survey supplying an Architectural Survey answer, by [Discovery and placement](#discovery).
 - [Status and disclosure](publication-dependencies.md#status-and-disclosure), only the example's premise of a Book Survey authoring Architecture entry A, by [Publication and revision](#publication).
 - [Rationale and alternatives](investigation-audience-and-domain.md#rationale-and-alternatives), only the defense of organizer-authored Architecture findings and the assumption of such authorship in the discovery example, by [Publication and revision](#publication).
-- [Rationale and alternatives](book-organizing-investigations.md#rationale-and-alternatives), only the justification for organizer supply of Architectural Survey answers and for deferring their operational execution, by [Separate permissions](#permissions).
+- [Rationale and alternatives](book-organizing-investigations.md#rationale-and-alternatives), only the justification for organizer supply of Architectural Survey answers, by [Separate permissions](#permissions).
 
 ## Why change the producer?
 

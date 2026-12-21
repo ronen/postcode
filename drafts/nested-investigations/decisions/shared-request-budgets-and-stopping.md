@@ -114,13 +114,24 @@ reusable even when the organizer could not receive it or finish.
 
 Classify by what actually stopped work. Keep distinct contributing
 failures and causal links. A refusal or stop before a run belongs in
-request reporting without a fictitious execution. This new circumstance
-leaves broader retry policy unchanged.
+request reporting without a fictitious execution.
 
-An individual guard describes the run under its own limit. The shared
-remainder depends on other work and timing. Making that stop reusable
-could indefinitely suppress an ordinary request with its own allowance.
-This distinction changes no other retry policy.
+An individual guard limits a particular execution. The shared ceiling
+limits spending authorized for one request. Other work can reduce the
+allowance available to a child. Even when Book Survey or Page Situation
+spends the entire allowance itself, a later request receives its own
+authorization and may have a different ceiling. Reuse eligibility should
+depend on which limit stopped the work, regardless of whether the
+organizer happened to make a nested call.
+
+This changes what a caller can observe when a shared ceiling replaces
+an organizer's individual guard. An ordinary repeat after the individual
+guard stopped the run would reuse that stop. After shared exhaustion
+alone, an ordinary repeat reuses an earlier compatible outcome if one
+exists. Otherwise it can run again and spend another full allowance,
+even at the same ceiling. Each retry requires a new request. Keep
+individual guards only for their own operational purposes. All other
+retry rules remain unchanged.
 
 <a id="attribution"></a>
 ## Responsibility for the request

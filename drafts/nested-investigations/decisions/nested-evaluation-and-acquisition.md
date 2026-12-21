@@ -7,6 +7,7 @@ Scope: Evaluation requested by a running investigator within a Session request
 Supersedes:
 
 - [Book account investigations](book-organizing-investigations.md#book-account-investigations), the deferral of operational invocation for Architectural Survey, by [Calling another Investigation](#calling).
+- [Rationale and alternatives](book-organizing-investigations.md#rationale-and-alternatives), only the justification for deferring operational execution of Architectural Survey, by [Calling another Investigation](#calling).
 - [Integration surface](book-map-and-qualified-access.md#integration-surface), the limitation of independent Architectural Survey execution to validation and future reconsideration, by [Calling another Investigation](#calling).
 - [Access and outcomes](common-analysis-contributions.md#access-and-outcomes), the mechanical-only description of missing analysis available by request from a running agent, by [Calling another Investigation](#calling).
 - [Production and execution](common-analysis-contributions.md#production-and-execution), the scope of explicit fresh requests, extended here to authorized investigators, by [Reuse and retained access](#reuse).
