@@ -6,7 +6,7 @@ import { bookContentContracts } from '../src/lib/contributions/book-content.js';
 import { ContributionLedger } from '../src/lib/contributions/ledger.js';
 import type { InvestigationCatalog } from '../src/lib/contributions/investigations.js';
 import { captureInvestigations } from '../src/lib/contributions/investigations.js';
-import { InvalidAcquisition, InvalidContribution } from '../src/lib/contributions/model.js';
+import { InvalidAcquisition, InvalidContribution, UnauthorizedContribution } from '../src/lib/contributions/model.js';
 import type { InvestigramId, InvocationId, DeclarationAddress, BookNodeId, BookObjectId, InvocationRequest, SubjectRef, SubmittedInvestigram } from '../src/lib/contributions/model.js';
 import { agentic, caveat, discoverModule, session, submit } from './contribution-helpers.js';
 
@@ -151,6 +151,49 @@ test('incompatible designation and cross-domain support reject the whole pool at
       assert.equal(JSON.stringify([ledger.position, ledger.investigrams(), ledger.bookObjects()]), before);
     }
   }
+});
+
+test('only an Architecture producer can introduce an Entity, including in bundled and mixed submissions', () => {
+  const ledger = create(), { module, survey, architecture, result, book } = mixed(ledger);
+  const explain = (item: ReturnType<typeof book.item>) => ledger.invoke(request('explain', [{ kind: 'content', item, component: null }]));
+  const editorial = explain(book.item('guide', 'book')), technical = explain(result.item('independent', 'architecture'));
+  const begin = (invocation: InvocationId) => ledger.begin({ producer: agentic(), invocation });
+  const independent = begin(technical.invocation.id), organizer = begin(survey.invocation.id);
+  const introduction = (key: string, modality?: string) => ({ key, qualification: caveat,
+    entities: [{ key, entityKind: 'mechanism', ...(modality ? { modality } : {}) }] });
+  const account = { production: independent, contribution: { investigrams: [introduction('mechanism')] } };
+  const tag = { key: 'map', qualification: caveat, referents: [module], bookObjects: [{ key: 'tag', kind: 'book-tag' }],
+    items: [{ key: 'tag', type: 'book-description', body: { name: 'Control', description: 'How calls coordinate.' } }],
+    declarations: [{ key: 'tag', operation: 'add', target: { kind: 'book-object', object: localObject('tag'), role: 'description' },
+      members: [localItem('map', 'tag')] }] };
+  const snapshot = () => [ledger.position, ledger.entities(), ledger.investigrams(), ledger.registrations(), ledger.bookObjects()];
+  const prior = snapshot();
+  for (const modality of [undefined, 'implemented', 'intended', 'hypothetical']) {
+    const proposal = { investigrams: [introduction('lead', modality)] };
+    assert.throws(() => ledger.accept([{ production: begin(editorial.invocation.id), contribution: proposal }]), UnauthorizedContribution);
+    assert.throws(() => ledger.accept([{ production: organizer, contribution: proposal }]), UnauthorizedContribution);
+    const bundled = { production: organizer, contribution: {
+      inquiries: [{ key: 'new', request: { operation: 'architectural-survey', subjects: [project] } }],
+      investigrams: [tag, ...proposal.investigrams],
+    } };
+    for (const pool of [[bundled], [account, bundled], [bundled, account]]) {
+      assert.throws(() => ledger.accept(pool), UnauthorizedContribution);
+      assert.deepEqual(snapshot(), prior);
+    }
+  }
+  assert.equal(ledger.designations(architecture.result.id).length, 1);
+  const entity = ledger.accept([account]).productions[0]!.entities.mechanism!;
+  assert.equal(ledger.entity(entity).entityKind, 'mechanism');
+  const registered = ledger.registerInquiry(organizer, request('architectural-survey', [{ kind: 'entity', entity }]));
+  assert.equal(registered.invocation.domain, 'architecture');
+  const receipt = ledger.accept([{ production: organizer, contribution: { investigrams: [tag, {
+    key: 'guide', qualification: caveat, referents: [entity],
+    attributes: [{ key: 'location', entity, type: 'concern', label: 'Location', meaning: 'Where to read about the mechanism' }],
+    declarations: [{ key: 'entry', operation: 'add', target: { kind: 'entity', entity, attribute: localObject('location') },
+      members: [{ kind: 'item', item: result.item('independent', 'architecture') }] }],
+  }] } }]).productions[0]!;
+  assert.equal(ledger.bookObject(receipt.bookObjects.tag!).kind, 'book-tag');
+  assert.equal(ledger.entries(entity, receipt.attributes!.location!)[0]!.declaration.domain, 'book');
 });
 
 test('a legitimate Architecture production cannot authorize Book authorship in the same pool', () => {
@@ -576,6 +619,7 @@ test('submission-borne page and relationship identities require a book-domain pr
 
 // Earlier versions allowed a Book production to own an Architecture output.
 // Replay that provenance and its real Book deliveries at read time only.
+// The replay relies on status traversal consulting the public ledger methods below.
 // Every new Architecture publication still goes through normal acceptance.
 function historicalOutput(t: TestContext, ledger: ContributionLedger, architecture: InvocationId, book: InvocationId | null,
   proposal: (reader: import('../src/lib/contributions/production.js').ProductionHandle) => readonly SubmittedInvestigram[]) {

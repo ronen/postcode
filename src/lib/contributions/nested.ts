@@ -119,7 +119,7 @@ export function nestedEvaluation(ledger: ContributionLedger, operations: Contrib
         if (!left.calls) budget.exhaust('calls');
         if (!left.characters) budget.exhaust('characters');
         // This is a lower bound: the entire instruction string is mandatory on the first exchange.
-        if (JSON.stringify(dialogInstructions(target, operations)).length > left.characters) {
+        if (JSON.stringify(dialogInstructions(target, domain, operations)).length > left.characters) {
           return finish({ disposition: 'declined', reason: 'mandatory-input', ...(existing ? { result: existing.result } : {}) });
         }
       }

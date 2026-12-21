@@ -12,7 +12,7 @@ const session = 'session:33333333-3333-4333-8333-333333333333';
 const id = (kind: string, n: string) => `${session}:${kind}:${n.repeat(64)}`;
 const entity = id('entity', 'a'), investigram = id('investigram', 'b'), module = id('module', 'c'), claim = id('claim', 'd'), result = id('query-result', 'e');
 const literal = `The account mentions ${entity} in prose.`;
-const input = { attempt: id('production', 'f') as RecordId, instructions: 'Explain the state-dependent behavior.',
+const input = { domain: 'architecture', attempt: id('production', 'f') as RecordId, instructions: 'Explain the state-dependent behavior.',
   request: { invocation: id('invocation', '1'), result, operation: 'state-behavior', fresh: false, parameters: {}, resultContract: 'postcode/state-diagram-answer@1',
     subjects: [{ role: null, subject: { kind: 'entity', entity }, moduleRecord: module }] },
   notices: [{ change: { investigram, declaration: 'use' }, operation: 'withdraw', displaces: [{ investigram, declaration: 'old' }], establishes: null, routes: [], omittedRoutes: 0 }],
@@ -43,10 +43,33 @@ test('hosted evaluation uses the captured repertoire and translates subjects, pa
   const partial = (production: string) => ({ kind: 'partial-items', production, offset: 32 });
   assert.deepEqual(codec.tools({ requests: [evaluate(request.subjects[0]!.subject.entity), partial(reports[1]!.production)] }),
     { kind: 'tools', requests: [evaluate(entity), partial(production)] });
-  const tool = contributionProtocol.functions.find(value => value.name === 'request_information')!;
+  const tool = contributionProtocol.functions(input).find(value => value.name === 'request_information')!;
   assert.match(tool.description!, /"evaluate"/);
   assert.match(tool.description!, /"partial-items"/);
   codec.close();
+});
+
+test('hosted submission tools follow the resolved Domain on each conversation', async () => {
+  const sent: Record<string, any>[] = [];
+  const agent = openAIDialogAgent(sentinel, { fetch: async (_url, options) => {
+    sent.push(JSON.parse(String(options?.body)));
+    return response([call('submit_contribution', { investigrams: [] })]);
+  } });
+  for (const domain of ['book', 'architecture', 'book'] as const) {
+    const conversation = agent.open();
+    await conversation.exchange({ ...input, domain, request: { ...input.request, operation: 'clarification' } }, new AbortController().signal, () => {});
+    conversation.close();
+    const schema = sent.at(-1)!.tools.find((tool: { name: string }) => tool.name === 'submit_contribution').parameters.properties;
+    const fields = schema.investigrams.items.properties;
+    assert.equal('entities' in fields, domain === 'architecture');
+    assert.equal(JSON.stringify(schema).includes('entityKind'), domain === 'architecture');
+    assert.ok(fields.bookObjects && fields.attributes && fields.declarations);
+    if (domain === 'book') {
+      assert.equal(fields.attributes.items.properties.entity.type, 'string');
+      assert.equal(fields.items.items.properties.referents.items.type, 'string');
+      assert.equal(fields.referents.items.type, 'string');
+    }
+  }
 });
 
 test('the hosted transport carries the contribution dialog with exact handles and literal content', async () => {

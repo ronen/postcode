@@ -64,8 +64,10 @@ is identity bookkeeping and creates no exposure.
 
 Provider-native identity claims require host-established namespace authority at the
 ledger's atomic acceptance boundary, including reassertions of an existing native
-tuple. Ordinary producers reuse the common Entity ID or introduce a separately
-identified Entity without a native tuple. Being mechanical, naming a provider's
+tuple. Only [Architecture producers](../decisions/entity-introduction-authority.md)
+may introduce an Entity, including one without a native tuple. The ledger
+checks each producer before allocating the proposed identity. Book producers
+can use established Entity IDs. Being mechanical, naming a provider's
 method, or submitting an object that resembles a credential grants no authority.
 The separate [method authority boundary](../decisions/attributes-and-entries.md#method-authority)
 protects predefined entries. Other producers can establish independent
@@ -87,7 +89,7 @@ permission inferred from producer-declared metadata or the hosted submission sch
 Forward and reverse mapping both require the expected Entity kind and implemented
 modality. A host-authorized but incompatible mapping therefore cannot become a
 module-operation subject. Contribution acceptance uses
-`postcode/contributions@27`. The native tuple and common-ID formulas are unchanged.
+`postcode/contributions@28`. The native tuple and common-ID formulas are unchanged.
 
 
 Organization providers can emit new record IDs when a requested module requirement
@@ -584,7 +586,10 @@ Application reporting carries the producing attempt’s outcome, its own fulfill
 <a id="hosted-transport"></a>
 ## Hosted transport
 
-The contribution wire protocol at version 20 exposes evaluation requests and partial-item discovery. It names exact qualified uses
+The contribution wire protocol at version 21 selects the submission schema
+using the resolved Domain of each inquiry. Book dialogs use established
+Entity handles and omit Entity introduction. The protocol exposes evaluation
+requests and partial-item discovery. It names exact qualified uses
 `entry` and their creating addresses `{ investigram, declaration }`.
 Qualified owners disclose `causes`. A `restricted-warning` withholds
 change identity. Attribute keys are literal within the informand. The

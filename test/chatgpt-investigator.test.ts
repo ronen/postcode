@@ -12,7 +12,7 @@ import { CredentialError } from '../src/lib/investigation/openai/credential-stor
 
 const secret = 'test-secret-quote"backslash\\token';
 const session = { token: async () => secret, watch: () => () => {} };
-const input: DialogInput = { attempt: 'attempt:test' as RecordId, instructions: 'Test instructions', request: { invocation: 'invocation:test' as InvocationId, result: 'result:test' as QueryResultId, operation: 'functionality', subjects: [{ role: null, subject: { kind: 'entity', entity: 'entity:test' } }], parameters: {}, fresh: true, resultContract: null, context: [] }, responses: [], notices: [], remaining: { milliseconds: 10000, calls: 5, toolCalls: 10, repairs: 1 } };
+const input: DialogInput = { domain: 'architecture', attempt: 'attempt:test' as RecordId, instructions: 'Test instructions', request: { invocation: 'invocation:test' as InvocationId, result: 'result:test' as QueryResultId, operation: 'functionality', subjects: [{ role: null, subject: { kind: 'entity', entity: 'entity:test' } }], parameters: {}, fresh: true, resultContract: null, context: [] }, responses: [], notices: [], remaining: { milliseconds: 10000, calls: 5, toolCalls: 10, repairs: 1 } };
 const usage = { input_tokens: 12, output_tokens: 3, total_tokens: 15, input_tokens_details: { cached_tokens: 2 }, output_tokens_details: { reasoning_tokens: 1 } };
 const call = (name: string, args: unknown) => ({ type: 'function_call', call_id: 'call', name, namespace: 'postcode', arguments: JSON.stringify(args) });
 const response = (output: unknown[], status = 'completed') => ({ id: 'resp_test', model: 'gpt-5.6-sol', status, output, usage });
@@ -47,6 +47,22 @@ test('subscription transport uses streaming, namespace tools, completed response
   assert.deepEqual({ ...sent[2], input: [] }, { ...sent[0], input: [] });
   assert.deepEqual(captures[0]!.references.bindings.map(b => b.reference), captures[2]!.references.bindings.map(b => b.reference));
   assert.equal(agent.identity.configuration.billingRoute, 'chatgpt-plan');
+});
+
+test('subscription namespace uses the Book submission schema for a Book inquiry', async () => {
+  const agent = chatGPTDialogAgent(session, { fetch: async (_url, options) => {
+    const { tools } = JSON.parse(String(options?.body));
+    const submit = tools[0].tools.find((tool: { name: string }) => tool.name === 'submit_contribution');
+    const fields = submit.parameters.properties.investigrams.items.properties;
+    assert.ok(fields.bookObjects && fields.attributes);
+    assert.equal('entities' in fields, false);
+    return sse([{ type: 'response.completed', response: response([call('submit_contribution', { investigrams: [] })]) }]);
+  } });
+  const dialogue = agent.open();
+  const reply = await dialogue.exchange({ ...input, domain: 'book', request: { ...input.request, operation: 'book-survey' } },
+    new AbortController().signal, () => {});
+  dialogue.close();
+  assert.equal(reply.kind, 'submit');
 });
 
 test('partial output, EOF, malformed SSE, failed terminal and incomplete terminal never become accepted submissions', async () => {

@@ -222,7 +222,7 @@ test('dialog outcomes separate repair, exhausted repair, limits, ended dialogs a
   assert.deepEqual(partial.execution.outcome.kind === 'accepted' && [partial.execution.outcome.fulfillment?.status, partial.execution.outcome.reportedInability], ['no-answer-supplied', 'No answer could be established.']);
   // A producer defect propagates and its production accepts nothing afterwards.
   await assert.rejects(run([() => { throw new TypeError('agent defect'); }], request().invocation), TypeError);
-  assert.match(dialogInstructions(operation), /MAINTAIN IDENTITY DELIBERATELY/);
+  assert.match(dialogInstructions(operation, 'architecture'), /MAINTAIN IDENTITY DELIBERATELY/);
 });
 
 for (const oversized of [false, true]) test(`export evidence selects only current method entries (${oversized ? 'omitted' : 'ordinary'} surface)`, async () => {
@@ -278,7 +278,7 @@ for (const oversized of [false, true]) test(`export evidence selects only curren
 
 test('the instructions state the exact submission shapes that live agents got wrong, and those shapes are rejected', async () => {
   const { ledger, entity, invoke, account } = await setup();
-  const text = dialogInstructions(operation), barrel = entity('barrel'), { result } = invoke(barrel);
+  const text = dialogInstructions(operation, 'architecture'), barrel = entity('barrel'), { result } = invoke(barrel);
   // Observed in the first live trials: grounds with a statement field, an option with its request at top level,
   // and unsupported semantics as one string. Each shape is stated exactly.
   assert.match(text, /grounds: \{ text: string, evidence\?: \[program record handle\], support\?: \[content address\] \}/);
@@ -391,7 +391,7 @@ test('retained failures preserve their domain kind and details when evaluation i
 test('every production operation advertises supported follow-up signatures and result contracts without trial elicitation', async () => {
   const { contributionOperations } = await import('../src/lib/contributions/operations.js');
   for (const operation of Object.values(contributionOperations)) {
-    const instructions = dialogInstructions(operation);
+    const instructions = dialogInstructions(operation, operation.domain === 'subjects' ? 'architecture' : operation.domain);
     assert.match(instructions, /state-behavior: one discovered module Entity/);
     assert.match(instructions, /examine-content: one exact content item/);
     assert.match(instructions, /kind: "designation"/);
@@ -407,7 +407,7 @@ test('production component guidance matches schema and contract validation; the 
   const { stateDiagramContract } = await import('../src/lib/contributions/state-model.js');
   const { contributionFunctions } = await import('../src/lib/investigation/openai/contribution-protocol.js');
   for (const operation of Object.values(contributionOperations)) {
-    const instructions = dialogInstructions(operation);
+    const instructions = dialogInstructions(operation, operation.domain === 'subjects' ? 'architecture' : operation.domain);
     assert.ok(instructions.includes(componentSelectorGuidance));
     assert.match(instructions, /locally addressable part of a content item, not a separate Entity/);
     assert.match(instructions, /declared by the content-type contract and listed in the retained item’s components array/);
@@ -417,7 +417,7 @@ test('production component guidance matches schema and contract validation; the 
   }
   // The wire schema permits an optional string. Membership in a particular item's
   // contract-defined component list is checked by domain validation, not a global enum.
-  const schema = contributionFunctions.find(tool => tool.name === 'submit_contribution')!.parameters as Record<string, any>;
+  const schema = contributionFunctions.architecture.find(tool => tool.name === 'submit_contribution')!.parameters as Record<string, any>;
   const subjects = schema.properties.investigrams.items.properties.options.items.properties.request.properties.subjects;
   const content = subjects.items.properties.subject.anyOf.find((shape: any) => shape.properties.kind.const === 'content');
   assert.deepEqual(content.required, ['kind', 'item']);
@@ -469,7 +469,7 @@ test('report.answer instructions and hosted schema describe the accepted designa
   const { contributionOperations } = await import('../src/lib/contributions/operations.js');
   const { contributionFunctions } = await import('../src/lib/investigation/openai/contribution-protocol.js');
   for (const operation of Object.values(contributionOperations)) {
-    const instructions = dialogInstructions(operation);
+    const instructions = dialogInstructions(operation, operation.domain === 'subjects' ? 'architecture' : operation.domain);
     assert.ok(instructions.includes(reportAnswerGuidance));
     assert.match(instructions, /own answer designations already count/);
     assert.match(instructions, /earlier answer remains adequate and no new designation is needed/);
@@ -477,7 +477,7 @@ test('report.answer instructions and hosted schema describe the accepted designa
     assert.match(instructions, /Repeating an own designation here is allowed but unnecessary/);
     assert.match(instructions, /does not change its standing or clear its reconsideration causes/);
   }
-  const schema = contributionFunctions.find(tool => tool.name === 'submit_contribution')!.parameters as Record<string, any>;
+  const schema = contributionFunctions.architecture.find(tool => tool.name === 'submit_contribution')!.parameters as Record<string, any>;
   const report = schema.properties.report, answer = report.properties.answer;
   assert.equal(report.required?.includes('answer') ?? false, false);
   assert.equal(answer.description, reportAnswerGuidance);
@@ -524,12 +524,12 @@ test('report-only returns need no placeholder investigram; the observed empty re
   const { contributionOperations } = await import('../src/lib/contributions/operations.js');
   const { contributionFunctions } = await import('../src/lib/investigation/openai/contribution-protocol.js');
   for (const operation of Object.values(contributionOperations)) {
-    assert.ok(dialogInstructions(operation).includes(contributionSubmissionGuidance));
+    assert.ok(dialogInstructions(operation, operation.domain === 'subjects' ? 'architecture' : operation.domain).includes(contributionSubmissionGuidance));
   }
   assert.match(contributionSubmissionGuidance, /investigrams may be empty when a producer report is supplied/);
   assert.match(contributionSubmissionGuidance, /Every investigram must contribute at least one content item, organizing declaration or qualified metadata entry/);
   assert.match(contributionSubmissionGuidance, /qualification alone is not a contribution/);
-  const schema = contributionFunctions.find(tool => tool.name === 'submit_contribution')!.parameters as Record<string, any>;
+  const schema = contributionFunctions.architecture.find(tool => tool.name === 'submit_contribution')!.parameters as Record<string, any>;
   assert.equal(schema.properties.investigrams.description, contributionSubmissionGuidance);
   assert.equal(schema.properties.investigrams.minItems ?? 0, 0);
 

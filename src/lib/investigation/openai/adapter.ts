@@ -33,7 +33,7 @@ type Terminal = { readonly kind: 'ended' | 'refused' | 'truncated' } | AgentFail
  * structural translation of its reference fields. The transport defines no investigation semantics.
  */
 export interface WireProtocol<I extends { readonly instructions: string }, R> {
-  readonly functions: FunctionTool[];
+  functions(input: I): FunctionTool[];
   readonly requestFunction: string;
   readonly submitFunction: string;
   readonly description: string;
@@ -118,9 +118,10 @@ function hosted<I extends { readonly instructions: string }, R>(session: ChatGPT
             };
             const client = new OpenAI({ apiKey: token, adminAPIKey: null, webhookSecret: null, baseURL: 'https://api.openai.com/v1', organization: null, project: null,
               maxRetries: 0, timeout: 180000, logLevel: 'off', fetch: transport });
+            const tools = protocol.functions(input);
             const request: ResponseCreateParams = safe({ model: identity.model, reasoning: { effort: 'medium' },
               ...(subscription ? { stream: true as const } : { service_tier: 'default' as const, stream: false as const, max_output_tokens: 16000 }), store: false, include: ['reasoning.encrypted_content'],
-              instructions: `${input.instructions}\n\n${referenceInstructions}`, input: history, tools: subscription ? [{ type: 'namespace', name: 'postcode', description: protocol.description, tools: protocol.functions }] : protocol.functions, parallel_tool_calls: false, tool_choice: 'auto' });
+              instructions: `${input.instructions}\n\n${referenceInstructions}`, input: history, tools: subscription ? [{ type: 'namespace', name: 'postcode', description: protocol.description, tools }] : tools, parallel_tool_calls: false, tool_choice: 'auto' });
             let wire: globalThis.Response;
             try { wire = await client.responses.create(request, { signal: requestSignal }).asResponse(); }
             catch (error) {

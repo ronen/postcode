@@ -659,6 +659,7 @@ export class ContributionLedger {
     // Resolve known identities before allocating new Session identities.
     const localEntities = new Map<string, EntityId>(), created = new Map<EntityId, Entity>(), natives = new Map<string, EntityId>();
     for (const staged of pool.values()) for (const entry of optional(staged.raw.entities, 'entity')) {
+      if (staged.handle.domain !== 'architecture') deny('Only Architecture-domain producers may introduce Entities. Use an established Entity reference.');
       const raw = record(entry, ['key', 'entityKind', 'modality', 'native'], 'entity');
       const key = text(raw.key, 'entity key'), entityKind = text(raw.entityKind, 'entity kind'), modality = raw.modality ?? 'implemented';
       if (localEntities.has(key)) fail(`Duplicate entity key: ${key}.`);

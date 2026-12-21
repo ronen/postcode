@@ -36,7 +36,10 @@ or content are committed, even alongside a valid independent producer.
 Book Survey and Page Situation may register an unanswered Architectural
 Survey, request its independent evaluation, acquire its qualified answers
 and place its inquiry on the map. None of these permissions grants authorship.
-Only an Architecture producer can supply or revise architectural findings.
+Only an Architecture producer can supply or revise architectural findings
+or [introduce an Entity](../decisions/entity-introduction-authority.md).
+The organizer may group modules for investigation. The independent
+investigator decides whether to identify a distinct mechanism.
 Architecture cannot select Book members, support, dependencies or metadata.
 Book producers can select architectural content for Book uses and contribute
 Book-domain entries on Entities. Both organizers may still supply and revise

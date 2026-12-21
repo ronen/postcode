@@ -97,6 +97,53 @@ test('admission follows captured capabilities including unresolved choices and p
   }
 });
 
+for (const family of ['book-survey', 'page-situation']) test(family + ' cannot pass a lead through a proposed Entity', async t => {
+  const lead = 'Private page need and hypothesis';
+  const { session, agent } = await fixture(t, (input, index) => {
+    if (input.request.operation === 'functionality') return { kind: 'submit', contribution: proseContribution(input) };
+    assert.notEqual(input.request.operation, architecture, 'The proposed subject must never reach a child');
+    if (input.request.operation !== family) return answer(input);
+    assert.equal(input.domain, 'book');
+    assert.doesNotMatch(input.instructions, /entityKind|introduced in entities|Introduce a new thing/);
+    if (!index) return { kind: 'submit', intermediate: true, contribution: { investigrams: [{
+      key: 'proposal', qualification: caveat, entities: [{ key: 'lead', entityKind: lead }],
+    }] } };
+    if (index === 1) {
+      const rejection = input.responses[0]!;
+      assert.equal(rejection.tool, 'invalid-submission');
+      assert.match(rejection.problem, /Only Architecture-domain producers/);
+      // There is no receipt. Neither registration nor evaluation can use the local key.
+      const subjects = [{ kind: 'entity', entity: { local: 'lead' } }];
+      return tools({ kind: 'register-inquiry', request: { operation: architecture, subjects } }, ask(architecture, subjects));
+    }
+    assert.equal(input.responses[0]!.tool, 'unavailable');
+    assert.deepEqual(reports(input), [{ disposition: 'declined', reason: 'invalid-request' }]);
+    return answer(input);
+  });
+  const request = family === 'book-survey' ? survey : await page(session);
+  if (family === 'page-situation') assert.equal(result(await session.execute(survey)).failed, false);
+  const completed = result(await session.execute(request));
+  assert.equal(completed.failed, false);
+  assert.deepEqual(completed.reporting.organizing!.registrations, []);
+  assert.equal((await session.book.discover({ kind: 'questions', investigation: architecture })).total, 0);
+  assert.ok(!agent.inputs.flat().some(input => JSON.stringify(input).includes(lead)));
+});
+
+test('repeated Book Entity introduction leaves no partial content or bundled inquiry after repair', async t => {
+  const { session } = await fixture(t, () => ({ kind: 'submit', contribution: {
+    inquiries: [{ key: 'account', request: { operation: architecture, subjects: [project] } }],
+    investigrams: [{ key: 'proposal', qualification: caveat, entities: [{ key: 'lead', entityKind: 'Book hypothesis' }],
+      items: [{ key: 'note', type: 'prose', body: { text: 'Otherwise retainable' } }] }],
+  } }));
+  const completed = result(await session.execute(survey));
+  const attempt = completed.reporting.contribution!;
+  assert.equal(attempt.outcome.kind, 'invalid-submission');
+  assert.equal(attempt.outcome.category, 'authority');
+  assert.equal(attempt.partial, undefined);
+  assert.deepEqual(completed.reporting.organizing!.registrations, []);
+  assert.equal((await session.book.discover({ kind: 'questions', investigation: architecture })).total, 0);
+});
+
 test('both default organizers acquire the same independent account and a later reader discovers it from one Entity', async t => {
   let discovered: ItemAddress[];
   const marker = 'Only the independent assessment says this';
@@ -129,6 +176,8 @@ test('both default organizers acquire the same independent account and a later r
     if (operation === architecture) {
       assert.deepEqual(input.evaluationRepertoire, []);
       assert.equal(input.request.subjects.length, 2);
+      assert.equal(input.domain, 'architecture');
+      assert.match(input.instructions, /entityKind/);
       assert.match(input.instructions, /Associate the account with relevant Entities/);
       assert.deepEqual(input.request.context, []);
       assert.ok(!JSON.stringify(input).includes('Private page need'));
@@ -576,6 +625,9 @@ test('subject-dependent authority is resolved before nested reuse and before reg
   assert.deepEqual((await askFromSurvey()).map(report => report.disposition === 'declined' ? report.reason : report.disposition), ['executed', 'domain']);
   const direct = result(await session.execute({ kind: 'lens', lens: 'explain', designation: { kind: 'selection', subject: forbidden } }));
   assert.equal(direct.failed, true);
+  const resolved = agent.inputs.map(inputs => inputs[0]!).filter(input => input.request.operation === 'clarification');
+  assert.deepEqual(resolved.map(input => input.domain), ['architecture', 'book']);
+  assert.deepEqual(resolved.map(input => input.instructions.includes('entityKind')), [true, false]);
   assert.deepEqual((await askFromSurvey()).map(report => report.disposition === 'declined' ? report.reason : report.disposition), ['reused', 'domain']);
 });
 

@@ -133,7 +133,9 @@ execution remain ungated. Session invalidation still ends further requests.
 Both organizers can register an unanswered Architectural Survey, request
 independent evaluation, acquire qualified findings and place the inquiry in
 an AccountNode. Only Architecture producers may author or revise the
-architectural account. Organizers can still supply both kinds of focused
+architectural account or introduce an Entity. Organizers can select several
+established modules together and add Book attributes and entries on existing
+Entities. Organizers can still supply both kinds of focused
 Book answer. Associations and explicit referents allow discovery from a
 relevant Entity even when the account spans several subjects and has no node.
 
