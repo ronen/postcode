@@ -18,6 +18,8 @@ Supersedes:
 - [Architectural Survey](focused-book-organization.md#architectural-survey), the premise that an organizer may produce the original architectural account, by [Discovery and placement](#discovery).
 - [Selecting values and history](attribute-acquisition.md#selecting-values-and-history), only the example of Book Survey supplying an Architectural Survey answer, by [Discovery and placement](#discovery).
 - [Status and disclosure](publication-dependencies.md#status-and-disclosure), only the example's premise of a Book Survey authoring Architecture entry A, by [Publication and revision](#publication).
+- [Rationale and alternatives](investigation-audience-and-domain.md#rationale-and-alternatives), only the defense of organizer-authored Architecture findings and the assumption of such authorship in the discovery example, by [Publication and revision](#publication).
+- [Rationale and alternatives](book-organizing-investigations.md#rationale-and-alternatives), only the justification for organizer supply of Architectural Survey answers and for deferring their operational execution, by [Separate permissions](#permissions).
 
 ## Why change the producer?
 
@@ -144,8 +146,10 @@ per subject nor maintenance of every association exposing the account.
 
 Discover Architectural Survey under its own contract even if Book Survey
 registered it. The [supplied-answer example](attribute-acquisition.md#selecting-values-and-history)
-continues to apply to Organizing Focus. Discovering a question supplies
-no answer. Preserve acquisition of current support for destinations.
+continues to apply to Organizing Focus. An investigator looking for
+Organizing Focus inquiries must find them even when a broad organizer
+supplied their answers. Discovering a question supplies no answer.
+Preserve acquisition of current support for destinations.
 
 Place accounts when useful. An organizer can revise the Book arrangement
 without changing the architectural account. Only Architectural Survey
@@ -158,7 +162,9 @@ and the scope of the [page map](book-map-and-qualified-access.md#book-map-lens).
 
 An organizer cannot correct an architectural judgment directly. For now
 it also cannot tell the architectural investigator which claim it disputes.
-This second restriction is deliberate until advisories are available.
+Keep that restriction until a separate decision establishes how to
+communicate a disputed claim to an Architecture investigator without
+exposing Book context.
 For example, a survey might misstate when cancellation prevents a retry.
 The organizer should avoid relying on the disputed claim where possible,
 qualify any affected Book use or placement and disclose material limits

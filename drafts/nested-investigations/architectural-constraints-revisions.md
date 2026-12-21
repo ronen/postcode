@@ -14,6 +14,18 @@ Replace the constraint beginning “Keep reusable investigation operations disti
 
 - Keep reusable Investigations distinct from consuming Lenses. Request Evaluation selects compatible outcomes and coordinates missing work through producers. Distinguish its overall outcome from each Inquiry Execution Outcome. Reuse or refusal alone creates no execution. Projections consume materialized results. [[Operations and Lenses](decisions/common-analysis-contributions.md#production-and-execution)] [[Request and execution](decisions/investigation-lifecycle-and-outcomes.md#outcomes)]
 
+### Views and analysis boundary
+
+Replace the constraint beginning “For the current eagerly retained…”.
+
+- For the current eagerly retained Projection families, a supported exact-presentation request names a retained answer and arranges its fixed qualified content without subject reselection, Evaluation or acquisition of additional evidence. Preserve its selected analysis content, standing of selected entries and relevant request and execution outcomes as well as its captured program basis. An incompatible target or need for information outside that answer produces an explicit refusal, never silent fresh selection. Report current presentation separately from the retained answer's analysis outcome. References remain subject to the supported Session lifetime. Session invalidation does not itself invalidate a historical answer over its captured basis. The current lifecycle can make that answer unavailable. [[Exact retained presentation](decisions/qualified-answers-over-contributions.md#exact-presentation-and-references)] [[Outcome reporting](decisions/research-question-driven-observation.md#retained-presentation)] [[Request and execution](decisions/investigation-lifecycle-and-outcomes.md#outcomes)]
+
+### Session references and retained information
+
+Replace the constraint beginning “Retain captured evidence and produced…”.
+
+- Retain captured evidence and produced results without mutation by later analysis. Preserve their supporting inputs, method versions, qualifications, and relevant request and execution outcomes. Session membership alone does not establish their evidential basis. [[Accumulated results](decisions/transient-analysis-sessions.md#immutable-information-within-an-accumulating-session)] [[Request and execution](decisions/investigation-lifecycle-and-outcomes.md#outcomes)]
+
 ### Book objects and qualified organization
 
 Replace the constraint beginning “Keep book nodes, tags and…”.
@@ -45,8 +57,10 @@ Replace the constraint beginning “Distinguish the initiator of additional…�
 
 Append to this section.
 
-- Fix the shared investigative ceiling at admission without running investigations to size it. Bound and charge actual work across all levels, including coordination, repeated acquisition, reuse and repair. Bound host-only loops. Never reset, enlarge or trade dimensions of the allowance. Pause justified individual elapsed guards during nested work. Count shared elapsed time through waits once. Communicate remaining resources and applicable limits, including on resumption. [[Shared budget](decisions/shared-request-budgets-and-stopping.md#budget)]
-- Constrain each run by the remainder. After eligible reuse, allow refusal if a mandatory requirement demonstrably cannot fit. No estimated minimum or protected caller reserve applies. Propagate cancellation and invalidation through the chain, preserve terminal cause and cleanup diagnostics, reject late work and finalize usage. [[Dispatch](decisions/shared-request-budgets-and-stopping.md#dispatch)] [[Stopping and reuse](decisions/shared-request-budgets-and-stopping.md#stops)]
+- At admission, require a shared ceiling if any work authorized by the request and captured capabilities can include an Investigation with a nonempty evaluation repertoire. Include possible prerequisites and unresolved choices. Run no investigations to determine applicability or size. Preserve existing safeguards for requests outside this scope. [[Shared budget](decisions/shared-request-budgets-and-stopping.md#budget)]
+- For a covered request, fix the ceiling at admission and charge actual work from the outset, even without nested calls. Include prerequisites, coordination, repeated acquisition, reuse and repair across all levels. Bound host-only loops. Never reset, enlarge or trade dimensions of the allowance. Pause justified individual elapsed guards during nested work. Count shared elapsed time through waits once. Communicate remaining resources and applicable limits, including on resumption. [[Shared budget](decisions/shared-request-budgets-and-stopping.md#budget)]
+- Within a shared budget, constrain each run by the remainder. After eligible reuse, allow refusal if a mandatory requirement demonstrably cannot fit. No estimated minimum or protected caller reserve applies. [[Dispatch](decisions/shared-request-budgets-and-stopping.md#dispatch)]
+- Propagate cancellation and invalidation through the chain, preserve terminal cause and cleanup diagnostics, reject late work and finalize usage. [[Stopping and reuse](decisions/shared-request-budgets-and-stopping.md#stops)]
 
 ### Retained analysis contributions
 

@@ -3,11 +3,11 @@
 Status: in preparation
 Decided: pending
 Arising from: [Independent architectural authorship and nested investigations](../plans/nested-investigations.md)
-Scope: Resources, operational attribution and termination across a Request Evaluation
+Scope: Shared limits for requests that can initiate nested evaluation, with operational attribution and stopping across the request
 Supersedes:
 
 - [Access and outcomes](common-analysis-contributions.md#access-and-outcomes), only the scope of reusable execution-limit failures, now explicitly limited to individual stops, by [Stopping and subsequent reuse](#stops).
-- [Keep complete operational attribution and select research detail deliberately](research-question-driven-observation.md#compact-attribution), only the statement about introducing no whole-request resource budget, for investigative work going forward, by [One shared budget](#budget).
+- [Keep complete operational attribution and select research detail deliberately](research-question-driven-observation.md#compact-attribution), only the absence of a whole-request resource budget for requests whose authorized work can include an Investigation with a nonempty evaluation repertoire, by [One shared budget](#budget).
 
 ## Why govern the whole request?
 
@@ -21,10 +21,30 @@ or encourage unwarranted publication.
 <a id="budget"></a>
 ## One shared budget
 
-Estimate and authorize the top-level Request Evaluation's ceiling at
-admission, before starting investigative work. Use bounded estimates
-appropriate to the request, without running other investigations to size
-the budget. Allow enough headroom for useful work before safeguards against
+Require a shared ceiling when the authorized work of a top-level Request
+Evaluation can include an Investigation with a nonempty
+[evaluation repertoire](nested-evaluation-and-acquisition.md#calling).
+Determine this at admission from the request and the Session's captured
+contracts and bindings. Include possible prerequisites. When the choice
+of Investigation is still open, cover the request if any authorized choice
+can initiate nested evaluation. Do not run investigations to resolve that uncertainty.
+
+This rule follows the capabilities supplied by application assembly.
+A separate list of request names could fall out of step with them.
+Budgeting grants no authority to initiate work. All ordinary checks
+still apply at the point of use.
+
+Initially Book Survey and Page Situation qualify. Charge the entire
+request from admission, including prerequisites and the caller's own
+work, even if it makes no nested call or reuses an outcome. An
+Architectural Survey requested by an organizer shares that ceiling
+despite its own empty repertoire. Direct execution of that same survey
+has no such requirement. Requests outside this scope retain their
+existing safeguards and reporting obligations.
+
+For a covered request, estimate and authorize a fixed ceiling at admission
+using bounded information about the request. Run no investigations to
+size it. Allow enough headroom for useful work before safeguards against
 runaway spending or nontermination intervene.
 Implementation chooses dimensions, amounts, defaults, overrides and
 accounting mechanisms. Existing guards cover elapsed time, agent calls,
@@ -45,10 +65,8 @@ publish before a costly call. A low remainder alone is no reason to
 stop useful work early.
 
 Preserve the [organizing safeguards](book-organizing-investigations.md#resource-safeguards)
-and authorization rules. The ceiling spans investigative work serving
-the request, including prerequisites and work without nested calls.
-Neither startup nor hosted enablement supplies spending authorization
-by itself.
+and authorization rules. Neither startup nor hosted enablement supplies
+spending authorization by itself.
 
 <a id="dispatch"></a>
 ## Before starting another run
@@ -121,8 +139,8 @@ limitations of selected content. Apply access controls to reports sent
 to investigators.
 No work continues autonomously under the parent authorization after
 satisfaction or cancellation. Preserve cooperative interruption, terminal
-accounting, cleanup and the distinction between request settlement and
-confirmed resource exit.
+accounting and cleanup. Distinguish returning a terminal request outcome
+from confirming that resources have exited.
 
 Keep the [complete operational report](research-question-driven-observation.md#compact-attribution)
 with the Session result, including locally resolvable descriptions of
@@ -137,8 +155,9 @@ as delivered to the caller when that is all the caller received.
 
 At `84794a6a` [work attribution](../../src/lib/work-attribution.ts) records a
 null whole-request budget. Dialog counters and elapsed guards are local.
-Existing guards and provider caps cannot establish whole-request bounds.
-Continue disclosing those limits. Reconcile accounting, refusal, reuse,
+Book Survey and Page Situation therefore lack the required shared ceiling.
+Provider caps alone cannot establish it. Continue disclosing the actual
+limits. Reconcile admission, accounting, refusal, reuse,
 cancellation and terminal cleanup in [coordination](../plans/nested-investigations.md#coordination)
 before exposing nested work. Verify actual spending and any loss of useful
 progress in [integrated trials](../plans/nested-investigations.md#live).

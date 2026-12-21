@@ -207,8 +207,8 @@ Apply [publication dependencies](publication-dependencies.md#publication-inputs)
 and [status disclosure](publication-dependencies.md#status-and-disclosure)
 throughout. Even a fresh run may receive inputs with outstanding causes.
 Preserve delivery roles, exact change notices, restricted warnings and
-the bounds of withheld information. There is no automatic settlement
-or refresh.
+the bounds of withheld information. The host neither clears causes
+automatically nor refreshes affected inputs on the caller's behalf.
 
 Suppose the organizer acquires an Entity's attribute catalogue and
 publishes a map description. A requested survey establishes a visible

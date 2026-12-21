@@ -62,14 +62,77 @@ decisions with [core concepts](../core-concepts.md#investigator) and
 - [Shared request budgets and stopping](../decisions/shared-request-budgets-and-stopping.md) governs
   admission, limits, reusable outcomes and operational attribution.
 
-Leave exclusive inquiry-level maintenance, new evidence classifications,
-advisories, confirmation, equivalent dependency renewal and automatic
-settlement to later planning. Keep the existing Book model and survey
-prerequisite. Defer changes to briefs, placement and focused Book supply
-until their replacement workflows can be exercised. No Page Composition,
-autonomous scheduling, recurrence detection, general retry policy or
-cross-Session persistence is required. The evidence from this work should
+At admission, require the shared ceiling if any authorized work,
+including a possible prerequisite, can involve an Investigation with
+a nonempty evaluation repertoire. Initially this covers Book Survey and
+Page Situation even when they never make a nested call. Other requests
+keep their existing safeguards. The same Architectural Survey can run
+directly under those safeguards or share an organizer's ceiling.
+
+Leave the following capabilities for later planning.
+
+- Giving one inquiry exclusive responsibility for maintaining a judgment.
+- Introducing new categories of evidence or a channel for sending a
+  disputed claim to another investigator without disclosing restricted
+  context.
+- Confirming that an earlier judgment still holds and renewing a
+  consumer's dependency without rerunning it when the information,
+  grounds, qualifications and permitted supporting role are unchanged.
+- Automatically revisiting affected judgments to resolve outstanding
+  causes for reconsideration.
+
+Keep the existing Book model and survey prerequisite. Defer changes to
+briefs, placement and focused Book supply until their replacement
+workflows can be exercised. No Page Composition, autonomous scheduling,
+recurrence detection, general retry policy or cross-Session persistence
+is required. The evidence from this work should
 inform the next boundary. The number and order of later plans remain open.
+
+<a id="success"></a>
+## Success criteria
+
+- Pass all [controlled cases](#controlled) and preserve every
+  [supported workflow](#continuity), including the validation paths.
+- In [live trial 1](#live), show both organizers acquiring independent
+  findings and using what they actually received in subsequent Book
+  decisions. Trace each decision to the delivery and the resulting
+  publication. An account present only in the ledger is insufficient.
+- In trial 2, reproduce the organizer's exposure to the changed Book
+  input. Require no resulting cause on the independent account and no
+  resulting warning through it on the Architecture reader. Trace other
+  routes separately.
+- Complete the remaining trials and compare factual support, usefulness
+  for navigation, cost and loss of useful work with the earlier runs.
+  Identify differences that limit comparison and measurements that
+  cannot be recovered. Assess whether the benefit justifies the cost.
+
+<a id="risks"></a>
+## Risks and uncertainties
+
+The original comparison was one pair of runs on one project. Independent
+work took 19 inference calls against 8 and 93% more input tokens. It
+also misstated a cancellation condition. Subjects alone may give too
+little direction. Repeated exploration can consume the shared allowance
+before the organizer publishes useful work or qualifying coverage.
+
+New Architecture registrations are visible changes. If independent
+surveys routinely acquire the registered-question scope, later requests
+may flag many earlier accounts. Expect these warnings to help investigators
+identify judgments worth revisiting. Treat widespread, repeated warnings
+on otherwise independent accounts with little investigative value as an
+adverse result. For the comparison, neither encourage nor discourage
+looking up other registered survey questions. Keep the guidance to
+associate accounts with relevant Entities. Preserve real dependencies
+and distinguish this risk from the Book-only effect tested above.
+
+Report materially adverse results to the human before concluding that
+the design is suitable. Examples include impractical cost, repeated
+exhaustion that loses useful work, systematically poorer accounts or
+navigation, and low-value warnings at scale. Even when the mechanism
+passes its checks, ask the human to consider whether the evidence calls
+for a decision superseding authorship, budget or other adopted rules.
+Document the evidence and tradeoffs. A disappointing trial does not
+authorize restoring earlier permissions or changing limits mid-request.
 
 <a id="milestones"></a>
 ## Implementation sequence
@@ -98,7 +161,12 @@ bindings and enforce authorization and active-chain checks ahead of reuse.
 Include cancellation, invalidation, shared limits and complete attribution
 from the first working version. Demonstrate depth, refusal, reuse, recovery,
 delivery-dependent causes and terminal handling before exposing agent calls.
-Exercise requests without nesting as well.
+Determine budget applicability at admission from the request and
+the Session's captured capabilities.
+Verify that unresolved choices and prerequisites are covered before
+investigative work begins. Use controlled participants to
+check both organizing requests without nested calls. Regression-test
+unrelated request families under existing guards.
 
 <a id="organizers"></a>
 ### 2. Change both organizers and enforce authorship together
@@ -204,6 +272,8 @@ Exercise the real authorization, accounting and delivery paths.
 
 | Case | Required observation |
 | --- | --- |
+| Budget applicability | Vary the evaluation repertoire of a controlled Investigation across Sessions while keeping its name and the request fixed. Check that the requirement follows the capability. Include an empty-repertoire origin with a possible prerequisite that can nest, and an unresolved choice with just one eligible caller. Fix the ceiling before investigative work even if that choice is never taken. No investigation may run to classify or size the request. |
+| Covered and independent work | Verify charging from admission for both organizers with no nested call and on ordinary reuse. Check that a nested Architectural Survey shares the remainder even though it cannot call further. Run it directly and exercise module investigation, follow-up options and mechanical-only Lens requests outside that scope. Verify existing guards, outcomes, usage and reuse without imposing a new ceiling. |
 | Register, execute, place | Register an unanswered Architectural Survey directly and in an organizing submission. Check discovery, identity reuse across reordered or repeated subjects, no execution on registration, later independent execution and placement with a covering characterization. Reject an invalid bundled registration atomically. |
 | Discovery from an Entity | Have Architectural Survey publish a shared account for several Entities without placing it in the map. Start a later Architecture investigator from a relevant Entity alone, without the inquiry identity or the organizer's report. Check discovery through Entity associations and explicit referents, then separate acquisition of the qualified account. Discovery handles alone convey no content. |
 | Registration and discovery | Have one independent survey acquire the Architectural Survey question scope before publishing. Then let the organizer register another inquiry, directly or by requesting its first evaluation. Check caller attribution, a visible Architecture cause on the earlier account and disclosure to its reader. Contrast a producer that never acquired that scope. Reusing an existing registration adds no event. |
@@ -246,10 +316,12 @@ Disclose missing observations. Keep credentials out of all artifacts.
    judgments separately. Trace whether the expected Book sensitivity
    remains and whether any route reaches the account or reader. Distinguish
    a Book-only change from a new visible Architecture registration.
-   Check whether independent surveys actually acquired the question
-   scope. Count causes from later Architecture registrations on earlier
-   accounts separately from Book-only effects and from changes to
-   intermediate organizing judgments.
+   Observe a sequence of new surveys. Record which acquired the question
+   scope. For each later registration, count the resulting causes and the
+   earlier accounts and readers affected. Trace propagation and assess
+   whether the warnings pointed to useful further work. Separate these
+   effects from Book-only changes and from changes to intermediate
+   organizing judgments.
 3. Count causes on intermediate organizing publications introduced by
    nested work. Record which judgments the organizer revisited. Separate
    changes handled by later notices and effects of independent routes.
@@ -282,11 +354,11 @@ Disclose missing observations. Keep credentials out of all artifacts.
 <a id="learning"></a>
 ## Learning and handoff
 
-A successful trial must show the organizer using what it actually received
-to make a subsequent decision. Retention in the ledger alone cannot
-establish that. Return material findings, including inadequate direction
-from subjects alone or repeated budget exhaustion, for human review before
-choosing the next capability.
+Report the [success criteria](#success) individually. Distinguish
+implementation gaps from [adverse findings about the design](#risks).
+Bring material findings, including inadequate direction from subjects
+alone, to the human before choosing the next capability. Record the
+assessment separately from recommendations for subsequent work.
 
 Active-chain refusal handles requests for inquiries still under evaluation.
 Detecting recurrence across completed runs would require additional
@@ -297,6 +369,6 @@ during subsequent planning.
 
 Implementation chooses the representation of permissions, API and tool
 shapes, and budget dimensions, values and enforcement. Explain those choices
-against observed work. Return any need for a channel for architectural corrections,
-caller reserve, changed prerequisite or wider authorship to the human
-for a separate decision. None is a fallback for a failed trial.
+against observed work. A channel for architectural corrections, a caller
+reserve, a changed prerequisite or wider authorship each requires a
+separate human decision.
