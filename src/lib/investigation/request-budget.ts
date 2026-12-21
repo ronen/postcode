@@ -56,6 +56,7 @@ export class RequestBudget {
   check() {
     if (this.stop) throw this.stop;
     if (this.elapsed >= this.ceiling.milliseconds) this.exhaust('milliseconds');
+    if (this.counts.characters > this.ceiling.characters) this.exhaust('characters');
   }
 
   /** Bound asynchronous participant selection, outside the dialog's own timer. */
@@ -70,11 +71,32 @@ export class RequestBudget {
     finally { clearTimeout(timer); }
   }
 
-  /** Input must fit before dispatch. An agent reply has already arrived and counts in full. */
-  charge(key: keyof typeof this.counts, amount = 1, received = false) {
+  /** Check shared capacity before an individual guard, without charging work that might be refused. */
+  require(key: keyof typeof this.counts, amount = 1) {
     this.check();
-    const next = this.counts[key] + amount;
-    if (received || next <= this.ceiling[key]) this.counts[key] = next;
-    if (next > this.ceiling[key]) this.exhaust(key);
+    if (this.counts[key] + amount > this.ceiling[key]) this.exhaust(key);
   }
+
+  step() {
+    this.require('steps');
+    this.counts.steps++;
+  }
+
+  /** Commit both dimensions together, only once the whole event fits. */
+  tool() {
+    this.require('steps');
+    this.require('toolCalls');
+    this.counts.steps++;
+    this.counts.toolCalls++;
+  }
+
+  dispatch(characters: number) {
+    this.require('calls');
+    this.require('characters', characters);
+    this.counts.calls++;
+    this.counts.characters += characters;
+  }
+
+  /** A reply that won the wait counts in full before checking the deadline and volume. */
+  receive(characters: number) { this.counts.characters += characters; }
 }

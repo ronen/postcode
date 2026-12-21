@@ -72,9 +72,13 @@ export function resultContract(id: string | null): ResultContract | null | undef
   return id === null ? null : Object.hasOwn(contributionResultContracts, id) ? contributionResultContracts[id] : undefined;
 }
 
+export function supportsFollowUp(operation: ContributionOperation): boolean {
+  return operation.audience === 'human-facing' && ['module', 'selected-content'].includes(operation.subject);
+}
+
 /** Current executable follow-ups, derived from the same operation and contract registrations as invocation. */
 export function followUpInstructions(catalog: ContributionOperationCatalog = contributionOperations): string {
-  const executable = Object.values(catalog).filter(operation => operation.audience === 'human-facing' && ['module', 'selected-content'].includes(operation.subject));
+  const executable = Object.values(catalog).filter(supportsFollowUp);
   const promised = new Set(executable.flatMap(operation => operation.resultContracts ?? [null, stateDiagramContract.id]));
   return [
     'SUPPORTED FOLLOW-UP OPERATIONS (exactly one subject):',

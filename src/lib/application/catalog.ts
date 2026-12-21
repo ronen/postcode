@@ -50,7 +50,8 @@ export function captureApplicationCatalog(source: ApplicationCatalog): CapturedA
     }
     for (const name of operation.evaluations ?? []) {
       const target = captured.operations[name]!;
-      if (operation.implementation === 'stub' || target.identity === 'explicit' || target.firstAnswer === 'required'
+      if (operation.domain === 'architecture' && target.domain === 'book'
+        || operation.implementation === 'stub' || target.identity === 'explicit' || target.firstAnswer === 'required'
         || target.implementation === 'stub' && (!target.resultContracts || target.resultContracts.some(contract => contract !== null))) {
         throw new Error('Incompatible evaluation repertoire binding');
       }

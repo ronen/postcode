@@ -203,17 +203,27 @@ is the ledger's continuing QueryResult. Registration establishes the
 original Invocation. Fresh work records a new invocation for the same
 question. A dialog has a Production and an AttemptReport keyed by its
 attempt ID. A configuration failure can leave a Production with no
-conversation or inference usage. A refusal before admission creates neither.
+conversation or inference usage. A nested refusal before dispatch creates neither.
 An accepted intermediate publication keeps the prefix of inputs it actually
 received even if its execution later fails.
+
+The Request Evaluation Outcome is the `ApplicationResult` with its
+`WorkReport` in `attribution`. The report records work and the covered
+request's `budget`. The result's `usage` gives cumulative Session usage.
+When execution throws, `Session.work()` and `Session.usage()` still expose
+the reports. The Inquiry Execution Outcome is retained in
+`Production.outcome`. For a dialog, `AttemptReport.termination` records
+how it ended alongside its own usage. `ContributionAttemptResult` reports
+the outcome, supplied answers and fulfillment for that execution, including
+when the evaluator selects it for reuse. Reuse adds no inference usage.
 
 The Session serializes the whole Request Evaluation. Its evaluator holds
 the reusable attempt reports alongside the ledger. A nested call descends
 through this same evaluator while the parent conversation waits. The
 [authorization checks](../decisions/nested-evaluation-and-acquisition.md#calling)
 use the captured evaluation repertoire, normalized request, resolved
-Domains and the current stack of inquiry identities. The lookup before
-admission publishes nothing. The first admitted registration belongs to
+Domains and the current stack of inquiry identities. The pre-dispatch
+lookup publishes nothing. The first nested registration belongs to
 the caller. Every new child execution has its own production, conversation,
 input history and usage. Siblings can reuse a completed outcome. Checking
 only the active path allows expensive repetition after completion.
@@ -222,8 +232,13 @@ outstanding work. The shared ceiling bounds that risk for now.
 
 The complete operational report carries the request context, nested
 trigger, caller attempt and tool occurrence, original production and
-disposition. Work marked `finished` or `unavailable` records a prepared
-report. Only `consumed` records its dispatch. The
+disposition. A `nested` outcome on `finished` or `unavailable` records a
+prepared report. Only `consumed` records its dispatch. If a shared stop,
+interruption, invalidation or defect propagates instead, `unavailable`
+carries a `nestedStop` and a spending snapshot. It identifies the reason,
+whether the call registered a new inquiry, the invocation and inquiry if
+reached, and the attempt if one reported. A stop during participant
+selection can therefore show a registration without an execution. The
 [waiting caller's report](../decisions/nested-evaluation-and-acquisition.md#report-and-acquisition)
 uses opaque identities, outcomes and indicators. It omits diagnostic text
 and the producer's prose. Fulfillment refers to what the original execution
@@ -239,9 +254,12 @@ retaining accepted publications.
 The [shared ceiling](../decisions/shared-request-budgets-and-stopping.md)
 applies when a possible operation or prerequisite has a nonempty
 evaluation repertoire. Admission examines the captured bindings, including
-eligible operations for unresolved follow-up selection. This analysis
-authorizes no new prerequisites. Page Situation still checks retained
-coverage without executing Book Survey. The default application bindings
+the same public follow-up eligibility used for instructions and execution.
+Only controlled catalogs declare `possiblePrerequisites` for admission.
+There is currently no route that runs a prerequisite investigation.
+Page Situation checks retained coverage without executing Book Survey.
+Recheck this assumption in milestone 2 and derive admission from the
+executable bindings if such a route is introduced. The default application bindings
 currently leave nested work disabled pending the organizer and authorship
 transition. Controlled catalogs exercise the coordinator.
 
@@ -264,11 +282,22 @@ its own allowance. There is no caller reserve. Reuse is checked before
 declining a new run whose mandatory instructions alone cannot fit.
 
 Individual guards still bound a runaway conversation and its repair and
-context costs. Its elapsed guard pauses across subsidiary evaluation.
-The attempt records both elapsed and active time. The remaining amounts
-sent with an exchange are measured before dispatch. Synchronous work and
-Session validation are cooperative. A reply can cross the character
-limit before its size is known. It counts in full and cannot publish.
+context costs. Only focused investigations and the two organizers count
+startup acquisitions against their individual tool guard on any route.
+All startup acquisitions count toward shared spending and the covered
+attempt's tool total. The remaining amounts sent with an exchange are
+measured before dispatch. When a dispatch, tool or reply would exceed
+both its individual and shared allowance, the shared stop takes precedence.
+
+The individual elapsed guard pauses across subsidiary evaluation.
+The attempt records both elapsed and active time. The earlier deadline
+governs, with ties going to the shared deadline. A reply received before
+the wait terminates counts in full even if the deadline or character
+check then prevents publication. Synchronous work and Session validation
+are cooperative. Final Session validation still applies after the evaluator
+returns. An elapsed overrun at that point appears in spending and preserves
+the completed result.
+
 A shared stop ends waiting callers and leaves earlier compatible outcomes
 eligible. An individual guard remains a reusable failure. A shared stop
 outside a dialog can end the request without an execution. Cancellation,

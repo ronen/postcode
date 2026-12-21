@@ -264,20 +264,23 @@ export async function conductDialog(options: DialogOptions): Promise<DialogExecu
       arm();
     }
   };
-  const wait = async <T>(run: () => Promise<T> | T): Promise<T> => {
+  const wait = async <T>(run: () => Promise<T> | T, received?: (value: T) => void): Promise<T> => {
     alive();
     const value = await Promise.race([Promise.resolve().then(() => { alive(); return run(); }), stopPromise]);
+    received?.(value);
     alive();
     return value;
   };
-  const volume = (value: unknown, received = false) => {
+  const volume = (value: unknown) => {
     const encoded = JSON.stringify(value);
     if (encoded === undefined) throw new LimitStop('Non-serializable exchange.');
-    if (!received && characters + encoded.length > bounds.characters) throw new LimitStop('Dialog character guard reached.');
-    if (received) characters += encoded.length;
-    budget?.charge('characters', encoded.length, received);
-    if (!received) characters += encoded.length;
-    if (characters > bounds.characters) throw new LimitStop('Dialog character guard reached.');
+    return encoded.length;
+  };
+  const receiveReply = (reply: DialogReply) => {
+    if (reply === undefined) return;
+    const size = volume(reply);
+    characters += size;
+    budget?.receive(size);
   };
   // A single long key can exceed the page budget. Keep the continuation
   // without truncating the key into a different, potentially valid address.
@@ -306,14 +309,22 @@ export async function conductDialog(options: DialogOptions): Promise<DialogExecu
   };
   let deliveryWork: EvidenceWorkHandle[] = [];
   let startup = true;
-  const startupAcquisition = () => {
+  let unguardedStartup = 0;
+  const chargeTool = () => {
     alive();
-    if (!startup) return;
-    const guarded = !!budget || isFocusedInvestigation(operation.id) || ['book-survey', 'page-situation'].includes(operation.id);
-    if (guarded && toolCalls >= bounds.toolCalls) throw new LimitStop('Startup acquisition guard reached.');
-    budget?.charge('steps');
-    budget?.charge('toolCalls');
+    const guarded = !startup || isFocusedInvestigation(operation.id) || ['book-survey', 'page-situation'].includes(operation.id);
+    if (guarded && toolCalls >= bounds.toolCalls) {
+      budget?.require('steps');
+      budget?.require('toolCalls');
+      throw new LimitStop(startup ? 'Startup acquisition guard reached.' : 'Tool request guard reached.');
+    }
+    budget?.tool();
     if (guarded) toolCalls++;
+    else unguardedStartup++;
+  };
+  const startupAcquisition = () => {
+    if (startup) chargeTool();
+    else alive();
   };
   // Fix the review population before startup paging or interim publication.
   // Only answer membership extends it. A citation or a later answer never does.
@@ -497,7 +508,7 @@ export async function conductDialog(options: DialogOptions): Promise<DialogExecu
   const subjects = invocation.request.subjects.map(({ role, subject }) => ({ role, subject,
     ...(subject.kind === 'entity' ? { moduleRecord: ledger.entity(subject.entity).entityKind === 'module' ? entityRecord(store, ledger, subject.entity) ?? null : null } : {}) }));
   const report = (): Omit<DialogExecution, 'outcome' | 'production'> => ({ attempt, agent: identity, instructions, usage: usage.calls(attempt), elapsedMilliseconds: performance.now() - start,
-    ...(budget ? { bounds, spent: { calls, toolCalls, characters, milliseconds: elapsed() } } : {}) });
+    ...(budget ? { bounds, spent: { calls, toolCalls: toolCalls + unguardedStartup, characters, milliseconds: elapsed() } } : {}) });
   let termination: AttemptReport['termination'] = 'defect';
   const conclude = (outcome: DialogOutcome, production: Production): DialogExecution => {
     termination = outcome.kind === 'invalid-submission' ? 'investigation-failure' : outcome.kind;
@@ -675,7 +686,10 @@ export async function conductDialog(options: DialogOptions): Promise<DialogExecu
     conversation = options.agent.open();
     for (;;) {
       alive();
-      if (calls >= bounds.calls) throw new LimitStop('Provider call guard reached.');
+      if (calls >= bounds.calls) {
+        budget?.require('calls');
+        throw new LimitStop('Provider call guard reached.');
+      }
       // Exact notices for changes accepted since this production's deliveries. Each is recorded as actually delivered with this exchange.
       // Status already excludes known direct effects. A delivery that disclosed
       // the change may still leave a route through a different, earlier input.
@@ -699,9 +713,14 @@ export async function conductDialog(options: DialogOptions): Promise<DialogExecu
         remaining: { ...(budget ? { shared: budget.remaining, characters: bounds.characters - characters } : {}),
           milliseconds: Math.max(0, bounds.milliseconds - elapsed()), calls: bounds.calls - calls, toolCalls: bounds.toolCalls - toolCalls, repairs: repairs - problems.length } }));
       const reply = await wait(() => {
-        if (budget && !budget.remaining.calls) budget.exhaust('calls');
-        volume(input);
-        budget?.charge('calls');
+        const size = volume(input);
+        if (characters + size > bounds.characters) {
+          budget?.require('calls');
+          budget?.require('characters', size);
+          throw new LimitStop('Dialog character guard reached.');
+        }
+        budget?.dispatch(size);
+        characters += size;
         // Dispatch is delivery even if the participant never returns or throws afterwards.
         undelivered = handle.checkpoint();
         deliveryWork.forEach(work => work.delivered()); deliveryWork = [];
@@ -713,8 +732,8 @@ export async function conductDialog(options: DialogOptions): Promise<DialogExecu
         const progress = () => options.onProgress?.({ ...report(), termination: 'running', contributionDeliveries: handle.deliveries, suppliedEvidence: handle.evidence });
         progress();
         return conversation!.exchange(input, controller.signal, value => { if (activeUsage) { recordUsage(value); progress(); } });
-      });
-      if (reply !== undefined) volume(reply, true);
+      }, receiveReply);
+      if (characters > bounds.characters) throw new LimitStop('Dialog character guard reached.');
       if (!reply || typeof reply !== 'object' || !['tools', 'submit', 'ended', 'refused', 'truncated', 'communication-failure', 'configuration-unavailable'].includes(reply.kind)) {
         return await abandon({ kind: 'investigation-failure', reason: 'Malformed agent response.' });
       }
@@ -726,7 +745,7 @@ export async function conductDialog(options: DialogOptions): Promise<DialogExecu
       if (reply.kind === 'submit') {
         // Submission before any stop enters ordinary validation; validation is not another agent turn.
         await wait(options.check);
-        budget?.charge('steps');
+        budget?.step();
         let acceptance: Acceptance;
         try { acceptance = ledger.accept([{ production: handle, contribution: reply.contribution }], { intermediate: reply.intermediate === true }); } catch (error) {
           if (!(error instanceof InvalidContribution)) throw error;
@@ -747,10 +766,7 @@ export async function conductDialog(options: DialogOptions): Promise<DialogExecu
       if (reply.kind !== 'tools' || !Array.isArray(reply.requests)) return await abandon({ kind: 'investigation-failure', reason: 'Malformed tool exchange.' });
       responses = [];
       for (const candidate of reply.requests) {
-        if (toolCalls >= bounds.toolCalls) throw new LimitStop('Tool request guard reached.');
-        budget?.charge('steps');
-        budget?.charge('toolCalls');
-        toolCalls++;
+        chargeTool();
         await wait(options.check);
         if (options.evaluate && candidate?.kind === 'evaluate') {
           const report = await suspend(candidate);

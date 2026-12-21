@@ -1,5 +1,5 @@
 import { RequestBudget, type RequestCeiling, type RequestSpending } from './investigation/request-budget.js';
-import type { NestedReport } from './contributions/nested.js';
+import type { NestedReport, NestedStop } from './contributions/nested.js';
 import { randomUUID } from 'node:crypto';
 import { freezeOwned } from './immutable.js';
 import { investigationBounds } from './investigation/bounds.js';
@@ -44,6 +44,7 @@ export interface WorkOrigin {
 type WorkState = Omit<EvaluationState, 'cost'> & { readonly cost: { readonly measure: string; readonly value: number } };
 export interface WorkOutcome {
   readonly nested?: NestedReport;
+  readonly nestedStop?: NestedStop;
   readonly execution?: import('./contributions/evaluation.js').ContributionAttemptResult;
   readonly spending?: RequestSpending;
   readonly records: readonly RecordId[];

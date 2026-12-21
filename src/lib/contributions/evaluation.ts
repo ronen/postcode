@@ -71,7 +71,12 @@ export function contributionEvaluation(store: ProgramRecordStore, ledger: Contri
     if (operation.id !== request.operation || (contract?.id ?? null) !== request.resultContract) throw new Error('Execution must match the requested operation and result contract');
     const position = ledger.position;
     const { invocation, result } = ledger.invoke(request, { fresh: options.fresh === true, ...(parent ? { producer: parent.caller } : {}), ...(options.result === undefined ? {} : { result: options.result }) });
-    if (parent && position !== ledger.position) parent.scope?.record('interpretation', 'established', { records: [result.id, invocation.id] });
+    if (parent) {
+      parent.progress.invocation = invocation.id;
+      parent.progress.result = result.id;
+      parent.progress.registered = position !== ledger.position;
+      if (parent.progress.registered) parent.scope?.record('interpretation', 'established', { records: [result.id, invocation.id] });
+    }
     if (!options.fresh) {
       // Concluded productions are recorded in completion order. The attempt report
       // follows the latest reusable execution; the projection selects standing answers.
@@ -124,7 +129,10 @@ export function contributionEvaluation(store: ProgramRecordStore, ledger: Contri
       }) : undefined;
     const execution = await conductDialog({ ledger, store, evidence, operation: { ...operation, method, contract }, invocation: invocation.id, agent, ...(options.work ? { work: options.work } : {}), ...(dependencies.operations ? { operations: dependencies.operations } : {}), usage, check, signal,
       ...(budget ? { budget } : {}), ...(evaluate ? { evaluate } : {}),
-      onReport: value => dependencies.onReport?.(report(value)), onProgress: value => dependencies.onProgress?.(report(value)),
+      onReport: value => {
+        if (parent) parent.progress.attempt = value.attempt;
+        dependencies.onReport?.(report(value));
+      }, onProgress: value => dependencies.onProgress?.(report(value)),
       bounds: operationBounds(operation.id, dependencies.bounds), ...(options.context ? { context: options.context } : {}) });
     if (signal.aborted) throw signal.reason;
     const { outcome } = execution;
@@ -141,7 +149,7 @@ export function contributionEvaluation(store: ProgramRecordStore, ledger: Contri
   return { evaluate(request: InvocationRequest, operation: ContributionOperation, contract: ResultContract | null, options: Options) {
     const budget = options.work?.budget ?? (!options.work && operation.evaluations?.length
       ? new RequestBudget(captureCeiling(dependencies.sharedCeiling ?? sharedCeiling)) : undefined);
-    budget?.charge('steps');
+    budget?.step();
     return run(request, operation, contract, options, budget);
   } };
 }

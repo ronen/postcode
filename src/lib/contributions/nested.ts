@@ -1,4 +1,6 @@
-import type { RequestBudget } from '../investigation/request-budget.js';
+import { CommandInterrupted, SessionInvalidated, TerminalFinalizationError } from '../execution-errors.js';
+import type { RecordId } from '../records.js';
+import { SharedStop, type RequestBudget } from '../investigation/request-budget.js';
 import type { WorkScope, RequestWork } from '../work-attribution.js';
 import { hasQualifyingSurvey } from './book-organizing.js';
 import { record } from './catalog.js';
@@ -7,7 +9,7 @@ import type { ContributionEvaluated } from './evaluation.js';
 import { parseInquiry } from './investigations.js';
 import type { ContributionLedger } from './ledger.js';
 import { InvalidContribution, UnknownReference } from './model.js';
-import type { Invocation, InvocationRequest, Production, ProductionId, QueryResultId } from './model.js';
+import type { Invocation, InvocationId, InvocationRequest, Production, ProductionId, QueryResultId } from './model.js';
 import type { ContributionOperation, ContributionOperationCatalog } from './operations.js';
 import type { ProductionHandle } from './production.js';
 
@@ -31,7 +33,20 @@ export interface NestedResponse {
   delivered(): void;
 }
 
+interface NestedProgress {
+  registered: boolean;
+  invocation?: InvocationId;
+  result?: QueryResultId;
+  attempt?: RecordId;
+}
+
+/** Request attribution only. No report is available for dispatch to the caller. */
+export interface NestedStop extends Readonly<NestedProgress> {
+  readonly reason: 'shared-stop' | 'interrupted' | 'invalidated' | 'defect';
+}
+
 export interface Parent {
+  readonly progress: NestedProgress;
   readonly caller: ProductionHandle;
   readonly reusable: Production | undefined;
   readonly chain: readonly Invocation[];
@@ -66,47 +81,56 @@ export function nestedEvaluation(ledger: ContributionLedger, operations: Contrib
     const scope = work?.scope('Evaluate an optional inquiry for the waiting investigator.', caller.id, 'nested-evaluation',
       { kind: 'evaluate', request: tool.request, fresh }, sequence);
     scope?.record('interpretation', 'started', { records: [], spending: budget.snapshot() });
-    scope?.check();
-    budget.charge('steps');
-    const finish = (report: NestedReport): NestedResponse => {
-      const records = report.disposition === 'declined' ? [] : [report.production];
-      scope?.record('interpretation', report.disposition === 'declined' ? 'unavailable' : 'finished',
-        { records, nested: report, spending: budget.snapshot() });
-      return { report, delivered: () => scope?.record('interpretation', 'consumed', { records, nested: report }) };
-    };
-    let resolved;
+    const progress: NestedProgress = { registered: false };
     try {
-      record(tool, ['kind', 'request', 'fresh'], 'evaluation');
-      if (tool.fresh !== undefined && typeof tool.fresh !== 'boolean') throw new InvalidContribution('Expected boolean fresh');
-      const input = record(tool.request, ['operation', 'subjects', 'parameters', 'resultContract'], 'evaluation request');
-      if (typeof input.operation !== 'string' || !targets.includes(input.operation)) return finish({ disposition: 'declined', reason: 'outside-repertoire' });
-      resolved = ledger.resolveInquiry(parseInquiry(ledger, input));
-    } catch (error) {
-      if (!(error instanceof InvalidContribution || error instanceof UnknownReference)) throw error;
-      return finish({ disposition: 'declined', reason: 'invalid-request' });
-    }
-    const { domain, request, existing } = resolved;
-    const target = operations[request.operation]!;
-    if (caller.domain === 'architecture' && domain !== 'architecture') return finish({ disposition: 'declined', reason: 'domain' });
-    if (existing && chain.some(active => active.result === existing.result)) {
-      const visible = chain.filter(active => caller.domain === 'book' || active.domain === 'architecture');
-      return finish({ disposition: 'declined', reason: 'active-chain', result: existing.result,
-        path: [...visible.slice(-64).map(active => active.result), existing.result],
-        restricted: visible.length !== chain.length || visible.length > 64 });
-    }
-    if (target.id === 'page-situation' && !hasQualifyingSurvey(ledger)) return finish({ disposition: 'declined', reason: 'prerequisite' });
-    const selected = !fresh && existing ? reusable(target, existing.result) : undefined;
-    if (!selected) {
-      budget.check();
-      const left = budget.remaining;
-      if (!left.calls) budget.exhaust('calls');
-      if (!left.characters) budget.exhaust('characters');
-      // This is a lower bound: the entire instruction string is mandatory on the first exchange.
-      if (JSON.stringify(dialogInstructions(target, operations)).length > left.characters) {
-        return finish({ disposition: 'declined', reason: 'mandatory-input', ...(existing ? { result: existing.result } : {}) });
+      scope?.check();
+      budget.step();
+      const finish = (report: NestedReport): NestedResponse => {
+        const records = report.disposition === 'declined' ? [] : [report.production];
+        scope?.record('interpretation', report.disposition === 'declined' ? 'unavailable' : 'finished',
+          { records, nested: report, spending: budget.snapshot() });
+        return { report, delivered: () => scope?.record('interpretation', 'consumed', { records, nested: report }) };
+      };
+      let resolved;
+      try {
+        record(tool, ['kind', 'request', 'fresh'], 'evaluation');
+        if (tool.fresh !== undefined && typeof tool.fresh !== 'boolean') throw new InvalidContribution('Expected boolean fresh');
+        const input = record(tool.request, ['operation', 'subjects', 'parameters', 'resultContract'], 'evaluation request');
+        if (typeof input.operation !== 'string' || !targets.includes(input.operation)) return finish({ disposition: 'declined', reason: 'outside-repertoire' });
+        resolved = ledger.resolveInquiry(parseInquiry(ledger, input));
+      } catch (error) {
+        if (!(error instanceof InvalidContribution || error instanceof UnknownReference)) throw error;
+        return finish({ disposition: 'declined', reason: 'invalid-request' });
       }
+      const { domain, request, existing } = resolved;
+      const target = operations[request.operation]!;
+      if (caller.domain === 'architecture' && domain !== 'architecture') return finish({ disposition: 'declined', reason: 'domain' });
+      if (existing && chain.some(active => active.result === existing.result)) {
+        const visible = chain.filter(active => caller.domain === 'book' || active.domain === 'architecture');
+        return finish({ disposition: 'declined', reason: 'active-chain', result: existing.result,
+          path: [...visible.slice(-64).map(active => active.result), existing.result],
+          restricted: visible.length !== chain.length || visible.length > 64 });
+      }
+      if (target.id === 'page-situation' && !hasQualifyingSurvey(ledger)) return finish({ disposition: 'declined', reason: 'prerequisite' });
+      const selected = !fresh && existing ? reusable(target, existing.result) : undefined;
+      if (!selected) {
+        budget.check();
+        const left = budget.remaining;
+        if (!left.calls) budget.exhaust('calls');
+        if (!left.characters) budget.exhaust('characters');
+        // This is a lower bound: the entire instruction string is mandatory on the first exchange.
+        if (JSON.stringify(dialogInstructions(target, operations)).length > left.characters) {
+          return finish({ disposition: 'declined', reason: 'mandatory-input', ...(existing ? { result: existing.result } : {}) });
+        }
+      }
+      const evaluated = await run(request, target, fresh, { caller, chain, progress, reusable: selected, ...(scope ? { scope } : {}) });
+      return finish(operationalReport(evaluated));
+    } catch (error) {
+      const cause = error instanceof TerminalFinalizationError ? error.terminal : error;
+      const reason = cause instanceof SharedStop ? 'shared-stop' : cause instanceof CommandInterrupted ? 'interrupted'
+        : cause instanceof SessionInvalidated ? 'invalidated' : 'defect';
+      scope?.record('interpretation', 'unavailable', { records: [], nestedStop: { ...progress, reason }, spending: budget.snapshot() });
+      throw error;
     }
-    const evaluated = await run(request, target, fresh, { caller, chain, reusable: selected, ...(scope ? { scope } : {}) });
-    return finish(operationalReport(evaluated));
   };
 }

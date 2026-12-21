@@ -1,4 +1,4 @@
-import type { ContributionOperationCatalog } from '../contributions/operations.js';
+import { supportsFollowUp, type ContributionOperationCatalog } from '../contributions/operations.js';
 import type { SemanticRequest } from './requests.js';
 import type { CapturedApplicationCatalog } from './catalog.js';
 
@@ -21,6 +21,6 @@ export function coveredRequest(request: SemanticRequest, catalog: CapturedApplic
   if (requirements.kind === 'contribution') return needsCeiling(operations, [requirements.operation]);
   // The option is unresolved at admission. Only public follow-up bindings can be selected.
   return requirements.kind === 'follow-up' && needsCeiling(operations, Object.values(operations)
-    .filter(operation => operation.audience === 'human-facing' && ['module', 'selected-content'].includes(operation.subject))
+    .filter(supportsFollowUp)
     .map(operation => operation.id));
 }

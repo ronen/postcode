@@ -140,7 +140,7 @@ export async function openApplication(options: ProjectOptions, lifetime: Applica
       const result = await state!.execute(context, work);
       await check();
       alive();
-      if (!work.budget?.snapshot().stopped) work.budget?.check();
+      // Final validation can invalidate the Session, but an elapsed overrun cannot undo a returned result.
       const attribution = finishWork(work, result.kind === 'resolution' ? 'refused' : result.kind === 'answer' && result.failed ? 'failed' : 'completed');
       return freezeOwned({ ...result, attribution });
     } catch (error) {

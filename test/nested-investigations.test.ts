@@ -1,6 +1,8 @@
 import assert from 'node:assert/strict';
 import { writeFileSync } from 'node:fs';
 import path from 'node:path';
+import { performance } from 'node:perf_hooks';
+import type { AttributedWork } from '../src/lib/work-attribution.js';
 import { test, type TestContext } from 'node:test';
 import { openApplication, CommandInterrupted, SessionInvalidated, SessionBusy } from '../src/lib/application/index.js';
 import type { ApplicationResult, ApplicationSession } from '../src/lib/application/index.js';
@@ -55,13 +57,15 @@ async function page(session: ApplicationSession) {
     answers: projection.alternatives.map(({ designation }) => ({ designation })) };
 }
 type Step = (input: DialogInput, index: number, signal: AbortSignal) => DialogReply | Promise<DialogReply>;
-async function fixture(t: TestContext, step: Step, definitions = catalog(), ceiling: Partial<RequestCeiling> = {}, bounds = investigationBounds) {
+async function fixture(t: TestContext, step: Step, definitions = catalog(), ceiling: Partial<RequestCeiling> = {}, bounds = investigationBounds,
+  observe?: (entry: AttributedWork) => void) {
   const root = temporaryDirectory(t, 'postcode-nested-');
   const source = path.join(root, 'counter.ts'), configPath = path.join(root, 'tsconfig.json');
   writeFileSync(configPath, JSON.stringify({ compilerOptions: { noLib: true, types: [] }, files: ['counter.ts'] }));
   writeFileSync(source, 'export const counter = 1;');
   const agent = new ScriptedContributionAgent(Array.from({ length: 12 }, (_, index) => (input, signal) => step(input, index, signal)));
-  const opened = await openApplication({ configPath }, { investigation: { agent, bounds, sharedCeiling: { ...sharedCeiling, ...ceiling } } }, definitions);
+  const opened = await openApplication({ configPath }, { investigation: { agent, bounds, sharedCeiling: { ...sharedCeiling, ...ceiling } },
+    onWork: progress => { if (progress.kind === 'work') observe?.(progress.entry); } }, definitions);
   assert.equal(opened.status, 'opened');
   t.after(() => opened.session.close());
   return { session: opened.session, agent, source };
@@ -69,7 +73,7 @@ async function fixture(t: TestContext, step: Step, definitions = catalog(), ceil
 
 test('admission follows captured capabilities including unresolved choices and possible prerequisites', async t => {
   const invalid = [{ missing: [architecture] }, { functionality: ['missing'] }, { functionality: [architecture, architecture] },
-    { functionality: ['organizing-focus'] }];
+    { functionality: ['organizing-focus'] }, { [architecture]: ['book-survey'] }];
   for (const value of invalid) assert.throws(() => captureApplicationCatalog(catalog(value)), /repertoire/);
   const operations = applicationCatalog.operations;
   for (const mode of ['direct', 'prerequisite', 'empty']) {
@@ -147,7 +151,7 @@ test('ordered child publication, exact registration attribution, sibling reuse a
 
 test('a fresh active inquiry rejects both kinds of reentry at depth before reuse and permits retained reading', async t => {
   let active: QueryResultId, entity: unknown;
-  const definitions = catalog({ functionality: [architecture], [architecture]: ['leaf'], leaf: ['functionality', 'book-survey'] });
+  const definitions = catalog({ functionality: [architecture], [architecture]: ['leaf'], leaf: ['functionality'] });
   const { agent, session } = await fixture(t, (input, index) => {
     if (input.request.operation === 'functionality') {
       active = input.request.result;
@@ -156,18 +160,17 @@ test('a fresh active inquiry rejects both kinds of reentry at depth before reuse
       return { kind: 'submit', contribution: proseContribution(input) };
     }
     if (input.request.operation === architecture) return index ? answer(input) : tools(ask('leaf'));
-    return index ? { kind: 'ended' } : tools(ask('functionality', [entity]), ask('functionality', [entity], true), inventory(active), ask('book-survey'));
+    return index ? { kind: 'ended' } : tools(ask('functionality', [entity]), ask('functionality', [entity], true), inventory(active));
   }, { ...definitions, operations: { ...definitions.operations, leaf: { ...definitions.operations[architecture]!, id: 'leaf' } } });
   const prior = result(await session.execute(summary));
   const fresh = result(await session.execute({ ...summary, fresh: true }));
   assert.equal(fresh.projection.question.result, prior.projection.question.result);
   const leaf = agent.inputs[3]![1]!;
-  const [ordinary, forced, forbidden] = reports(leaf);
+  const [ordinary, forced] = reports(leaf);
   assert.equal(ordinary!.disposition, 'declined');
   assert.ok(ordinary?.disposition === 'declined' && ordinary.reason === 'active-chain');
   assert.deepEqual(ordinary.path, [active!, agent.inputs[2]![0]!.request.result, leaf.request.result, active!]);
   assert.deepEqual(forced, ordinary);
-  assert.deepEqual(forbidden, { disposition: 'declined', reason: 'domain' });
   assert.equal(data<DeliveredInventory>(leaf, 2).listed.length, 1);
   assert.equal(reports(agent.inputs[1]![1]!)[1]!.disposition, 'reused');
   assert.equal(fresh.usage.calls, 7);
@@ -201,19 +204,23 @@ for (const cause of ['interrupt', 'invalidate', 'defect']) test('terminal propag
   await rejected;
   const termination = cause === 'defect' ? cause : cause === 'interrupt' ? 'interrupted' : 'invalidated';
   assert.equal(session.work()!.status, termination);
+  const stops = session.work()!.work.flatMap(event => event.outcome.nestedStop ?? []);
+  assert.deepEqual(stops, session.usage().attempts.slice(1).reverse().map(attempt => ({
+    reason: termination, registered: true, attempt: attempt.attempt, invocation: attempt.invocation, result: attempt.inquiry,
+  })));
   assert.equal(session.usage().calls, 3);
   assert.deepEqual(session.usage().attempts.map(value => value.termination), [termination, termination, termination]);
   assert.equal(agent.closes, 3);
   assert.equal(session.work()!.work.some(event => event.disposition === 'consumed' && event.outcome.nested), false);
 });
 
-for (const family of ['book-survey', 'page-situation']) for (const guard of ['shared', 'individual']) {
+for (const family of ['book-survey', 'page-situation']) for (const guard of ['shared', 'individual', 'both']) {
   test(family + ' without children: ' + guard + ' exhaustion and ordinary retries', async t => {
     let succeed = false;
     const { session, agent } = await fixture(t, input => input.request.operation === 'functionality'
       ? { kind: 'submit', contribution: proseContribution(input) }
       : input.request.operation !== family || succeed ? answer(input) : tools(),
-    catalog(), { calls: guard === 'shared' ? 1 : 4 }, { ...investigationBounds, calls: guard === 'shared' ? 4 : 1 });
+    catalog(), { calls: guard === 'individual' ? 4 : 1 }, { ...investigationBounds, calls: guard === 'shared' ? 4 : 1 });
     const request = family === 'book-survey' ? survey : await page(session);
     if (family === 'page-situation') {
       const blocked = await session.execute(request);
@@ -221,11 +228,11 @@ for (const family of ['book-survey', 'page-situation']) for (const guard of ['sh
       assert.equal(result(await session.execute(survey)).failed, false);
     }
     const first = result(await session.execute(request)), next = result(await session.execute(request));
-    assert.equal(first.reporting.contribution!.outcome.kind, guard === 'shared' ? 'shared-stop' : 'limit-stop');
+    assert.equal(first.reporting.contribution!.outcome.kind, guard === 'individual' ? 'limit-stop' : 'shared-stop');
     assert.equal(next.reporting.reused, guard === 'individual');
     assert.notEqual(first.context.id, next.context.id);
-    assert.equal(next.attribution.budget!.spent.calls, guard === 'shared' ? 1 : 0);
-    assert.equal(first.attribution.budget!.stopped, guard === 'shared' ? 'calls' : null);
+    assert.equal(next.attribution.budget!.spent.calls, guard === 'individual' ? 0 : 1);
+    assert.equal(first.attribution.budget!.stopped, guard === 'individual' ? null : 'calls');
     if (guard === 'individual') return;
     succeed = true;
     const good = result(await session.execute(request));
@@ -607,6 +614,90 @@ test('an exhausted allowance stops before nested registration, including on an o
     assert.equal((await session.book.discover({ kind: 'questions', investigation: architecture })).total, 0);
     assert.equal(stopped.usage.calls, dimension === 'calls' || dimension === 'characters' ? 1 : 0);
     assert.equal(agent.closes, agent.inputs.length);
+    if (dimension === 'calls') {
+      const events = stopped.attribution.work.filter(entry => entry.current.role === 'nested-evaluation');
+      assert.deepEqual(events.map(entry => entry.disposition), ['started', 'unavailable']);
+      assert.deepEqual(events[1]!.outcome.nestedStop, { reason: 'shared-stop', registered: false });
+      assert.equal(events[1]!.outcome.spending!.stopped, dimension);
+      assert.equal(stopped.usage.attempts.length, 1);
+    }
     if (dimension === 'characters') assert.ok(stopped.attribution.budget!.spent.characters > 300_000);
+  }
+});
+
+test('final validation retains the completed result and reports elapsed overrun, including on reuse', async t => {
+  let now = 0;
+  t.mock.method(performance, 'now', () => now);
+  const { session } = await fixture(t, input => answer(input), catalog(), { milliseconds: 1000 }, investigationBounds, entry => {
+    if (entry.boundary === 'interpretation' && entry.current.role === 'requested-answer' && entry.current.attempt) now += 2000;
+  });
+  for (const reused of [false, true]) {
+    const completed = result(await session.execute(survey));
+    assert.equal(completed.reporting.reused, reused);
+    assert.equal(completed.reporting.contribution!.outcome.kind, 'accepted');
+    assert.equal(completed.attribution.status, 'completed');
+    assert.equal(completed.attribution.budget!.spent.milliseconds, 2000);
+    assert.equal(completed.attribution.budget!.stopped, null);
+  }
+});
+
+test('a shared stop between child registration and execution records the registration without an attempt', async t => {
+  let now = 0;
+  t.mock.method(performance, 'now', () => now);
+  const { session } = await fixture(t, () => tools(ask()), catalog(), { milliseconds: 1000 }, investigationBounds, entry => {
+    if (entry.current.role === 'nested-evaluation' && entry.disposition === 'established') now += 2000;
+  });
+  const stopped = result(await session.execute(survey));
+  const events = stopped.attribution.work.filter(entry => entry.current.role === 'nested-evaluation');
+  assert.deepEqual(events.map(entry => entry.disposition), ['started', 'established', 'unavailable']);
+  const [inquiry, invocation] = events[1]!.outcome.records;
+  assert.deepEqual(events[2]!.outcome.nestedStop, { reason: 'shared-stop', registered: true, result: inquiry, invocation });
+  assert.equal(events[2]!.outcome.spending!.stopped, 'milliseconds');
+  assert.equal(stopped.usage.attempts.length, 1);
+  assert.equal(stopped.reporting.organizing!.registrations.length, 1);
+});
+
+test('startup spends shared tools without tightening the local Architectural Survey guard', async t => {
+  const { session, agent } = await fixture(t, (input, index) => {
+    if (input.request.operation === architecture) return index ? answer(input) : tools(inventory(input.request.result));
+    return index ? { kind: 'submit', contribution: proseContribution(input) }
+      : tools(ask(architecture, [{ kind: 'entity', entity: entitySubject(input) }], true));
+  }, catalog({ functionality: [architecture] }), {}, { ...investigationBounds, toolCalls: 1 });
+  const completed = result(await session.execute(summary));
+  const [caller, child] = completed.usage.attempts;
+  assert.equal(child!.termination, 'accepted');
+  assert.deepEqual(agent.inputs[1]!.map(input => input.remaining.toolCalls), [1, 0]);
+  assert.ok(child!.spent!.toolCalls > 1);
+  assert.equal(completed.attribution.budget!.spent.toolCalls, caller!.spent!.toolCalls + child!.spent!.toolCalls);
+});
+
+test('a reply received past the deadline counts in full without publication', async t => {
+  let now = 0, size = 0;
+  t.mock.method(performance, 'now', () => now);
+  const { session } = await fixture(t, input => {
+    const reply = answer(input);
+    size = JSON.stringify(input).length + JSON.stringify(reply).length;
+    now += 2000;
+    return reply;
+  }, catalog(), { milliseconds: 1000 });
+  const stopped = result(await session.execute(survey));
+  assert.equal(stopped.attribution.budget!.stopped, 'milliseconds');
+  assert.equal(stopped.attribution.budget!.spent.characters, size);
+  assert.equal(stopped.usage.attempts[0]!.spent!.characters, size);
+  assert.equal(stopped.reporting.contribution!.outcome.kind, 'shared-stop');
+  assert.deepEqual(stopped.projection.alternatives, []);
+});
+
+test('shared stops take precedence at simultaneous tool and exchange limits', async t => {
+  for (const boundary of ['tool', 'input', 'reply']) {
+    const limits = boundary === 'tool' ? { toolCalls: 1 } : { characters: boundary === 'input' ? 1 : 200_000 };
+    const { session } = await fixture(t, () => tools({ padding: 'x'.repeat(300_000) }), catalog(), limits, { ...investigationBounds, ...limits });
+    const stopped = result(await session.execute(survey));
+    assert.equal(stopped.reporting.contribution!.outcome.kind, 'shared-stop');
+    assert.equal(stopped.attribution.budget!.stopped, boundary === 'tool' ? 'toolCalls' : 'characters');
+    assert.equal(stopped.attribution.budget!.spent.calls, boundary === 'reply' ? 1 : 0);
+    const size = stopped.attribution.budget!.spent.characters;
+    if (boundary === 'reply') assert.ok(size > 300_000);
+    else assert.equal(size, 0);
   }
 });
