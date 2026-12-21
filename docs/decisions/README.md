@@ -67,6 +67,7 @@ Use the [lifecycle reading rules](investigation-lifecycle-and-outcomes.md#readin
 
 - [Investigation lifecycle and outcomes](investigation-lifecycle-and-outcomes.md)
 - [Independent architectural authorship](independent-architectural-authorship.md)
+- [Authority to introduce Entities](entity-introduction-authority.md)
 - [Nested evaluation and acquisition](nested-evaluation-and-acquisition.md)
 - [Shared request budgets and stopping](shared-request-budgets-and-stopping.md)
 
