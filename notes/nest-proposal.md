@@ -170,6 +170,10 @@ of Investigation and Query result. Clear uses covered by the reading
 rule need no individual supersession. A reading rule cannot override a
 conflicting permission or obligation.
 
+When adopting the terminology decision, link to its reading rules from
+the [decision index](../docs/decisions/README.md) so readers of earlier
+records can find them without following a supersession link.
+
 ### Revision inventory by meaning
 
 Use this list independently of the [behavioral revisions](#governing).
@@ -282,6 +286,20 @@ convey its substance to Architecture readers or displace either judgment.
 Record the architectural issue as unresolved unless independent work
 resolves it. A change to the guide alone leaves the architectural account
 and its standing intact.
+
+Keep the existing disclosure when an Architecture reader acquires status
+that would otherwise list a Book inconsistency report. Indicate that
+Book metadata was withheld so a filtered list cannot be mistaken for a
+complete one. The indication can cover several omissions together. It
+need not identify the kind of report. Withhold the report's identity,
+the comparison and its grounds. Receiving the indication gives the
+reader no evidence from the report.
+
+Filing the report alone creates no cause for reconsideration on either
+target. Distinguish the omission from a warning about an actual cause.
+For example, if a Book report is the only omitted metadata on an answer
+designation, the reader can see that some information was withheld
+while the designation still stands with no causes.
 
 <a id="evaluation"></a>
 ## 4. Nested evaluation and acquisition
@@ -448,6 +466,9 @@ purpose. Pause a retained individual elapsed guard during nested work
 and resume its remainder. Shared elapsed time includes waiting and counts
 the outer interval once. Show investigators the remaining shared resources
 and any applicable individual limits, including when a caller resumes.
+Guide organizers to use this information to decide what is ready to
+publish before a costly call. A low remainder alone is no reason to
+stop useful work early.
 
 <a id="dispatch"></a>
 ### Before starting another run
@@ -584,7 +605,7 @@ unaffected provisions and successor restrictions.
 | --- | --- |
 | Application specification — [organizing requests](../docs/app-specification.md#book-organizing-requests), [interface](../docs/app-specification.md#application-interface-boundary), [Book integration](../docs/app-specification.md#book-integration), [resources and outcomes](../docs/app-specification.md#resource-bounded-work-and-outcomes) | Describe the live organizer workflow, two remaining supplied account types, one public request, ordinary and fresh nested evaluation, shared spending, stopping, cancellation and subsequent reuse. |
 | [Core Book concepts](../docs/core-concepts.md#book-investigations), [audience and Domain](../docs/core-concepts.md#investigation-audience-and-domain), [Domain constraints](../docs/architectural-constraints.md#investigation-domain-boundary), [initiation and attribution](../docs/architectural-constraints.md#investigation-initiation-and-request-attribution) | Apply resolved Domain to invocation and production. Distinguish the evaluation repertoire, destination repertoire, registration and acquisition. Require parent authorization and preserve independent delivery histories. Reconcile evaluation, contribution, Book and agent-access constraints with §§3–6. |
-| [Content classification and acquisition](../docs/decisions/investigation-audience-and-domain.md#retained-content-classification), [attribute Domain](../docs/decisions/attributes-and-entries.md#domain-of-an-attribute) | Remove the Book producer exception throughout, including mixed submissions and displacement. Preserve Book use of eligible Architecture material and Domain-aware discovery. |
+| [Content classification and acquisition](../docs/decisions/investigation-audience-and-domain.md#retained-content-classification), [attribute Domain](../docs/decisions/attributes-and-entries.md#domain-of-an-attribute) | Remove the Book producer exception throughout, including mixed submissions and displacement. Preserve Book use of eligible Architecture material, Domain-aware discovery and [bounded disclosure of omitted Book metadata](#disputed-claims). |
 | [Shared guidance](../docs/decisions/book-organizing-investigations.md#shared-guidance-and-startup-context), [retained side effects](../docs/decisions/book-organizing-investigations.md#retained-side-effects), [account contracts](../docs/decisions/book-organizing-investigations.md#book-account-investigations), [organizing execution](../docs/decisions/book-organizing-investigations.md#organizing-execution), [focused organizing](../docs/decisions/focused-book-organization.md#architectural-survey) | Replace organizer authorship and revision of architectural accounts with reuse or independent execution. Identify the interim limits on reporting errors to Architecture investigators. Preserve registration, placement, conversation boundaries, intermediate publication and focused assessment rules. |
 | [Book integration surface](../docs/decisions/book-map-and-qualified-access.md#integration-surface), [selecting values and history](../docs/decisions/attribute-acquisition.md#selecting-values-and-history), [delivery roles](../docs/decisions/attribute-acquisition.md#delivery-roles), [publication status](../docs/decisions/publication-dependencies.md#status-and-disclosure) | Extend the internal execution use case beyond validation and future maintenance. Reconcile examples assuming organizer-supplied Architecture answers. Distinguish nested request reports from inventory delivery. Keep dependency, disclosure and [displacement grounds](../docs/decisions/displacement-grounds.md) rules intact. |
 | [Production and execution](../docs/decisions/common-analysis-contributions.md#production-and-execution), [access and outcomes](../docs/decisions/common-analysis-contributions.md#access-and-outcomes), [ordinary and fresh requests](../docs/decisions/qualified-answers-over-contributions.md#answer-identity-and-request-reuse), [attempt reporting](../docs/decisions/investigation-attempts-and-answer-outcomes.md#separate-attempt-reporting-and-answer-meaning) | Add nested requests, authorization, active-chain refusal, suspension, resumption, optional failure and preserved effects. Extend fresh execution to agents. Explicitly scope reusable execution-limit failures to individual stops and distinguish shared exhaustion at all levels. |
@@ -606,6 +627,11 @@ before adoption.
   [Domain and placement tests](../test/book-foundation.test.ts). Test rejection of
   formerly permitted architectural outputs. Retain positive coverage for
   registration, placement, independent production and restricted access.
+  The [current entry delivery](../src/lib/contributions/production.ts)
+  groups withheld inconsistency reports with other omissions under
+  wording about changes or causes. Check that wording against the
+  [disclosure rule](#disputed-claims) so an omission alone does not
+  imply a change or cause.
 - The [Session](../src/lib/application/session.ts) already serializes
   public operations. The [dialog](../src/lib/contributions/dialog.ts)
   cannot yet suspend for another investigation and resume with its
@@ -664,6 +690,7 @@ Exercise the real authorization, accounting and delivery paths.
 | Registration and discovery | Have one independent survey acquire the Architectural Survey question scope before publishing. Then let the organizer register another inquiry, directly or by requesting its first evaluation. Check caller attribution, a visible Architecture cause on the earlier account and disclosure to its reader. Contrast a producer that never acquired that scope. Reusing an existing registration adds no event. |
 | Ordered batch | Acquire a scope, request a child that changes it, acquire it again and request another child. Check ordering, delivery positions, notices and actual inputs. Stop before dispatch in a variant. Retain accepted effects without recording undelivered responses. |
 | Publication authority | Exercise forbidden content, attribute definitions, entries, designations, grounds, supersessions and withdrawals. Include local references, an explicit output contract, a pool with legitimate Architecture work and a mixed submission with permitted Book work. Reject the invalid pool without losing separately accepted work. Verify the permitted Book-on-Entity and architectural selection cases. |
+| Book inconsistency report | Compare two exact, independently authored Architecture answer designations in a Book report. Isolate this publication from other changes. On a new read, a permitted Book investigator can discover the report from each target. The Architecture investigator sees a withholding indication on each, receives no restricted details and acquires no report. Both designations retain their standing. Check that the report alone adds no cause or reconsideration warning. |
 | Repertoire and Domain | Reject invalid repertoire bindings. With and without a reusable outcome, deny unlisted targets and Architecture requests for Book work. Resolve a subject-dependent investigation both ways. Registration cannot authorize execution. Test allowed deeper calls without exposing new production routes. |
 | Active chain | Give X a reusable outcome and a standing answer. Run X afresh, then X → Y → X. Refuse both ordinary and fresh reentry with the path. Allow Y's separate authorized retained read with status. Repeat at depth and allow completed sibling reuse. |
 | Freshness and standing | Force only the requested target. Test a fresh parent with ordinary child reuse, fresh child revision, failed fresh execution with an earlier standing answer, several alternatives, last withdrawal and a reusable terminal shortfall. Preserve diagnostics separately from qualifying answers. |
@@ -705,8 +732,11 @@ Exercise the real authorization, accounting and delivery paths.
    delegation trial. Check the claim against source. Observe how the
    organizer qualifies its use and whether a fresh survey of the same
    subjects without a lead repeats, omits or corrects the error. Record
-   whether the original designation still stands. If the error does not
-   arise naturally, use a controlled prior account and identify it as such.
+   whether the original designation still stands and whether the organizer
+   filed a qualified inconsistency report. If it did, identify the exact
+   targets and distinguish any indication of withheld metadata from
+   reconsideration warnings. If the error does not arise naturally, use
+   a controlled prior account and identify it as such.
 5. Compare with both Cockatiel experiments and MODEL. Check subject choice
    without a prose lead, factual support and omissions, usefulness of the
    architectural accounts, routes to named mechanisms, repeated exploration,
