@@ -20,6 +20,10 @@ I agree with your recommendation.  Some notes:
 - Record this as a narrow governing clarification of independent architectural authorship, with corresponding constraint and decision updates.
 This also preserves a useful division of responsibility. An organizer can recognize that several modules deserve investigation together. The architectural investigator decides whether they constitute a distinct architectural mechanism worth identifying as an Entity.
 
+### 2026-12-21 — ChatGPT-plan model for milestone 3
+
+Update the configured ChatGPT-plan model to gpt-6-sol and use it
+
 ## Outcome
 
 ## Verification
