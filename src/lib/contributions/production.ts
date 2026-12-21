@@ -358,13 +358,14 @@ export class ProductionHandle {
       inconsistencies: original.inconsistencies.filter(entry => this.#allowed(this.#ledger.metadata(entry).domain)) };
     const disclosed = status.standing.displacedBy.filter(change => this.#allowed(this.#ledger.declaration(change).domain));
     const withheldCount = original.membership.length - status.membership.length + original.producing.length - status.producing.length
-      + original.inconsistencies.length - status.inconsistencies.length
       + status.standing.displacedBy.length - disclosed.length;
     this.#record({ kind: 'association', position: this.#ledger.position, association: address, disclosed,
       causes: changes([...status.membership, ...status.producing]) });
     const displacements = disclosed.map(change => this.#change(change));
     const content = options.content ? declaration.members.flatMap(member => member.kind === 'item' ? [this.#item(member.item, address, undefined)] : []) : [];
-    return { address, declaration, question: declaration.target.kind === 'result' ? originatingQuestion(this.#ledger, this.#ledger.result(declaration.target.result).origin) : null, owner, status, displacements, content, withheld: withheldCount ? [`${withheldCount} book-domain change or cause details withheld.`] : [],
+    return { address, declaration, question: declaration.target.kind === 'result' ? originatingQuestion(this.#ledger, this.#ledger.result(declaration.target.result).origin) : null, owner, status, displacements, content,
+      withheld: [...(withheldCount ? [`${withheldCount} book-domain change or cause details withheld.`] : []),
+        ...(original.inconsistencies.length !== status.inconsistencies.length ? ['Book-domain metadata withheld.'] : [])],
       undeliveredMembers: declaration.members.flatMap(member => member.kind === 'association' ? [member.association] : []) };
   }
 

@@ -36,7 +36,12 @@ Optional fields:
 Opening creates no inference. Each stage captures its request, map before/after,
 result, host work and exact accepted uses. Ordinary repeat calls assert reuse without
 provider requests. Final question discovery follows all continuation pages. Each
-operation opens a fresh agent conversation. Raw exchanges, inputs and attempts are
+new execution opens a separate conversation. Inspect `<stage>-nested.json`
+for exact independent answer and partial-item support, including reused
+answers. Compare the stage's attributed work with acquired inputs to distinguish
+an execution report from a delivered finding. The archive groups startup by
+attempt. The trial request cap counts calls across all attempts in addition to
+the application's per-request and individual limits. Raw exchanges, inputs and attempts are
 recorded for audit, including rejected submissions and failed stage outputs; the
 runner stops on an unsuccessful stage. Outputs contain machine-facing source
 support and are not automatically suitable human presentations.
@@ -67,7 +72,10 @@ two-audience comparison, `placementContext` may supply `stateDefinition`
 and the initial `primary` and `alternative` Node Characterization bodies.
 The archived spec preserves these editorial inputs separately from the hosted
 investigator’s actual submission.
-Other existing stages exercise a controlled organizer and legacy functionality.
+The `organizer` stage requests an independent project Architectural Survey,
+inspects the result and supplies Book work only. Use the organizing runner
+to exercise the actual Book Survey and Page Situation operations. The
+`legacy` stage exercises module functionality.
 
 The account runner retains questions, exact contributions, outcomes, fulfillments
 and program evidence. Check outcomes and semantic adequacy independently: the

@@ -23,6 +23,7 @@ export interface ContributionOperation extends Omit<DialogOperation, 'contract'>
   readonly parameters?: InvestigationContract['parameters'];
   readonly resultContracts?: InvestigationContract['resultContracts'];
   readonly authority?: InvestigationContract['authority'];
+  readonly registrations?: readonly string[];
   readonly outputs?: readonly string[];
   readonly destinations?: readonly string[];
   /** Independent of registration, destination selection and output authority. */
@@ -40,6 +41,7 @@ export function operationContracts(operations: ContributionOperationCatalog): In
       : operation.subject === 'architecture-set' ? ['entity', 'scope'] : operation.subject === 'node' ? ['book-node'] : ['book-set', 'page'].includes(operation.subject) ? ['book-object'] : ['content', 'designation', 'investigram'],
     cardinality: operation.subject === 'none' ? 'none' : operation.subject.endsWith('-set') ? 'unordered-nonempty' : 'one',
     parameters: operation.parameters ?? {}, resultContracts: operation.resultContracts ?? [null, stateDiagramContract.id],
+    ...(operation.registrations ? { registrations: operation.registrations } : {}),
     ...(operation.authority ? { authority: operation.authority } : {}), ...(operation.outputs ? { outputs: operation.outputs } : {}), ...(operation.destinations ? { destinations: operation.destinations } : {}),
   } satisfies InvestigationContract]));
 }

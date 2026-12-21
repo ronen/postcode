@@ -379,7 +379,7 @@ export class ContributionLedger {
       if (!visible(declaration.domain)) continue;
       const standing = this.standing(match.association);
       if (!options.history && standing.state !== 'standing') continue;
-      // An architectural output can belong to a Book producer on either side of the use.
+      // Check each owner independently, including historical mixed-Domain outputs.
       const itemOwner = this.investigram(match.item.investigram);
       const ownerQualificationWithheld = !visible(owner.domain);
       const itemOwnerQualificationWithheld = !visible(itemOwner.domain);
@@ -475,7 +475,7 @@ export class ContributionLedger {
 
   #authorizeOrganizer(request: InvocationRequest, origin: InvestigationContract | undefined) {
     const target = this.investigation(request.operation);
-    if (origin?.authority !== 'book-organizer' || !target || target.audience !== 'human-facing' && !origin.outputs?.includes(target.id)) deny('Registration requires organizer authority and a supported destination or permitted account');
+    if (origin?.authority !== 'book-organizer' || !target || target.audience !== 'human-facing' && !origin.registrations?.includes(target.id)) deny('Registration requires organizer authority and a supported destination or permitted account');
     if (target?.audience === 'human-facing' && origin?.destinations && !origin.destinations.includes(target.id)) {
       const earlier = this.#requests.get(canonical(normalizeInquiry(this, request, target)));
       if (!earlier || !this.#nodes.has(this.invocation(earlier).result)) deny('New destination is outside the supplied repertoire');
@@ -783,8 +783,8 @@ export class ContributionLedger {
       if (value === undefined) return { domain, acceptanceContract: null };
       const name = text(value, 'acceptance contract'), contract = this.investigation(name);
       const producerContract = invocation ? this.investigation(invocation.request.operation) : undefined;
-      if (!contract || contract.domain === 'subjects' || !(invocation?.request.operation === name || producerContract?.outputs?.includes(name))) deny(`Output contract is not permitted for this producing investigation. acceptanceContract names an investigation, not a result-contract ID or a handle. Omit it for the producer's own domain, or use one of: ${[invocation?.request.operation, ...(producerContract?.outputs ?? [])].filter(Boolean).join(', ')}.`);
-      return { domain: contract!.domain as InvestigationDomain, acceptanceContract: name };
+      if (!contract || contract.domain !== domain || !(invocation?.request.operation === name || producerContract?.outputs?.includes(name))) deny(`Output contract is not permitted for this producing investigation. acceptanceContract names an investigation, not a result-contract ID or a handle. Omit it for the producer's own domain, or use one of: ${[invocation?.request.operation, ...(producerContract?.outputs ?? [])].filter(Boolean).join(', ')}.`);
+      return { domain, acceptanceContract: name };
     };
     const attributes = new AttributePool((entity, key) => this.#attributes.get(entity)?.get(key));
     for (const entity of created.values()) {
@@ -890,7 +890,6 @@ export class ContributionLedger {
         const type = text(item.type, 'content type'), contract = this.catalog.get(type) ?? fail(`Unsupported content type: ${type}.`);
         const classification = acceptance(item.acceptanceContract);
         if (contract.domain && contract.domain !== classification.domain) deny('Content type is incompatible with its acceptance domain');
-        if (classification.domain !== domain && !item.qualification) fail('An explicit output in another domain requires its own qualification');
         const address = itemKey({ investigram: staged.id, item: key }), references: ItemAddress[] = [];
         const associationDependencies: AssociationDependency[] = [];
         const association = (value: unknown) => {
@@ -1140,7 +1139,6 @@ export class ContributionLedger {
             deny('Book attribute is outside the focused investigation’s permitted objects');
           }
         }
-        if (declaration.domain !== owner.domain && !declaration.qualification) fail('A declaration accepted under another domain requires its own qualification');
         if (declaration.domain === 'architecture' && declaration.grounds && !architecturalSupport(declaration.grounds.support)) deny('Architectural declaration grounds cannot contain book-domain support');
         // An explicit account output is authority for that inquiry contract, not for
         // every result in the same domain. Withdrawals have their targets on the old uses.

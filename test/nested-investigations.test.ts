@@ -11,7 +11,7 @@ import { sharedCeiling, type RequestCeiling } from '../src/lib/investigation/req
 import { investigationBounds } from '../src/lib/investigation/bounds.js';
 import type { DialogInput, DialogReply } from '../src/lib/contributions/dialog.js';
 import type { DeliveredAssociation, DeliveredInventory } from '../src/lib/contributions/production.js';
-import type { BookNodeId, QueryResultId } from '../src/lib/contributions/model.js';
+import type { BookNodeId, ItemAddress, QueryResultId, SubjectRef } from '../src/lib/contributions/model.js';
 import { ScriptedContributionAgent, caveat, entitySubject, proseContribution } from './contribution-agent.js';
 import { temporaryDirectory } from './temporary-directory.js';
 
@@ -57,11 +57,12 @@ async function page(session: ApplicationSession) {
     answers: projection.alternatives.map(({ designation }) => ({ designation })) };
 }
 type Step = (input: DialogInput, index: number, signal: AbortSignal) => DialogReply | Promise<DialogReply>;
-async function fixture(t: TestContext, step: Step, definitions = catalog(), ceiling: Partial<RequestCeiling> = {}, bounds = investigationBounds,
+async function fixture(t: TestContext, step: Step, definitions = applicationCatalog, ceiling: Partial<RequestCeiling> = {}, bounds = investigationBounds,
   observe?: (entry: AttributedWork) => void) {
   const root = temporaryDirectory(t, 'postcode-nested-');
   const source = path.join(root, 'counter.ts'), configPath = path.join(root, 'tsconfig.json');
-  writeFileSync(configPath, JSON.stringify({ compilerOptions: { noLib: true, types: [] }, files: ['counter.ts'] }));
+  writeFileSync(configPath, JSON.stringify({ compilerOptions: { noLib: true, types: [] }, files: ['counter.ts', 'scheduler.ts'] }));
+  writeFileSync(path.join(root, 'scheduler.ts'), 'export const scheduler = 1;');
   writeFileSync(source, 'export const counter = 1;');
   const agent = new ScriptedContributionAgent(Array.from({ length: 12 }, (_, index) => (input, signal) => step(input, index, signal)));
   const opened = await openApplication({ configPath }, { investigation: { agent, bounds, sharedCeiling: { ...sharedCeiling, ...ceiling } },
@@ -94,6 +95,111 @@ test('admission follows captured capabilities including unresolved choices and p
     assert.equal(result(await session.execute(summary)).reporting.reused, true);
     assert.equal(agent.inputs.length, 1);
   }
+});
+
+test('both default organizers acquire the same independent account and a later reader discovers it from one Entity', async t => {
+  let discovered: ItemAddress[];
+  const marker = 'Only the independent assessment says this';
+  const { session, agent } = await fixture(t, (input, index) => {
+    const operation = input.request.operation;
+    if (operation === 'functionality') {
+      const module = entitySubject(input);
+      if (!input.request.fresh) return { kind: 'submit', contribution: proseContribution(input) };
+      assert.equal(input.evaluationRepertoire, undefined);
+      if (!index) {
+        const catalogue = data<{ catalogue: { entries: { label: string; key: string }[] } }>(input).catalogue;
+        const attribute = catalogue.entries.find(entry => entry.label === 'Boundaries')!.key;
+        return tools({ kind: 'referents', entity: module },
+          { kind: 'inventory', scope: { kind: 'entity', entity: module, attribute }, inventory: 'current-only' });
+      }
+      if (index === 1) {
+        assert.ok(!JSON.stringify(input.responses).includes(marker));
+        discovered = data<{ handles: ItemAddress[] }>(input).handles;
+        return tools({ kind: 'entry', entry: data<DeliveredInventory>(input, 1).listed[0], content: true });
+      }
+      const entry = data<DeliveredAssociation>(input);
+      assert.equal(entry.owner.origin?.request.operation, architecture);
+      assert.equal(entry.owner.origin?.request.subjects.length, 2);
+      const address = entry.content[0]!.address;
+      assert.deepEqual(discovered.find(handle => handle.investigram === address.investigram && handle.item === address.item), address);
+      assert.ok(entry.content[0]!.owner.qualification);
+      assert.match(JSON.stringify(entry.content), new RegExp(marker));
+      return { kind: 'submit', contribution: proseContribution(input) };
+    }
+    if (operation === architecture) {
+      assert.deepEqual(input.evaluationRepertoire, []);
+      assert.equal(input.request.subjects.length, 2);
+      assert.match(input.instructions, /Associate the account with relevant Entities/);
+      assert.deepEqual(input.request.context, []);
+      assert.ok(!JSON.stringify(input).includes('Private page need'));
+      const referents = input.request.subjects.map(value => {
+        const { subject } = value as { subject: SubjectRef };
+        assert.equal(subject.kind, 'entity');
+        return subject.entity;
+      });
+      const members = [{ kind: 'item', item: { investigram: { local: 'account' }, item: 'finding' } }];
+      return { kind: 'submit', contribution: { investigrams: [{ key: 'account', qualification: caveat,
+        attributes: referents.map((entity, index) => ({ key: 'boundaries-' + index, entity, type: 'concern',
+          label: 'Boundaries', meaning: 'Which boundaries matter?' })),
+        items: [{ key: 'finding', type: architecture, referents, body: { ...body, summary: marker } }],
+        declarations: [...referents.map((entity, index) => ({ key: 'by-entity-' + index, operation: 'add',
+          target: { kind: 'entity', entity, attribute: { local: 'boundaries-' + index } }, members })),
+          { key: 'designation', operation: 'add', target: { kind: 'result', result: input.request.result }, members }] }] } };
+    }
+    assert.deepEqual(input.evaluationRepertoire, [architecture]);
+    assert.match(input.instructions, /"evaluate"/);
+    assert.doesNotMatch(input.instructions, /Supply type "architectural-survey"/);
+    if (!index) return tools({ kind: 'modules' });
+    if (index === 1) {
+      const modules = input.responses[0]!;
+      assert.equal(modules.tool, 'evidence');
+      const subjects = modules.entities.filter(pair => modules.response.selected.includes(pair.record))
+        .map(({ entity }) => ({ kind: 'entity', entity }));
+      assert.equal(subjects.length, 2);
+      return tools(ask(architecture, operation === 'book-survey' ? [...subjects, subjects[0]] : subjects.reverse()));
+    }
+    if (index === 2) {
+      const [report] = reports(input);
+      assert.equal(report!.disposition, operation === 'book-survey' ? 'executed' : 'reused');
+      assert.ok(!JSON.stringify(report).includes(marker));
+      return tools(inventory(report!.result!));
+    }
+    if (index === 3) return tools({ kind: 'entry', entry: data<DeliveredInventory>(input).listed[0], content: true });
+    assert.match(JSON.stringify(data<DeliveredAssociation>(input).content), new RegExp(marker));
+    return answer(input);
+  }, applicationCatalog);
+  for (const family of ['book-survey', 'page-situation']) {
+    const request = family === 'book-survey' ? survey : { ...await page(session), need: 'Private page need' };
+    const completed = result(await session.execute(request));
+    assert.equal(completed.failed, false);
+    assert.equal(completed.attribution.budget!.spent.calls, request === survey ? 6 : 5);
+    assert.equal(completed.reporting.organizing!.registrations.length, request === survey ? 1 : 0);
+    assert.equal(result(await session.execute(request)).reporting.reused, true);
+  }
+  assert.equal((await session.book.discover({ kind: 'book-objects', objectKind: 'nodes' })).total, 1);
+  assert.equal(result(await session.execute({ ...summary, fresh: true })).failed, false);
+  assert.equal(agent.inputs.filter(inputs => inputs[0]!.request.operation === architecture).length, 1);
+});
+
+for (const family of ['book-survey', 'page-situation']) test('interrupt a default ' + family + ' while its independent survey is pending', async t => {
+  let start!: () => void;
+  const started = new Promise<void>(resolve => { start = resolve; });
+  const { session, agent } = await fixture(t, (input, _index, signal) => {
+    if (input.request.operation === 'functionality') return { kind: 'submit', contribution: proseContribution(input) };
+    if (input.request.operation === family) return tools(ask());
+    if (input.request.operation !== architecture) return answer(input);
+    start();
+    return new Promise(resolve => signal.addEventListener('abort', () => resolve(answer(input)), { once: true }));
+  }, applicationCatalog);
+  const request = family === 'book-survey' ? survey : await page(session);
+  if (family === 'page-situation') assert.equal(result(await session.execute(survey)).failed, false);
+  const rejected = assert.rejects(session.execute(request), CommandInterrupted);
+  await started;
+  await session.interrupt();
+  await rejected;
+  assert.deepEqual(session.usage().attempts.slice(-2).map(attempt => attempt.termination), ['interrupted', 'interrupted']);
+  assert.equal(agent.closes, agent.inputs.length);
+  assert.equal(session.work()!.status, 'interrupted');
 });
 
 test('ordered child publication, exact registration attribution, sibling reuse and separate qualified recovery', async t => {
@@ -608,7 +714,7 @@ test('child revision, alternatives, failed fresh work and last withdrawal keep r
   assert.deepEqual(reports(parents[5]![1]!), [{ ...last, disposition: 'reused' }]);
 });
 
-test('an independent acquired question scope changes only on first registration, with caller attribution', async t => {
+for (const acquired of [false, true]) test(`first registration affects only independent readers of the question scope (acquired=${acquired})`, async t => {
   let entity: unknown;
   const discovery = { kind: 'discovery', scope: { kind: 'questions', investigation: architecture } };
   const { session, agent } = await fixture(t, (input, index) => {
@@ -616,7 +722,7 @@ test('an independent acquired question scope changes only on first registration,
       entity = { kind: 'entity', entity: entitySubject(input) };
       return { kind: 'submit', contribution: proseContribution(input) };
     }
-    if (input.request.operation === architecture) return index ? answer(input) : tools(discovery);
+    if (input.request.operation === architecture) return !acquired || index ? answer(input) : tools(discovery);
     if (!index) return tools(ask());
     if (index === 1) return tools(ask(architecture, [entity]), ask(architecture, [entity]), inventory(reports(input)[0]!.result!));
     if (index === 2) return tools({ kind: 'entry', entry: data<DeliveredInventory>(input, 2).listed[0], content: true });
@@ -625,10 +731,12 @@ test('an independent acquired question scope changes only on first registration,
   await session.execute(summary);
   const completed = result(await session.execute(survey));
   const selected = data<DeliveredAssociation>(agent.inputs[1]![3]!);
-  assert.equal(selected.status.producing.length, 1);
-  const registration = selected.status.producing[0]!;
-  assert.equal(registration.operation, 'register');
-  assert.equal(registration.event.production, completed.reporting.attempt);
+  assert.equal(selected.status.producing.length, acquired ? 1 : 0);
+  if (acquired) {
+    const registration = selected.status.producing[0]!;
+    assert.equal(registration.operation, 'register');
+    assert.equal(registration.event.production, completed.reporting.attempt);
+  }
   assert.equal(completed.reporting.organizing!.registrations.length, 2);
   assert.equal(agent.inputs.length, 4);
 });

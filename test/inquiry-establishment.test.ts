@@ -16,7 +16,7 @@ const ordinary: InvestigationContract = { id: 'local-assessment', subjects: ['sc
   resultContracts: [null], parameters: {}, audience: 'human-facing', domain: 'architecture' };
 const characterization: InvestigationContract = { id: 'node-characterization', subjects: ['book-object'], cardinality: 'one', resultContracts: [null],
   parameters: {}, audience: 'agent-facing', domain: 'book', authority: 'book-account' };
-const survey: InvestigationContract = { ...ordinary, id: 'organizer', outputs: [focus.id, characterization.id], domain: 'book', audience: 'agent-facing', authority: 'book-organizer' };
+const survey: InvestigationContract = { ...ordinary, id: 'organizer', registrations: [focus.id, characterization.id], outputs: [focus.id, characterization.id], domain: 'book', audience: 'agent-facing', authority: 'book-organizer' };
 const project = { kind: 'scope' as const, scope: 'configured-project' };
 const ledgerForTest = () => new ContributionLedger({ session, investigations: Object.fromEntries([topic, focus, ordinary, survey, characterization].map(c => [c.id, c])),
   catalog: new ContentCatalog([proseContract, tableContract]),

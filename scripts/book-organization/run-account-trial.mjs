@@ -32,14 +32,15 @@ const operations = { ...contributionOperations,
   'trial-destination': { id: 'trial-destination', audience: 'human-facing', domain: 'architecture', subject: 'project', method: 'trial/prospective-destination@1',
     objective: 'A prospective explanation of the configured project; this trial registers its question but supplies no explanation implementation.',
     parameters: { perspective: { meaning: 'Explain division of responsibilities or the cooperation among participants.', choices: ['responsibilities', 'interactions', ...(spec.cancellationPage ? ['cancellation and signal ownership across policy boundaries'] : [])] } }, resultContracts: [null] },
-  'trial-organizer': { id: 'trial-organizer', audience: 'agent-facing', domain: 'book', subject: 'project', authority: 'book-organizer', outputs: ['architectural-survey', 'organizing-focus', 'node-characterization'],
-    resultContracts: [null], method: `${methods.contributionDialog} trial/account-authoring@1`,
-    objective: 'Validate organizing contributions on this small project. Inspect enough captured evidence to register and answer an architectural-survey inquiry for the project. Inspect existing prospective pages and tag vocabulary, retain a useful organizing-focus inquiry with its brief and qualified first answer, and create or reuse a tag with qualified meaning if useful. Use the supplied trial-destination perspectives for any new prospective pages. Submit at least one coherent contribution with continue: true, then inspect its receipt and finish with a final report. Keep architectural claims and declaration grounds distinct from book placement judgments. This is a focused mechanism/account trial, not a full book survey; do not evaluate destination inquiries.' },
+  'trial-organizer': { id: 'trial-organizer', audience: 'agent-facing', domain: 'book', subject: 'project', authority: 'book-organizer', registrations: ['architectural-survey', 'organizing-focus', 'node-characterization'],
+    evaluations: ['architectural-survey'], outputs: ['organizing-focus', 'node-characterization'], destinations: ['trial-destination'],
+    resultContracts: [null], method: `${methods.contributionDialog} trial/account-authoring@2`,
+    objective: 'Validate organizing contributions on this small project. Request evaluation of architectural-survey for the configured project. Acquire its current answer inventory and inspect qualified entries before using them. If unavailable, report the limitation. Inspect existing prospective pages and tag vocabulary, retain a useful organizing-focus inquiry with its brief and qualified first answer, and create or reuse a tag with qualified meaning if useful. Use the supplied trial-destination perspectives for any new prospective pages. Submit at least one coherent contribution with continue: true, then inspect its receipt and finish with a final report. Publish only Book judgments. Do not author or revise architectural findings. This is a focused mechanism/account trial, not a full book survey; do not evaluate destination inquiries.' },
 };
 const budget = requestBudget(spec.budget), git = new GitExecutionOwner(), controller = new AbortController();
 const interrupt = () => controller.abort(new Error('Trial interrupted'));
 process.once('SIGINT', interrupt);
-let stage, ordinal, store, ledger;
+let stage, attempt, ordinal, store, ledger;
 try {
   const opened = await openTypeScriptProject({ configPath: spec.project, excludedOutputDirectories: [spec.output] }, git.run);
   assert.equal(opened.status, 'opened');
@@ -100,11 +101,12 @@ try {
       try { const response = await fetch(url, options); budget.record(ordinal, { status: 'headers', stage, httpStatus: response.status }); return response; }
       catch (error) { budget.record(ordinal, { status: 'transport-failed', stage }); throw error; }
     },
-    onExchange: exchange => { append('exchanges.jsonl', { stage, ...exchange }); if (ordinal) budget.record(ordinal, { status: 'response', stage, usage: exchange.response?.usage ?? null }); },
+    onExchange: exchange => { append('exchanges.jsonl', { stage, attempt, ordinal, ...exchange }); if (ordinal) budget.record(ordinal, { status: 'response', stage, usage: exchange.response?.usage ?? null }); },
   });
   const agent = { identity: hosted.identity, open() { const conversation = hosted.open(); return { close: () => conversation.close(),
-    exchange(input, signal, usage) { append('inputs.jsonl', { stage, input }); return conversation.exchange(input, signal, usage); } }; } };
-  const evaluate = contributionEvaluation(store, ledger, evidence, new InvestigationUsage(), { agent, operations,
+    exchange(input, signal, usage) { attempt = input.attempt; append('inputs.jsonl', { stage, input }); return conversation.exchange(input, signal, usage); } }; } };
+  const usage = new InvestigationUsage();
+  const evaluate = contributionEvaluation(store, ledger, evidence, usage, { agent, operations,
     bounds: { milliseconds: 600000, calls: 24, toolCalls: 96, characters: 2000000 }, onReport: report => append('attempts.jsonl', { stage, report }) }, check, controller.signal);
   const stages = { architecture: 'architectural-survey', focus: 'organizing-focus', node: 'node-characterization',
     'focus-again': 'organizing-focus', 'node-again': 'node-characterization', organizer: 'trial-organizer', legacy: 'functionality' };
@@ -117,10 +119,11 @@ try {
     const subjects = stage.startsWith('focus') ? [] : stage.startsWith('node') ? [{ kind: 'book-object', object: subjectNode.id }]
       : stage === 'legacy' || stage === 'architecture' && spec.architectureModule ? [{ kind: 'entity', entity: moduleEntity(store, module) }] : [project];
     const inquiry = request(operation, subjects);
+    const before = usage.calls().length;
     const result = await evaluate.evaluate(inquiry, operations[operation], resultContract(inquiry.resultContract), { fresh: true, subject: opened.session, ...(isFocusedInvestigation(operation) ? { result: setup.inquiries[stage.split('-')[0]] } : {}) });
     save(`${stage}.json`, { request: inquiry, ...result });
     save(`${stage}-answer.json`, selectContributionAnswer(store, ledger, { lens: operation, subject: opened.session, parameters: {}, result: result.result, contract: resultContract(inquiry.resultContract) }));
-    console.log(JSON.stringify({ stage, outcome: result.execution?.outcome.kind, fulfillment: result.attemptResult?.fulfillment?.status, calls: result.execution?.usage.length }));
+    console.log(JSON.stringify({ stage, outcome: result.execution?.outcome.kind, fulfillment: result.attemptResult?.fulfillment?.status, calls: usage.calls().length - before }));
     if (result.execution?.outcome.kind !== 'accepted' || inquiry.resultContract && result.attemptResult?.fulfillment?.status !== 'fulfilled') throw new Error('Trial stage did not return its required assessment: ' + stage);
   }
   await check();

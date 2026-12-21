@@ -87,7 +87,7 @@ permission inferred from producer-declared metadata or the hosted submission sch
 Forward and reverse mapping both require the expected Entity kind and implemented
 modality. A host-authorized but incompatible mapping therefore cannot become a
 module-operation subject. Contribution acceptance uses
-`postcode/contributions@26`. The native tuple and common-ID formulas are unchanged.
+`postcode/contributions@27`. The native tuple and common-ID formulas are unchanged.
 
 
 Organization providers can emit new record IDs when a requested module requirement
@@ -258,10 +258,11 @@ the same public follow-up eligibility used for instructions and execution.
 Only controlled catalogs declare `possiblePrerequisites` for admission.
 There is currently no route that runs a prerequisite investigation.
 Page Situation checks retained coverage without executing Book Survey.
-Recheck this assumption in milestone 2 and derive admission from the
-executable bindings if such a route is introduced. The default application bindings
-currently leave nested work disabled pending the organizer and authorship
-transition. Controlled catalogs exercise the coordinator.
+Book Survey and Page Situation each permit only Architectural Survey as
+a nested target. Architectural Survey has no evaluation targets. A direct
+account run therefore retains its individual guards, while a nested run
+also draws on the originating request's shared remainder. A future
+executable prerequisite route must supply its possible bindings at admission.
 
 | Default per covered request | What counts |
 | --- | --- |
@@ -583,7 +584,7 @@ Application reporting carries the producing attempt’s outcome, its own fulfill
 <a id="hosted-transport"></a>
 ## Hosted transport
 
-The contribution wire protocol at version 19 names exact qualified uses
+The contribution wire protocol at version 20 exposes evaluation requests and partial-item discovery. It names exact qualified uses
 `entry` and their creating addresses `{ investigram, declaration }`.
 Qualified owners disclose `causes`. A `restricted-warning` withholds
 change identity. Attribute keys are literal within the informand. The

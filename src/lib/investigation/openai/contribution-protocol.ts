@@ -8,7 +8,7 @@ import { hostedAgent } from './adapter.js';
 import type { OpenAIExchange, WireProtocol } from './adapter.js';
 import { InvestigatorReferences } from './references.js';
 
-export const contributionWireProtocol = 'postcode/contribution-dialog-wire@19';
+export const contributionWireProtocol = 'postcode/contribution-dialog-wire@20';
 
 /**
  * Reference positions of the contribution dialog. A string at one of these keys is an exact
@@ -27,6 +27,11 @@ function translate(value: unknown, key: string, path: string, map: (value: strin
   // Domain validation rejects whatever lies beyond the structural bound, untouched.
   if (depth > depthLimit || value === null || typeof value !== 'object') return value;
   if (Array.isArray(value)) return value.map((item, index) => translate(item, key, `${path}[${index}]`, map, special, direction, depth + 1));
+  if (direction === 'output' && 'disposition' in value && value.disposition === 'declined' && 'path' in value && Array.isArray(value.path)) {
+    const { path: chain, ...rest } = value;
+    return { ...translate(rest, key, path, map, special, direction, depth + 1) as object,
+      path: translate(chain, 'result', `${path}.path`, map, special, direction, depth + 1) };
+  }
   if ('production' in value && 'investigrams' in value && 'entities' in value && 'bookObjects' in value) {
     const { investigrams, entities, bookObjects, inquiries, attributes, ...rest } = value as Record<string, unknown>;
     const receipt = (entries: unknown, field: string) => entries && typeof entries === 'object' && !Array.isArray(entries)
@@ -68,7 +73,7 @@ const exact = { type: 'string', description: 'An exact handle supplied in this d
 const address = (second: string) => ({ type: 'object', properties: { investigram: exact, [second]: { type: 'string' } }, required: ['investigram', second] });
 // The submission's structure, matching the shapes stated in the instructions. Item bodies are typed by their content type.
 const strings = { type: 'array', items: { type: 'string' } };
-const acceptanceContract = { type: 'string', description: 'Optional investigation NAME establishing output authority, e.g. architectural-survey or organizing-focus. Never a result-contract ID (postcode/...-answer@1), Query result or invocation handle. Omit for an ordinary item/declaration under this producing inquiry; an organizer supplying an account under another investigation must name that permitted investigation.' };
+const acceptanceContract = { type: 'string', description: 'Optional permitted investigation NAME within the producing Domain, e.g. organizing-focus. A Book organizer cannot supply architectural outputs. Never a result-contract ID (postcode/...-answer@1), Query result or invocation handle. Omit for an ordinary item/declaration under this producing inquiry; an organizer supplying an account under another investigation must name that permitted investigation.' };
 const qualification = { type: 'object', additionalProperties: false, required: ['limitations'], properties: { limitations: strings } };
 const local = { type: 'object', additionalProperties: false, required: ['local'], properties: { local: { type: 'string' } } };
 const reference = { description: 'A supplied handle, or { local: <key> } for something in this submission.', anyOf: [{ type: 'string' }, local] };
@@ -88,6 +93,8 @@ const subject = { anyOf: [
   { type: 'object', additionalProperties: false, required: ['kind', 'entry'], properties: { kind: { const: 'designation' }, entry: use } },
   { type: 'object', additionalProperties: false, required: ['kind', 'entity'], properties: { kind: { const: 'entity' }, entity: reference } },
   { type: 'object', additionalProperties: false, required: ['kind', 'item'], properties: { kind: { const: 'content' }, item: content, component: { type: 'string', description: componentSelectorGuidance } } }] };
+const inquiry = { type: 'object', additionalProperties: false, required: ['operation', 'subjects'], properties: {
+  operation: { type: 'string' }, subjects: { type: 'array', items: subject }, parameters: { type: 'object' }, resultContract: { type: 'string' } } };
 const investigram = { type: 'object', additionalProperties: false, required: ['key', 'qualification'], properties: {
   key: { type: 'string' }, qualification,
   bookObjects: { type: 'array', items: { type: 'object', required: ['key', 'kind'], properties: {
@@ -128,18 +135,20 @@ export const contributionFunctions: FunctionTool[] = [
       'For a fixed whole contribution, recovery.entries gives requests including examine-definition, examine-declaration and examine-metadata. Use { kind: "examine-parts", investigram, continuation?, limit? } with recovery.next as continuation. Addresses alone deliver no content. Follow continuations within this dialog.',
       '{ kind: "contribution", investigram } for a whole contribution; { kind: "designations", result, content?: true } for the current answers of a question; { kind: "metadata", address: { investigram, metadata: "option" | "illustration" | "inconsistency", key } }; { kind: "referents", entity } for handles of content that names a thing.',
       'An inventory, a handle or a notice is not the content it refers to. Unavailable or omitted information is not evidence of absence.',
+      'Only for operations in evaluationRepertoire, request { kind: "evaluate", request: { operation, subjects, parameters?, resultContract? }, fresh?: true }. Requests run in order against the shared allowance. Acquire findings separately via inventory and entry. For partial retention use { kind: "partial-items", production, offset? } from a delivered report, then item.',
       'Book/account capabilities, when authorized by the inquiry: { kind: "book-object", object }; { kind: "discovery", scope, limit?, continuation? }; { kind: "register-inquiry", request: { operation, subjects, parameters?, resultContract? } }. Follow the operation guidance and captured declarations. Registration retains identity only; it never executes the registered question.',
     ].join(' '),
     parameters: { type: 'object', additionalProperties: false, required: ['requests'], properties: { requests: { type: 'array', items: { type: 'object', additionalProperties: true, required: ['kind'],
       properties: { kind: { type: 'string' }, subject: exact, cursor: { type: 'string' }, entity: exact, investigram: exact, result: exact,
         informand: exact, attribute: { type: 'string' }, entry: address('declaration'), declaration: address('declaration'), item: address('item'), content: { type: 'boolean' }, excerptCharacters: { type: 'integer', minimum: 0 },
-        object: exact, continuation: exact, limit: { type: 'integer' }, request: { type: 'object' },
+        object: exact, continuation: exact, limit: { type: 'integer' }, request: inquiry,
+        fresh: { type: 'boolean' }, production: exact, offset: { type: 'integer', minimum: 0 },
         inventory: { type: 'string', enum: ['current-only', 'all-history'] }, scope: { type: 'object' }, address: { type: 'object' } } } } } } },
   { type: 'function', name: 'submit_contribution', strict: false,
     description: 'Submit the complete contribution for atomic validation, in the shapes the instructions give. Copy supplied handles exactly; refer to content of this same submission with { investigram: { local: <key> }, item | declaration }. A rejected submission can be returned for bounded repair. Correct every proposed declaration and satisfy each designated result contract. Schema conformance establishes neither valid references nor truth.',
     parameters: { type: 'object', additionalProperties: false, required: ['investigrams'], properties: {
       continue: { type: 'boolean', description: 'Only an organizing investigation may set true to retain this atomic submission and continue the same conversation. Omit or set false for the final submission.' },
-      inquiries: { type: 'array', items: { type: 'object', required: ['key', 'request'], properties: { key: { type: 'string' }, request: { type: 'object', required: ['operation', 'subjects'], properties: { operation: { type: 'string' }, subjects: { type: 'array', items: subject }, parameters: { type: 'object' }, resultContract: { type: 'string' } } } } } },
+      inquiries: { type: 'array', items: { type: 'object', required: ['key', 'request'], properties: { key: { type: 'string' }, request: inquiry } } },
       investigrams: { type: 'array', description: contributionSubmissionGuidance, items: investigram },
       report: { type: 'object', additionalProperties: false, properties: { inability: { type: 'string' }, statement: { type: 'string' }, answer: { type: 'array', description: reportAnswerGuidance,
           items: { type: 'object', additionalProperties: false, required: ['investigram', 'declaration'], properties: {
@@ -196,7 +205,8 @@ export const contributionProtocol: WireProtocol<DialogInput, DialogReply> = {
     return {
       message(input) {
         references.begin();
-        return { content: { request: encode(input.request, '$.request'), notices: encode(input.notices, '$.notices'), remaining: input.remaining },
+        return { content: { request: encode(input.request, '$.request'), notices: encode(input.notices, '$.notices'), remaining: input.remaining,
+          ...(input.evaluationRepertoire ? { evaluationRepertoire: input.evaluationRepertoire } : {}) },
           responses: encode(input.responses, '$.responses') };
       },
       tools: args => !args || typeof args !== 'object' || !('requests' in args) || !Array.isArray(args.requests) ? null

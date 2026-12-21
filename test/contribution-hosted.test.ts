@@ -25,6 +25,30 @@ const response = (output: unknown[]) => new Response(JSON.stringify({ id: 'resp'
   { status: 200, headers: { 'content-type': 'application/json' } });
 const call = (name: string, args: unknown) => ({ type: 'function_call', call_id: 'call_1', id: 'fc_1', status: 'completed', name, arguments: typeof args === 'string' ? args : JSON.stringify(args) });
 
+test('hosted evaluation uses the captured repertoire and translates subjects, paths and partial production handles', () => {
+  const codec = contributionProtocol.codec();
+  const repertoire = ['architectural-survey'], production = id('production', '3');
+  const message = codec.message({ ...input, evaluationRepertoire: repertoire, responses: [
+    { tool: 'evaluation', report: { disposition: 'declined', reason: 'active-chain', result, path: [result] } },
+    { tool: 'evaluation', report: { disposition: 'executed', result, production, outcome: 'contract-shortfall',
+      fulfillment: null, reportedInability: false, statementWithheld: true, partialRetention: true, acquisition: 'Acquire separately.' } },
+  ] } as unknown as DialogInput);
+  const request = message.content.request as { subjects: { subject: { entity: string } }[]; result: string };
+  const reports = (message.responses as { report: { path?: string[]; result: string; production: string } }[]).map(entry => entry.report);
+  assert.deepEqual(message.content.evaluationRepertoire, repertoire);
+  assert.deepEqual(reports[0]!.path, [request.result]);
+  assert.equal(reports[1]!.result, request.result);
+  assert.ok(!JSON.stringify(reports).includes(session));
+  const evaluate = (entity: string) => ({ kind: 'evaluate', fresh: true, request: { operation: repertoire[0], subjects: [{ kind: 'entity', entity }] } });
+  const partial = (production: string) => ({ kind: 'partial-items', production, offset: 32 });
+  assert.deepEqual(codec.tools({ requests: [evaluate(request.subjects[0]!.subject.entity), partial(reports[1]!.production)] }),
+    { kind: 'tools', requests: [evaluate(entity), partial(production)] });
+  const tool = contributionProtocol.functions.find(value => value.name === 'request_information')!;
+  assert.match(tool.description!, /"evaluate"/);
+  assert.match(tool.description!, /"partial-items"/);
+  codec.close();
+});
+
 test('the hosted transport carries the contribution dialog with exact handles and literal content', async () => {
   const sent: Record<string, any>[] = [], captures: OpenAIExchange[] = [], reported: ReportedUsage[] = [];
   let reply: (message: Record<string, any>) => unknown[] = () => [];
