@@ -23,8 +23,8 @@ export interface OpenAIExchange {
   readonly failure?: AgentFailure;
 }
 
-export const chatGPTIdentity: AgentIdentity = Object.freeze({ provider: 'openai', model: 'gpt-5.6-sol', origin: 'hosted',
-  configuration: Object.freeze({ adapter: 'postcode/chatgpt-responses@7', sdk: 'openai@7.25.0', authenticationRoute: 'chatgpt-sign-in',
+export const chatGPTIdentity: AgentIdentity = Object.freeze({ provider: 'openai', model: 'gpt-6-sol', origin: 'hosted',
+  configuration: Object.freeze({ adapter: 'postcode/chatgpt-responses@8', sdk: 'openai@7.25.0', authenticationRoute: 'chatgpt-sign-in',
     billingRoute: 'chatgpt-plan', reasoningEffort: 'medium', store: false, streaming: true, references: 'postcode/investigator-references@3', characterGuard: 'canonical-domain-exchanges', retries: 0 }) });
 interface TransportOptions { fetch?: typeof fetch; onExchange?: (exchange: OpenAIExchange) => void }
 type Terminal = { readonly kind: 'ended' | 'refused' | 'truncated' } | AgentFailure;

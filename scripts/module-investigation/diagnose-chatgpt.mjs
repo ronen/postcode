@@ -1,6 +1,7 @@
 /** Explicit, at-most-one-inference diagnostic. Uses PostCode's credential boundary;
  * emits allowlisted structure only, never raw headers, bodies or credentials. */
 import { pathToFileURL } from 'node:url';
+import { chatGPTIdentity } from '../../_build/src/lib/investigation/openai/adapter.js';
 import { checkChatGPTConnection, productionChatGPTCredentials } from '../../_build/src/lib/application/accounts.js';
 
 const kind = value => value === null ? 'null' : Array.isArray(value) ? 'array' : typeof value;
@@ -24,7 +25,7 @@ function responseShape(value) {
   return { kind: 'object', fields: Object.fromEntries(fields.filter(key => key in value).map(key => [key, kind(value[key])])),
     otherFieldCount: Object.keys(value).filter(key => !fields.includes(key)).length,
     status: statuses.includes(value.status) ? value.status : null,
-    selectedModelMatches: typeof value.model === 'string' ? value.model === 'gpt-5.6-sol' : null,
+    selectedModelMatches: typeof value.model === 'string' ? value.model === chatGPTIdentity.model : null,
     outputKinds: Array.isArray(value.output) ? value.output.slice(0, 20).map(item =>
       ['message', 'reasoning', 'function_call'].includes(item?.type) ? item.type : 'other') : null,
     reportedTokenUsage: usage };
@@ -72,7 +73,7 @@ export async function inspectResponse(response, byteLimit = 131072) {
 }
 export async function diagnose(credentials, fetcher = fetch) {
   const started = performance.now();
-  const result = { model: 'gpt-5.6-sol', reasoning: 'medium', billingRoute: 'chatgpt-plan', inferenceRequests: 0, wire: [], check: 'not-completed', elapsedMilliseconds: 0,
+  const result = { model: chatGPTIdentity.model, reasoning: 'medium', billingRoute: 'chatgpt-plan', inferenceRequests: 0, wire: [], check: 'not-completed', elapsedMilliseconds: 0,
     monetaryAttribution: 'unknown; a failed or interrupted request does not establish zero consumption or charges' };
   try {
     await checkChatGPTConnection(credentials, AbortSignal.timeout(30000), async (url, options) => {

@@ -5,6 +5,7 @@
 import assert from 'node:assert/strict';
 import { readFileSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
+import { chatGPTIdentity } from '../../_build/src/lib/investigation/openai/adapter.js';
 import { dialogInstructions } from '../../_build/src/lib/contributions/dialog.js';
 import { contributionOperations, resultContract } from '../../_build/src/lib/contributions/operations.js';
 import { contributionFunctions, contributionWireProtocol } from '../../_build/src/lib/investigation/openai/contribution-protocol.js';
@@ -27,7 +28,7 @@ const first = inputs[0], expectedInstructions = dialogInstructions({ ...contribu
 assert.equal(first.instructions, expectedInstructions);
 for (const exchange of exchanges) {
   assert.equal(exchange.request.instructions, expectedInstructions + '\n\n' + referenceInstructions);
-  assert.equal(exchange.request.model, 'gpt-5.6-sol'); assert.equal(exchange.request.reasoning.effort, 'medium');
+  assert.equal(exchange.request.model, chatGPTIdentity.model); assert.equal(exchange.request.reasoning.effort, 'medium');
   assert.equal(exchange.request.tools.length, 1); assert.equal(exchange.request.tools[0].name, 'postcode');
   assert.deepEqual(exchange.request.tools[0].tools, contributionFunctions[first.domain]);
 }

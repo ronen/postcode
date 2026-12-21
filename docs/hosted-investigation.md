@@ -7,25 +7,15 @@ ready agent to `openApplication`. The retained direct live-trial runners explici
 `POSTCODE_INVESTIGATOR` does not restore investigation commands. Signing in alone
 does not enable hosted project work. No route, account or model fallback is automatic.
 
-The ChatGPT-plan route requests `gpt-5.6-sol` with medium reasoning; the API-key
-route retains `gpt-6-sol` with medium reasoning. Both use the public Responses API.
-Compatibility must be verified against the authorized ChatGPT account before
-assessment; availability is account-dependent. No substitute model is selected automatically.
-
-The human selected `gpt-5.6-sol` for the fixed ChatGPT-plan assessment pass because
-`gpt-6-sol` is unavailable through this account. The recorded rationale is that
-GPT-5.6 Sol is a capable alternative with lower published token rates than GPT-6
-Astra, preserving a reasonably capable, moderately priced starting configuration.
-Sufficient interpretive value remains for assessment to establish. Hold this
-configuration fixed throughout the pass; disappointing findings do not authorize
-switching to Astra. The live connection check now succeeds with the selected model
-and medium reasoning through the ChatGPT-plan route. The adapter handles omitted
-content-type headers and finalized item events followed by an empty completed
-envelope, without accepting unfinished output. See the
-[connection verification](../records/validation/module-investigation/2026-09-30-chatgpt-completed-items.md).
-Formative results and limitations are linked below; connectivity alone does not establish usefulness.
-This selection rationale is not a claim about actual ChatGPT
-credit charges, which remain unattributed by token reports.
+Both routes request `gpt-6-sol` at medium reasoning through the public
+Responses API. The human selected this model for the ChatGPT-plan route
+during [nested investigation verification](../records/tasks/2026-12-21-nested-investigations.md#follow-ups)
+after the account catalog stopped listing `gpt-5.6-sol` and listed
+`gpt-6-sol`. Earlier assessments used `gpt-5.6-sol`, including the
+[original connection verification](../records/validation/module-investigation/2026-09-30-chatgpt-completed-items.md).
+Account eligibility can change. Verify compatibility before assessment.
+An unavailable model requires a human decision. The client never substitutes
+another model or billing route automatically.
 
 ## Human setup: Sign in with ChatGPT
 
@@ -66,7 +56,7 @@ is reported. Disconnect PostCode in **ChatGPT Settings â†’ Security and login â†
 Sign in with ChatGPT** when remote access needs to be removed.
 
 After human setup, this explicit connection check lists the account's available
-models and performs a small, cost-bearing streaming request with `gpt-5.6-sol` and
+models and performs a small, cost-bearing streaming request with `gpt-6-sol` and
 medium reasoning. It reports provider token usage and stops on incompatibility:
 
 ```sh

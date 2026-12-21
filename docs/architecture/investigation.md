@@ -94,12 +94,12 @@ not complete billed usage.
 
 ## Hosted transport and credential boundary
 
-Explicit `POSTCODE_INVESTIGATOR=openai` or `chatgpt` selects API-key billing or
-Sign in with ChatGPT plan use, respectively. The fixed ChatGPT assessment
-configuration is `gpt-5.6-sol` with medium reasoning, selected by the human after
-the account catalog did not list `gpt-6-sol`; API-key configuration remains separate.
-Both announce repository transmission
-and preflight before either project-opening path. Disabled use performs no
+Internal clients explicitly select API-key billing or Sign in with ChatGPT
+plan use. Both request `gpt-6-sol` at medium reasoning. The separate
+credentials, billing routes and transport configurations remain distinct.
+The [hosted investigation guide](../hosted-investigation.md) records the
+ChatGPT-plan model change. Clients disclose repository transmission
+and preflight before opening a project. Disabled use performs no
 credential lookup. Authentication commands do not open a project. Local preflight
 is not evidence of remote eligibility or model access. The [accepted route decision](../decisions/hosted-authentication-and-billing.md)
 requires explicit selection and forbids billing/account/model fallback.
