@@ -66,8 +66,9 @@ act on what it learns.
    with retries and cancellation. It requests Architectural Survey for that
    group of Entities. It sends no hypothesis, proposed page or prose lead.
 2. The organizer waits. A separate conversation examines the subjects,
-   checks captured evidence and publishes a qualified account. It can
-   associate the account with relevant Entities for later discovery.
+   checks captured evidence and publishes a qualified account. The
+   investigator associates it with relevant Entities and identifies
+   explicit referents so others can discover it later.
 3. The organizer receives the nested request report. It requests the
    current answers and examines the evidence and limitations it needs.
    The account suggests a useful cancellation comparison across otherwise
@@ -389,19 +390,35 @@ Y cannot request evaluation of X even when an earlier outcome is reusable.
 Y can still read X's standing answers if permitted.
 
 <a id="report-and-acquisition"></a>
-### A nested request report supplies no answer inventory
+### Nested request reports and separate acquisition of findings
 
 Tell the caller which inquiry it requested and whether the host reused
-work, ran the investigation or declined the request. Supply the applicable
-outcome, limitations and diagnostic within the caller's access and delivery
-bounds. Identify an established inquiry sufficiently for ordinary
-acquisition.
+work, ran the investigation or declined the request. Describe the
+operational outcome, shortfalls and reason for stopping within the
+caller's access and delivery bounds. Identify the inquiry if established
+and explain how to acquire available retained material, including
+partial findings when no answer was designated.
 
 Report fulfillment and partial retention for the execution that produced
 the outcome, including when that outcome is reused. Identify the original
 run. What it supplied can differ from the answers standing today.
 A refusal before execution carries the reason without inventing an
 execution outcome.
+
+Keep substantive findings out of the nested request report. For example,
+a producer may report that it could not trace cancellation through the
+scheduler and add that the retry loop checks the signal before waiting.
+Convey the shortfall without passing along the claim about the loop.
+Apply this rule to every field, including diagnostics, on execution and
+reuse. Do not forward free text from the producer's `inability` or
+`statement` fields wholesale.
+
+Keep the complete attributed producer report under the existing
+[reporting rules](../docs/decisions/investigation-attempts-and-answer-outcomes.md#separate-attempt-reporting-and-answer-meaning).
+When selected content depends on a limitation to explain its scope,
+deliver that qualification with the content. An organizer relying on
+a finding must acquire the qualified material or establish the finding
+independently.
 
 The report makes no claim about the present set of standing answers.
 Exclude answer snapshots, lists of current addresses, counts and assertions
@@ -568,6 +585,14 @@ These are acceptance conditions for the replacement workflow.
   one node per inquiry in the book. Architectural Survey and Organizing
   Focus can underlie AccountNodes. Node Characterization assesses placement
   and cannot itself underlie one. Preserve the page map's existing scope.
+- **Discovery from an Entity.** Carry the [existing discovery guidance](../docs/decisions/book-organizing-investigations.md#retaining-architectural-survey-accounts)
+  over to the independent Architectural Survey. Associate accounts with
+  relevant Entities and identify explicit referents so later Architecture
+  and Book investigators can find them without knowing the inquiry or
+  relying on map placement. An account can span several subjects. This
+  uses existing discovery mechanisms and requires neither an association
+  for every subject nor [maintenance of every association](../docs/decisions/focused-book-organization.md#architectural-survey)
+  exposing the account.
 - **Within Book.** Keep atomic establishment of Organizing Focus with its
   first answer and answer-free Node Characterization registration. Broad
   organizers can supply and revise both focused answers. Require exact
@@ -606,8 +631,8 @@ unaffected provisions and successor restrictions.
 | Application specification — [organizing requests](../docs/app-specification.md#book-organizing-requests), [interface](../docs/app-specification.md#application-interface-boundary), [Book integration](../docs/app-specification.md#book-integration), [resources and outcomes](../docs/app-specification.md#resource-bounded-work-and-outcomes) | Describe the live organizer workflow, two remaining supplied account types, one public request, ordinary and fresh nested evaluation, shared spending, stopping, cancellation and subsequent reuse. |
 | [Core Book concepts](../docs/core-concepts.md#book-investigations), [audience and Domain](../docs/core-concepts.md#investigation-audience-and-domain), [Domain constraints](../docs/architectural-constraints.md#investigation-domain-boundary), [initiation and attribution](../docs/architectural-constraints.md#investigation-initiation-and-request-attribution) | Apply resolved Domain to invocation and production. Distinguish the evaluation repertoire, destination repertoire, registration and acquisition. Require parent authorization and preserve independent delivery histories. Reconcile evaluation, contribution, Book and agent-access constraints with §§3–6. |
 | [Content classification and acquisition](../docs/decisions/investigation-audience-and-domain.md#retained-content-classification), [attribute Domain](../docs/decisions/attributes-and-entries.md#domain-of-an-attribute) | Remove the Book producer exception throughout, including mixed submissions and displacement. Preserve Book use of eligible Architecture material, Domain-aware discovery and [bounded disclosure of omitted Book metadata](#disputed-claims). |
-| [Shared guidance](../docs/decisions/book-organizing-investigations.md#shared-guidance-and-startup-context), [retained side effects](../docs/decisions/book-organizing-investigations.md#retained-side-effects), [account contracts](../docs/decisions/book-organizing-investigations.md#book-account-investigations), [organizing execution](../docs/decisions/book-organizing-investigations.md#organizing-execution), [focused organizing](../docs/decisions/focused-book-organization.md#architectural-survey) | Replace organizer authorship and revision of architectural accounts with reuse or independent execution. Identify the interim limits on reporting errors to Architecture investigators. Preserve registration, placement, conversation boundaries, intermediate publication and focused assessment rules. |
-| [Book integration surface](../docs/decisions/book-map-and-qualified-access.md#integration-surface), [selecting values and history](../docs/decisions/attribute-acquisition.md#selecting-values-and-history), [delivery roles](../docs/decisions/attribute-acquisition.md#delivery-roles), [publication status](../docs/decisions/publication-dependencies.md#status-and-disclosure) | Extend the internal execution use case beyond validation and future maintenance. Reconcile examples assuming organizer-supplied Architecture answers. Distinguish nested request reports from inventory delivery. Keep dependency, disclosure and [displacement grounds](../docs/decisions/displacement-grounds.md) rules intact. |
+| [Shared guidance](../docs/decisions/book-organizing-investigations.md#shared-guidance-and-startup-context), [retained side effects](../docs/decisions/book-organizing-investigations.md#retained-side-effects), [account contracts](../docs/decisions/book-organizing-investigations.md#book-account-investigations), [organizing execution](../docs/decisions/book-organizing-investigations.md#organizing-execution), [focused organizing](../docs/decisions/focused-book-organization.md#architectural-survey) | Replace organizer authorship and revision of architectural accounts with reuse or independent execution. Transfer guidance on Entity associations and explicit referents to Architectural Survey. Identify the interim limits on reporting errors to Architecture investigators. Preserve registration, placement, conversation boundaries, intermediate publication and focused assessment rules. |
+| [Book integration surface](../docs/decisions/book-map-and-qualified-access.md#integration-surface), [selecting values and history](../docs/decisions/attribute-acquisition.md#selecting-values-and-history), [delivery roles](../docs/decisions/attribute-acquisition.md#delivery-roles), [publication status](../docs/decisions/publication-dependencies.md#status-and-disclosure) | Extend the internal execution use case beyond validation and future maintenance. Reconcile examples assuming organizer-supplied Architecture answers. Exclude substantive findings and answer inventories from nested request reports. Preserve the full attributed producer report and qualifications accompanying acquired content. Keep dependency, disclosure and [displacement grounds](../docs/decisions/displacement-grounds.md) rules intact. |
 | [Production and execution](../docs/decisions/common-analysis-contributions.md#production-and-execution), [access and outcomes](../docs/decisions/common-analysis-contributions.md#access-and-outcomes), [ordinary and fresh requests](../docs/decisions/qualified-answers-over-contributions.md#answer-identity-and-request-reuse), [attempt reporting](../docs/decisions/investigation-attempts-and-answer-outcomes.md#separate-attempt-reporting-and-answer-meaning) | Add nested requests, authorization, active-chain refusal, suspension, resumption, optional failure and preserved effects. Extend fresh execution to agents. Explicitly scope reusable execution-limit failures to individual stops and distinguish shared exhaustion at all levels. |
 | [Resource safeguards](../docs/decisions/book-organizing-investigations.md#resource-safeguards), [request reporting](../docs/decisions/research-question-driven-observation.md#request-reporting), [complete attribution](../docs/decisions/research-question-driven-observation.md#compact-attribution), [execution usage](../docs/decisions/research-question-driven-observation.md#execution-usage) | Adopt the fixed shared ceiling and actual charging. Distinguish refusal before dispatch, individual limits and shared exhaustion. Address the earlier statement that no whole-request budget was introduced. Supersede that limitation for this work while preserving the historical scope of the earlier decision. Preserve complete operational reports, original generating parents, usage and discretionary research capture. Preserve [terminal finalization](../docs/decisions/terminal-session-invalidation.md#terminal-finalization). |
 
@@ -687,6 +712,7 @@ Exercise the real authorization, accounting and delivery paths.
 | Case | Required observation |
 | --- | --- |
 | Register, execute, place | Register an unanswered Architectural Survey directly and in an organizing submission. Check discovery, identity reuse across reordered or repeated subjects, no execution on registration, later independent execution and placement with a covering characterization. Reject an invalid bundled registration atomically. |
+| Discovery from an Entity | Have Architectural Survey publish a shared account for several Entities without placing it in the map. Start a later Architecture investigator from a relevant Entity alone, without the inquiry identity or the organizer's report. Check discovery through Entity associations and explicit referents, then separate acquisition of the qualified account. Discovery handles alone convey no content. |
 | Registration and discovery | Have one independent survey acquire the Architectural Survey question scope before publishing. Then let the organizer register another inquiry, directly or by requesting its first evaluation. Check caller attribution, a visible Architecture cause on the earlier account and disclosure to its reader. Contrast a producer that never acquired that scope. Reusing an existing registration adds no event. |
 | Ordered batch | Acquire a scope, request a child that changes it, acquire it again and request another child. Check ordering, delivery positions, notices and actual inputs. Stop before dispatch in a variant. Retain accepted effects without recording undelivered responses. |
 | Publication authority | Exercise forbidden content, attribute definitions, entries, designations, grounds, supersessions and withdrawals. Include local references, an explicit output contract, a pool with legitimate Architecture work and a mixed submission with permitted Book work. Reject the invalid pool without losing separately accepted work. Verify the permitted Book-on-Entity and architectural selection cases. |
@@ -695,6 +721,7 @@ Exercise the real authorization, accounting and delivery paths.
 | Active chain | Give X a reusable outcome and a standing answer. Run X afresh, then X → Y → X. Refuse both ordinary and fresh reentry with the path. Allow Y's separate authorized retained read with status. Repeat at depth and allow completed sibling reuse. |
 | Freshness and standing | Force only the requested target. Test a fresh parent with ordinary child reuse, fresh child revision, failed fresh execution with an earlier standing answer, several alternatives, last withdrawal and a reusable terminal shortfall. Preserve diagnostics separately from qualifying answers. |
 | Report versus inventory | Give two callers equivalent nested request reports. Only one acquires the current answer addresses. Publish independent judgments, then change membership. Only the inventory reader gains a cause through that scope. Repeat with an initially empty inventory. Check that reused fulfillment and partial-retention information describe only the original execution. Isolate question discovery and other possible routes. |
+| Report versus findings | Include a substantive claim alongside a shortfall in producer prose. Exercise both `inability` and `statement`. Inspect what the caller actually receives on a new run and on reuse. It learns of the shortfall without receiving the claim. Verify that the attributed report survives. In a case with content-only retention, separately acquire the partial finding with its applicable qualifications and check the recorded delivery. |
 | Delivery and timing | Separate each producer's supporting inputs. Exercise large-result recovery, omitted and undispatched content, standing answers with outstanding causes, and a child changing the caller's earlier catalogue. Trace the earlier publication, subsequent notice, later publication and surviving indirect routes separately. |
 | Dispatch with little remaining | Reuse an eligible outcome when a new run cannot fit. Exercise a permitted refusal for a mandatory input larger than the remainder, continuation by the caller, and a later ordinary request with no cached failure. Allow a feasible run below its typical cost. |
 | Coverage at exhaustion | Exhaust the shared budget in a child during an initial Book Survey, with and without qualifying intermediate coverage. In the same valid Session check that Page Situation can proceed only in the first case. Verify that unpublished changes never qualify. |
