@@ -1,9 +1,13 @@
 # Publication inputs and causes for reconsideration
 
-Status: accepted
+Status: partially superseded
 Decided: 2026-12-17
 Arising from: [Information model and dependency tracking](../plans/information-model.md)
 Scope: dependencies of investigrams and entries, change timing, derived status and disclosure
+Superseded in part:
+
+- [Status and disclosure](#status-and-disclosure), only the example's premise of a Book Survey authoring Architecture entry A, by [Publication and revision](independent-architectural-authorship.md#publication).
+
 Supersedes:
 
 - [Inherited contract disposition](association-organization-and-exposure.md#inherited-contract-disposition), only the timing summary for citation exposure and the complete-correction-context exemption, by [Timing by route](#timing-by-route).

@@ -8,6 +8,9 @@ Superseded in part:
 
 - [Discovery by registered investigation](#investigation-discovery), only the assumption of subject/parameter-based identity for every inquiry, by [Inquiry identity and establishment](inquiry-establishment-and-answer-acceptance.md#inquiry-identity-and-establishment).
 - [Discovery by registered investigation](#investigation-discovery), only the Organizing Rationale example; discovery follows Organizing Focus after its replacement, by [Title and organizing brief in the answer](focused-book-organization.md#title-and-organizing-brief-in-the-answer).
+- [Retained-content classification](#retained-content-classification), the output-contract exception to the producing Domain for content, declarations and grounds, by [Publication and revision](independent-architectural-authorship.md#publication).
+- [Domain-aware acquisition](#domain-aware-acquisition), the permission for organizers to publish architectural accounts despite Book access and any implication of mixed authorship by one producer, by [Publication and revision](independent-architectural-authorship.md#publication).
+- [Rationale and alternatives](#rationale-and-alternatives), only the defense of organizer-authored Architecture findings and the assumption of such authorship in the discovery example, by [Publication and revision](independent-architectural-authorship.md#publication).
 
 ## Context
 

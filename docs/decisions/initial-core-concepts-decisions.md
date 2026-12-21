@@ -11,6 +11,7 @@ Superseded in part:
 - [Preserve the lens, projection, presentation, and view distinction](#preserve-the-lens-projection-presentation-and-view-distinction) is replaced by [Immutable information within an accumulating session](transient-analysis-sessions.md#immutable-information-within-an-accumulating-session), [Retained domain and storage boundaries](transient-analysis-sessions.md#retained-domain-and-storage-boundaries).
 - [Define Facet as a classification role played by a property](#define-facet-as-a-classification-role-played-by-a-property) is replaced by [Apply facets to subjects, including investigrams](facets-for-subjects.md#apply-facets-to-subjects-including-investigrams).
 - [Define entities, subjects, claims, and relationships by their meaning](#define-entities-subjects-claims-and-relationships-by-their-meaning) is replaced by [Architectural subjects](specialized-architectural-investigation.md#architectural-subjects).
+- [Distinguish claim content, evidence, qualification, and evaluation](#distinguish-claim-content-evidence-qualification-and-evaluation), only the unspecialized names for the attempt to materialize requested information and its outcome, by [Request and execution](investigation-lifecycle-and-outcomes.md#outcomes).
 
 ## Context
 

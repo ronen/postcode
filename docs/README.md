@@ -19,6 +19,8 @@ The [focused book organization plan](plans/focused-book-organization.md) coordin
 
 The [information model plan](plans/information-model.md) covers attribute structure, production authority, discovery and dependency tracking. The [integrated assessment](../records/validation/information-model/complete-system.md) describes discovery limits, the breadth of reconsideration warnings and the cost of the trials.
 
+The [nested investigations plan](plans/nested-investigations.md) covers independent architectural authorship, evaluation requested by a running investigator and resource limits shared across the request. It includes the transition from organizer-authored architectural accounts.
+
 <a id="application-specification"></a>
 ### Application specification
 

@@ -25,6 +25,7 @@ Superseded in part:
 - [Qualified construction and retained support](#qualified-construction-and-retained-support), only CLI binding/allocation ports, worker finalization and retired Presentation verification obligations, including incorporated predecessors; keep qualification, exact support and semantic verification, is replaced by [CLI shell retirement](cli-shell-retirement.md#precise-references).
 - [Exact prior information as a subject](#exact-prior-information-as-a-subject), only the dependency effect of supplying the selected subject and its necessary context, by [Delivery roles](attribute-acquisition.md#delivery-roles). Preserve exact subject identity and substantive delivery.
 - [Lens answers and engine selection](#lens-answers-and-engine-selection), only the general identification population, by [Name lookup](attribute-acquisition.md#name-lookup). Method-specific selection and exact historical access remain binding.
+- [Answer identity and request reuse](#answer-identity-and-request-reuse), the scope of explicit fresh requests, extended here to authorized investigators and any implication that nested request reporting returns standing alternatives, by [Reuse and retained access](nested-evaluation-and-acquisition.md#reuse).
 
 ## Context
 

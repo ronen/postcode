@@ -4,6 +4,13 @@ This note collects questions to explore and behaviors to watch for in actual use
 
 For each entry, describe what to look for and, when apparent, the first useful occasion to look. If existing observations or logs would leave a gap, identify the missing information and how it could be captured. An entry may later inform a backlog item or a plan, for example when answering a question requires new logging.
 
+## Independent architectural authorship and nested investigations
+
+Start with the [organizing trials](../docs/plans/nested-investigations.md#live) and revisit both questions as surveys accumulate in a Session.
+
+- **Registration warnings.** When another Architectural Survey inquiry is registered, which earlier accounts and readers receive warnings worth acting on? Trace the acquired question scope and subsequent changes. Separate these warnings from effects of Book-only changes. If the history shows a warning but cannot explain its value, record what the investigator or reviewer would revisit and why.
+- **Repeated spending.** When an organizer exhausts the shared budget, what does a later ordinary request for the same inquiry add? Compare the stop reasons, eligible earlier outcomes, actual spending across requests and useful publications, including qualifying coverage. If reports cannot distinguish reuse from another execution, retain the request and execution references together. Record unpublished progress as unknown unless observed.
+
 ## Information model and dependency tracking
 
 Start with the [information model trials](../docs/plans/information-model.md#learning-and-handoff) and revisit these questions as direct investigations and Book Surveys accumulate judgments about the same Entities.

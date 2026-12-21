@@ -28,6 +28,7 @@ Superseded in part:
 - [Preserve domain and storage boundaries with selected research capture](#domain-and-storage) is replaced in full by [common analysis contributions](common-analysis-contributions.md#retained-domain-and-storage).
 - [Choose capture for the research question](#research-capture), only continued availability of the command-batch format/local sink and its use for existing explicit feedback; preserve question-selected research capture/delivery duties, is replaced by [CLI shell retirement](cli-shell-retirement.md#research-gap).
 - [Retain local investigation context and explicit feedback](#retained-understanding-and-context), only continued provision through the current CLI feedback interaction; preserve retained understanding and client-neutral feedback obligations, is replaced by [CLI shell retirement](cli-shell-retirement.md#research-gap).
+- [Keep complete operational attribution and select research detail deliberately](#compact-attribution), only the absence of a whole-request resource budget for requests whose authorized work can include an Investigation with a nonempty evaluation repertoire, by [One shared budget](shared-request-budgets-and-stopping.md#budget).
 
 ## Context
 

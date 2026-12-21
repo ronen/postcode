@@ -12,6 +12,11 @@ Superseded in part:
 
 - [Production and execution](#production-and-execution), only the exclusion of intermediate agentic submission for book organizing investigations, by [Organizing execution and accepted submissions](book-organizing-investigations.md#organizing-execution). The fresh-dialog rule and deferral of multi-operation dialog grouping remain in force. All other producer, acquisition, readiness, retention and execution obligations remain applicable; unaffected operation families retain their execution contract.
 - [Identified things and inquiry results](#identified-things-and-inquiry-results), only the identifying-description requirement, organization of identification and general name population, by [Informands and definitions](attributes-and-entries.md#informands-and-definitions) and [Name lookup](attribute-acquisition.md#name-lookup). Preserve identity, correspondence, scope and historical lookup.
+- [Identified things and inquiry results](#identified-things-and-inquiry-results), the separate Query result definition and its relation to invocation history, by [Investigation and Inquiry](investigation-lifecycle-and-outcomes.md#identity).
+- [Production and execution](#production-and-execution), the definition of Investigation as the activity and the unscoped use of evaluation outcome for one run, by [Request and execution](investigation-lifecycle-and-outcomes.md#outcomes).
+- [Access and outcomes](#access-and-outcomes), the mechanical-only description of missing analysis available by request from a running agent, by [Calling another Investigation](nested-evaluation-and-acquisition.md#calling).
+- [Production and execution](#production-and-execution), the scope of explicit fresh requests, extended here to authorized investigators, by [Reuse and retained access](nested-evaluation-and-acquisition.md#reuse).
+- [Access and outcomes](#access-and-outcomes), only the scope of reusable execution-limit failures, now explicitly limited to individual stops, by [Stopping and subsequent reuse](shared-request-budgets-and-stopping.md#stops).
 
 Supersedes:
 
