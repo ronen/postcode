@@ -4,9 +4,9 @@ Plans in this directory describe future work that the human has explicitly appro
 
 Use descriptive, unnumbered filenames, such as `initial-product-slice.md` or `agent-context-exchange.md`. Do not encode priority or sequence in filenames. Express dependencies and ordering in the plan itself or in a current roadmap when one becomes necessary.
 
-## Approved plans
+## Active plans
 
-- [Independent architectural authorship and nested investigations](nested-investigations.md) — let organizers request and use independently produced architectural accounts within one bounded request.
+- [Independent architectural authorship and nested investigations](nested-investigations.md) — active. Let organizers request and use independently produced architectural accounts within one bounded request.
 
 ## Completed work
 
