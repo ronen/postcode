@@ -518,17 +518,17 @@ export async function conductDialog(options: DialogOptions): Promise<DialogExecu
     // Provider transport details remain invocation reporting; retain only the domain failure.
     const failure = outcome.kind === 'communication-failure' || outcome.kind === 'configuration-unavailable'
       ? { kind: outcome.kind, code: outcome.code, diagnostic: outcome.diagnostic } : outcome;
-    if (outcome.kind === 'shared-stop') return conclude(outcome, ledger.abandon(handle, reason, failure));
+    // A shared stop ends repair. Retaining an earlier eligible submission still requires a valid Session.
     if (history.eligible) {
       try {
         options.signal?.throwIfAborted();
         if (options.signal) await untilAborted(options.check, options.signal); else await options.check();
         options.signal?.throwIfAborted();
-        budget?.check();
+        if (outcome.kind !== 'shared-stop') budget?.check();
       } catch (error) {
         if (error instanceof SharedStop) {
           const stop = { kind: 'shared-stop' as const, reason: error.message };
-          return conclude(stop, ledger.abandon(handle, error.message, stop));
+          return conclude(stop, history.finish(ledger, handle, stop));
         }
         termination = error instanceof SessionInvalidated ? 'invalidated' : options.signal?.aborted || error instanceof CommandInterrupted ? 'interrupted' : 'defect';
         handle.close(termination);

@@ -1,6 +1,9 @@
 import { InvalidContribution } from '../src/lib/contributions/model.js';
 import assert from 'node:assert/strict';
 import test from 'node:test';
+import { performance } from 'node:perf_hooks';
+import { conductDialog } from '../src/lib/contributions/dialog.js';
+import { RequestBudget, sharedCeiling } from '../src/lib/investigation/request-budget.js';
 import { ContentCatalog, identificationContract, proseContract } from '../src/lib/contributions/catalog.js';
 import { ContributionLedger } from '../src/lib/contributions/ledger.js';
 import { SubmissionRepairs, SubmissionShortfall } from '../src/lib/contributions/partial-retention.js';
@@ -140,6 +143,40 @@ test('invalidity and cancellation during repair forbid fallback retention', asyn
     }), error => error === stop);
     assert.deepEqual(ledger.investigrams(), []);
   }
+});
+
+for (const cause of ['deadline', 'invalidate', 'interrupt']) test('shared stop and repair fallback validation: ' + cause, async t => {
+  const { ledger, result, request } = fixture(), controller = new AbortController();
+  let now = 0, ended = false;
+  t.mock.method(performance, 'now', () => now);
+  const budget = new RequestBudget({ ...sharedCeiling, calls: cause === 'deadline' ? 2 : 1, milliseconds: 1000 });
+  const agent = new ScriptedContributionAgent([
+    () => ({ kind: 'submit', contribution: { investigrams: [{ ...observation('finding', result), qualification: caveat }] } }),
+    () => { ended = true; return { kind: 'ended' }; },
+  ]);
+  const execution = conductDialog({ ledger, invocation: request.invocation, agent, budget, signal: controller.signal,
+    operation: { id: 'assess', method: 'test/assess@1', objective: 'Assess the table.', contract },
+    store: new MemoryProgramRecordStore(), evidence: { lookup: () => undefined, query: () => assert.fail('Unexpected evidence') },
+    check: async () => {
+      if (ended) now += 2000; // The deadline passes during validation of the fallback.
+      if (budget.snapshot().stopped === 'calls') {
+        if (cause === 'invalidate') throw new SessionInvalidated();
+        controller.abort(new CommandInterrupted());
+      }
+    } });
+  if (cause === 'deadline') {
+    const { outcome, production } = await execution;
+    assert.equal(budget.snapshot().stopped, 'milliseconds');
+    assert.equal(outcome.kind, 'shared-stop');
+    assert.equal(production.outcome.kind, 'incomplete');
+    assert.equal(production.outcome.failure.kind, 'shared-stop');
+    assert.equal(production.partial?.submission, 1);
+    assert.deepEqual(ledger.item(production.partial.retained[0]!).body, { text: 'finding' });
+  } else {
+    await assert.rejects(execution, cause === 'invalidate' ? SessionInvalidated : CommandInterrupted);
+    assert.deepEqual(ledger.investigrams(), []);
+  }
+  assert.deepEqual(ledger.designations(result, 'all'), []);
 });
 
 test('coverage alone withholds declarations and coverage plus authority never permits retention', async () => {

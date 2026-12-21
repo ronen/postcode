@@ -291,6 +291,37 @@ test('stop after acceptance discards undelivered reads and reports but keeps the
   assert.equal(next.attribution.budget!.spent.calls, 2);
 });
 
+test('shared exhaustion during nested repair retains the finding for an ordinary retry without accepting the answer', async t => {
+  let retry = false;
+  const { session, agent } = await fixture(t, (input, index) => {
+    if (input.request.operation === architecture) {
+      if (retry) return answer(input);
+      return index ? tools() : answer(input, { summary: 'Partial assessment' });
+    }
+    return index ? answer(input) : tools(ask());
+  }, catalog(), { calls: 3 });
+  const stopped = result(await session.execute(survey));
+  assert.equal(stopped.attribution.budget!.stopped, 'calls');
+  assert.deepEqual(stopped.usage.attempts.map(attempt => attempt.termination), ['shared-stop', 'shared-stop']);
+  const child = stopped.attribution.work.find(entry => entry.outcome.execution)?.outcome.execution;
+  assert.equal(child?.outcome.kind, 'shared-stop');
+  assert.deepEqual(child.answers, []);
+  assert.equal(child.partial?.submission, 1);
+  assert.equal(child.partial.retained.length, 1);
+  assert.equal(child.partial.unapplied.length, 1);
+  assert.equal(stopped.attribution.work.some(entry => entry.disposition === 'consumed' && entry.outcome.nested), false);
+
+  retry = true;
+  const next = result(await session.execute(survey));
+  assert.equal(next.failed, false);
+  assert.equal(next.reporting.reused, false);
+  const resumed = agent.inputs[3]![0]!;
+  assert.equal(resumed.request.result, agent.inputs[1]![0]!.request.result);
+  assert.deepEqual(resumed.responses.find(response => response.tool === 'prior-partial-content'),
+    { tool: 'prior-partial-content', items: child.partial.retained, total: 1 });
+  assert.equal(reports(agent.inputs[2]![1]!)[0]!.disposition, 'executed');
+});
+
 test('producer shortfall and partial content survive while diagnostic claims stay outside nested reports', async t => {
   const secret = 'A retry checks cancellation before waiting';
   const { session, agent } = await fixture(t, (input, index) => {
