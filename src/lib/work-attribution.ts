@@ -1,3 +1,5 @@
+import { RequestBudget, type RequestCeiling, type RequestSpending } from './investigation/request-budget.js';
+import type { NestedReport } from './contributions/nested.js';
 import { randomUUID } from 'node:crypto';
 import { freezeOwned } from './immutable.js';
 import { investigationBounds } from './investigation/bounds.js';
@@ -16,16 +18,16 @@ export interface InitiationContext {
   readonly request: SemanticRequest;
   readonly invocation?: { readonly fields: Readonly<Record<string, ParameterValue>>; readonly problems: readonly InputProblem[] };
   readonly constraints: {
-    readonly wholeRequestBudget: null;
+    readonly wholeRequestBudget: RequestCeiling | null;
     readonly investigation: InvestigationBounds;
     readonly cancellation: 'Session lifetime; investigation inherits cancellation and its own guards';
   };
 }
 
-export function initiation<T extends InitiationContext['request']>(request: T, id: string = randomUUID(), bounds = investigationBounds): InitiationContext & { readonly request: T } {
+export function initiation<T extends InitiationContext['request']>(request: T, id: string = randomUUID(), bounds = investigationBounds, wholeRequestBudget: RequestCeiling | null = null): InitiationContext & { readonly request: T } {
   return freezeOwned(structuredClone({ id, initiator: 'caller' as const, request,
     purpose: request.kind === 'present' ? 'Present the exact retained answer; selection unchanged.' : request.kind === 'lens' ? `Answer the ${request.lens} Lens request.` : request.kind === 'report' ? 'Report investigation usage.' : request.kind === 'book-survey' || request.kind === 'page-situation' ? `Answer the ${request.kind} organizing request.` : 'Resolve the supplied rejected request.',
-    constraints: { wholeRequestBudget: null, investigation: bounds,
+    constraints: { wholeRequestBudget, investigation: bounds,
       cancellation: 'Session lifetime; investigation inherits cancellation and its own guards' as const } }));
 }
 
@@ -33,7 +35,7 @@ export interface WorkOrigin {
   /** Report-local: 0 selects context; n > 0 selects parents[n - 1]. Correlation IDs may repeat. */
   readonly parent: number;
   readonly initiator: 'caller' | 'PostCode';
-  readonly role: 'requested-answer' | 'resolution-prerequisite' | 'interpretation-evidence';
+  readonly role: 'requested-answer' | 'resolution-prerequisite' | 'interpretation-evidence' | 'nested-evaluation';
   readonly purpose: string;
   readonly attempt: RecordId | null;
   readonly trigger: EvidenceWork['query'] | null;
@@ -41,6 +43,9 @@ export interface WorkOrigin {
 }
 type WorkState = Omit<EvaluationState, 'cost'> & { readonly cost: { readonly measure: string; readonly value: number } };
 export interface WorkOutcome {
+  readonly nested?: NestedReport;
+  readonly execution?: import('./contributions/evaluation.js').ContributionAttemptResult;
+  readonly spending?: RequestSpending;
   readonly records: readonly RecordId[];
   readonly state?: WorkState;
   /** Grouped expansions share this exact per-expansion qualification and cost. */
@@ -59,6 +64,7 @@ export interface AttributedWork {
 }
 export interface WorkReport {
   readonly detail: 'full';
+  readonly budget?: RequestSpending;
   readonly context: InitiationContext;
   /** Distinct earlier parents; the current parent is already present as context. */
   readonly parents: readonly InitiationContext[];
@@ -73,7 +79,7 @@ export interface WorkReport {
 export type WorkProgress = { readonly kind: 'start'; readonly context: InitiationContext }
   | { readonly kind: 'work'; readonly entry: AttributedWork; readonly parents: readonly InitiationContext[] }
   | { readonly kind: 'evidence'; readonly index: number; readonly entry: EvidenceWork }
-  | { readonly kind: 'finish'; readonly status: Exclude<WorkReport['status'], 'running'>; readonly incompleteReason?: string };
+  | { readonly kind: 'finish'; readonly budget?: RequestSpending; readonly status: Exclude<WorkReport['status'], 'running'>; readonly incompleteReason?: string };
 
 /** Owns received facts. Full immutable snapshots are built only when requested. */
 export class WorkReportState {
@@ -82,6 +88,7 @@ export class WorkReportState {
   private readonly evidence: EvidenceWork[] = [];
   private status: WorkReport['status'] = 'running';
   private incompleteReason: string | undefined;
+  private budget: RequestSpending | undefined;
   private unknownOrigin = false;
   constructor(readonly context: InitiationContext) {}
 
@@ -92,14 +99,14 @@ export class WorkReportState {
       this.work.push(progress.entry);
       this.unknownOrigin ||= progress.entry.generating.some(item => item.origin === null);
     } else if (progress.kind === 'evidence') this.evidence[progress.index] = progress.entry;
-    else { this.status = progress.status; this.incompleteReason = progress.incompleteReason; }
+    else { this.budget = progress.budget; this.status = progress.status; this.incompleteReason = progress.incompleteReason; }
   }
 
   snapshot(): WorkReport {
     const unfinished = this.status !== 'running' && this.evidence.some(item => item.outcome === null);
     // Entries and context are already deeply owned/frozen. Only these new containers
     // need freezing; recursively revisiting old entries makes recording quadratic.
-    return Object.freeze({ detail: 'full', context: this.context, parents: Object.freeze([...this.parents]), status: this.status,
+    return Object.freeze({ detail: 'full', ...(this.budget ? { budget: this.budget } : {}), context: this.context, parents: Object.freeze([...this.parents]), status: this.status,
       completeness: unfinished || this.incompleteReason ? 'incomplete' : 'complete',
       work: Object.freeze([...this.work]), evidence: Object.freeze([...this.evidence]), limitations: Object.freeze([
         ...(unfinished ? ['An evidence query did not return before execution ended; its acquisition outcome is unknown.'] : []),
@@ -112,6 +119,7 @@ export class WorkReportState {
 export interface EvidenceWork {
   readonly current: WorkOrigin;
   readonly query: EvidenceQuery | { readonly kind: 'invalid' }
+    | { readonly kind: 'evaluate'; readonly request: unknown; readonly fresh: boolean }
     | { readonly kind: 'contribution'; readonly request: import('./contributions/dialog.js').ContributionTool };
   readonly outcome: {
     readonly status: 'available' | 'partial' | 'unavailable';
@@ -142,12 +150,14 @@ export interface EvidenceWorkHandle {
 const origins = new WeakMap<ProgramRecordStore, Map<RecordId, { origin: WorkOrigin; parent: InitiationContext }>>();
 
 export class RequestWork {
+  readonly budget: RequestBudget | undefined;
   private readonly report: WorkReportState;
   private readonly reportedParents = new Map<InitiationContext, number>();
   private readonly evidenceWork: EvidenceWork[] = [];
   private status: WorkReport['status'] = 'running';
   constructor(readonly context: InitiationContext, private readonly store: ProgramRecordStore,
     private readonly progress?: (progress: WorkProgress) => void, private readonly signal?: AbortSignal) {
+    this.budget = context.constraints.wholeRequestBudget ? new RequestBudget(context.constraints.wholeRequestBudget) : undefined;
     this.report = new WorkReportState(context);
     this.reportedParents.set(context, 0);
     progress?.({ kind: 'start', context });
@@ -224,10 +234,13 @@ export class RequestWork {
     } };
   }
 
-  snapshot(): WorkReport { return this.report.snapshot(); }
+  snapshot(): WorkReport {
+    const snapshot = this.report.snapshot();
+    return this.budget && this.status === 'running' ? Object.freeze({ ...snapshot, budget: this.budget.snapshot() }) : snapshot;
+  }
   finish(status: Exclude<WorkReport['status'], 'running'>, incompleteReason?: string): WorkReport {
     this.status = status;
-    this.emit({ kind: 'finish', status, ...(incompleteReason ? { incompleteReason } : {}) });
+    this.emit({ kind: 'finish', status, ...(this.budget ? { budget: this.budget.snapshot() } : {}), ...(incompleteReason ? { incompleteReason } : {}) });
     return this.snapshot();
   }
 }

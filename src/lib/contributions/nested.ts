@@ -1,0 +1,112 @@
+import type { RequestBudget } from '../investigation/request-budget.js';
+import type { WorkScope, RequestWork } from '../work-attribution.js';
+import { hasQualifyingSurvey } from './book-organizing.js';
+import { record } from './catalog.js';
+import { dialogInstructions } from './dialog.js';
+import type { ContributionEvaluated } from './evaluation.js';
+import { parseInquiry } from './investigations.js';
+import type { ContributionLedger } from './ledger.js';
+import { InvalidContribution, UnknownReference } from './model.js';
+import type { Invocation, InvocationRequest, Production, ProductionId, QueryResultId } from './model.js';
+import type { ContributionOperation, ContributionOperationCatalog } from './operations.js';
+import type { ProductionHandle } from './production.js';
+
+export interface EvaluationTool {
+  readonly kind: 'evaluate';
+  readonly request: unknown;
+  readonly fresh?: boolean;
+}
+
+export type NestedReport =
+  | { readonly disposition: 'declined'; readonly reason: 'invalid-request' | 'outside-repertoire' | 'domain' | 'active-chain' | 'prerequisite' | 'mandatory-input';
+      readonly result?: QueryResultId; readonly path?: readonly QueryResultId[]; readonly restricted?: boolean }
+  | { readonly disposition: 'reused' | 'executed' | 'unavailable'; readonly result: QueryResultId; readonly production: ProductionId;
+      readonly outcome: NonNullable<ContributionEvaluated['attemptResult']>['outcome']['kind'];
+      readonly fulfillment: 'fulfilled' | 'unfulfilled' | 'no-answer-supplied' | null;
+      readonly reportedInability: boolean; readonly statementWithheld: boolean; readonly partialRetention: boolean;
+      readonly acquisition: string };
+
+export interface NestedResponse {
+  readonly report: NestedReport;
+  delivered(): void;
+}
+
+export interface Parent {
+  readonly caller: ProductionHandle;
+  readonly reusable: Production | undefined;
+  readonly chain: readonly Invocation[];
+  readonly scope?: WorkScope;
+}
+
+/** Only fixed host vocabulary and opaque identities cross this boundary. Never project current standing here. */
+function operationalReport(evaluation: ContributionEvaluated): NestedReport {
+  const attempt = evaluation.attemptResult!;
+  const fulfillment = attempt.fulfillment?.status;
+  return {
+    disposition: evaluation.reused ? 'reused' : evaluation.execution ? 'executed' : 'unavailable',
+    result: evaluation.result, production: (evaluation.execution?.production ?? evaluation.attempt!).id,
+    outcome: attempt.outcome.kind,
+    fulfillment: fulfillment === 'fulfilled' || fulfillment === 'unfulfilled' || fulfillment === 'no-answer-supplied' ? fulfillment : null,
+    reportedInability: attempt.report?.inability != null, statementWithheld: attempt.report?.statement != null,
+    partialRetention: !!attempt.partial?.retained.length,
+    acquisition: 'Use inventory on the result for current answers, then entry and member. For retained partial findings use partial-items with production, then item.',
+  };
+}
+
+/** The host owns the chain and supplies the bound caller. No agent field can select either. */
+export function nestedEvaluation(ledger: ContributionLedger, operations: ContributionOperationCatalog, chain: readonly Invocation[],
+  budget: RequestBudget, work: RequestWork | undefined,
+  reusable: (operation: ContributionOperation, result: QueryResultId) => Production | undefined,
+  run: (request: InvocationRequest, operation: ContributionOperation, fresh: boolean, parent: Parent) => Promise<ContributionEvaluated>) {
+  const origin = chain.at(-1)!;
+  const targets = operations[origin.request.operation]!.evaluations ?? [];
+  return async (caller: ProductionHandle, tool: EvaluationTool, sequence: number): Promise<NestedResponse> => {
+    if (caller.closed || caller.invocation !== origin.id) throw new Error('Nested work requires its active calling execution');
+    const fresh = tool.fresh === true;
+    const scope = work?.scope('Evaluate an optional inquiry for the waiting investigator.', caller.id, 'nested-evaluation',
+      { kind: 'evaluate', request: tool.request, fresh }, sequence);
+    scope?.record('interpretation', 'started', { records: [], spending: budget.snapshot() });
+    scope?.check();
+    budget.charge('steps');
+    const finish = (report: NestedReport): NestedResponse => {
+      const records = report.disposition === 'declined' ? [] : [report.production];
+      scope?.record('interpretation', report.disposition === 'declined' ? 'unavailable' : 'finished',
+        { records, nested: report, spending: budget.snapshot() });
+      return { report, delivered: () => scope?.record('interpretation', 'consumed', { records, nested: report }) };
+    };
+    let resolved;
+    try {
+      record(tool, ['kind', 'request', 'fresh'], 'evaluation');
+      if (tool.fresh !== undefined && typeof tool.fresh !== 'boolean') throw new InvalidContribution('Expected boolean fresh');
+      const input = record(tool.request, ['operation', 'subjects', 'parameters', 'resultContract'], 'evaluation request');
+      if (typeof input.operation !== 'string' || !targets.includes(input.operation)) return finish({ disposition: 'declined', reason: 'outside-repertoire' });
+      resolved = ledger.resolveInquiry(parseInquiry(ledger, input));
+    } catch (error) {
+      if (!(error instanceof InvalidContribution || error instanceof UnknownReference)) throw error;
+      return finish({ disposition: 'declined', reason: 'invalid-request' });
+    }
+    const { domain, request, existing } = resolved;
+    const target = operations[request.operation]!;
+    if (caller.domain === 'architecture' && domain !== 'architecture') return finish({ disposition: 'declined', reason: 'domain' });
+    if (existing && chain.some(active => active.result === existing.result)) {
+      const visible = chain.filter(active => caller.domain === 'book' || active.domain === 'architecture');
+      return finish({ disposition: 'declined', reason: 'active-chain', result: existing.result,
+        path: [...visible.slice(-64).map(active => active.result), existing.result],
+        restricted: visible.length !== chain.length || visible.length > 64 });
+    }
+    if (target.id === 'page-situation' && !hasQualifyingSurvey(ledger)) return finish({ disposition: 'declined', reason: 'prerequisite' });
+    const selected = !fresh && existing ? reusable(target, existing.result) : undefined;
+    if (!selected) {
+      budget.check();
+      const left = budget.remaining;
+      if (!left.calls) budget.exhaust('calls');
+      if (!left.characters) budget.exhaust('characters');
+      // This is a lower bound: the entire instruction string is mandatory on the first exchange.
+      if (JSON.stringify(dialogInstructions(target, operations)).length > left.characters) {
+        return finish({ disposition: 'declined', reason: 'mandatory-input', ...(existing ? { result: existing.result } : {}) });
+      }
+    }
+    const evaluated = await run(request, target, fresh, { caller, chain, reusable: selected, ...(scope ? { scope } : {}) });
+    return finish(operationalReport(evaluated));
+  };
+}

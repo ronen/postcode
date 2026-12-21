@@ -25,6 +25,10 @@ export interface ContributionOperation extends Omit<DialogOperation, 'contract'>
   readonly authority?: InvestigationContract['authority'];
   readonly outputs?: readonly string[];
   readonly destinations?: readonly string[];
+  /** Independent of registration, destination selection and output authority. */
+  readonly evaluations?: readonly string[];
+  /** Possible host work for admission only. Listing an operation never dispatches it. */
+  readonly possiblePrerequisites?: readonly string[];
   readonly implementation?: 'dialog' | 'stub';
 }
 export function operationContracts(operations: ContributionOperationCatalog): InvestigationCatalog {

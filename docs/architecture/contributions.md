@@ -194,6 +194,87 @@ The renderer draws one node per supplied state, one edge per supplied transition
 
 An explicit state-diagram request has a result contract requiring a designated answer that selects a state model with at least one state. Prose does not meet it, and each standing alternative is assessed on its own selected content.
 
+<a id="request-coordination"></a>
+## Coordination inside one request
+
+The [lifecycle decision](../decisions/investigation-lifecycle-and-outcomes.md)
+uses Investigation for the captured operation and its contract. Its Inquiry
+is the ledger's continuing QueryResult. Registration establishes the
+original Invocation. Fresh work records a new invocation for the same
+question. A dialog has a Production and an AttemptReport keyed by its
+attempt ID. A configuration failure can leave a Production with no
+conversation or inference usage. A refusal before admission creates neither.
+An accepted intermediate publication keeps the prefix of inputs it actually
+received even if its execution later fails.
+
+The Session serializes the whole Request Evaluation. Its evaluator holds
+the reusable attempt reports alongside the ledger. A nested call descends
+through this same evaluator while the parent conversation waits. The
+[authorization checks](../decisions/nested-evaluation-and-acquisition.md#calling)
+use the captured evaluation repertoire, normalized request, resolved
+Domains and the current stack of inquiry identities. The lookup before
+admission publishes nothing. The first admitted registration belongs to
+the caller. Every new child execution has its own production, conversation,
+input history and usage. Siblings can reuse a completed outcome. Checking
+only the active path allows expensive repetition after completion.
+Detecting recurrence would require comparing changes to state and
+outstanding work. The shared ceiling bounds that risk for now.
+
+The complete operational report carries the request context, nested
+trigger, caller attempt and tool occurrence, original production and
+disposition. Work marked `finished` or `unavailable` records a prepared
+report. Only `consumed` records its dispatch. The
+[waiting caller's report](../decisions/nested-evaluation-and-acquisition.md#report-and-acquisition)
+uses opaque identities, outcomes and indicators. It omits diagnostic text
+and the producer's prose. Fulfillment refers to what the original execution
+supplied. Current answer selection still happens separately. Ordinary
+inventory reads record the current scope even for an empty listing.
+Partial item addresses require a separate request tied to a delivered
+report. Reading a qualified item, member or excerpt records that delivery
+under the acquiring producer. No source acquisitions transfer between
+producers. A batch captures each read at its own position and computes
+notices before dispatch. A stop discards undispatched acquisitions while
+retaining accepted publications.
+
+The [shared ceiling](../decisions/shared-request-budgets-and-stopping.md)
+applies when a possible operation or prerequisite has a nonempty
+evaluation repertoire. Admission examines the captured bindings, including
+eligible operations for unresolved follow-up selection. This analysis
+authorizes no new prerequisites. Page Situation still checks retained
+coverage without executing Book Survey. The default application bindings
+currently leave nested work disabled pending the organizer and authorship
+transition. Controlled catalogs exercise the coordinator.
+
+| Default per covered request | What counts |
+| --- | --- |
+| 1,200 seconds | One monotonic interval including validation, resolution, waits and nested work |
+| 96 calls | Actual conversation dispatches, including repairs and unsuccessful calls |
+| 384 tool requests | Startup acquisitions and each requested tool, including repeated reads and evaluation requests |
+| 6,000,000 characters | Serialized dialog inputs and replies in UTF-16 code units, including repeated instructions |
+| 768 steps | Admission, evaluation attempts including refusals and reuse, acquired or requested tools and submissions |
+
+The [delegation comparison](../../records/validation/survey-delegation/README.md)
+took about 304 seconds, 19 calls and 64 explicit tools for one organizer
+and one independent survey. The defaults leave room for several such
+investigations, with three times the individual exchange volume and an
+independent bound on host coordination. They are provisional safeguards,
+not a conversion to tokens or a prediction of usefulness. Assembly can
+supply a fixed ceiling for a Session. Every covered request starts with
+its own allowance. There is no caller reserve. Reuse is checked before
+declining a new run whose mandatory instructions alone cannot fit.
+
+Individual guards still bound a runaway conversation and its repair and
+context costs. Its elapsed guard pauses across subsidiary evaluation.
+The attempt records both elapsed and active time. The remaining amounts
+sent with an exchange are measured before dispatch. Synchronous work and
+Session validation are cooperative. A reply can cross the character
+limit before its size is known. It counts in full and cannot publish.
+A shared stop ends waiting callers and leaves earlier compatible outcomes
+eligible. An individual guard remains a reusable failure. A shared stop
+outside a dialog can end the request without an execution. Cancellation,
+invalidation and defects unwind the stack with separate finalization and
+cleanup reporting.
+
 ## Agentic dialog
 
 One dialog is one producing execution with a fresh agent conversation. The outer boundary opens a production for the invocation, supplies initial context, dispatches tool requests, delivers exact change notices, validates the submission with bounded submission repair, and returns one outcome. The agent-communication participant only exchanges messages; provider protocol and credentials stay behind it.
@@ -458,7 +539,7 @@ The representative Lenses below are answered from contributions and visible in t
 | `state-behavior` | One discovered module, by name or reference | The state-behavior operation with the state-diagram result contract | A contribution answer |
 | `follow-up` | One retained contribution, by its exact identity, with the option key as a parameter | The investigation the option proposes, under the option's own result contract | A contribution answer |
 
-Evaluation resolves the request to its invocation and Query result. An ordinary request reports the most recently concluded reusable attempt for that question and compatible producing method. Both accepted attempts and reusable failures count, including a terminal contract shortfall with no eligible items. A later transient failure leaves the previous reusable report available. A failed revision can therefore appear alongside an earlier standing answer. Reuse returns the selected attempt’s diagnostics and retained addresses. A fresh execution can supply a new outcome for the same inquiry. For retry startup, the host looks back to the latest concluded attempt on the inquiry that retained an investigram or produced a reusable outcome. If that attempt retained partial content, startup lists up to 32 visible item references and their total count. A transient failure before submission therefore preserves the previous listing. This applies to explicit fresh executions and ordinary retries after a transient failure. The investigator can acquire these items with their qualifications. Communication and configuration failures are not reusable. An explicit `fresh` request always runs a new producing attempt; it is refused for mechanical Lenses. The investigation Lenses accept it through the application API.
+Evaluation resolves the request to its invocation and Query result. An ordinary request reports the most recently concluded reusable attempt for that question and compatible producing method. Both accepted attempts and reusable failures count, including a terminal contract shortfall with no eligible items. A later transient failure leaves the previous reusable report available. A failed revision can therefore appear alongside an earlier standing answer. Reuse returns the selected attempt’s diagnostics and retained addresses. A fresh execution can supply a new outcome for the same inquiry. For retry startup, the host looks back to the latest concluded attempt on the inquiry that retained an investigram or produced a reusable outcome. If that attempt retained partial content, startup lists up to 32 visible item references and their total count. A transient failure before submission therefore preserves the previous listing. This applies to explicit fresh executions and ordinary retries after a transient failure. The investigator can acquire these items with their qualifications. Communication failures, configuration failures and shared budget stops are not reusable. An explicit `fresh` request always runs a new producing attempt; it is refused for mechanical Lenses. The investigation Lenses accept it through the application API.
 
 Invoking a follow-up option includes its exact owner and key in the question identity, as directed in the task follow-up for review finding R4-F1. Distinct options remain distinct questions even with identical operation, subjects and result contract. An ordinary invocation can reuse that same option’s outcome; a fresh invocation adds answers only to that option’s Query result. The defining option and its meaning are retained in fixed answer support and identified in attempt reporting. The option must name a supported operation and satisfy that operation's subject signature, otherwise the request is refused without running anything. Follow-up requests undergo prospective Presentation and supported-expansion checks before evaluation, so an already incompatible request cannot run a dialog or accept organizing changes. Production instructions enumerate the supported operations, their subject signatures and optional result-contract identities from the invocation catalogs. The option itself is delivered to the dialog as substantive input, and the exact selected content it names is the dialog's subject.
 

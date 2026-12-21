@@ -16,6 +16,8 @@ export interface ApplicationCatalog {
   readonly operations: OperationCatalog;
   /** Build-time destination declarations with executable bindings; independent of public lenses. */
   readonly repertoire?: readonly { readonly operation: string; readonly implementation: 'dialog' | 'stub' }[];
+  /** Supplied by assembly for operations generated here, as well as custom bindings. */
+  readonly evaluationRepertoires?: Readonly<Record<string, readonly string[]>>;
   readonly presentations?: readonly PresentationDeclaration[];
 }
 export const applicationCatalog: ApplicationCatalog = freezeOwned({ lenses: { ...lenses, ...contributionLenses }, operations: contributionOperations });
@@ -32,9 +34,27 @@ export function captureApplicationCatalog(source: ApplicationCatalog): CapturedA
   }
   const operations = { ...source.operations, ...Object.fromEntries(repertoire.map(entry => [entry.operation, { ...source.operations[entry.operation]!, implementation: entry.implementation, ...(entry.implementation === 'stub' ? { resultContracts: [null] } : {}) }])),
     ...organizingOperations(repertoire.map(entry => entry.operation)) };
+  if (source.evaluationRepertoires !== undefined && (!source.evaluationRepertoires || typeof source.evaluationRepertoires !== 'object'
+    || Array.isArray(source.evaluationRepertoires))) throw new Error('Invalid evaluation repertoires');
+  for (const [id, targets] of Object.entries(source.evaluationRepertoires ?? {})) {
+    if (!Object.hasOwn(operations, id) || !Array.isArray(targets)) throw new Error('Invalid evaluation repertoire owner or targets');
+    operations[id] = { ...operations[id]!, evaluations: targets };
+  }
   const captured = freezeOwned(structuredClone({ ...source, operations, repertoire, presentations: capturePresentations(source.presentations ?? []) }));
   captureInvestigations(operationContracts(captured.operations));
   for (const [id, operation] of Object.entries(captured.operations)) {
+    if (operation.implementation !== undefined && !['dialog', 'stub'].includes(operation.implementation)) throw new Error('Unknown investigation binding');
+    for (const names of [operation.evaluations ?? [], operation.possiblePrerequisites ?? []]) {
+      if (!Array.isArray(names) || new Set(names).size !== names.length
+        || names.some(name => typeof name !== 'string' || !Object.hasOwn(captured.operations, name))) throw new Error('Invalid evaluation repertoire or prerequisite');
+    }
+    for (const name of operation.evaluations ?? []) {
+      const target = captured.operations[name]!;
+      if (operation.implementation === 'stub' || target.identity === 'explicit' || target.firstAnswer === 'required'
+        || target.implementation === 'stub' && (!target.resultContracts || target.resultContracts.some(contract => contract !== null))) {
+        throw new Error('Incompatible evaluation repertoire binding');
+      }
+    }
     if (operation.resultContracts?.some(id => resultContract(id) === undefined)) throw new Error('Unknown operation result contract');
     if (id !== operation.id || !id || !operation.objective.trim() || !operation.method.trim()
       || !['module', 'selected-content', 'project', 'architecture-set', 'book-set', 'node', 'page', 'none'].includes(operation.subject)) throw new Error('Invalid operation definition');

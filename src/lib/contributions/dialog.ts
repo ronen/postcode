@@ -1,3 +1,5 @@
+import { SharedStop, type RequestBudget, type RequestCeiling } from '../investigation/request-budget.js';
+import type { EvaluationTool, NestedResponse, NestedReport } from './nested.js';
 import type { Informand } from './attributes.js';
 import type { DeliveryPurpose, NoticeRoutes } from './model.js';
 import { maximumPageEntries, startupCatalogueLimits, type PageRequest, type PartRequest } from './acquisition.js';
@@ -45,6 +47,7 @@ export interface DialogOperation {
 
 /** Retained-content access and declared inquiry registration; discovery uses explicit captured scopes. */
 export type ContributionTool =
+  | { readonly kind: 'partial-items'; readonly production: Production['id']; readonly offset?: number }
   | { readonly kind: 'discovery'; readonly scope: DiscoveryScope; readonly limit?: number; readonly continuation?: string }
   | { readonly kind: 'register-inquiry'; readonly request: unknown }
   | { readonly kind: 'book-object'; readonly object: BookObjectId }
@@ -64,12 +67,13 @@ export type ContributionTool =
   | { readonly kind: 'metadata'; readonly address: MetadataAddress }
   | { readonly kind: 'referents'; readonly entity: EntityId };
 export type DialogTool = EvidenceQuery | ContributionTool;
-const contributionTools = ['discovery', 'register-inquiry', 'book-object', 'entity-context', 'attribute-catalogue', 'definition', 'inventory', 'review-inventory', 'entry', 'review-entry', 'review-member', 'examine-entry', 'examine-member', 'examine-item', 'examine-parts', 'examine-definition', 'examine-declaration', 'examine-metadata', 'declaration', 'item', 'member', 'contribution', 'designations', 'metadata', 'referents'];
+const contributionTools = ['partial-items', 'discovery', 'register-inquiry', 'book-object', 'entity-context', 'attribute-catalogue', 'definition', 'inventory', 'review-inventory', 'entry', 'review-entry', 'review-member', 'examine-entry', 'examine-member', 'examine-item', 'examine-parts', 'examine-definition', 'examine-declaration', 'examine-metadata', 'declaration', 'item', 'member', 'contribution', 'designations', 'metadata', 'referents'];
 const evidenceTools = ['orientation', 'modules', 'organization', 'group', 'inspect', 'exports', 'dependencies', 'dependents', 'membership', 'source'];
 
 type PartPage = ReturnType<ProductionHandle['parts']> & { readonly omitted?: string };
 
 export type DialogResponse =
+  | { readonly tool: 'evaluation'; readonly report: NestedReport }
   | { readonly tool: 'prior-partial-content'; readonly items: readonly ItemAddress[]; readonly total: number }
   | { readonly tool: 'accepted-submission'; readonly acceptance: Acceptance }
   | { readonly tool: 'evidence'; readonly purposes?: readonly DeliveryPurpose[]; readonly response: EvidenceResponse;
@@ -99,7 +103,8 @@ export interface DialogInput {
     readonly subjects: readonly unknown[]; readonly context: readonly SubjectRef[]; readonly parameters: Readonly<Record<string, unknown>>; readonly resultContract: string | null };
   readonly responses: readonly DialogResponse[];
   readonly notices: readonly ChangeNotice[];
-  readonly remaining: { readonly milliseconds: number; readonly calls: number; readonly toolCalls: number; readonly repairs: number };
+  readonly evaluationRepertoire?: readonly string[];
+  readonly remaining: { readonly shared?: RequestCeiling; readonly characters?: number; readonly milliseconds: number; readonly calls: number; readonly toolCalls: number; readonly repairs: number };
 }
 export type DialogReply =
   | { readonly kind: 'tools'; readonly requests: readonly unknown[] }
@@ -130,6 +135,8 @@ export interface DialogOptions {
   readonly check: () => Promise<void>;
   readonly signal?: AbortSignal;
   readonly bounds?: InvestigationBounds;
+  readonly budget?: RequestBudget;
+  readonly evaluate?: (caller: ProductionHandle, tool: EvaluationTool, sequence: number) => Promise<NestedResponse>;
   readonly repairs?: number;
   /** Emitted on every terminal exit, including interruption and defects. */
   readonly work?: RequestWork;
@@ -141,7 +148,7 @@ export interface DialogOptions {
 export type DialogOutcome =
   | { readonly kind: 'accepted'; readonly acceptance: Acceptance; readonly repairs: number; readonly fulfillment: Fulfillment | null; readonly reportedInability: string | null }
   | Extract<ProductionFailure, { kind: 'invalid-submission' | 'contract-shortfall' }>
-  | { readonly kind: 'limit-stop' | 'investigation-failure'; readonly reason: string }
+  | { readonly kind: 'limit-stop' | 'shared-stop' | 'investigation-failure'; readonly reason: string }
   | AgentFailure;
 export interface DialogExecution {
   readonly outcome: DialogOutcome;
@@ -214,7 +221,11 @@ export async function conductDialog(options: DialogOptions): Promise<DialogExecu
   const attempt = recordId(ledger.session, 'production', [operation.method, randomUUID()]);
   const handle = ledger.begin({ producer: { mechanism: 'agentic', method: operation.method, agent: { ...identity } }, invocation: invocation.id, id: attempt });
   const instructions = [dialogInstructions(operation, options.operations), bookDialogGuidance(ledger, handle, options.operations)].filter(Boolean).join('\n');
-  const start = performance.now(), controller = new AbortController();
+  const start = performance.now(), controller = new AbortController(), budget = options.budget;
+  let waiting = 0;
+  const elapsed = () => performance.now() - start - waiting;
+  const evaluations: NestedResponse[] = [];
+  const partials = new Set<Production['id']>();
   let stopped: Error | undefined, calls = 0, toolCalls = 0, characters = 0, activeUsage = true, conversation: DialogAgentConversation | undefined;
   let rejectStop: (error: Error) => void = () => {};
   const stopPromise = new Promise<never>((_resolve, reject) => { rejectStop = reject; });
@@ -223,10 +234,35 @@ export async function conductDialog(options: DialogOptions): Promise<DialogExecu
   const interrupt = () => stop(options.signal?.reason instanceof SessionInvalidated ? options.signal.reason : new CommandInterrupted());
   options.signal?.addEventListener('abort', interrupt, { once: true });
   if (options.signal?.aborted) interrupt();
-  const timer = setTimeout(() => stop(new LimitStop('Elapsed dialog guard reached.')), bounds.milliseconds);
   const alive = () => {
     if (stopped) throw stopped;
-    if (performance.now() - start >= bounds.milliseconds) { stop(new LimitStop('Elapsed dialog guard reached.')); throw stopped; }
+    const local = bounds.milliseconds - elapsed();
+    if (budget && budget.ceiling.milliseconds - budget.elapsed <= local) budget.check();
+    if (local <= 0) { stop(new LimitStop('Elapsed dialog guard reached.')); throw stopped; }
+    budget?.check();
+  };
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const arm = () => {
+    const delay = Math.min(bounds.milliseconds - elapsed(), budget?.remaining.milliseconds ?? Infinity);
+    timer = setTimeout(() => {
+      try { alive(); arm(); }
+      catch (error) { stop(error as Error); }
+    }, Math.max(1, Math.ceil(delay)));
+  };
+  arm();
+  const suspend = async (tool: EvaluationTool) => {
+    alive();
+    clearTimeout(timer);
+    const before = performance.now();
+    try {
+      // Await the entire child (including finalization) even on abort. Do not race the parent timer.
+      const response = await options.evaluate!(handle, tool, toolCalls);
+      evaluations.push(response);
+      return response.report;
+    } finally {
+      waiting += performance.now() - before;
+      arm();
+    }
   };
   const wait = async <T>(run: () => Promise<T> | T): Promise<T> => {
     alive();
@@ -234,10 +270,13 @@ export async function conductDialog(options: DialogOptions): Promise<DialogExecu
     alive();
     return value;
   };
-  const volume = (value: unknown) => {
+  const volume = (value: unknown, received = false) => {
     const encoded = JSON.stringify(value);
     if (encoded === undefined) throw new LimitStop('Non-serializable exchange.');
-    characters += encoded.length;
+    if (!received && characters + encoded.length > bounds.characters) throw new LimitStop('Dialog character guard reached.');
+    if (received) characters += encoded.length;
+    budget?.charge('characters', encoded.length, received);
+    if (!received) characters += encoded.length;
     if (characters > bounds.characters) throw new LimitStop('Dialog character guard reached.');
   };
   // A single long key can exceed the page budget. Keep the continuation
@@ -269,7 +308,12 @@ export async function conductDialog(options: DialogOptions): Promise<DialogExecu
   let startup = true;
   const startupAcquisition = () => {
     alive();
-    if (startup && (isFocusedInvestigation(operation.id) || ['book-survey', 'page-situation'].includes(operation.id)) && ++toolCalls > bounds.toolCalls) throw new LimitStop('Startup acquisition guard reached.');
+    if (!startup) return;
+    const guarded = !!budget || isFocusedInvestigation(operation.id) || ['book-survey', 'page-situation'].includes(operation.id);
+    if (guarded && toolCalls >= bounds.toolCalls) throw new LimitStop('Startup acquisition guard reached.');
+    budget?.charge('steps');
+    budget?.charge('toolCalls');
+    if (guarded) toolCalls++;
   };
   // Fix the review population before startup paging or interim publication.
   // Only answer membership extends it. A citation or a later answer never does.
@@ -308,6 +352,21 @@ export async function conductDialog(options: DialogOptions): Promise<DialogExecu
         throw new InvalidAcquisition('Only a prior-answer history continuation is available for review');
       }
       const wrap = (value: unknown): DialogResponse => ({ tool: 'contribution', kind: tool.kind, purposes, value });
+      if (tool.kind === 'partial-items') {
+        if (!partials.has(tool.production)) throw new InvalidAcquisition('Expected a delivered partial production');
+        // The production came from this caller's authorized report. Check item visibility independently.
+        const items = ledger.production(tool.production).partial!.retained.filter(item => handle.domain === 'book' || ledger.item(item).domain === 'architecture');
+        const offset = tool.offset ?? 0;
+        if (offset >= items.length) throw new InvalidAcquisition('Partial listing offset outside retained items');
+        const listed = items.slice(offset, offset + 32);
+        const page = () => wrap({ listed, next: offset + listed.length < items.length ? offset + listed.length : null });
+        while (JSON.stringify(page()).length > responseCharacters) {
+          if (listed.length === 1) return wrap({ listed: [], next: offset + 1 < items.length ? offset + 1 : null,
+            omitted: 'One partial item address exceeds the response bound.' });
+          listed.pop();
+        }
+        return page();
+      }
       const fits = (value: unknown) => JSON.stringify(wrap(value)).length <= responseCharacters;
       if (tool.kind === 'examine-parts') return partResponse(handle.parts(tool.investigram, tool), wrap);
       const selection = { ...(component ? { component } : {}),
@@ -402,6 +461,7 @@ export async function conductDialog(options: DialogOptions): Promise<DialogExecu
     const excerpt = tool.excerptCharacters === undefined || typeof tool.excerptCharacters === 'number' && Number.isSafeInteger(tool.excerptCharacters) && tool.excerptCharacters >= 0;
     let valid = false;
     switch (kind) {
+      case 'partial-items': valid = text(tool.production) && (tool.offset === undefined || typeof tool.offset === 'number' && Number.isSafeInteger(tool.offset) && tool.offset >= 0); break;
       case 'register-inquiry': valid = tool.request !== null && typeof tool.request === 'object'; break;
       case 'discovery': valid = tool.scope !== null && typeof tool.scope === 'object'
         && (tool.limit === undefined || typeof tool.limit === 'number' && Number.isSafeInteger(tool.limit))
@@ -436,7 +496,8 @@ export async function conductDialog(options: DialogOptions): Promise<DialogExecu
   };
   const subjects = invocation.request.subjects.map(({ role, subject }) => ({ role, subject,
     ...(subject.kind === 'entity' ? { moduleRecord: ledger.entity(subject.entity).entityKind === 'module' ? entityRecord(store, ledger, subject.entity) ?? null : null } : {}) }));
-  const report = (): Omit<DialogExecution, 'outcome' | 'production'> => ({ attempt, agent: identity, instructions, usage: usage.calls(attempt), elapsedMilliseconds: performance.now() - start });
+  const report = (): Omit<DialogExecution, 'outcome' | 'production'> => ({ attempt, agent: identity, instructions, usage: usage.calls(attempt), elapsedMilliseconds: performance.now() - start,
+    ...(budget ? { bounds, spent: { calls, toolCalls, characters, milliseconds: elapsed() } } : {}) });
   let termination: AttemptReport['termination'] = 'defect';
   const conclude = (outcome: DialogOutcome, production: Production): DialogExecution => {
     termination = outcome.kind === 'invalid-submission' ? 'investigation-failure' : outcome.kind;
@@ -446,12 +507,18 @@ export async function conductDialog(options: DialogOptions): Promise<DialogExecu
     // Provider transport details remain invocation reporting; retain only the domain failure.
     const failure = outcome.kind === 'communication-failure' || outcome.kind === 'configuration-unavailable'
       ? { kind: outcome.kind, code: outcome.code, diagnostic: outcome.diagnostic } : outcome;
+    if (outcome.kind === 'shared-stop') return conclude(outcome, ledger.abandon(handle, reason, failure));
     if (history.eligible) {
       try {
         options.signal?.throwIfAborted();
         if (options.signal) await untilAborted(options.check, options.signal); else await options.check();
         options.signal?.throwIfAborted();
+        budget?.check();
       } catch (error) {
+        if (error instanceof SharedStop) {
+          const stop = { kind: 'shared-stop' as const, reason: error.message };
+          return conclude(stop, ledger.abandon(handle, error.message, stop));
+        }
         termination = error instanceof SessionInvalidated ? 'invalidated' : options.signal?.aborted || error instanceof CommandInterrupted ? 'interrupted' : 'defect';
         handle.close(termination);
         throw error;
@@ -459,6 +526,7 @@ export async function conductDialog(options: DialogOptions): Promise<DialogExecu
     }
     return conclude(outcome, history.finish(ledger, handle, failure, reason));
   };
+  let nestedFailures: readonly import('../execution-errors.js').ShutdownFailure[] = [];
   let undelivered = handle.checkpoint();
   try {
     await wait(options.check);
@@ -603,6 +671,7 @@ export async function conductDialog(options: DialogOptions): Promise<DialogExecu
       }
     }
     startup = false;
+    alive();
     conversation = options.agent.open();
     for (;;) {
       alive();
@@ -626,18 +695,26 @@ export async function conductDialog(options: DialogOptions): Promise<DialogExecu
         request: { invocation: invocation.id, result: invocation.result, operation: operation.id, fresh: invocation.fresh, subjects, context: invocation.request.context,
           parameters: invocation.request.parameters, resultContract: invocation.request.resultContract,
           ...(invocation.request.option ? { option: invocation.request.option } : {}) },
-        remaining: { milliseconds: Math.max(0, bounds.milliseconds - (performance.now() - start)), calls: bounds.calls - calls, toolCalls: bounds.toolCalls - toolCalls, repairs: repairs - problems.length } }));
-      volume(input);
+        ...(budget ? { evaluationRepertoire: options.operations?.[operation.id]?.evaluations ?? [] } : {}),
+        remaining: { ...(budget ? { shared: budget.remaining, characters: bounds.characters - characters } : {}),
+          milliseconds: Math.max(0, bounds.milliseconds - elapsed()), calls: bounds.calls - calls, toolCalls: bounds.toolCalls - toolCalls, repairs: repairs - problems.length } }));
       const reply = await wait(() => {
+        if (budget && !budget.remaining.calls) budget.exhaust('calls');
+        volume(input);
+        budget?.charge('calls');
         // Dispatch is delivery even if the participant never returns or throws afterwards.
         undelivered = handle.checkpoint();
         deliveryWork.forEach(work => work.delivered()); deliveryWork = [];
+        for (const { report, delivered } of evaluations.splice(0)) {
+          if (report.disposition !== 'declined' && report.partialRetention) partials.add(report.production);
+          delivered();
+        }
         const recordUsage = usage.start(attempt, ++calls, identity);
         const progress = () => options.onProgress?.({ ...report(), termination: 'running', contributionDeliveries: handle.deliveries, suppliedEvidence: handle.evidence });
         progress();
         return conversation!.exchange(input, controller.signal, value => { if (activeUsage) { recordUsage(value); progress(); } });
       });
-      if (reply !== undefined) volume(reply);
+      if (reply !== undefined) volume(reply, true);
       if (!reply || typeof reply !== 'object' || !['tools', 'submit', 'ended', 'refused', 'truncated', 'communication-failure', 'configuration-unavailable'].includes(reply.kind)) {
         return await abandon({ kind: 'investigation-failure', reason: 'Malformed agent response.' });
       }
@@ -649,6 +726,7 @@ export async function conductDialog(options: DialogOptions): Promise<DialogExecu
       if (reply.kind === 'submit') {
         // Submission before any stop enters ordinary validation; validation is not another agent turn.
         await wait(options.check);
+        budget?.charge('steps');
         let acceptance: Acceptance;
         try { acceptance = ledger.accept([{ production: handle, contribution: reply.contribution }], { intermediate: reply.intermediate === true }); } catch (error) {
           if (!(error instanceof InvalidContribution)) throw error;
@@ -669,16 +747,33 @@ export async function conductDialog(options: DialogOptions): Promise<DialogExecu
       if (reply.kind !== 'tools' || !Array.isArray(reply.requests)) return await abandon({ kind: 'investigation-failure', reason: 'Malformed tool exchange.' });
       responses = [];
       for (const candidate of reply.requests) {
-        if (++toolCalls > bounds.toolCalls) throw new LimitStop('Tool request guard reached.');
+        if (toolCalls >= bounds.toolCalls) throw new LimitStop('Tool request guard reached.');
+        budget?.charge('steps');
+        budget?.charge('toolCalls');
+        toolCalls++;
         await wait(options.check);
+        if (options.evaluate && candidate?.kind === 'evaluate') {
+          const report = await suspend(candidate);
+          alive();
+          responses.push({ tool: 'evaluation', report });
+          continue;
+        }
         const tool = parse(candidate);
         responses.push(!tool ? { tool: 'unavailable', limitations: ['Malformed or unsupported tool request; required addresses and fields must have the stated shapes. Paths and arbitrary reads are not permitted.'] }
           : contributionTools.includes(tool.kind) ? contribution(tool as ContributionTool) : await wait(() => evidence(tool as EvidenceQuery)));
       }
     }
   } catch (error) {
+    if (error instanceof TerminalFinalizationError) {
+      nestedFailures = error.failures;
+      termination = error.terminal instanceof SessionInvalidated ? 'invalidated' : 'interrupted';
+      if (!handle.closed) handle.discard(undelivered);
+      handle.close(termination);
+      throw error;
+    }
     // Acquisitions never dispatched to the agent were not delivered.
     if (!handle.closed) handle.discard(undelivered);
+    if (error instanceof SharedStop) return await abandon({ kind: 'shared-stop', reason: error.message });
     if (error instanceof LimitStop) return await abandon({ kind: 'limit-stop', reason: error.message });
     // Interruption, invalidation and defects end the execution; its production accepts nothing afterwards.
     termination = error instanceof CommandInterrupted ? 'interrupted' : error instanceof SessionInvalidated ? 'invalidated' : 'defect';
@@ -694,7 +789,7 @@ export async function conductDialog(options: DialogOptions): Promise<DialogExecu
     try { options.onReport?.({ ...report(), termination, contributionDeliveries: handle.deliveries, suppliedEvidence: handle.evidence }); }
     catch (cause) { failures.push({ phase: 'attempt-report', cause }); }
     if (failures.length) {
-      if (options.signal?.aborted) throw new TerminalFinalizationError(options.signal.reason, failures);
+      if (options.signal?.aborted) throw new TerminalFinalizationError(options.signal.reason, [...nestedFailures, ...failures]);
       // Ordinary callback/finalizer policy remains request-local.
       throw failures.at(-1)!.cause;
     }

@@ -437,6 +437,13 @@ export class ContributionLedger {
     }
   }
 
+  /** Check the fixed identity and Domain without publishing a registration or a fresh invocation. */
+  resolveInquiry(request: InvocationRequest) {
+    const { owned, domain } = this.#validatedRequest(request);
+    const prior = this.#requests.get(canonical(owned));
+    return { request: owned, domain, existing: prior ? this.invocation(prior) : undefined };
+  }
+
   /**
    * Resolve an investigation request to its invocation and Query result. An ordinary
    * equivalent request reuses both. An explicit fresh request records a new invocation
@@ -460,6 +467,9 @@ export class ContributionLedger {
     const next = this.#makeInvocation(owned, domain, this.#invocations.size, options.fresh ?? false);
     this.#position++;
     this.#publish(next.invocation, next.result, key, options.producer?.id ?? null);
+    if (options.producer && !this.#continuing.has(options.producer.id)) {
+      this.#continuing.set(options.producer.id, { handle: options.producer, submissions: [] });
+    }
     return next;
   }
 

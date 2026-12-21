@@ -335,7 +335,7 @@ export interface PartialRetention {
 /** A retained terminal failure, independent of an evaluator's disposable reporting cache. */
 export type ProductionFailure =
   | { readonly kind: 'contract-shortfall'; readonly problems: readonly SubmissionProblem[] }
-  | { readonly kind: 'limit-stop' | 'investigation-failure'; readonly reason: string }
+  | { readonly kind: 'limit-stop' | 'shared-stop' | 'investigation-failure'; readonly reason: string }
   | { readonly kind: 'invalid-submission'; readonly problems: readonly string[]; readonly category?: 'authority' }
   | { readonly kind: 'communication-failure' | 'configuration-unavailable'; readonly code: string; readonly diagnostic: string };
 

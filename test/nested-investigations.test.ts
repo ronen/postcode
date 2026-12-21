@@ -1,0 +1,612 @@
+import assert from 'node:assert/strict';
+import { writeFileSync } from 'node:fs';
+import path from 'node:path';
+import { test, type TestContext } from 'node:test';
+import { openApplication, CommandInterrupted, SessionInvalidated, SessionBusy } from '../src/lib/application/index.js';
+import type { ApplicationResult, ApplicationSession } from '../src/lib/application/index.js';
+import { applicationCatalog, captureApplicationCatalog, type ApplicationCatalog } from '../src/lib/application/catalog.js';
+import { sharedCeiling, type RequestCeiling } from '../src/lib/investigation/request-budget.js';
+import { investigationBounds } from '../src/lib/investigation/bounds.js';
+import type { DialogInput, DialogReply } from '../src/lib/contributions/dialog.js';
+import type { DeliveredAssociation, DeliveredInventory } from '../src/lib/contributions/production.js';
+import type { BookNodeId, QueryResultId } from '../src/lib/contributions/model.js';
+import { ScriptedContributionAgent, caveat, entitySubject, proseContribution } from './contribution-agent.js';
+import { temporaryDirectory } from './temporary-directory.js';
+
+const architecture = 'architectural-survey';
+const survey = { kind: 'book-survey' } as const;
+const summary = { kind: 'lens', lens: 'summarize', designation: { kind: 'name', value: 'counter' } } as const;
+const project = { kind: 'scope', scope: 'configured-project' } as const;
+const ask = (operation = architecture, subjects: unknown[] = [project], fresh = false) =>
+  ({ kind: 'evaluate', request: { operation, subjects }, fresh });
+const tools = (...requests: unknown[]): DialogReply => ({ kind: 'tools', requests });
+const inventory = (result: QueryResultId) => ({ kind: 'inventory', scope: { kind: 'result', result }, inventory: 'current-only' });
+const organizers = { 'book-survey': [architecture], 'page-situation': [architecture] };
+const catalog = (evaluationRepertoires: Record<string, string[]> = organizers): ApplicationCatalog =>
+  ({ ...applicationCatalog, evaluationRepertoires });
+const body = { summary: 'Independent finding', responsibilities: ['Count'], interactions: ['Increment'],
+  structuralContext: ['Module'], uncertainties: ['Controlled'] };
+function answer(input: DialogInput, content: unknown = body, key = 'finding', intermediate = false): DialogReply {
+  const type = input.request.operation === 'book-survey' ? 'book-survey-coverage' : input.request.operation;
+  const value = type === 'book-survey-coverage' ? { coverage: 'Counter', limitations: ['Limited'], unresolvedLeads: [], stoppingReason: 'Covered' }
+    : type === 'page-situation' ? { status: 'complete', tags: [], destinations: [], relationships: [], changes: [], coverage: 'Counter', uncertainties: [], stoppingReason: 'Covered' }
+    : content;
+  return { kind: 'submit', intermediate, contribution: { investigrams: [{ key, qualification: caveat, items: [{ key, type, body: value }],
+    declarations: [{ key, operation: 'add', target: { kind: 'result', result: input.request.result },
+      members: [{ kind: 'item', item: { investigram: { local: key }, item: key } }] }] }] } };
+}
+function reports(input: DialogInput) {
+  return input.responses.flatMap(response => response.tool === 'evaluation' ? [response.report] : []);
+}
+function data<T>(input: DialogInput, index = 0): T {
+  const response = input.responses[index]!;
+  assert.equal(response.tool, 'contribution');
+  return response.value as T;
+}
+function result(value: ApplicationResult) {
+  assert.equal(value.kind, 'answer');
+  assert.equal(value.answer.content.contract, 'contribution');
+  return { ...value, projection: value.answer.content.value.projection, reporting: value.reporting! };
+}
+async function page(session: ApplicationSession) {
+  const { projection } = result(await session.execute(summary));
+  const node = await session.book.registerPage(projection.question.request);
+  return { kind: 'page-situation' as const, page: node.id as BookNodeId, need: 'Context',
+    answers: projection.alternatives.map(({ designation }) => ({ designation })) };
+}
+type Step = (input: DialogInput, index: number, signal: AbortSignal) => DialogReply | Promise<DialogReply>;
+async function fixture(t: TestContext, step: Step, definitions = catalog(), ceiling: Partial<RequestCeiling> = {}, bounds = investigationBounds) {
+  const root = temporaryDirectory(t, 'postcode-nested-');
+  const source = path.join(root, 'counter.ts'), configPath = path.join(root, 'tsconfig.json');
+  writeFileSync(configPath, JSON.stringify({ compilerOptions: { noLib: true, types: [] }, files: ['counter.ts'] }));
+  writeFileSync(source, 'export const counter = 1;');
+  const agent = new ScriptedContributionAgent(Array.from({ length: 12 }, (_, index) => (input, signal) => step(input, index, signal)));
+  const opened = await openApplication({ configPath }, { investigation: { agent, bounds, sharedCeiling: { ...sharedCeiling, ...ceiling } } }, definitions);
+  assert.equal(opened.status, 'opened');
+  t.after(() => opened.session.close());
+  return { session: opened.session, agent, source };
+}
+
+test('admission follows captured capabilities including unresolved choices and possible prerequisites', async t => {
+  const invalid = [{ missing: [architecture] }, { functionality: ['missing'] }, { functionality: [architecture, architecture] },
+    { functionality: ['organizing-focus'] }];
+  for (const value of invalid) assert.throws(() => captureApplicationCatalog(catalog(value)), /repertoire/);
+  const operations = applicationCatalog.operations;
+  for (const mode of ['direct', 'prerequisite', 'empty']) {
+    const targets = mode === 'empty' ? [] : [architecture];
+    const definitions = { ...catalog({ [mode === 'direct' ? 'functionality' : 'clarification']: targets }),
+      operations: { ...operations, functionality: { ...operations.functionality!, possiblePrerequisites: mode === 'prerequisite' ? ['clarification'] : [] } } };
+    const { session, agent } = await fixture(t, () => ({ kind: 'ended' }), definitions);
+    targets.splice(0);
+    const missing = await session.execute({ ...summary, designation: { kind: 'name', value: 'absent' } });
+    assert.equal(!!missing.context.constraints.wholeRequestBudget, mode !== 'empty');
+    assert.equal(!!missing.attribution.budget, mode !== 'empty');
+    const unresolved = await session.execute({ kind: 'lens', lens: 'follow-up', designation: { kind: 'reference', value: 'missing' }, parameters: { option: 'x' } });
+    assert.equal(!!unresolved.attribution.budget, mode !== 'empty');
+    assert.equal((await session.execute({ kind: 'lens', lens: 'modules', designation: { kind: 'configured-project' } })).attribution.budget, undefined);
+    assert.equal(agent.inputs.length, 0);
+    const actual = result(await session.execute(summary));
+    assert.equal(actual.attribution.budget?.spent.calls, mode === 'empty' ? undefined : 1);
+    assert.equal(result(await session.execute(summary)).reporting.reused, true);
+    assert.equal(agent.inputs.length, 1);
+  }
+});
+
+test('ordered child publication, exact registration attribution, sibling reuse and separate qualified recovery', async t => {
+  let inquiry: QueryResultId;
+  const discovery = { kind: 'discovery', scope: { kind: 'questions', investigation: architecture } };
+  const { agent, session } = await fixture(t, (input, index) => {
+    if (input.request.operation === architecture) {
+      inquiry = input.request.result;
+      return answer(input, { ...body, summary: 'Independent finding'.repeat(5000) });
+    }
+    if (!index) return tools(discovery, ask(architecture, [project, project]), discovery, ask(), ask('functionality'), { ...ask(), request: { ...ask().request, lead: 'Do not transmit' } });
+    if (index === 1) return tools(inventory(inquiry));
+    if (index === 2) return tools({ kind: 'entry', entry: data<DeliveredInventory>(input).listed[0], content: true },
+      { kind: 'entry', entry: data<DeliveredInventory>(input).listed[0] });
+    if (index === 3) {
+      const entry = data<DeliveredAssociation>(input, 1);
+      const member = entry.declaration.members[0]!;
+      assert.equal(member.kind, 'item');
+      return tools({ kind: 'member', entry: entry.address, item: member.item, excerptCharacters: 100 });
+    }
+    return answer(input);
+  });
+  const first = result(await session.execute(survey));
+  assert.equal(first.failed, false);
+  const [parent, child] = agent.inputs;
+  assert.equal(agent.closes, 2);
+  assert.deepEqual(child![0]!.evaluationRepertoire, []);
+  assert.equal(child![0]!.request.subjects.length, 1);
+  assert.equal(JSON.stringify(child![0]!.request).includes('Do not transmit'), false);
+  const ordered = parent![1]!;
+  assert.deepEqual(data<{ total: number }>(ordered).total, 0);
+  assert.equal(data<{ total: number }>(ordered, 2).total, 1);
+  const batch = reports(ordered);
+  assert.deepEqual(batch.map(report => report.disposition === 'declined' ? report.reason : report.disposition),
+    ['executed', 'reused', 'outside-repertoire', 'invalid-request']);
+  assert.deepEqual(batch[1], { ...batch[0], disposition: 'reused' });
+  assert.ok(!JSON.stringify(batch).includes('Independent finding'));
+  assert.equal(parent![3]!.responses[0]!.tool, 'unavailable');
+  assert.match(JSON.stringify(parent![4]!.responses), /Independent finding/);
+  assert.equal(first.reporting.organizing!.registrations.length, 1);
+  assert.equal(first.usage.calls, 6);
+  assert.equal(first.attribution.budget!.spent.calls, 6);
+  const [caller, nested] = first.usage.attempts;
+  assert.equal(nested!.caller, caller!.attempt);
+  assert.ok(caller!.contributionDeliveries!.some(receipt => receipt.kind === 'item' && receipt.coverage === 'excerpt'));
+  const scopes = caller!.contributionDeliveries!.filter(receipt => receipt.kind === 'discovery-scope' && receipt.scope.kind === 'questions' && receipt.scope.investigation === architecture);
+  assert.ok(scopes[0]!.position < scopes[1]!.position);
+  assert.equal(first.attribution.work.filter(event => event.disposition === 'consumed' && event.outcome.nested).length, 4);
+  const again = result(await session.execute(survey));
+  assert.equal(again.reporting.reused, true);
+  assert.equal(again.attribution.budget!.spent.calls, 0);
+  assert.ok(again.attribution.budget!.spent.steps > 1);
+  assert.deepEqual(again.attribution.parents, [first.context]);
+});
+
+test('a fresh active inquiry rejects both kinds of reentry at depth before reuse and permits retained reading', async t => {
+  let active: QueryResultId, entity: unknown;
+  const definitions = catalog({ functionality: [architecture], [architecture]: ['leaf'], leaf: ['functionality', 'book-survey'] });
+  const { agent, session } = await fixture(t, (input, index) => {
+    if (input.request.operation === 'functionality') {
+      active = input.request.result;
+      entity = { kind: 'entity', entity: entitySubject(input) };
+      if (input.request.fresh && !index) return tools(ask(), ask());
+      return { kind: 'submit', contribution: proseContribution(input) };
+    }
+    if (input.request.operation === architecture) return index ? answer(input) : tools(ask('leaf'));
+    return index ? { kind: 'ended' } : tools(ask('functionality', [entity]), ask('functionality', [entity], true), inventory(active), ask('book-survey'));
+  }, { ...definitions, operations: { ...definitions.operations, leaf: { ...definitions.operations[architecture]!, id: 'leaf' } } });
+  const prior = result(await session.execute(summary));
+  const fresh = result(await session.execute({ ...summary, fresh: true }));
+  assert.equal(fresh.projection.question.result, prior.projection.question.result);
+  const leaf = agent.inputs[3]![1]!;
+  const [ordinary, forced, forbidden] = reports(leaf);
+  assert.equal(ordinary!.disposition, 'declined');
+  assert.ok(ordinary?.disposition === 'declined' && ordinary.reason === 'active-chain');
+  assert.deepEqual(ordinary.path, [active!, agent.inputs[2]![0]!.request.result, leaf.request.result, active!]);
+  assert.deepEqual(forced, ordinary);
+  assert.deepEqual(forbidden, { disposition: 'declined', reason: 'domain' });
+  assert.equal(data<DeliveredInventory>(leaf, 2).listed.length, 1);
+  assert.equal(reports(agent.inputs[1]![1]!)[1]!.disposition, 'reused');
+  assert.equal(fresh.usage.calls, 7);
+  assert.equal(fresh.attribution.budget!.spent.calls, 6);
+  assert.equal(agent.closes, 4);
+});
+
+for (const cause of ['interrupt', 'invalidate', 'defect']) test('terminal propagation at depth: ' + cause, async t => {
+  let start!: () => void, finish!: (reply: DialogReply) => void;
+  const started = new Promise<void>(resolve => { start = resolve; }), late = new Promise<DialogReply>(resolve => { finish = resolve; });
+  const definitions = catalog({ ...organizers, [architecture]: ['leaf'] });
+  const { agent, session, source } = await fixture(t, async input => {
+    if (input.request.operation === 'book-survey') return tools(ask());
+    if (input.request.operation === architecture) return tools(ask('leaf'));
+    if (cause === 'invalidate') {
+      writeFileSync(source, 'export const counter = 2;');
+      return answer(input);
+    }
+    if (cause === 'defect') throw new Error('Controlled participant defect');
+    start();
+    return late;
+  }, { ...definitions, operations: { ...definitions.operations, leaf: { ...definitions.operations[architecture]!, id: 'leaf' } } });
+  const running = session.execute(survey);
+  const rejected = assert.rejects(running, cause === 'interrupt' ? CommandInterrupted : cause === 'invalidate' ? SessionInvalidated : /Controlled participant defect/);
+  if (cause === 'interrupt') {
+    await started;
+    await assert.rejects(session.execute(survey), SessionBusy);
+    await session.interrupt();
+    finish(answer(agent.inputs[2]![0]!));
+  }
+  await rejected;
+  const termination = cause === 'defect' ? cause : cause === 'interrupt' ? 'interrupted' : 'invalidated';
+  assert.equal(session.work()!.status, termination);
+  assert.equal(session.usage().calls, 3);
+  assert.deepEqual(session.usage().attempts.map(value => value.termination), [termination, termination, termination]);
+  assert.equal(agent.closes, 3);
+  assert.equal(session.work()!.work.some(event => event.disposition === 'consumed' && event.outcome.nested), false);
+});
+
+for (const family of ['book-survey', 'page-situation']) for (const guard of ['shared', 'individual']) {
+  test(family + ' without children: ' + guard + ' exhaustion and ordinary retries', async t => {
+    let succeed = false;
+    const { session, agent } = await fixture(t, input => input.request.operation === 'functionality'
+      ? { kind: 'submit', contribution: proseContribution(input) }
+      : input.request.operation !== family || succeed ? answer(input) : tools(),
+    catalog(), { calls: guard === 'shared' ? 1 : 4 }, { ...investigationBounds, calls: guard === 'shared' ? 4 : 1 });
+    const request = family === 'book-survey' ? survey : await page(session);
+    if (family === 'page-situation') {
+      const blocked = await session.execute(request);
+      assert.equal(blocked.attribution.budget!.spent.calls, 0);
+      assert.equal(result(await session.execute(survey)).failed, false);
+    }
+    const first = result(await session.execute(request)), next = result(await session.execute(request));
+    assert.equal(first.reporting.contribution!.outcome.kind, guard === 'shared' ? 'shared-stop' : 'limit-stop');
+    assert.equal(next.reporting.reused, guard === 'individual');
+    assert.notEqual(first.context.id, next.context.id);
+    assert.equal(next.attribution.budget!.spent.calls, guard === 'shared' ? 1 : 0);
+    assert.equal(first.attribution.budget!.stopped, guard === 'shared' ? 'calls' : null);
+    if (guard === 'individual') return;
+    succeed = true;
+    const good = result(await session.execute(request));
+    assert.equal(good.failed, false);
+    succeed = false;
+    const failed = result(await session.execute({ ...request, fresh: true }));
+    assert.equal(failed.reporting.contribution!.outcome.kind, 'shared-stop');
+    const reused = result(await session.execute(request));
+    assert.equal(reused.reporting.attempt, good.reporting.attempt);
+    assert.equal(reused.reporting.reused, true);
+    assert.equal(reused.attribution.budget!.spent.calls, 0);
+    assert.equal(agent.inputs.length, agent.closes);
+  });
+}
+
+for (const published of [false, true]) test('shared stop in child preserves only accepted coverage: ' + published, async t => {
+  let retry = false;
+  const { session, agent } = await fixture(t, (input, index) => {
+    if (input.request.operation === 'functionality') return { kind: 'submit', contribution: proseContribution(input) };
+    if (input.request.operation === architecture) return retry ? answer(input) : tools();
+    if (input.request.operation === 'page-situation' || retry && index) return answer(input);
+    if (published && !index && !retry) return answer(input, body, 'first', true);
+    return tools(ask());
+  }, catalog(), { calls: published ? 3 : 2 });
+  const request = await page(session);
+  const first = result(await session.execute(survey));
+  assert.equal(first.reporting.contribution!.outcome.kind, 'shared-stop');
+  assert.deepEqual(first.usage.attempts.slice(-2).map(item => item.termination), ['shared-stop', 'shared-stop']);
+  assert.equal(first.attribution.budget!.spent.calls, published ? 3 : 2);
+  const situation = await session.execute(request);
+  assert.equal(situation.kind, published ? 'answer' : 'resolution');
+  if (situation.kind === 'resolution') assert.equal(situation.resolution.reason, 'prerequisite-not-met');
+  retry = true;
+  const again = result(await session.execute(survey));
+  assert.equal(again.reporting.reused, false);
+  assert.equal(agent.inputs.filter(inputs => inputs[0]!.request.operation === architecture).length, 2);
+});
+
+test('stop after acceptance discards undelivered reads and reports but keeps the independent outcome', async t => {
+  let retry = false;
+  const { session, agent } = await fixture(t, (input, index) => {
+    if (input.request.operation === architecture || index) return answer(input);
+    return retry ? tools(ask()) : tools({ kind: 'discovery', scope: { kind: 'questions', investigation: architecture } }, ask());
+  }, catalog(), { calls: 2 });
+  const stopped = result(await session.execute(survey));
+  assert.equal(stopped.reporting.contribution!.outcome.kind, 'shared-stop');
+  assert.equal(stopped.usage.attempts[1]!.termination, 'accepted');
+  assert.equal(stopped.usage.attempts[0]!.contributionDeliveries!.some(value => value.kind === 'discovery-scope'
+    && value.scope.kind === 'questions' && value.scope.investigation === architecture), false);
+  assert.equal(stopped.attribution.work.some(event => event.disposition === 'consumed' && event.outcome.nested), false);
+  retry = true;
+  const next = result(await session.execute(survey));
+  assert.equal(next.failed, false);
+  assert.equal(next.reporting.organizing!.registrations.length, 0);
+  assert.equal(reports(agent.inputs.at(-1)![1]!)[0]!.disposition, 'reused');
+  assert.equal(next.attribution.budget!.spent.calls, 2);
+});
+
+test('producer shortfall and partial content survive while diagnostic claims stay outside nested reports', async t => {
+  const secret = 'A retry checks cancellation before waiting';
+  const { session, agent } = await fixture(t, (input, index) => {
+    if (input.request.operation === architecture) {
+      const short = answer(input, { summary: secret });
+      assert.equal(short.kind, 'submit');
+      return { ...short, contribution: { ...short.contribution as object, report: { inability: 'Unknown. ' + secret, statement: secret } } };
+    }
+    if (!index) return tools(ask(), ask());
+    if (index === 1) {
+      const report = reports(input)[0]!;
+      assert.ok(report.disposition === 'executed' && report.partialRetention);
+      return tools({ kind: 'partial-items', production: report.production }, inventory(report.result));
+    }
+    if (index === 2) return tools({ kind: 'item', item: data<{ listed: unknown[] }>(input).listed[0] });
+    return answer(input);
+  });
+  const first = result(await session.execute(survey));
+  const [caller, child] = agent.inputs;
+  const batch = reports(caller![1]!);
+  assert.equal(child!.length, 2);
+  assert.deepEqual(batch[1], { ...batch[0], disposition: 'reused' });
+  assert.equal(batch[0]!.disposition, 'executed');
+  assert.ok(batch[0]?.disposition === 'executed' && batch[0].reportedInability && batch[0].statementWithheld && batch[0].outcome === 'contract-shortfall');
+  assert.ok(!JSON.stringify(caller![1]!.responses).includes(secret));
+  assert.ok(!JSON.stringify(caller![2]!.responses).includes(secret));
+  assert.deepEqual(data<DeliveredInventory>(caller![2]!, 1).listed, []);
+  assert.ok(JSON.stringify(caller![3]!.responses).includes(secret));
+  assert.ok(first.usage.attempts[0]!.contributionDeliveries!.some(entry => entry.kind === 'item'));
+  assert.equal(first.attribution.work.find(event => event.outcome.execution)?.outcome.execution!.report!.statement, secret);
+});
+
+
+for (const empty of [false, true]) test('only the inventory reader depends on changed answers, initially empty: ' + empty, async t => {
+  let read = false, change = false, initial = true;
+  const { session, agent } = await fixture(t, (input, index) => {
+    if (input.request.operation === architecture) {
+      if (empty && initial) return { kind: 'ended' };
+      return answer(input);
+    }
+    if (!index) return tools(ask(architecture, [project], change));
+    if (index === 1 && read) {
+      const report = reports(input)[0]!;
+      assert.ok(report.result);
+      return tools(inventory(report.result));
+    }
+    return answer(input);
+  });
+  const publish = async () => result(await session.execute({ ...survey, fresh: true })).reporting.contribution!.answers[0]!.designation;
+  await publish();
+  initial = false;
+  const without = await publish();
+  read = true;
+  const withInventory = await publish();
+  assert.deepEqual(reports(agent.inputs[2]![1]!), reports(agent.inputs[3]![1]!));
+  assert.equal(data<DeliveredInventory>(agent.inputs[3]![2]!).listed.length, empty ? 0 : 1);
+  read = false;
+  change = true;
+  await publish();
+  const causes = async (association: typeof without) => (await session.book.acquire({ association })).uses[0]!.status.producing;
+  assert.deepEqual(await causes(without), []);
+  assert.equal((await causes(withInventory)).length, 1);
+});
+
+test('caller catalogue changes while waiting affect the earlier publication, followed by an exact notice', async t => {
+  let module: unknown;
+  const { session, agent } = await fixture(t, (input, index) => {
+    if (input.request.operation === 'functionality') {
+      module = entitySubject(input);
+      return { kind: 'submit', contribution: proseContribution(input) };
+    }
+    if (input.request.operation === architecture) {
+      const publication = answer(input);
+      assert.equal(publication.kind, 'submit');
+      const owner = (publication.contribution as { investigrams: object[] }).investigrams[0];
+      return { kind: 'submit', contribution: { investigrams: [{ ...owner,
+        attributes: [{ key: 'boundary', entity: module, type: 'concern', label: 'Boundary', meaning: 'Which component owns counting?' }] }] } };
+    }
+    if (!index) return tools({ kind: 'attribute-catalogue', informand: module });
+    if (index === 1) return answer(input, body, 'before', true);
+    if (index === 2) return tools({ kind: 'attribute-catalogue', informand: module },
+      ask(architecture, [{ kind: 'entity', entity: module }]), { kind: 'attribute-catalogue', informand: module });
+    return answer(input, body, 'after');
+  });
+  await session.execute(summary);
+  const completed = result(await session.execute(survey));
+  const resumed = agent.inputs[1]![3]!;
+  assert.equal(reports(resumed)[0]?.disposition, 'executed');
+  assert.ok(resumed.notices.some(notice => 'operation' in notice && notice.operation === 'establish'));
+  const deliveries = completed.usage.attempts[1]!.contributionDeliveries!.filter(value => value.kind === 'attribute-catalogue');
+  assert.equal(deliveries.length, 3);
+  assert.ok(deliveries[1]!.position < deliveries[2]!.position);
+  const publications = completed.projection.alternatives;
+  assert.equal(publications.length, 2);
+  for (const { designation } of publications) {
+    const use = (await session.book.acquire({ association: designation })).uses[0]!;
+    assert.equal(use.status.producing.some(cause => cause.operation === 'establish'), designation.declaration === 'before');
+  }
+});
+
+test('host steps bound repeated sibling reuse and leave the admitted child available', async t => {
+  const { session, agent } = await fixture(t, input => input.request.operation === architecture ? answer(input)
+    : tools(...Array.from({ length: 30 }, () => ask())), catalog(), { steps: 20 });
+  const first = result(await session.execute(survey));
+  assert.equal(first.attribution.budget?.stopped, 'steps');
+  assert.equal(first.attribution.budget!.spent.steps, 20);
+  assert.equal(first.usage.calls, 2);
+  assert.ok(first.attribution.work.filter(event => event.disposition === 'reused' && event.current.role === 'nested-evaluation').length > 1);
+  const retry = result(await session.execute(survey));
+  assert.equal(retry.attribution.budget!.spent.calls, 1);
+  assert.equal(agent.closes, 3);
+});
+
+test('a new mandatory input can be refused without registration while another child still fits', async t => {
+  const big = { ...applicationCatalog.operations[architecture]!, id: 'big', objective: 'x'.repeat(400_000) };
+  const { session, agent } = await fixture(t, (input, index) => {
+    if (input.request.operation === architecture || index) return answer(input);
+    return tools(ask('big'), ask());
+  }, { ...catalog({ 'book-survey': ['big', architecture] }), operations: { ...applicationCatalog.operations, big } }, { characters: 300_000 });
+  const completed = result(await session.execute(survey));
+  assert.equal(completed.failed, false);
+  assert.equal(agent.inputs.length, 2);
+  const [declined, executed] = reports(agent.inputs[0]![1]!);
+  assert.deepEqual(declined, { disposition: 'declined', reason: 'mandatory-input' });
+  assert.equal(executed!.disposition, 'executed');
+  assert.equal((await session.book.discover({ kind: 'questions', investigation: 'big' })).total, 0);
+});
+
+test('subject-dependent authority is resolved before nested reuse and before registration', async t => {
+  const selected = { ...applicationCatalog.operations.clarification!, domain: 'subjects' as const };
+  const { session, agent } = await fixture(t, (input, index) => {
+    if (input.request.operation === 'book-survey') return input.request.fresh && !index ? tools(ask(architecture, [project], true)) : answer(input);
+    if (input.request.operation === 'functionality') return { kind: 'submit', contribution: proseContribution(input) };
+    if (input.request.operation === architecture && !index) return tools(ask('clarification', [allowed]), ask('clarification', [forbidden]));
+    if (input.request.operation === architecture) return answer(input);
+    return { kind: 'ended' };
+  }, { ...catalog({ ...organizers, [architecture]: ['clarification'] }),
+    operations: { ...applicationCatalog.operations, clarification: selected } });
+  const allowed = { kind: 'designation', association: result(await session.execute(summary)).projection.alternatives[0]!.designation };
+  const forbidden = { kind: 'designation' as const, association: result(await session.execute(survey)).projection.alternatives[0]!.designation };
+  // An Architecture caller cannot initiate a Book execution, even after a direct compatible execution.
+  const askFromSurvey = async () => {
+    await session.execute({ ...survey, fresh: true });
+    return reports(agent.inputs.findLast(inputs => inputs[0]!.request.operation === architecture)![1]!);
+  };
+  assert.deepEqual((await askFromSurvey()).map(report => report.disposition === 'declined' ? report.reason : report.disposition), ['executed', 'domain']);
+  const direct = result(await session.execute({ kind: 'lens', lens: 'explain', designation: { kind: 'selection', subject: forbidden } }));
+  assert.equal(direct.failed, true);
+  assert.deepEqual((await askFromSurvey()).map(report => report.disposition === 'declined' ? report.reason : report.disposition), ['reused', 'domain']);
+});
+
+
+test('shared time includes suspended work exactly once and resumed guards keep their own remainder', async t => {
+  const { session, agent } = await fixture(t, async (input, index) => {
+    if (input.request.operation === architecture) {
+      await new Promise(resolve => setTimeout(resolve, 60));
+      return answer(input);
+    }
+    return index ? answer(input) : tools(ask());
+  });
+  const done = result(await session.execute(survey));
+  const [parent, child] = done.usage.attempts;
+  const [before, after] = agent.inputs[0]!;
+  assert.equal(after!.remaining.calls, before!.remaining.calls - 1);
+  assert.equal(after!.remaining.shared!.calls, before!.remaining.shared!.calls - 2);
+  assert.ok(before!.remaining.shared!.milliseconds - after!.remaining.shared!.milliseconds >= child!.elapsedMilliseconds);
+  assert.ok(parent!.elapsedMilliseconds - parent!.spent!.milliseconds >= child!.elapsedMilliseconds);
+  assert.ok(done.attribution.budget!.spent.milliseconds >= parent!.elapsedMilliseconds);
+  assert.equal(done.attribution.budget!.spent.characters, parent!.spent!.characters + child!.spent!.characters);
+  assert.equal(done.attribution.budget!.spent.toolCalls, parent!.spent!.toolCalls + child!.spent!.toolCalls);
+  assert.equal(done.usage.missingCalls, 3);
+});
+
+test('shared deadline interrupts a pending child, settles the caller and keeps the Session valid', async t => {
+  const { session, agent } = await fixture(t, (input, _index, signal) => {
+    if (input.request.operation !== architecture) return tools(ask());
+    return new Promise(resolve => signal.addEventListener('abort', () => resolve(answer(input)), { once: true }));
+  }, catalog(), { milliseconds: 1500 });
+  const stopped = result(await session.execute(survey));
+  assert.equal(stopped.attribution.budget!.stopped, 'milliseconds');
+  assert.deepEqual(stopped.usage.attempts.map(attempt => attempt.termination), ['shared-stop', 'shared-stop']);
+  assert.equal(agent.closes, 2);
+  await session.check();
+});
+
+test('service failure is optional and transient, completed sibling failure is reusable, fresh is local', async t => {
+  let child = 0;
+  const { session, agent } = await fixture(t, (input, index) => {
+    if (input.request.operation === architecture) {
+      child++;
+      if (child === 1) return { kind: 'communication-failure', diagnostic: 'Producer claim', code: 'test' };
+      if (child === 2) return { kind: 'ended' };
+      return answer(input);
+    }
+    if (index) return answer(input);
+    return input.request.fresh ? tools(ask()) : tools(ask(), ask(), ask(), ask(architecture, [project], true));
+  });
+  const first = result(await session.execute(survey));
+  assert.equal(first.failed, false);
+  const nested = reports(agent.inputs[0]![1]!);
+  assert.deepEqual(nested.map(report => report.disposition === 'declined' ? report.reason : [report.disposition, report.outcome]), [
+    ['executed', 'communication-failure'], ['executed', 'investigation-failure'], ['reused', 'investigation-failure'], ['executed', 'accepted'],
+  ]);
+  assert.ok(!JSON.stringify(nested).includes('Producer claim'));
+  const second = result(await session.execute({ ...survey, fresh: true }));
+  assert.equal(second.failed, false);
+  assert.equal(second.attribution.budget!.spent.calls, 2);
+  assert.deepEqual(reports(agent.inputs.at(-1)![1]!), [{ ...nested[3], disposition: 'reused' }]);
+  assert.equal(child, 3);
+});
+
+test('direct and nested Architectural Survey share compatible history across distinct limits', async () => {
+  const { contributionEvaluation } = await import('../src/lib/contributions/evaluation.js');
+  const { sessionLedger } = await import('../src/lib/contributions/modules.js');
+  const { resultContract } = await import('../src/lib/contributions/operations.js');
+  const { MemoryProgramRecordStore } = await import('../src/lib/memory-store.js');
+  const { InvestigationUsage } = await import('../src/lib/investigation/usage.js');
+  const { session } = await import('./contribution-helpers.js');
+  for (const prior of [true, false]) {
+    const { operations } = captureApplicationCatalog(catalog());
+    const store = new MemoryProgramRecordStore(), ledger = sessionLedger(store, session, operations);
+    let retrying = false;
+    const agent = new ScriptedContributionAgent([
+      input => input.request.operation === architecture ? retrying ? answer(input) : tools()
+        : tools(...(prior ? [ask()] : []), ask(architecture, [project], true)),
+      () => tools(),
+    ]);
+    const evaluation = contributionEvaluation(store, ledger, { lookup: () => undefined, query: () =>
+      ({ status: 'available', records: [], selected: [], limitations: [] }) }, new InvestigationUsage(),
+    { agent, operations, bounds: { ...investigationBounds, calls: 2 }, sharedCeiling: { ...sharedCeiling, calls: 2 } },
+    async () => {}, new AbortController().signal);
+    const run = (name: string) => {
+      const operation = operations[name]!, id = operation.resultContracts![0]!;
+      return evaluation.evaluate({ operation: name, subjects: [{ role: null, subject: project }], context: [], parameters: {}, resultContract: id },
+        operation, resultContract(id)!, { subject: session });
+    };
+    const earlier = prior ? await run(architecture) : null;
+    if (earlier) assert.equal(earlier.execution!.outcome.kind, 'limit-stop');
+    const stopped = await run('book-survey');
+    assert.equal(stopped.execution!.outcome.kind, 'shared-stop');
+    const attempts = ledger.productions().filter(p => p.invocation && ledger.invocation(p.invocation).request.operation === architecture);
+    assert.equal(attempts.length, prior ? 2 : 1);
+    const last = attempts.at(-1)!.outcome;
+    assert.ok(last.kind === 'no-contribution' && last.failure.kind === 'shared-stop');
+    retrying = true;
+    const retry = await run(architecture);
+    assert.equal(retry.reused, prior);
+    if (prior) assert.equal(retry.attempt!.id, earlier!.execution!.production.id);
+    else assert.equal(retry.execution!.outcome.kind, 'accepted');
+  }
+});
+
+
+test('child revision, alternatives, failed fresh work and last withdrawal keep reporting separate from standing', async t => {
+  let phase = 0;
+  const counts: number[] = [];
+  const { session, agent } = await fixture(t, (input, index) => {
+    if (input.request.operation === architecture) {
+      if (phase === 3) return { kind: 'ended' };
+      if (phase === 2 || phase === 4) {
+        const previous = input.responses.find(response => response.tool === 'contribution' && response.kind === 'designations');
+        assert.ok(previous?.tool === 'contribution');
+        const displaces = (previous.value as DeliveredAssociation[]).map(entry => entry.address);
+        const grounds = { text: 'Rechecked against the captured basis.' };
+        if (phase === 4) return { kind: 'submit', contribution: { investigrams: [{ key: 'revision', qualification: caveat,
+          declarations: [{ key: 'remove', operation: 'withdraw', displaces, grounds }] }] } };
+        return { kind: 'submit', contribution: { investigrams: [{ key: 'revision', qualification: caveat,
+          items: [{ key: 'updated', type: architecture, body }], declarations: [{ key: 'answer', operation: 'supersede',
+            target: { kind: 'result', result: input.request.result }, displaces, grounds,
+            members: [{ kind: 'item', item: { investigram: { local: 'revision' }, item: 'updated' } }] }] }] } };
+      }
+      return answer(input);
+    }
+    if (!index) return tools(ask(architecture, [project], phase < 5));
+    if (index === 1) return tools(inventory(reports(input)[0]!.result!));
+    counts.push(data<DeliveredInventory>(input).listed.length);
+    return answer(input);
+  });
+  for (; phase < 6; phase++) assert.equal(result(await session.execute({ ...survey, fresh: true })).failed, false);
+  assert.deepEqual(counts, [1, 2, 1, 1, 0, 0]);
+  const parents = agent.inputs.filter(inputs => inputs[0]!.request.operation === 'book-survey');
+  const last = reports(parents[4]![1]!)[0]!;
+  assert.ok(last.disposition === 'executed' && last.fulfillment === 'no-answer-supplied');
+  assert.deepEqual(reports(parents[5]![1]!), [{ ...last, disposition: 'reused' }]);
+});
+
+test('an independent acquired question scope changes only on first registration, with caller attribution', async t => {
+  let entity: unknown;
+  const discovery = { kind: 'discovery', scope: { kind: 'questions', investigation: architecture } };
+  const { session, agent } = await fixture(t, (input, index) => {
+    if (input.request.operation === 'functionality') {
+      entity = { kind: 'entity', entity: entitySubject(input) };
+      return { kind: 'submit', contribution: proseContribution(input) };
+    }
+    if (input.request.operation === architecture) return index ? answer(input) : tools(discovery);
+    if (!index) return tools(ask());
+    if (index === 1) return tools(ask(architecture, [entity]), ask(architecture, [entity]), inventory(reports(input)[0]!.result!));
+    if (index === 2) return tools({ kind: 'entry', entry: data<DeliveredInventory>(input, 2).listed[0], content: true });
+    return answer(input);
+  });
+  await session.execute(summary);
+  const completed = result(await session.execute(survey));
+  const selected = data<DeliveredAssociation>(agent.inputs[1]![3]!);
+  assert.equal(selected.status.producing.length, 1);
+  const registration = selected.status.producing[0]!;
+  assert.equal(registration.operation, 'register');
+  assert.equal(registration.event.production, completed.reporting.attempt);
+  assert.equal(completed.reporting.organizing!.registrations.length, 2);
+  assert.equal(agent.inputs.length, 4);
+});
+
+test('an exhausted allowance stops before nested registration, including on an oversized reply', async t => {
+  for (const dimension of ['calls', 'characters', 'toolCalls', 'steps']) {
+    const { session, agent } = await fixture(t, input => dimension === 'characters'
+      ? tools({ kind: 'evaluate', request: { operation: architecture, subjects: [project], lead: 'x'.repeat(300_000) } })
+      : input.request.operation === 'book-survey' ? tools(ask()) : answer(input),
+    catalog(), { [dimension]: dimension === 'characters' ? 200_000 : 1 });
+    const stopped = await session.execute(survey);
+    assert.equal(stopped.attribution.budget!.stopped, dimension);
+    assert.equal(stopped.attribution.status, 'failed');
+    assert.equal((await session.book.discover({ kind: 'questions', investigation: architecture })).total, 0);
+    assert.equal(stopped.usage.calls, dimension === 'calls' || dimension === 'characters' ? 1 : 0);
+    assert.equal(agent.closes, agent.inputs.length);
+    if (dimension === 'characters') assert.ok(stopped.attribution.budget!.spent.characters > 300_000);
+  }
+});
