@@ -7,6 +7,7 @@ Scope: Session information structure, establishment, amendment, classification a
 Superseded in part:
 
 - [Inquiry and book attributes](#inquiry-and-book-attributes), only the Book relationship row, by [Separate relationship attributes](book-relationship-descriptions.md#separate-relationship-attributes).
+- [Domain of an attribute](#domain-of-an-attribute), the exception for Book producers to publish or revise Architecture definitions and entries, by [Publication and revision](independent-architectural-authorship.md#publication).
 
 Supersedes:
 

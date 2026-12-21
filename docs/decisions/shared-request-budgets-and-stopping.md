@@ -1,7 +1,7 @@
 # Shared request budgets and stopping
 
-Status: in preparation
-Decided: pending
+Status: accepted
+Decided: 2026-12-21
 Arising from: [Independent architectural authorship and nested investigations](../plans/nested-investigations.md)
 Scope: Shared limits for requests that can initiate nested evaluation, with operational attribution and stopping across the request
 Supersedes:

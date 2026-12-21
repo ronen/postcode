@@ -1,9 +1,13 @@
 # Attribute discovery and qualified acquisition
 
-Status: accepted
+Status: partially superseded
 Decided: 2026-12-17
 Arising from: [Information model and dependency tracking](../plans/information-model.md)
 Scope: attribute catalogue, value and history selection, name resolution and delivery roles
+Superseded in part:
+
+- [Selecting values and history](#selecting-values-and-history), only the example of Book Survey supplying an Architectural Survey answer, by [Discovery and placement](independent-architectural-authorship.md#discovery).
+
 Supersedes:
 
 - [Acquisition, baseline context and discovery](association-organization-and-exposure.md#acquisition-baseline-context-and-discovery), the Entity baseline, identification and topic scopes, by [Attribute catalogue](#attribute-catalogue) and [Selecting values and history](#selecting-values-and-history).

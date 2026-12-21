@@ -59,31 +59,40 @@ When the last remaining accepted decision in a partially superseded record is la
 
 This directory's `README.md` is also the entry point for decisions. Once decision records exist, maintain a concise list of currently accepted decisions here, linking to their records without duplicating their contents.
 
+## Reading earlier decisions
+
+Use the [lifecycle reading rules](investigation-lifecycle-and-outcomes.md#reading) for earlier uses of investigation, Query result, production, evaluation and attempt. Follow the scoped supersession links for changes in definitions, permissions and obligations.
+
 ## Accepted decisions
+
+- [Investigation lifecycle and outcomes](investigation-lifecycle-and-outcomes.md)
+- [Independent architectural authorship](independent-architectural-authorship.md)
+- [Nested evaluation and acquisition](nested-evaluation-and-acquisition.md)
+- [Shared request budgets and stopping](shared-request-budgets-and-stopping.md)
 
 - [Delivery of displacement grounds](displacement-grounds.md)
 - [Dependency recognition coverage by module and method](dependency-recognition-coverage.md)
 - [Book relationship descriptions](book-relationship-descriptions.md)
 
-- [Attributes and qualified entries](attributes-and-entries.md) — partially superseded for the list of Book relationship attributes.
-- [Attribute discovery and qualified acquisition](attribute-acquisition.md)
-- [Publication inputs and causes for reconsideration](publication-dependencies.md)
+- [Attributes and qualified entries](attributes-and-entries.md) — partially superseded for the Book relationship list and the Architecture output exception.
+- [Attribute discovery and qualified acquisition](attribute-acquisition.md) — partially superseded for the organizer-supplied Architectural Survey example.
+- [Publication inputs and causes for reconsideration](publication-dependencies.md) — partially superseded for the authorship premise of the competing Architecture entries example.
 
 - [Inquiry establishment and contract-conforming answers](inquiry-establishment-and-answer-acceptance.md)
 - [Declared association dependencies and answer membership](declared-association-dependencies.md) — partially superseded for sensitivity to alternatives, cause propagation and timing.
 - [Answer revision authority for direct focused investigations](focused-answer-revision-authority.md)
-- [Focused book organization investigations](focused-book-organization.md) — partially superseded for Entity inventories and the dependency effect of review and examination.
+- [Focused book organization investigations](focused-book-organization.md) — partially superseded for Entity inventories, the dependency effect of review and examination, and Architectural Survey authorship.
 
-- [Book map objects and qualified access](book-map-and-qualified-access.md) — partially superseded for focused work, book attributes, tag dependencies, timing and propagation.
-- [Book organizing and account investigations](book-organizing-investigations.md) — partially superseded for focused assessments, coverage, identity, answer acceptance, startup roles and publication inputs.
+- [Book map objects and qualified access](book-map-and-qualified-access.md) — partially superseded for focused work, book attributes, tag dependencies, timing, propagation and internal account execution.
+- [Book organizing and account investigations](book-organizing-investigations.md) — partially superseded for focused assessments, coverage, identity, answer acceptance, startup roles, publication inputs, architectural accounts and the rationale for organizer supply.
 - [Survey-answer authority and reuse of existing map pages](book-organizing-authority.md)
-- [Investigation audience, domain and discovery](investigation-audience-and-domain.md) — partially superseded for explicit inquiry discovery and the focused account example.
+- [Investigation audience, domain and discovery](investigation-audience-and-domain.md) — partially superseded for explicit inquiry discovery, the focused account example, producer Domain authority and the rationale for organizer authorship.
 
 - [Share terminal finalization for Session invalidation and abort](terminal-session-invalidation.md)
 - [Retire the investigation CLI while preserving the application](cli-shell-retirement.md) — partially superseded only as to the abort-only scope of terminal finalization.
 - [Execution ownership and cancellation](execution-ownership-and-cancellation.md) — partially superseded; resource ownership and unaffected acquisition/validation obligations remain.
 - [Precise subject designations and unsuccessful lookup bindings](precise-subject-designations-and-lookup-bindings.md) — partially superseded; precise-ID validation remains while compact alias allocation/acceptance retires.
-- [Common qualified analysis contributions](common-analysis-contributions.md) — partially superseded for organizing submissions, inquiry identity, answer acceptance, partial retention and Entity identification.
+- [Common qualified analysis contributions](common-analysis-contributions.md) — partially superseded for organizing submissions, inquiry identity, answer acceptance, partial retention, Entity identification, lifecycle definitions, nested evaluation and limit outcomes.
 - [Association organization and actual exposure](association-organization-and-exposure.md) — partially superseded for targets, declarations, acceptance, acquisition, exposure and reconsideration. See the record's mappings for continuing obligations.
 - [Qualified application answers over retained contributions](qualified-answers-over-contributions.md) — partially superseded; see the record’s heading mapping.
 - [Separate investigation-attempt diagnostics from retained answers](investigation-attempts-and-answer-outcomes.md)

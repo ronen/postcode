@@ -1,7 +1,7 @@
 # Independent architectural authorship
 
-Status: in preparation
-Decided: pending
+Status: accepted
+Decided: 2026-12-21
 Arising from: [Independent architectural authorship and nested investigations](../plans/nested-investigations.md)
 Scope: Domain authority, Architectural Survey and the capabilities of Book organizers
 Supersedes:

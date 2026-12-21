@@ -4,6 +4,10 @@ Plans in this directory describe future work that the human has explicitly appro
 
 Use descriptive, unnumbered filenames, such as `initial-product-slice.md` or `agent-context-exchange.md`. Do not encode priority or sequence in filenames. Express dependencies and ordering in the plan itself or in a current roadmap when one becomes necessary.
 
+## Approved plans
+
+- [Independent architectural authorship and nested investigations](nested-investigations.md) — let organizers request and use independently produced architectural accounts within one bounded request.
+
 ## Completed work
 
 - [Information model and dependency tracking](information-model.md) — implemented qualified attribute entries, purpose-specific acquisition and reconsideration warnings traced to publication inputs and current references. The [implementation task](../../records/tasks/2026-12-17-information-model.md) closed on 2026-12-18.

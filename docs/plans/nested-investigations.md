@@ -1,6 +1,6 @@
 # Independent architectural authorship and nested investigations
 
-Status: in preparation
+Status: approved
 Created: 2026-12-21
 Updated: 2026-12-21
 
@@ -299,6 +299,7 @@ Exercise the real authorization, accounting and delivery paths.
 | Coverage at exhaustion | Exhaust the shared budget in a child during an initial Book Survey, with and without qualifying intermediate coverage. In the same valid Session check that Page Situation can proceed only in the first case. Verify that unpublished changes never qualify. |
 | Organizer exhaustion without nesting | For each organizer, exhaust only the shared ceiling without making a nested call. With no earlier reusable outcome, repeat the ordinary request at the same ceiling. Verify a new execution, separate authorization and spending for each request, and no automatic retry. Repeat with an earlier compatible outcome and a fresh execution that exhausts the ceiling. Verify ordinary reuse of the earlier outcome. Contrast an individual guard reached first, where ordinary reuse returns that stop without another execution. |
 | Stopping and reuse | Exhaust the shared budget before dispatch, inside a child and after child acceptance. Repeat with and without earlier compatible outcomes for child and origin. Check subsequent ordinary and fresh evaluation of each. Contrast an individual guard, a service failure and a reusable investigation failure. |
+| Reuse across direct and nested requests | Within one valid Session, use the same Architectural Survey inquiry and compatible method for both routes. Stop a direct execution at an individual guard. Verify that an ordinary nested request reuses that stop without a new execution. Then request a fresh nested execution and stop it solely by exhausting the organizer's shared ceiling. Verify that an ordinary direct request skips the shared stop and reuses the earlier eligible outcome. Repeat the shared stop on an inquiry with no earlier reusable outcome and check that the direct request starts a new execution. |
 | Resources and lifecycle | Exercise uneven spending, repeated reuse and host-only loops. Pause and resume a justified local timer while shared time advances. Cancel and invalidate at depth. Check terminal cause, no late acceptance, usage counted once, cleanup, and attribution for every level. Fail the caller after child acceptance in a valid Session and acquire the retained work. |
 
 <a id="live"></a>

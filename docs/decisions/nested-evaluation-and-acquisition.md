@@ -1,7 +1,7 @@
 # Nested evaluation and acquisition
 
-Status: in preparation
-Decided: pending
+Status: accepted
+Decided: 2026-12-21
 Arising from: [Independent architectural authorship and nested investigations](../plans/nested-investigations.md)
 Scope: Evaluation requested by a running investigator within a Session request
 Supersedes:

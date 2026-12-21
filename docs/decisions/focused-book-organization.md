@@ -9,6 +9,7 @@ Superseded in part:
 - [Title and organizing brief in the answer](#title-and-organizing-brief-in-the-answer), only the exclusion of a historical-review exemption, by [Publication inputs](publication-dependencies.md#publication-inputs).
 - [Independent execution and access](#independent-execution-and-access), only the dependency effect of startup material supplied for review or examination, by [Delivery roles](attribute-acquisition.md#delivery-roles).
 - [Architectural Survey](#architectural-survey), only the existing Entity inventory forms, by [Selecting values and history](attribute-acquisition.md#selecting-values-and-history).
+- [Architectural Survey](#architectural-survey), the premise that an organizer may produce the original architectural account, by [Discovery and placement](independent-architectural-authorship.md#discovery).
 
 Supersedes:
 
