@@ -192,24 +192,50 @@ revision. The observed costs cannot isolate a model or policy effect.
   every step after the first survey revisited existing evidence or
   judgments. The fresh survey updated the guide without rereading source.
 
-## Recommendation for the human decision
+<a id="review-decision"></a>
+## Decision to proceed to integrated review
 
-I would keep independent authorship and the present bounds for a
-request that needs reusable judgments across policies. The separation
-and ability to investigate a specific dispute justify that cost here.
-I would avoid assuming this is affordable for routine page work. The
-first information model sequence used less than half the input.
-The current sequence
-still left five questions unanswered. Investigate repeated broad
-acquisitions and the usefulness of accumulated warnings before increasing
-the budget or extending delegation.
+The [human decision](../../tasks/2026-12-21-nested-investigations.md#follow-ups)
+is to retain the adopted authorship and budget rules and proceed to
+integrated review without revising the governing decisions. The Book-only
+change left independent accounts and readers unaffected, and the organizer
+could investigate and report a specific dispute. Those benefits justify
+retaining the design. **Whether they justify its ongoing operational cost
+remains an open empirical question.**
 
-The shared ceiling bounded possible repetition, with substantial headroom
-in each observed request. Separate dimensions protect against long waits,
-many small steps and large repeated histories. There was no observed need
-for a caller reserve. The active-chain check cannot detect a succession of
-completed requests that make no progress. Distinguishing that case from
-a useful fresh comparison would require comparing changed state and
-outstanding work. None of the observed repeats established a need for
-that mechanism. Leave the prerequisite, correction channel, budget and
-authorship policy to human decision. No later capability is selected here.
+The application sequence used more than twice the input of the first
+information model sequence. The model and scope differed, so this comparison
+cannot attribute the increase to independent authorship alone. No request
+exhausted its shared budget. The direct node attempt hit a separate
+individual elapsed-time limit.
+
+### Two concerns for follow-up
+
+* **Duplicated source exploration.** In the [application sequence](application.md),
+  the independent investigators read all five files Book Survey read and
+  all four files Page Situation read. The [second Session](trace.json)
+  showed overlap on six of six and one of two files respectively. Its
+  organizer also checked a retry test that the investigator had not read.
+  Measure which repeated reads help select subjects or check a disputed
+  claim and which could be avoided by consulting a qualified account
+  first. Preserve independent authorship and each producer's own evidence
+  requirements. File overlap alone does not measure avoidable spending.
+* **Potentially low-value warnings through legitimate Architecture
+  dependencies.** In the [registration controls](controls.md), registering
+  the bulkhead question left both retry readers unaffected. Investigating
+  it then produced five mechanical additions that reached each reader
+  through the retry inventory and standing alternatives. These changes
+  said little about cancellation during the wait. When planning how to
+  reassess a flagged judgment, examine how often following such warnings
+  changes the judgment or its qualifications and how much work those
+  checks require.
+
+## Implementation recommendation
+
+Retain the shared ceiling and active-chain check. Separate dimensions
+protect against long waits, many small steps and large repeated histories.
+There was no observed need for a caller reserve. The active-chain check
+cannot detect a succession of completed requests that make no progress.
+Distinguishing that case from a useful fresh comparison would require
+comparing changed state and outstanding work. None of the observed repeats
+established a need for that mechanism. No later capability is selected here.
