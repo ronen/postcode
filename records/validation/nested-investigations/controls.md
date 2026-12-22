@@ -33,6 +33,7 @@ on the interim answer had seven immediate routes in total. None of these
 six changes was caused by the nested survey. Subsequent registration of
 the scripted functionality page added a seventh, separate cause.
 
+<a id="disputed-items"></a>
 ## A false statement at the beginning of a large answer
 
 The [retry loop](https://github.com/connor4312/cockatiel/blob/80b5ed67966dfcc5410a912285fcb3eeb2dc5e5e/src/RetryPolicy.ts#L102-L131)
@@ -70,13 +71,26 @@ names the two **items** `738632944720/claim` and
 answers stand. Neither answer association lists the report. Immediately
 after publication neither had a producing or membership cause.
 
-This matters for disclosure. An [association-targeted control](../../../test/book-foundation.test.ts)
-checks for the “Book-domain metadata withheld.” indication. Here the
-targets are items. The [association status](../../../src/lib/contributions/status.ts)
-contains no such metadata to filter. The trial retained status and reader
-notices, not the literal text of those reader responses. There is no
-evidence of a reconsideration warning from this report. A consumer of the
-older answer can still encounter the false guarantee.
+The [integrated review](../../reviews/nested-investigations/2026-12-21-integrated-round-1-claude-findings.md) found a disclosure gap
+in the trial version (`aff8f07b`). Client answer support included the report.
+A later Book investigator could not discover the comparison by reading
+either item, even through its entry. The false guarantee remained visible.
+An Architecture investigator received no indication that Book metadata
+had been withheld. Reports targeting entries already worked. This finding
+comes from code inspection and controlled reproduction. The trial retained
+status and notices without the literal reader responses.
+
+After the trial, [controlled tests](../../../test/book-foundation.test.ts)
+verified that complete items, excerpts and entries without content
+identify the comparison for Book readers. Architecture readers receive
+“Book-domain metadata withheld.” The comparison still leaves both
+answers standing and creates no reconsideration warning. The
+[hosted protocol test](../../../test/contribution-hosted.test.ts) checks
+that a reader can request the report by its delivered reference. In
+a separate scripted Session with the default catalog, a fresh Book Survey
+found the same report reference on both items and fetched its grounds.
+A fresh Architectural Survey saw only the withholding indication. These
+checks used no further hosted inference.
 
 The fresh survey established a retry attribute at position 26. This
 affected the earlier six-module account through the retry catalogue

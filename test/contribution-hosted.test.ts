@@ -232,6 +232,19 @@ test('common native findings translate typed references while literal and unknow
 });
 
 
+test('a report referenced by an item can be acquired through its scoped metadata handle', () => {
+  const codec = contributionProtocol.codec();
+  const report = { investigram: id('investigram', '9'), metadata: 'inconsistency', key: 'abort-wait-disagreement' };
+  const message = codec.message({ ...input, domain: 'book', responses: [
+    { tool: 'contribution', kind: 'item', value: { address: { investigram, item: 'claim' }, inconsistencies: [report] } }] });
+  const encoded = (message.responses as { value: { inconsistencies: typeof report[] } }[])[0]!.value.inconsistencies[0]!;
+  assert.notEqual(encoded.investigram, report.investigram);
+  assert.equal(encoded.key, report.key);
+  assert.deepEqual(codec.tools({ requests: [{ kind: 'metadata', address: encoded }] }),
+    { kind: 'tools', requests: [{ kind: 'metadata', address: report }] });
+  codec.close();
+});
+
 test('explicit input context uses the same scoped wire handles as delivered content', () => {
   const codec = contributionProtocol.codec();
   const context = [{ kind: 'content' as const, item: { investigram, item: 'model' }, component: 'state:idle' }];

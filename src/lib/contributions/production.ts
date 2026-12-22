@@ -37,7 +37,12 @@ export interface DeliveredOwner {
   readonly causes: readonly Cause[];
   readonly withheld: readonly string[];
 }
+const withheldMetadata = 'Book-domain metadata withheld.';
+
 export interface DeliveredItem {
+  /** Reports on this exact item. Reading a report's grounds requires a separate acquisition. */
+  readonly inconsistencies: readonly MetadataAddress[];
+  readonly withheld: readonly string[];
   readonly domain: InvestigationDomain;
   readonly address: ItemAddress;
   readonly owner: DeliveredOwner;
@@ -84,6 +89,10 @@ export interface DeliveredChange {
    */
   readonly standing: Standing | null;
 }
+interface MemberInconsistencies {
+  readonly item: ItemAddress;
+  readonly inconsistencies: readonly MetadataAddress[];
+}
 export interface DeliveredAssociation {
   readonly address: AssociationAddress;
   readonly declaration: AssociationDeclaration;
@@ -95,6 +104,8 @@ export interface DeliveredAssociation {
   readonly displacements: readonly DeliveredChange[];
   /** Member content actually delivered; other members remain references only. */
   readonly content: readonly DeliveredItem[];
+  /** When content is omitted, preserve report references on the exact direct members they concern. */
+  readonly memberInconsistencies: readonly MemberInconsistencies[];
   readonly withheld: readonly string[];
   readonly undeliveredMembers: readonly AssociationAddress[];
 }
@@ -238,6 +249,10 @@ export class ProductionHandle {
 
   #allowed(domain: InvestigationDomain): boolean { return this.domain === 'book' || domain === 'architecture'; }
   #access(domain: InvestigationDomain): void { this.#open(); if (!this.#allowed(domain)) throw new InvalidAcquisition('Book-domain content is unavailable to an architecture-domain investigation.'); }
+  #reports(all: readonly MetadataAddress[]) {
+    const inconsistencies = all.filter(address => this.#allowed(this.#ledger.metadata(address).domain));
+    return { inconsistencies, withheld: inconsistencies.length !== all.length };
+  }
   #visibleRoute(route: CauseRoute): boolean {
     const ledger = this.#ledger;
     if (route.kind === 'inherited') return this.#allowed(ledger.investigram(route.from).domain);
@@ -283,6 +298,7 @@ export class ProductionHandle {
     const item = this.#ledger.item(address);
     this.#access(item.domain);
     address = { investigram: address.investigram, item: address.item };
+    const reports = this.#reports(this.#ledger.inconsistencies({ kind: 'item', item: address }));
     const serialized = JSON.stringify(item.body);
     const bounded = excerptCharacters !== undefined && serialized.length > excerptCharacters;
     const coverage = bounded ? 'excerpt' : 'complete';
@@ -300,6 +316,7 @@ export class ProductionHandle {
     const dependencyDisplacements = [...disclosed.values()].filter(change => this.#allowed(this.#ledger.declaration(change).domain))
       .map(change => this.#change(change));
     return { domain: item.domain, address, owner, route, coverage, type: item.type, qualification: item.qualification,
+      inconsistencies: reports.inconsistencies, withheld: reports.withheld ? [withheldMetadata] : [],
       referents: item.referents, evidence: item.evidence, support: item.support, dependencies: item.dependencies, associationDependencies, dependencyDisplacements, item: bounded ? null : item,
       excerpt: bounded ? { text: serialized.slice(0, excerptCharacters), omittedCharacters: serialized.length - excerptCharacters! } : null };
   }
@@ -354,8 +371,17 @@ export class ProductionHandle {
     this.#access(declaration.domain);
     if (options.content) for (const member of declaration.members) if (member.kind === 'item') this.#access(this.#ledger.item(member.item).domain);
     const original = this.#ledger.status.association(address), owner = this.#owner(address.investigram);
+    const reports = this.#reports(original.inconsistencies);
     const status = { ...original, membership: this.#visible(original.membership), producing: this.#visible(original.producing),
-      inconsistencies: original.inconsistencies.filter(entry => this.#allowed(this.#ledger.metadata(entry).domain)) };
+      inconsistencies: reports.inconsistencies };
+    const memberInconsistencies: MemberInconsistencies[] = [];
+    let metadataWithheld = reports.withheld;
+    if (!options.content) for (const member of declaration.members) {
+      if (member.kind !== 'item') continue;
+      const visible = this.#reports(this.#ledger.inconsistencies(member));
+      if (visible.inconsistencies.length) memberInconsistencies.push({ item: member.item, inconsistencies: visible.inconsistencies });
+      metadataWithheld ||= visible.withheld;
+    }
     const disclosed = status.standing.displacedBy.filter(change => this.#allowed(this.#ledger.declaration(change).domain));
     const withheldCount = original.membership.length - status.membership.length + original.producing.length - status.producing.length
       + status.standing.displacedBy.length - disclosed.length;
@@ -363,9 +389,9 @@ export class ProductionHandle {
       causes: changes([...status.membership, ...status.producing]) });
     const displacements = disclosed.map(change => this.#change(change));
     const content = options.content ? declaration.members.flatMap(member => member.kind === 'item' ? [this.#item(member.item, address, undefined)] : []) : [];
-    return { address, declaration, question: declaration.target.kind === 'result' ? originatingQuestion(this.#ledger, this.#ledger.result(declaration.target.result).origin) : null, owner, status, displacements, content,
+    return { address, declaration, question: declaration.target.kind === 'result' ? originatingQuestion(this.#ledger, this.#ledger.result(declaration.target.result).origin) : null, owner, status, displacements, content, memberInconsistencies,
       withheld: [...(withheldCount ? [`${withheldCount} book-domain change or cause details withheld.`] : []),
-        ...(original.inconsistencies.length !== status.inconsistencies.length ? ['Book-domain metadata withheld.'] : [])],
+        ...(metadataWithheld ? [withheldMetadata] : [])],
       undeliveredMembers: declaration.members.flatMap(member => member.kind === 'association' ? [member.association] : []) };
   }
 

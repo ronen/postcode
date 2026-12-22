@@ -57,10 +57,18 @@ declarations, whole investigrams, metadata, baselines, result inventories, book
 objects, scoped discovery and notices. A mixed whole-investigram request is refused
 without partial exposure. For historical mixed records, a selected architectural
 output retains actual producer attribution and discloses the omission of Book
-owner context. A Book inconsistency report on two architectural answers is
-available to Book readers from either target. An Architecture reader sees a
-metadata withholding indication. The report alone creates no cause, notice
-or change of standing. Restricted causes on historical records can still
+owner context.
+
+Book readers can find a Book inconsistency report from either
+[exact target](../decisions/association-organization-and-exposure.md#qualified-inconsistency-without-displacement).
+Entry status lists reports about that use. Every item delivery, including
+an excerpt, lists reports about that item. When an entry omits content,
+it groups those references by direct item member. A reader acquires the
+qualified comparison separately through the metadata tool. Architecture
+readers see only a withholding indication for Book reports. Filing a
+report leaves standing unchanged and creates no cause or notice.
+
+Restricted causes on historical records can still
 propagate through shared inputs. Acquisition discloses bounded withheld counts.
 When the same permitted change has public and private routes, the
 delivered cause includes the public routes and a count of withheld

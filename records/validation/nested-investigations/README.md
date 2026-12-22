@@ -42,9 +42,12 @@ ask. An unanswered destination still leaves its reader with work to do.
    sets. They did not guarantee coverage of the intended edge case. A
    fresh investigation correctly challenged the cancellation guarantee
    after seeing it in prior history. The Book author reported the conflict
-   without removing the bad answer. Recovery cost extra reads. The
-   warning counts and elapsed times below are material to using this
-   feature. There is no measured saving on subsequent maintenance.
+   without removing the bad answer. Recovering the earlier claim took
+   extra reads. In the trial version, later Book investigators could
+   not discover the report by reading either item. We verified the
+   [disclosure correction](controls.md#disputed-items) with controlled
+   tests. The warning counts and elapsed times below matter for users.
+   We have no measure of savings on subsequent maintenance.
 
 ## Cost of each execution
 
@@ -216,10 +219,13 @@ individual elapsed-time limit.
   all four files Page Situation read. The [second Session](trace.json)
   showed overlap on six of six and one of two files respectively. Its
   organizer also checked a retry test that the investigator had not read.
-  Measure which repeated reads help select subjects or check a disputed
-  claim and which could be avoided by consulting a qualified account
-  first. Preserve independent authorship and each producer's own evidence
-  requirements. File overlap alone does not measure avoidable spending.
+  The trace groups files by execution. Recording the call number of
+  each delivery would separate exploration before the nested request
+  from reads after the account arrived. Measure which repeated reads
+  help check a disputed claim and which could be avoided by consulting
+  the account first. Preserve independent authorship and each producer's
+  own evidence requirements. File overlap alone cannot measure avoidable
+  spending.
 * **Potentially low-value warnings through legitimate Architecture
   dependencies.** In the [registration controls](controls.md), registering
   the bulkhead question left both retry readers unaffected. Investigating
