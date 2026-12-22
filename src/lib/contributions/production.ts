@@ -6,7 +6,7 @@ import type { RecordId } from '../records.js';
 import { canonical } from '../identity.js';
 import type { ContributionLedger } from './ledger.js';
 import type { ChangeAddress, AssociationAddress, AssociationDeclaration, ContentItem, Declaration, DeclarationAddress, Delivery, EntityId, FollowUpOption,
-  Illustration, InconsistencyReport, InvestigramId, Invocation, InvocationId, ItemAddress, MetadataAddress, Producer, ProductionId, ProductionTermination, Qualification,
+  Illustration, InconsistencyReport, InvestigramId, Invocation, InvocationId, ItemAddress, MetadataAddress, Producer, Production, ProductionId, ProductionTermination, Qualification,
   AffectedInput, RestrictedConcernNotice, BookObjectId, BookRole, InvestigationDomain, QueryResultId, SelectionScope } from './model.js';
 import { InvalidAcquisition, addressKey, dependenciesFor } from './model.js';
 import type { AssociationStatus, Cause, Standing } from './status.js';
@@ -25,6 +25,13 @@ export function originatingQuestion(ledger: ContributionLedger, id: InvocationId
   return { invocation: id, result, request, fresh, audience, domain };
 }
 
+/** Use the matching submission's report, including an explicit absence. The terminal
+ * report covers a single submission or the selected candidate for partial retention. */
+export function publicationReport(production: Production, investigram: InvestigramId) {
+  const submission = production.submissions?.find(value => value.investigrams.includes(investigram));
+  return submission ? submission.report : production.report;
+}
+
 export interface DeliveredOwner {
   readonly investigram: InvestigramId;
   readonly production: ProductionId;
@@ -33,6 +40,8 @@ export interface DeliveredOwner {
   readonly origin: OriginatingQuestion | null;
   /** Owner-wide qualification, applicable alongside any narrower item or declaration qualification. */
   readonly qualification: Qualification | null;
+  /** Scope limitation reported with the submission that supplied this owner. */
+  readonly reportedInability: string | null;
   /** Producing-context causes already known at this delivery. */
   readonly causes: readonly Cause[];
   readonly withheld: readonly string[];
@@ -284,8 +293,29 @@ export class ProductionHandle {
     return { investigram, production: production.id, producer: production.producer,
       origin: production.invocation && this.#allowed(this.#ledger.invocation(production.invocation).domain) ? originatingQuestion(this.#ledger, production.invocation) : null,
       qualification: restricted ? null : owner.qualification, causes,
+      reportedInability: restricted ? null : publicationReport(production, investigram)?.inability ?? null,
       withheld: [...(restricted ? ['Book-domain owner qualification and producing question withheld; the selected item or declaration carries its own qualification.'] : []),
         ...(all.length !== causes.length ? [`${all.length - causes.length} book-domain cause details withheld.`] : [])] };
+  }
+
+  /** Discovery within one reported execution. These addresses convey neither content nor current standing. */
+  retainedItems(production: ProductionId, offset = 0, limit = 32) {
+    this.#open();
+    if (!Number.isSafeInteger(offset) || offset < 0 || !Number.isSafeInteger(limit) || limit < 1 || limit > 32) {
+      throw new InvalidAcquisition('Invalid retained item page');
+    }
+    const listed: ItemAddress[] = [];
+    let visible = 0;
+    for (const investigram of this.#ledger.production(production).investigrams) {
+      for (const item of this.#ledger.investigram(investigram).items) {
+        if (!this.#allowed(item.domain)) continue;
+        if (visible++ < offset) continue;
+        if (listed.length === limit) return { listed, next: offset + listed.length };
+        listed.push({ investigram, item: item.key });
+      }
+    }
+    if (offset && !listed.length) throw new InvalidAcquisition('Partial listing offset outside retained items');
+    return { listed, next: null };
   }
 
   /** A bound that is not a whole number of characters cannot state actual coverage. Checked before anything is recorded. */

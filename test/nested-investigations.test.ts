@@ -10,7 +10,7 @@ import { applicationCatalog, captureApplicationCatalog, type ApplicationCatalog 
 import { sharedCeiling, type RequestCeiling } from '../src/lib/investigation/request-budget.js';
 import { investigationBounds } from '../src/lib/investigation/bounds.js';
 import type { DialogInput, DialogReply } from '../src/lib/contributions/dialog.js';
-import type { DeliveredAssociation, DeliveredInventory } from '../src/lib/contributions/production.js';
+import type { DeliveredAssociation, DeliveredInventory, DeliveredItem } from '../src/lib/contributions/production.js';
 import type { BookNodeId, ItemAddress, QueryResultId, SubjectRef } from '../src/lib/contributions/model.js';
 import { ScriptedContributionAgent, caveat, entitySubject, proseContribution } from './contribution-agent.js';
 import { temporaryDirectory } from './temporary-directory.js';
@@ -492,38 +492,160 @@ test('shared exhaustion during nested repair retains the finding for an ordinary
   assert.equal(reports(agent.inputs[2]![1]!)[0]!.disposition, 'executed');
 });
 
-test('producer shortfall and partial content survive while diagnostic claims stay outside nested reports', async t => {
-  const secret = 'A retry checks cancellation before waiting';
+for (const partial of [true, false]) test('a finding carries its own scope after execution and reuse, partial retention: ' + partial, async t => {
+  const claim = 'Every inspected path checked cancellation.';
+  const inability = 'Only synchronous paths were inspected. Scheduling remains unexamined.';
+  const statement = 'Separate producer statement.';
+  let reuse = false;
   const { session, agent } = await fixture(t, (input, index) => {
     if (input.request.operation === architecture) {
-      const short = answer(input, { summary: secret });
-      assert.equal(short.kind, 'submit');
-      return { ...short, contribution: { ...short.contribution as object, report: { inability: 'Unknown. ' + secret, statement: secret } } };
+      const submitted = answer(input, partial ? { summary: claim } : { ...body, summary: claim });
+      assert.equal(submitted.kind, 'submit');
+      return { ...submitted, contribution: { ...submitted.contribution as object, report: { inability, statement } } };
     }
-    if (!index) return tools(ask(), ask());
+    if (!index) return tools(ask());
     if (index === 1) {
       const report = reports(input)[0]!;
-      assert.ok(report.disposition === 'executed' && report.partialRetention);
-      return tools({ kind: 'partial-items', production: report.production }, inventory(report.result));
+      assert.ok(report.disposition !== 'declined');
+      assert.equal(report.disposition, reuse ? 'reused' : 'executed');
+      assert.equal(report.outcome, partial ? 'contract-shortfall' : 'accepted');
+      assert.equal(report.partialRetention, partial);
+      assert.ok(report.reportedInability && report.statementWithheld);
+      for (const text of [claim, inability, statement]) assert.ok(!JSON.stringify(report).includes(text));
+      return tools(inventory(report.result), ...(partial ? [{ kind: 'partial-items', production: report.production }] : []));
     }
-    if (index === 2) return tools({ kind: 'item', item: data<{ listed: unknown[] }>(input).listed[0] });
+    if (index === 2) {
+      const { listed } = data<DeliveredInventory>(input);
+      assert.equal(listed.length, partial ? 0 : 1);
+      for (const text of [claim, inability, statement]) assert.ok(!JSON.stringify(input.responses).includes(text));
+      if (!partial) return tools({ kind: 'entry', entry: listed[0], content: true });
+      const item = data<{ listed: ItemAddress[] }>(input, 1).listed[0]!;
+      return tools({ kind: 'item', item }, { kind: 'item', item, excerptCharacters: 10 });
+    }
+    assert.ok(!JSON.stringify(input.responses).includes(statement));
+    if (!partial && index === 3) {
+      const entry = data<DeliveredAssociation>(input);
+      assert.equal(entry.content[0]!.owner.reportedInability, inability);
+      assert.ok(JSON.stringify(entry.content[0]!.item).includes(claim));
+      return tools({ kind: 'member', entry: entry.address, item: entry.content[0]!.address, excerptCharacters: 10 });
+    }
+    if (partial) {
+      const complete = data<DeliveredItem>(input);
+      assert.equal(complete.owner.reportedInability, inability);
+      assert.ok(JSON.stringify(complete.item).includes(claim));
+    }
+    const excerpt = partial ? data<DeliveredItem>(input, 1) : data<{ item: DeliveredItem }>(input).item;
+    assert.equal(excerpt.coverage, 'excerpt');
+    assert.equal(excerpt.owner.reportedInability, inability);
     return answer(input);
   });
   const first = result(await session.execute(survey));
-  const [caller, child] = agent.inputs;
-  const batch = reports(caller![1]!);
-  assert.equal(child!.length, 2);
-  assert.deepEqual(batch[1], { ...batch[0], disposition: 'reused' });
-  assert.equal(batch[0]!.disposition, 'executed');
-  assert.ok(batch[0]?.disposition === 'executed' && batch[0].reportedInability && batch[0].statementWithheld && batch[0].outcome === 'contract-shortfall');
-  assert.ok(!JSON.stringify(caller![1]!.responses).includes(secret));
-  assert.ok(!JSON.stringify(caller![2]!.responses).includes(secret));
-  assert.deepEqual(data<DeliveredInventory>(caller![2]!, 1).listed, []);
-  assert.ok(JSON.stringify(caller![3]!.responses).includes(secret));
-  assert.ok(first.usage.attempts[0]!.contributionDeliveries!.some(entry => entry.kind === 'item'));
-  assert.equal(first.attribution.work.find(event => event.outcome.execution)?.outcome.execution!.report!.statement, secret);
+  assert.equal(first.failed, false);
+  assert.equal(agent.inputs[1]!.length, partial ? 2 : 1);
+  assert.equal(first.attribution.work.find(event => event.outcome.execution)?.outcome.execution!.report!.statement, statement);
+  assert.ok(first.usage.attempts[0]!.contributionDeliveries!.some(entry => entry.kind === 'item' && entry.coverage === 'excerpt'));
+  reuse = true;
+  const second = result(await session.execute({ ...survey, fresh: true }));
+  assert.equal(second.failed, false);
+  assert.equal(agent.inputs.length, 3);
+  assert.deepEqual(reports(agent.inputs[2]![1]!), [{ ...reports(agent.inputs[0]![1]!)[0], disposition: 'reused' }]);
 });
 
+for (const empty of [false, true]) test('retained addresses belong to the reported run even beside an older answer, empty: ' + empty, async t => {
+  const inability = 'The remaining paths could not be traced.';
+  const items = Array.from({ length: 33 }, (_, i) => ({ key: 'p' + i, type: 'prose', body: { text: 'Retained path ' + i } }));
+  let first = true;
+  const { session, agent } = await fixture(t, (input, index) => {
+    if (input.request.operation === architecture) {
+      if (first) { first = false; return answer(input); }
+      return { kind: 'submit', contribution: { investigrams: empty ? [] : [{ key: 'notes', qualification: caveat, items }], report: { inability } } };
+    }
+    if (!index) return tools(ask(), ask(architecture, [project], true), ask());
+    if (index === 1) {
+      const [prior, run, repeat] = reports(input);
+      assert.ok(prior && run && repeat && prior.disposition !== 'declined' && run.disposition === 'executed' && repeat.disposition === 'reused');
+      assert.equal(run.result, prior.result);
+      assert.notEqual(run.production, prior.production);
+      assert.equal(run.outcome, 'accepted');
+      assert.equal(run.fulfillment, 'no-answer-supplied');
+      assert.deepEqual(repeat, { ...run, disposition: 'reused' });
+      assert.equal(run.partialRetention, !empty);
+      assert.doesNotMatch(JSON.stringify(input.responses), /Retained path|remaining paths/);
+      return tools({ kind: 'partial-items', production: run.production }, { kind: 'partial-items', production: repeat.production },
+        inventory(run.result));
+    }
+    if (index === 2) {
+      const { listed, next } = data<{ listed: ItemAddress[]; next: number | null }>(input);
+      assert.deepEqual(data(input, 1), data(input));
+      assert.equal(listed.length, empty ? 0 : 32);
+      assert.equal(next, empty ? null : 32);
+      const current = data<DeliveredInventory>(input, 2).listed;
+      assert.equal(current.length, 1);
+      assert.ok(listed.every(address => address.investigram !== current[0]!.investigram));
+      assert.doesNotMatch(JSON.stringify(input.responses), /Retained path|remaining paths/);
+      if (empty) return answer(input);
+      return tools({ kind: 'item', item: listed[0] });
+    }
+    if (index === 4) return answer(input);
+    const received = data<DeliveredItem>(input);
+    assert.equal(received.owner.reportedInability, inability);
+    assert.match(JSON.stringify(received.item), /Retained path 0/);
+    return tools({ kind: 'partial-items', production: received.owner.production, offset: 32 });
+  });
+  const done = result(await session.execute(survey));
+  assert.equal(done.failed, false);
+  assert.equal(agent.inputs.length, 3);
+  if (!empty) {
+    const page = data<{ listed: ItemAddress[]; next: null }>(agent.inputs[0]![4]!);
+    assert.deepEqual(page.listed.map(address => address.item), ['p32']);
+    assert.equal(page.next, null);
+  }
+});
+
+test('a later caller can page an undesignated finding only after receiving the reused report', async t => {
+  let production: string;
+  const { session, agent } = await fixture(t, (input, index) => {
+    if (input.request.operation === architecture) return { kind: 'submit', contribution: { investigrams: [{
+      key: 'paths', qualification: caveat, items: [
+        { key: 'x'.repeat(61_000), type: 'prose', body: { text: 'Large address' } },
+        { key: 'small', type: 'prose', body: { text: 'Independent finding' } },
+      ],
+    }], report: { inability: 'Only two paths were examined.' } } };
+    if (!input.request.fresh) {
+      if (!index) return tools(ask());
+      const report = reports(input)[0]!;
+      assert.ok(report.disposition === 'executed' && report.partialRetention);
+      production = report.production;
+      return answer(input);
+    }
+    if (!index) return tools(ask(), { kind: 'partial-items', production });
+    if (index === 1) {
+      assert.equal(reports(input)[0]!.disposition, 'reused');
+      // The report is dispatched with this response, after the whole batch has run.
+      assert.equal(input.responses[1]!.tool, 'unavailable');
+      return tools({ kind: 'partial-items', production });
+    }
+    if (index === 2) {
+      const page = data<{ listed: ItemAddress[]; next: number; omitted: string }>(input);
+      assert.deepEqual(page.listed, []);
+      assert.match(page.omitted, /exceeds/);
+      assert.equal(page.next, 1);
+      return tools({ kind: 'partial-items', production, offset: page.next });
+    }
+    const page = data<{ listed: ItemAddress[]; next: number | null }>(input);
+    assert.deepEqual(page.listed.map(address => address.item), ['small']);
+    assert.equal(page.next, null);
+    return answer(input);
+  });
+  assert.equal(result(await session.execute(survey)).failed, false);
+  const reused = result(await session.execute({ ...survey, fresh: true }));
+  assert.equal(reused.failed, false);
+  assert.equal(agent.inputs.length, 3);
+  const listed = data<{ listed: ItemAddress[] }>(agent.inputs[2]![3]!).listed[0]!;
+  const deliveries = reused.usage.attempts.at(-1)!.contributionDeliveries!;
+  assert.ok(deliveries.some(receipt => receipt.kind === 'item' && receipt.purposes.includes('historical-review')));
+  assert.ok(!deliveries.some(receipt => receipt.kind === 'item' && receipt.item.investigram === listed.investigram));
+});
 
 for (const empty of [false, true]) test('only the inventory reader depends on changed answers, initially empty: ' + empty, async t => {
   let read = false, change = false, initial = true;

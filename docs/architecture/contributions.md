@@ -203,9 +203,13 @@ The [lifecycle decision](../decisions/investigation-lifecycle-and-outcomes.md)
 uses Investigation for the captured operation and its contract. Its Inquiry
 is the ledger's continuing QueryResult. Registration establishes the
 original Invocation. Fresh work records a new invocation for the same
-question. A dialog has a Production and an AttemptReport keyed by its
-attempt ID. A configuration failure can leave a Production with no
-conversation or inference usage. A nested refusal before dispatch creates neither.
+question. The evaluator supplies the current request's fresh flag to the
+dialog. An ordinary retry can reuse an invocation first registered by a
+fresh request. It reviews any prior answers without spending a tool on
+empty history solely because of that original flag. A dialog has a
+Production and an AttemptReport keyed by its attempt ID.
+A configuration failure can leave a Production with no conversation or
+inference usage. A nested refusal before dispatch creates neither.
 An accepted intermediate publication keeps the prefix of inputs it actually
 received even if its execution later fails.
 
@@ -246,10 +250,23 @@ uses opaque identities, outcomes and indicators. It omits diagnostic text
 and the producer's prose. Fulfillment refers to what the original execution
 supplied. Current answer selection still happens separately. Ordinary
 inventory reads record the current scope even for an empty listing.
-Partial item addresses require a separate request tied to a delivered
-report. Reading a qualified item, member or excerpt records that delivery
-under the acquiring producer. No source acquisitions transfer between
-producers. A batch captures each read at its own position and computes
+
+The `partialRetention` indicator means the execution supplied no answer
+and retained visible items. This includes accepted work without a
+designation as well as content retained after a submission shortfall.
+Once the caller receives an execution or reuse report, `partial-items`
+can list that production's item addresses in pages of at most 32. The
+host filters by Domain before applying the offset. An empty page with
+no continuation or omission means that run retained no visible items.
+An earlier standing answer from another run remains separate.
+
+Opening an item, member or excerpt records that delivery under the
+acquiring producer. The owner carries any inability reported with the
+submission that supplied it. An interim publication keeps its own
+limitations even if the final submission reports a different scope.
+The same attribution applies to the client's retained answer support.
+No source acquisitions transfer between producers.
+A batch captures each read at its own position and computes
 notices before dispatch. A stop discards undispatched acquisitions while
 retaining accepted publications.
 

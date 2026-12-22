@@ -68,6 +68,9 @@ test('independent Architecture and Book outputs preserve contract domains and ev
   const consumer = ledger.begin({ producer: agentic(), invocation: architecture.invocation.id });
   assert.equal(ledger.item(result.item('independent', 'architecture')).domain, 'architecture');
   assert.equal(ledger.item(book.item('guide', 'book')).domain, 'book');
+  assert.deepEqual(consumer.retainedItems(book.handle.id), { listed: [], next: null });
+  assert.deepEqual(consumer.retainedItems(result.handle.id), { listed: [result.item('independent', 'architecture')], next: null });
+  assert.equal(consumer.deliveries.length, 0);
   const acquired = consumer.item(result.item('independent', 'architecture'));
   assert.equal(acquired.owner.producer.method, result.handle.producer.method);
   assert.ok(acquired.owner.origin);

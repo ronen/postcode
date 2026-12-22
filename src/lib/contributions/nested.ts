@@ -25,7 +25,9 @@ export type NestedReport =
   | { readonly disposition: 'reused' | 'executed' | 'unavailable'; readonly result: QueryResultId; readonly production: ProductionId;
       readonly outcome: NonNullable<ContributionEvaluated['attemptResult']>['outcome']['kind'];
       readonly fulfillment: 'fulfilled' | 'unfulfilled' | 'no-answer-supplied' | null;
-      readonly reportedInability: boolean; readonly statementWithheld: boolean; readonly partialRetention: boolean;
+      readonly reportedInability: boolean; readonly statementWithheld: boolean;
+      /** This execution retained visible items but supplied no answer, including accepted undesignated work. */
+      readonly partialRetention: boolean;
       readonly acquisition: string };
 
 export interface NestedResponse {
@@ -54,16 +56,18 @@ export interface Parent {
 }
 
 /** Only fixed host vocabulary and opaque identities cross this boundary. Never project current standing here. */
-function operationalReport(evaluation: ContributionEvaluated): NestedReport {
+function operationalReport(evaluation: ContributionEvaluated, caller: ProductionHandle): NestedReport {
   const attempt = evaluation.attemptResult!;
+  const production = evaluation.execution?.production ?? evaluation.attempt!;
   const fulfillment = attempt.fulfillment?.status;
   return {
     disposition: evaluation.reused ? 'reused' : evaluation.execution ? 'executed' : 'unavailable',
-    result: evaluation.result, production: (evaluation.execution?.production ?? evaluation.attempt!).id,
+    result: evaluation.result, production: production.id,
     outcome: attempt.outcome.kind,
     fulfillment: fulfillment === 'fulfilled' || fulfillment === 'unfulfilled' || fulfillment === 'no-answer-supplied' ? fulfillment : null,
     reportedInability: attempt.report?.inability != null, statementWithheld: attempt.report?.statement != null,
-    partialRetention: !!attempt.partial?.retained.length,
+    // An accepted submission can supply findings without designating an answer.
+    partialRetention: !attempt.answers.length && caller.retainedItems(production.id, 0, 1).listed.length > 0,
     acquisition: 'Use inventory on the result for current answers, then entry and member. For retained partial findings use partial-items with production, then item.',
   };
 }
@@ -124,7 +128,7 @@ export function nestedEvaluation(ledger: ContributionLedger, operations: Contrib
         }
       }
       const evaluated = await run(request, target, fresh, { caller, chain, progress, reusable: selected, ...(scope ? { scope } : {}) });
-      return finish(operationalReport(evaluated));
+      return finish(operationalReport(evaluated, caller));
     } catch (error) {
       const cause = error instanceof TerminalFinalizationError ? error.terminal : error;
       const reason = cause instanceof SharedStop ? 'shared-stop' : cause instanceof CommandInterrupted ? 'interrupted'

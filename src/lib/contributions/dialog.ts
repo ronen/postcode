@@ -236,7 +236,7 @@ export async function conductDialog(options: DialogOptions): Promise<DialogExecu
   let waiting = 0;
   const elapsed = () => performance.now() - start - waiting;
   const evaluations: NestedResponse[] = [];
-  const partials = new Set<Production['id']>();
+  const reportedProductions = new Set<Production['id']>();
   let stopped: Error | undefined, calls = 0, toolCalls = 0, characters = 0, activeUsage = true, conversation: DialogAgentConversation | undefined;
   let rejectStop: (error: Error) => void = () => {};
   const stopPromise = new Promise<never>((_resolve, reject) => { rejectStop = reject; });
@@ -375,19 +375,16 @@ export async function conductDialog(options: DialogOptions): Promise<DialogExecu
       }
       const wrap = (value: unknown): DialogResponse => ({ tool: 'contribution', kind: tool.kind, purposes, value });
       if (tool.kind === 'partial-items') {
-        if (!partials.has(tool.production)) throw new InvalidAcquisition('Expected a delivered partial production');
-        // The production came from this caller's authorized report. Check item visibility independently.
-        const items = ledger.production(tool.production).partial!.retained.filter(item => handle.domain === 'book' || ledger.item(item).domain === 'architecture');
+        if (!reportedProductions.has(tool.production)) throw new InvalidAcquisition('Expected a delivered production report');
         const offset = tool.offset ?? 0;
-        if (offset >= items.length) throw new InvalidAcquisition('Partial listing offset outside retained items');
-        const listed = items.slice(offset, offset + 32);
-        const page = () => wrap({ listed, next: offset + listed.length < items.length ? offset + listed.length : null });
-        while (JSON.stringify(page()).length > responseCharacters) {
-          if (listed.length === 1) return wrap({ listed: [], next: offset + 1 < items.length ? offset + 1 : null,
+        const page = handle.retainedItems(tool.production, offset);
+        while (JSON.stringify(wrap(page)).length > responseCharacters) {
+          if (page.listed.length === 1) return wrap({ listed: [], next: page.next,
             omitted: 'One partial item address exceeds the response bound.' });
-          listed.pop();
+          page.listed.pop();
+          page.next = offset + page.listed.length;
         }
-        return page();
+        return wrap(page);
       }
       const fits = (value: unknown) => JSON.stringify(wrap(value)).length <= responseCharacters;
       if (tool.kind === 'examine-parts') return partResponse(handle.parts(tool.investigram, tool), wrap);
@@ -736,7 +733,7 @@ export async function conductDialog(options: DialogOptions): Promise<DialogExecu
         undelivered = handle.checkpoint();
         deliveryWork.forEach(work => work.delivered()); deliveryWork = [];
         for (const { report, delivered } of evaluations.splice(0)) {
-          if (report.disposition !== 'declined' && report.partialRetention) partials.add(report.production);
+          if (report.disposition !== 'declined') reportedProductions.add(report.production);
           delivered();
         }
         const recordUsage = usage.start(attempt, ++calls, identity);

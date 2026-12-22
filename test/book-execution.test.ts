@@ -328,6 +328,26 @@ for (const ending of ['accepted', 'abandoned'] as const) test(`later notices can
   assert.equal(JSON.stringify(snapshot), frozen);
 });
 
+test('each item keeps the inability from its own submission through later publications', () => {
+  const { ledger, store } = setup(), invocation = ledger.invoke(question('organizer')).invocation;
+  const production = ledger.begin({ producer: agentic(), invocation: invocation.id });
+  const publish = (key: string, inability?: string, intermediate = true) => {
+    const contribution = { investigrams: [{ key, qualification: caveat, items: [{ key: 'p', type: 'prose', body: { text: key } }] }],
+      ...(inability ? { report: { inability } } : {}) };
+    const owner = ledger.accept([{ production, contribution }], { intermediate }).productions[0]!.investigrams[key]!;
+    return { investigram: owner, item: 'p' };
+  };
+  const reader = ledger.begin({ producer: agentic(), invocation: invocation.id });
+  const first = publish('first', 'Only the opening chapter.');
+  assert.equal(reader.item(first).owner.reportedInability, 'Only the opening chapter.');
+  const middle = publish('middle'), last = publish('last', 'Only the appendix.', false);
+  const support = answerSupport(store, ledger);
+  for (const address of [first, middle, last]) support.item(address);
+  const expected = ['Only the opening chapter.', null, 'Only the appendix.'];
+  assert.deepEqual([first, middle, last].map(address => reader.item(address).owner.reportedInability), expected);
+  assert.deepEqual(support.finish().owners.map(owner => owner.report?.inability ?? null), expected);
+});
+
 test('rollback cannot remove accepted exposure or shift later knowledge into a submission boundary', () => {
   const { ledger } = setup(), invocation = ledger.invoke(question('organizer')).invocation;
   const source = submit(ledger, agentic(), [{ key: 'source', qualification: caveat,

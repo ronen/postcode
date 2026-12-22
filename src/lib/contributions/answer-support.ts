@@ -7,7 +7,7 @@ import type { IdentifyingName } from './catalog.js';
 import { addressKey, itemKey } from './model.js';
 import type { AssociationAddress, ContentItem, Declaration, DeclarationAddress, EntityId, FollowUpOption, Grounds, Illustration,
   InconsistencyReport, InvestigramId, ItemAddress, MetadataAddress, Producer, ProductionId, ProducerReport, Qualification } from './model.js';
-import { originatingQuestion } from './production.js';
+import { originatingQuestion, publicationReport } from './production.js';
 import type { OriginatingQuestion } from './production.js';
 import type { AssociationStatus, Cause, Standing } from './status.js';
 
@@ -60,7 +60,7 @@ export function answerSupport(store: ProgramRecordStore, ledger: ContributionLed
     if (!provenanceOnly) assessed.add(id);
     const source = ledger.investigram(id), production = ledger.production(source.production);
     const value: AnswerOwner = { investigram: id, production: production.id, producer: production.producer, qualification: source.qualification,
-      origin: production.invocation ? originatingQuestion(ledger, production.invocation) : null, report: production.report,
+      origin: production.invocation ? originatingQuestion(ledger, production.invocation) : null, report: publicationReport(production, id),
       producing: provenanceOnly ? [] : ledger.status.investigram(id).producing };
     owners.set(id, value);
     qualification(value.qualification); causes(value.producing);

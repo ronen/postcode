@@ -23,9 +23,9 @@ export const methods = {
   moduleIdentificationPolicy: 'postcode/module-identification-policy@2',
   nativeFindingPolicy: 'postcode/native-finding-policy@2',
   moduleExportsPolicy: 'postcode/module-exports-policy@2',
-  contributionProjection: 'postcode/contribution-projection@12',
+  contributionProjection: 'postcode/contribution-projection@13',
   contributionInspection: 'postcode/contribution-inspection@8',
-  contributionDialog: 'postcode/contribution-dialog@46',
+  contributionDialog: 'postcode/contribution-dialog@47',
 } as const;
 
 /** Stable key order without locale, clock, random IDs, or storage identity. */
