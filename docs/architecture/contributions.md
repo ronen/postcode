@@ -252,13 +252,18 @@ supplied. Current answer selection still happens separately. Ordinary
 inventory reads record the current scope even for an empty listing.
 
 The `partialRetention` indicator means the execution supplied no answer
-and retained visible items. This includes accepted work without a
-designation as well as content retained after a submission shortfall.
+and retained visible items, either by acceptance or after a submission
+shortfall. An accepted interim submission can designate an answer or
+explicitly return an existing one. Either counts on execution and reuse
+even if the dialog later fails. In that case the report keeps the failure
+and leaves fulfillment unassessed.
+
 Once the caller receives an execution or reuse report, `partial-items`
 can list that production's item addresses in pages of at most 32. The
 host filters by Domain before applying the offset. An empty page with
 no continuation or omission means that run retained no visible items.
-An earlier standing answer from another run remains separate.
+An earlier standing answer from another run counts as supplied only
+if this execution explicitly returned it.
 
 Opening an item, member or excerpt records that delivery under the
 acquiring producer. The owner carries any inability reported with the

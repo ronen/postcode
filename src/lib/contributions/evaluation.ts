@@ -20,7 +20,8 @@ import { answerStanding, assessFulfillment, attemptAnswers, isReusableOutcome } 
 
 export interface ContributionAttemptResult {
   readonly outcome: Exclude<DialogOutcome, { readonly kind: 'accepted' }> | { readonly kind: 'accepted' };
-  /** Exact supplied designations with standing captured for this attempt report, even without a result contract. */
+  /** Exact designations and standing captured for this report, even without a result contract.
+   * Accepted interim answers survive a later failure. */
   readonly answers: readonly AnswerStanding[];
   readonly fulfillment: import('./outcomes.js').Fulfillment | null;
   readonly report: ProducerReport | null;
@@ -84,7 +85,7 @@ export function contributionEvaluation(store: ProgramRecordStore, ledger: Contri
       if (attempt && (attempt.outcome.kind === 'accepted' || attempt.outcome.kind === 'no-contribution' || attempt.outcome.kind === 'incomplete')) {
         let attemptResult = completed.get(attempt.id);
         if (!attemptResult) {
-          const supplied = attempt.outcome.kind === 'accepted' ? attemptAnswers(ledger, attempt, result.id) : [];
+          const supplied = attemptAnswers(ledger, attempt, result.id);
           attemptResult = { outcome: attempt.outcome.kind === 'accepted' ? { kind: 'accepted' } : attempt.outcome.failure,
             answers: supplied.map(address => answerStanding(ledger, address)),
             fulfillment: contract && attempt.outcome.kind === 'accepted' ? assessFulfillment(ledger, contract, result.id, supplied) : null,
@@ -137,7 +138,7 @@ export function contributionEvaluation(store: ProgramRecordStore, ledger: Contri
     if (signal.aborted) throw signal.reason;
     const { outcome } = execution;
     const attemptResult: ContributionAttemptResult = { outcome: outcome.kind === 'accepted' ? { kind: 'accepted' } : outcome,
-      answers: outcome.kind === 'accepted' ? attemptAnswers(ledger, execution.production, result.id).map(address => answerStanding(ledger, address)) : [],
+      answers: attemptAnswers(ledger, execution.production, result.id).map(address => answerStanding(ledger, address)),
       fulfillment: outcome.kind === 'accepted' ? outcome.fulfillment : null, report: execution.production.report, ...(execution.production.partial ? { partial: execution.production.partial } : {}) };
     completed.set(execution.production.id, attemptResult);
     (parent?.scope ?? options.work?.scope('Retain the producing outcome and its accepted contributions.', execution.production.id))?.record('interpretation', 'established', {

@@ -28,9 +28,10 @@ const catalog = (evaluationRepertoires: Record<string, string[]> = organizers): 
   ({ ...applicationCatalog, evaluationRepertoires });
 const body = { summary: 'Independent finding', responsibilities: ['Count'], interactions: ['Increment'],
   structuralContext: ['Module'], uncertainties: ['Controlled'] };
+const coverage = { coverage: 'Counter', limitations: ['Limited'], unresolvedLeads: [], stoppingReason: 'Covered' };
 function answer(input: DialogInput, content: unknown = body, key = 'finding', intermediate = false): DialogReply {
   const type = input.request.operation === 'book-survey' ? 'book-survey-coverage' : input.request.operation;
-  const value = type === 'book-survey-coverage' ? { coverage: 'Counter', limitations: ['Limited'], unresolvedLeads: [], stoppingReason: 'Covered' }
+  const value = type === 'book-survey-coverage' ? coverage
     : type === 'page-situation' ? { status: 'complete', tags: [], destinations: [], relationships: [], changes: [], coverage: 'Counter', uncertainties: [], stoppingReason: 'Covered' }
     : content;
   return { kind: 'submit', intermediate, contribution: { investigrams: [{ key, qualification: caveat, items: [{ key, type, body: value }],
@@ -491,6 +492,50 @@ test('shared exhaustion during nested repair retains the finding for an ordinary
     { tool: 'prior-partial-content', items: child.partial.retained, total: 1 });
   assert.equal(reports(agent.inputs[2]![1]!)[0]!.disposition, 'executed');
 });
+
+for (const designated of [true, false]) for (const completed of [true, false]) {
+  test(`nested interim coverage on execution and reuse, designated ${designated}, completed ${completed}`, async t => {
+    const { session, agent } = await fixture(t, (input, index) => {
+      if (input.request.operation === 'functionality') return { kind: 'submit', contribution: proseContribution(input) };
+      if (input.request.operation === 'book-survey') {
+        if (!input.request.fresh) return answer(input);
+        if (index) return completed
+          ? { kind: 'submit', contribution: { investigrams: [], report: { statement: 'Survey complete.' } } }
+          : { kind: 'ended' };
+        return { kind: 'submit', intermediate: true, contribution: { investigrams: [{ key: 'interim', qualification: caveat,
+          items: [{ key: 'coverage', type: 'book-survey-coverage', body: coverage }],
+          declarations: designated ? [{ key: 'answer', operation: 'add', target: { kind: 'result', result: input.request.result },
+            members: [{ kind: 'item', item: { investigram: { local: 'interim' }, item: 'coverage' } }] }] : [],
+        }] } };
+      }
+      if (!index) return tools(ask('book-survey', [project], true), ask('book-survey'));
+      if (index === 1) {
+        const run = reports(input)[0]!;
+        assert.equal(run.disposition, 'executed');
+        return tools(inventory(run.result), { kind: 'partial-items', production: run.production });
+      }
+      return answer(input);
+    }, catalog({ 'page-situation': ['book-survey'] }));
+    const prior = result(await session.execute(survey)).reporting.contribution!.answers[0]!.designation;
+    const done = result(await session.execute(await page(session)));
+    assert.equal(done.failed, false);
+    const parent = agent.inputs.find(inputs => inputs[0]!.request.operation === 'page-situation')!;
+    const [run, reuse] = reports(parent[1]!);
+    assert.ok(run && run.disposition === 'executed');
+    assert.deepEqual(reuse, { ...run, disposition: 'reused' });
+    assert.equal(run.outcome, completed ? 'accepted' : 'investigation-failure');
+    assert.equal(run.fulfillment, completed ? (designated ? 'fulfilled' : 'no-answer-supplied') : null);
+    assert.equal(run.partialRetention, !designated);
+    const { listed } = data<{ listed: ItemAddress[] }>(parent[2]!, 1);
+    assert.equal(listed.length, 1);
+    const interim = { investigram: listed[0]!.investigram, declaration: 'answer' };
+    assert.notEqual(interim.investigram, prior.investigram);
+    const supplied = designated ? [interim] : [];
+    assert.deepEqual(data<DeliveredInventory>(parent[2]!).listed, [prior, ...supplied]);
+    const executions = done.attribution.work.flatMap(event => event.outcome.execution ?? []);
+    assert.deepEqual(executions.map(attempt => attempt.answers.map(answer => answer.designation)), [supplied, supplied]);
+  });
+}
 
 for (const partial of [true, false]) test('a finding carries its own scope after execution and reuse, partial retention: ' + partial, async t => {
   const claim = 'Every inspected path checked cancellation.';

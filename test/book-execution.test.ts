@@ -228,6 +228,31 @@ test('interim answer reports survive final report-only completion without claimi
   assert.deepEqual(execution.production.submissions![0]!.report!.answer, [prior.use('prior', 'answer')]);
 });
 
+test('rebuilding a failed attempt preserves an explicit answer from its accepted interim report', async () => {
+  const { ledger, store, evidence } = setup(), request = question('organizer');
+  const { invocation } = ledger.invoke(request);
+  const prior = submit(ledger, agentic(), [{ key: 'prior', qualification: caveat,
+    items: [{ key: 'p', type: 'prose', body: { text: 'Existing answer.' } }],
+    declarations: [{ key: 'answer', operation: 'add', target: { kind: 'result', result: invocation.result },
+      members: [local('prior', 'p')] }] }], { invocation: invocation.id });
+  const designation = prior.use('prior', 'answer');
+  const { agent, inputs } = participant([
+    () => ({ kind: 'submit', intermediate: true, contribution: { investigrams: [], report: { answer: [designation] } } }),
+    () => ({ kind: 'ended' }),
+  ]);
+  const evaluate = () => contributionEvaluation(store, ledger, evidence, new InvestigationUsage(), { agent, operations },
+    async () => {}, new AbortController().signal).evaluate(request, operations.organizer!, null, { subject: session });
+  const first = await evaluate(), rebuilt = await evaluate();
+  assert.equal(first.reused, false);
+  assert.equal(rebuilt.reused, true);
+  assert.equal(inputs.length, 2);
+  for (const value of [first, rebuilt]) {
+    assert.equal(value.attemptResult!.outcome.kind, 'investigation-failure');
+    assert.equal(value.attemptResult!.fulfillment, null);
+    assert.deepEqual(value.attemptResult!.answers.map(answer => answer.designation), [designation]);
+  }
+});
+
 test('a late reply cannot add work after interruption of a continuing organizer', async () => {
   const { ledger, run } = setup(), controller = new AbortController();
   let late!: (reply: DialogReply) => void;
