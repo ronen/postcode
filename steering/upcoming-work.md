@@ -74,8 +74,7 @@ Codes identify items independently of ordering.
 
 ```mermaid
 flowchart TD
-    NEST["✦ NEST — Independent architectural authorship and nested investigations"] -->|Implementation| RECONSIDER["✦ RECONSIDER — Reassess a flagged judgment"]
-    RECONSIDER -->|Implementation| PAGE["✦ PAGE — Page composition"]
+    RECONSIDER["✦ RECONSIDER — Reassess a flagged judgment"] -->|Implementation| PAGE["✦ PAGE — Page composition"]
     PAGE --> BOOK["✦ BOOK — Initial book capability"]
     BOOK --> MINIGUI["✦ MINIGUI — Minimal graphical investigation"]
     BOOK -. If a new or adapted investigation is needed .-> INVEST["✦ INVEST — Human-facing investigation repertoire"]
@@ -95,8 +94,7 @@ in either order.
 
 | Position | Item | Why here / what could change it |
 | --- | --- | --- |
-| Next | [NEST — Independent architectural authorship and nested investigations](#nest) | Let organizers obtain architectural accounts as they work while keeping those accounts independent of editorial decisions. |
-| Resume after NEST | [RECONSIDER — Reassess a flagged judgment](#reconsider) | Use the dependencies and costs observed in nested investigations to decide how to stage maintenance, advisories and recursive reassessment. |
+| Next | [RECONSIDER — Reassess a flagged judgment](#reconsider) | Use the dependencies and costs observed in nested investigations to decide how to stage maintenance, advisories and recursive reassessment. |
 | Plan in parallel, implement after RECONSIDER | [PAGE — Page composition](#page) | Use fixtures to exercise composition choices, then check a detail request end to end with the implemented reassessor. |
 | Resume after PAGE | [BOOK — Initial book capability](#book) | Follow the composed pages from the Cockatiel breaker case to assess what the reader learns and what needs work. |
 | During BOOK if a needed explanation calls for a new or adapted investigation | [INVEST — Human-facing investigation repertoire](#invest) | Select a repertoire that supplies the needed explanations and return real answers for BOOK to assess. |
@@ -233,26 +231,6 @@ Alphabetical by code.
   [backlog: additional-detail placement](../docs/backlog.md#review-more-details-information-placement),
   [backlog: navigation origins](../docs/backlog.md#assess-and-preserve-navigation-origin-lineage),
   [backlog: coordinated-View conformance](../docs/backlog.md#assess-conformance-when-extending-coordinated-views-and-state-scope).
-
-<a id="nest"></a>
-### NEST — Independent architectural authorship and nested investigations
-
-- **Kind:** ✦
-- **Outcome:** a running Book Survey or Page Situation can choose subjects,
-  request an Architectural Survey, examine its qualified answer and continue
-  organizing the book. Only Architecture investigators can establish or revise
-  architectural judgments.
-- **Scope:** support nested requests, reuse and fresh execution within a shared
-  request budget. Preserve each investigator’s authority, inputs and outcome.
-  Initially expose only the route from the two organizers to Architectural Survey.
-  Organizers can still supply Organizing Focus and Node Characterization answers.
-- **Validation:** check that changes to Book inputs used only by the organizer
-  cannot trigger warnings through the architectural account. Assess account
-  quality, navigation and total cost. Track how nested work affects earlier
-  organizing judgments. A fresh execution alone does not clear earlier warnings.
-- **Sources:** [trial: survey delegation](../records/validation/survey-delegation/README.md),
-  [trial: initial Book assessments](../records/validation/initial-assessments/README.md),
-  `notes/reconsider-nested-execution-handoff.md` in the `reconsider-planning` worktree.
 
 <a id="notes"></a>
 ### NOTES — Notes cleanup pass
