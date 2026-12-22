@@ -121,3 +121,10 @@ See the [capability reference](capability-reference.md#direct-book-organizing) a
 The [focused integration report](../records/validation/focused-book-organization/m6-integrated.md)
 links the subsequent survey, situation and direct reassessment archives, along
 with their request counts, limitations and client checks.
+
+The [nested investigations assessment](../records/validation/nested-investigations/README.md)
+traces both organizers from the request report to separately acquired
+findings and subsequent Book work. Its [procedure](../records/validation/nested-investigations/method.md)
+covers the three-stub sequence, oversized prior, reader probes and direct
+account client. Use the [selected captures](../records/validation/nested-investigations/samples.json)
+to compare what an organizer received with what it published.

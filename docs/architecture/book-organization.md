@@ -396,3 +396,10 @@ are Session-local; persistence and automatic reconsideration execution are absen
 The [focused integration report](../../records/validation/focused-book-organization/m6-integrated.md)
 covers direct reassessment and broad organizer judgments, the missing-definition
 page-map capture, and the handoff to reassessment and page composition.
+
+The [independent survey trials](../../records/validation/nested-investigations/README.md)
+trace acquisition, publication and cost across a shared request. A Book-only
+registration affected organizing judgments. Separate Architecture work
+could still affect earlier investigations through catalogues and current
+inventories. The [controls](../../records/validation/nested-investigations/controls.md)
+separate the effects of registration, investigation and publication.

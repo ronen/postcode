@@ -1,0 +1,118 @@
+{
+  "scope": "Selected fields of generated interpretations, grouped by delivery and subsequent publication. Array indices start at zero. Claims are trial evidence about PostCode. See the separate source checks before relying on them.",
+  "examples": [
+    {
+      "received": {
+        "call": 18,
+        "field": "responsibilities",
+        "index": 2,
+        "owner": "f1a351073a26",
+        "item": "account",
+        "basis": "interpretation",
+        "ownerLimits": [
+          "This is an interpretation of first-observed repository files and selected module evidence for the configured project, not a runtime or integration verification. The README is an account of intended use; source is the basis for claims about current implementation. The configured TypeScript module population includes ambient declarations and tests, not just the distributable library."
+        ],
+        "itemLimits": [
+          "Claims concern the inspected first-observed source and documented intent, not executed behavior, an atomic snapshot or exhaustive coverage of configured files. README examples are illustrations and can diverge from source. Module placement, imports and names were used as navigation rather than proof of responsibility. Bulkhead telemetry and numerical retry semantics are source-level observations that were not validated by executing tests."
+        ],
+        "selection": "RetryPolicy runs repeated attempts via that wrapper, obtains successive delays from a backoff factory, emits retry/give-up events, and eventually propagates the error or returns the last result. Backoff.ts defines duration/next contracts and exposes constant, delegate, iterable and exponential choices; the exponential implementation delegates interval generation to a generator. Retry delay uses Node timers, optionally unref'd. RetryPolicy stores its retry/backoff position inside execute (per call), rather than using a global failure counter."
+      },
+      "published": {
+        "field": "grounds",
+        "index": 1,
+        "owner": "0cc687b1ccdc",
+        "item": "broad",
+        "basis": "interpretation",
+        "ownerLimits": [
+          "This editorial arrangement relies on sampled first-observed source and one qualified independent architectural synthesis, not exhaustive module review or executed tests. Four page inquiries have been registered but their current answer inventories are empty as checked during this survey."
+        ],
+        "itemLimits": [
+          "Present editorial reasoning, not an historical rationale or a claim that the registered pages have content. Project-wide conclusions are bounded by selective source and qualified independent synthesis."
+        ],
+        "selection": "The independent configured-project architectural synthesis distinguishes policy execution, cooperative wrapping, and state scope but explicitly warns that source was sampled; the map divides reader questions rather than asserting that all files have these roles."
+      }
+    },
+    {
+      "received": {
+        "call": 38,
+        "field": "interactions",
+        "index": 1,
+        "owner": "c3ecee125eee",
+        "item": "account",
+        "basis": "interpretation",
+        "ownerLimits": [
+          "Interpretation of first-observed source for the five selected modules and selected directly used helpers; not a runtime, test, release-artifact or exhaustive project audit. Source acquisition is not an atomic snapshot. The previously retained project-wide architectural account was consulted as earlier interpretation, not treated as proof."
+        ],
+        "itemLimits": [
+          "Focused reading of the selected implementation modules and three directly implicated helpers; behavioral claims are code interpretations, not executed outcomes. File placement and imports establish only structural relations, not purpose by themselves.",
+          "The prior retained account is a contextual earlier interpretation and is not cited as verification. Concrete backoff implementations, concrete breaker strategies, tests and downstream consumer code were not assessed in this contribution."
+        ],
+        "selection": "Policy.wrap nests execute calls in caller-supplied order, passing a merged context to the next inner layer and propagating the current context's signal. For example outer retry can invoke an inner breaker repeatedly, but an outer breaker around retry sees the inner retry operation as a call: composition order changes observable boundaries. The source proves nesting, not general equivalence between differently ordered combinations."
+      },
+      "published": {
+        "field": "grounds",
+        "index": 0,
+        "owner": "97b97e175431",
+        "item": "cross-characterization",
+        "basis": "interpretation",
+        "ownerLimits": [
+          "Editorial judgments about first-observed source and qualified independent interpretations, not runtime verification; destination availability was checked at the cited current scopes."
+        ],
+        "itemLimits": [
+          "A placed editorial question only; its source architectural account is qualified and does not become a human-facing explanation upon registration."
+        ],
+        "selection": "The independent answer explicitly discusses Policy.wrap order, retry attempt-local backoff, breaker instance-wide recovery, timeout abort signals and the bulkhead's capacity queue; its qualified answer and the selected breaker answer are both acquired."
+      }
+    },
+    {
+      "received": {
+        "call": 82,
+        "field": "uncertainties",
+        "index": 0,
+        "owner": "57af5e2760b7",
+        "item": "account",
+        "basis": "interpretation",
+        "ownerLimits": [
+          "Interpretation of captured, first-observed TypeScript source and bounded module/dependency records, not execution or a runtime correctness guarantee.",
+          "The earlier oversized answer was available only as an excerpt, so its complete contents and qualifications could not be assessed for displacement; this is an independently evidenced alternative."
+        ],
+        "itemLimits": [
+          "Source-level architectural interpretation of RetryPolicy and the named immediate collaborators; no callback execution or cancellation timing was observed.",
+          "The historical excerpt is not used as evidence for behavior; the prior full item was not acquired and remains a separately standing answer.",
+          "Actual timer, listener and external backoff behavior can differ with runtime environment or user code; import edges alone are not evidence of usage."
+        ],
+        "selection": "An earlier retained excerpt asserts that abortion during a scheduled wait guarantees no further attempt. The captured implementation checks signal.aborted before scheduling the wait, but neither cancels the delay nor rechecks before the loop's next invoke. Its source therefore does not support that guarantee: an abort during the wait can still be followed by another invocation; the next failure decision then observes abortion. This is source-level reasoning, not a timed runtime test."
+      },
+      "published": {
+        "field": "description",
+        "index": null,
+        "owner": "dd8ac73d521f",
+        "item": "focused-description",
+        "basis": "interpretation",
+        "ownerLimits": [
+          "Book judgments compare a bounded excerpt of a controlled, unverified earlier survey with a separately acquired fresh source-level survey and direct captured retry source; neither code nor tests were run. The requesting functionality answer is a brief retained explanation, not a cancellation guarantee.",
+          "The selected collection contains exactly the supplied standing answer; no displaced answer was substituted. Other discovered pages were checked for answer availability at this point, not promised future availability."
+        ],
+        "itemLimits": [
+          "Registered question currently has no answer. Code was not executed; the sampled test aborts inside a callback before retry scheduling, not during the delay."
+        ],
+        "selection": "Human-facing question to explain the exact fresh RetryPolicy architectural account, especially the sequence of abort check, timer wait and next invocation. The source checks abortion before arranging a retry but has no abort listener for its timer or renewed check immediately after waiting; this is a question about a qualified account, not an already published human-facing explanation."
+      }
+    }
+  ],
+  "bookReport": {
+    "owner": "dd8ac73d521f",
+    "key": "abort-wait-disagreement",
+    "endpoints": [
+      {
+        "owner": "738632944720",
+        "item": "claim"
+      },
+      {
+        "owner": "57af5e2760b7",
+        "item": "account"
+      }
+    ],
+    "grounds": "The earlier controlled architectural-survey item's recovered opening summary guarantees no further attempt after an abort during a scheduled retry wait; the fresh source-grounded survey says another invocation remains possible. Direct source checks abortion only before constructing the ordinary timeout, awaits it, continues and invokes again without an intervening abort check. The available test aborts inside the callback, before scheduling, so it does not resolve the wait-window question. The old item was acquired as a beginning excerpt only and its controlled owner calls it unverified; this qualified report displaces neither standing survey answer."
+  }
+}
