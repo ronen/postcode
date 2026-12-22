@@ -1,8 +1,8 @@
 # Independent architectural authorship and nested investigations
 
-Status: active
+Status: completed
 Opened: 2026-12-21
-Closed:
+Closed: 2026-12-21
 
 ## Task
 
@@ -39,4 +39,47 @@ The evidence supports proceeding without revising the governing decisions. Wheth
 
 ## Outcome
 
+Completed the [plan](../../docs/plans/nested-investigations.md). Book Survey
+and Page Situation can request an independent Architectural Survey, acquire
+its qualified findings and use them in Book decisions. The caller and child
+share one bounded request. Each keeps its own evidence, publication history
+and authorship. The host refuses active inquiry cycles and distinguishes
+ordinary reuse, fresh work and stops. Accepted answers survive later failure.
+
+The [Entity decision](../../docs/decisions/entity-introduction-authority.md)
+reserves introduction for Architecture producers, including authorized
+mechanical identification. Book producers can still annotate established
+Entities. Authority checks apply atomically across producers. The human
+retained the adopted authorship and budget rules after the comparison.
+
+The [assessment](../validation/nested-investigations/README.md#review-decision)
+leaves operating value open. Measure repeated source reads before and
+after independent investigation, and the usefulness of warnings that
+travel through legitimate Architecture dependencies. Before adding an
+Architecture destination with open text, consider whether its parameters
+could convey a Book author's lead.
+
 ## Verification
+
+- The human accepted the [coordination](../reviews/nested-investigations/2026-12-21-coordination-disposition.md),
+  [organizer](../reviews/nested-investigations/2026-12-21-organizers-disposition.md)
+  and [six-round integrated](../reviews/nested-investigations/2026-12-21-integrated-disposition.md)
+  reviews. At `ba91bca4`, type checking, the build and all 765 tests
+  passed. Round 6 independently passed the suite and 12 combinations of
+  interim publication and termination. The implementation remained
+  unchanged through plan completion at `37dc7c82`.
+- The [hosted Cockatiel trials](../validation/nested-investigations/README.md)
+  at `aff8f07b` used 137 of 180 requests including compatibility. The human
+  selected gpt-6-sol at medium reasoning after the earlier model became
+  unavailable on the ChatGPT plan. The application sequence used 51 calls
+  and 3,109,176 input tokens. Both organizers used independent findings.
+  A Book-only change spared the independent accounts and their readers.
+  Model and scope differences limit the cost comparison.
+- No live request exhausted its shared allowance. A direct Node
+  Characterization hit its individual time limit, very likely during
+  host sleep. A separate retry succeeded on the scripted starting state.
+  Reassessment after that specific live Focus revision remains unverified.
+  Later disclosure, acquisition, retry and reporting fixes were checked
+  offline. Hosted behavior and cost with those fixes remain unmeasured.
+- Checked the review targets, trial totals, changed Markdown links and
+  Git diff. The original task and follow-up text are unchanged.
