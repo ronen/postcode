@@ -9,7 +9,7 @@ import type { ProductionHandle } from './production.js';
 export function isReusableOutcome(outcome: Production['outcome']): boolean {
   if (outcome.kind === 'accepted') return true;
   if (outcome.kind !== 'no-contribution' && outcome.kind !== 'incomplete') return false;
-  return outcome.failure.kind !== 'communication-failure' && outcome.failure.kind !== 'configuration-unavailable';
+  return outcome.failure.kind !== 'shared-stop' && outcome.failure.kind !== 'communication-failure' && outcome.failure.kind !== 'configuration-unavailable';
 }
 
 /** A requirement of a requested result contract, checked against the actual selected answer. */

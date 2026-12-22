@@ -16,7 +16,7 @@ import type { RecordId } from '../src/lib/records.js';
 import { temporaryDirectory } from './temporary-directory.js';
 
 const sentinel = 'postcode-sentinel-secret-not-a-real-key';
-const input: DialogInput = { attempt: 'attempt:test' as RecordId, instructions: 'Interpret this module using only supplied evidence.',
+const input: DialogInput = { domain: 'architecture', attempt: 'attempt:test' as RecordId, instructions: 'Interpret this module using only supplied evidence.',
   request: { invocation: 'invocation:test' as InvocationId, result: 'result:test' as QueryResultId, operation: 'functionality', subjects: [{ role: null, subject: { kind: 'entity', entity: 'entity:test' } }], parameters: {}, fresh: true, resultContract: null, context: [] }, responses: [], notices: [], remaining: { milliseconds: 10000, calls: 5, toolCalls: 10, repairs: 1 } };
 const providerUsage = { input_tokens: 100, input_tokens_details: { cached_tokens: 20, cache_write_tokens: 30 },
   output_tokens: 50, output_tokens_details: { reasoning_tokens: 10 }, total_tokens: 150 };
@@ -216,7 +216,7 @@ for (const route of ['api-key', 'chatgpt-plan']) test(`offline real-adapter appl
   const createAgent = (options: Parameters<typeof openAIDialogAgent>[1]) => route === 'api-key' ? openAIDialogAgent(sentinel, options) : chatGPTDialogAgent({ token: async () => sentinel, watch: () => () => {} }, options);
   const transportResponse = (body: ReturnType<typeof response>) => {
     if (route === 'api-key') return http(body);
-    const envelope = { ...body, model: 'gpt-5.6-sol', output: [] };
+    const envelope = { ...body, model: 'gpt-6-sol', output: [] };
     const events = [{ type: 'response.created', response: { ...envelope, status: 'in_progress' } },
       ...(body.output as any[]).flatMap((item, output_index) => [
         { type: 'response.output_item.added', output_index, item: { ...item, namespace: 'postcode', arguments: '' } },
@@ -243,7 +243,7 @@ for (const route of ['api-key', 'chatgpt-plan']) test(`offline real-adapter appl
   assert.equal(calls, 2); assert.match(JSON.stringify(views[0]!.answer), /Returns seven/);
   for (const view of views) { assert.equal(view.usage.calls, 2); assert.equal(view.usage.totals[0]!.categories.find(c => c.category === 'total')!.value, 300); }
   assert.equal(views[1]!.reporting!.reused, true);
-  assert.equal(captures[0]!.request.model, route === 'api-key' ? 'gpt-6-sol' : 'gpt-5.6-sol');
+  assert.equal(captures[0]!.request.model, 'gpt-6-sol');
   assert.equal(views[0]!.usage.totals[0]!.agent.configuration.billingRoute, route === 'api-key' ? 'openai-api' : 'chatgpt-plan');
   if (route === 'chatgpt-plan') { assert.match(JSON.stringify(views[0]!.usage.limitations), /monetary attribution is unavailable/); }
   assert.doesNotMatch(JSON.stringify({ views, captures }), new RegExp(sentinel));

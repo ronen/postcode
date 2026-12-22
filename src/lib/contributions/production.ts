@@ -6,7 +6,7 @@ import type { RecordId } from '../records.js';
 import { canonical } from '../identity.js';
 import type { ContributionLedger } from './ledger.js';
 import type { ChangeAddress, AssociationAddress, AssociationDeclaration, ContentItem, Declaration, DeclarationAddress, Delivery, EntityId, FollowUpOption,
-  Illustration, InconsistencyReport, InvestigramId, Invocation, InvocationId, ItemAddress, MetadataAddress, Producer, ProductionId, ProductionTermination, Qualification,
+  Illustration, InconsistencyReport, InvestigramId, Invocation, InvocationId, ItemAddress, MetadataAddress, Producer, Production, ProductionId, ProductionTermination, Qualification,
   AffectedInput, RestrictedConcernNotice, BookObjectId, BookRole, InvestigationDomain, QueryResultId, SelectionScope } from './model.js';
 import { InvalidAcquisition, addressKey, dependenciesFor } from './model.js';
 import type { AssociationStatus, Cause, Standing } from './status.js';
@@ -25,6 +25,13 @@ export function originatingQuestion(ledger: ContributionLedger, id: InvocationId
   return { invocation: id, result, request, fresh, audience, domain };
 }
 
+/** Use the matching submission's report, including an explicit absence. The terminal
+ * report covers a single submission or the selected candidate for partial retention. */
+export function publicationReport(production: Production, investigram: InvestigramId) {
+  const submission = production.submissions?.find(value => value.investigrams.includes(investigram));
+  return submission ? submission.report : production.report;
+}
+
 export interface DeliveredOwner {
   readonly investigram: InvestigramId;
   readonly production: ProductionId;
@@ -33,11 +40,18 @@ export interface DeliveredOwner {
   readonly origin: OriginatingQuestion | null;
   /** Owner-wide qualification, applicable alongside any narrower item or declaration qualification. */
   readonly qualification: Qualification | null;
+  /** Scope limitation reported with the submission that supplied this owner. */
+  readonly reportedInability: string | null;
   /** Producing-context causes already known at this delivery. */
   readonly causes: readonly Cause[];
   readonly withheld: readonly string[];
 }
+const withheldMetadata = 'Book-domain metadata withheld.';
+
 export interface DeliveredItem {
+  /** Reports on this exact item. Reading a report's grounds requires a separate acquisition. */
+  readonly inconsistencies: readonly MetadataAddress[];
+  readonly withheld: readonly string[];
   readonly domain: InvestigationDomain;
   readonly address: ItemAddress;
   readonly owner: DeliveredOwner;
@@ -84,6 +98,10 @@ export interface DeliveredChange {
    */
   readonly standing: Standing | null;
 }
+interface MemberInconsistencies {
+  readonly item: ItemAddress;
+  readonly inconsistencies: readonly MetadataAddress[];
+}
 export interface DeliveredAssociation {
   readonly address: AssociationAddress;
   readonly declaration: AssociationDeclaration;
@@ -95,6 +113,8 @@ export interface DeliveredAssociation {
   readonly displacements: readonly DeliveredChange[];
   /** Member content actually delivered; other members remain references only. */
   readonly content: readonly DeliveredItem[];
+  /** When content is omitted, preserve report references on the exact direct members they concern. */
+  readonly memberInconsistencies: readonly MemberInconsistencies[];
   readonly withheld: readonly string[];
   readonly undeliveredMembers: readonly AssociationAddress[];
 }
@@ -238,6 +258,10 @@ export class ProductionHandle {
 
   #allowed(domain: InvestigationDomain): boolean { return this.domain === 'book' || domain === 'architecture'; }
   #access(domain: InvestigationDomain): void { this.#open(); if (!this.#allowed(domain)) throw new InvalidAcquisition('Book-domain content is unavailable to an architecture-domain investigation.'); }
+  #reports(all: readonly MetadataAddress[]) {
+    const inconsistencies = all.filter(address => this.#allowed(this.#ledger.metadata(address).domain));
+    return { inconsistencies, withheld: inconsistencies.length !== all.length };
+  }
   #visibleRoute(route: CauseRoute): boolean {
     const ledger = this.#ledger;
     if (route.kind === 'inherited') return this.#allowed(ledger.investigram(route.from).domain);
@@ -269,8 +293,29 @@ export class ProductionHandle {
     return { investigram, production: production.id, producer: production.producer,
       origin: production.invocation && this.#allowed(this.#ledger.invocation(production.invocation).domain) ? originatingQuestion(this.#ledger, production.invocation) : null,
       qualification: restricted ? null : owner.qualification, causes,
+      reportedInability: restricted ? null : publicationReport(production, investigram)?.inability ?? null,
       withheld: [...(restricted ? ['Book-domain owner qualification and producing question withheld; the selected item or declaration carries its own qualification.'] : []),
         ...(all.length !== causes.length ? [`${all.length - causes.length} book-domain cause details withheld.`] : [])] };
+  }
+
+  /** Discovery within one reported execution. These addresses convey neither content nor current standing. */
+  retainedItems(production: ProductionId, offset = 0, limit = 32) {
+    this.#open();
+    if (!Number.isSafeInteger(offset) || offset < 0 || !Number.isSafeInteger(limit) || limit < 1 || limit > 32) {
+      throw new InvalidAcquisition('Invalid retained item page');
+    }
+    const listed: ItemAddress[] = [];
+    let visible = 0;
+    for (const investigram of this.#ledger.production(production).investigrams) {
+      for (const item of this.#ledger.investigram(investigram).items) {
+        if (!this.#allowed(item.domain)) continue;
+        if (visible++ < offset) continue;
+        if (listed.length === limit) return { listed, next: offset + listed.length };
+        listed.push({ investigram, item: item.key });
+      }
+    }
+    if (offset && !listed.length) throw new InvalidAcquisition('Partial listing offset outside retained items');
+    return { listed, next: null };
   }
 
   /** A bound that is not a whole number of characters cannot state actual coverage. Checked before anything is recorded. */
@@ -283,6 +328,7 @@ export class ProductionHandle {
     const item = this.#ledger.item(address);
     this.#access(item.domain);
     address = { investigram: address.investigram, item: address.item };
+    const reports = this.#reports(this.#ledger.inconsistencies({ kind: 'item', item: address }));
     const serialized = JSON.stringify(item.body);
     const bounded = excerptCharacters !== undefined && serialized.length > excerptCharacters;
     const coverage = bounded ? 'excerpt' : 'complete';
@@ -300,6 +346,7 @@ export class ProductionHandle {
     const dependencyDisplacements = [...disclosed.values()].filter(change => this.#allowed(this.#ledger.declaration(change).domain))
       .map(change => this.#change(change));
     return { domain: item.domain, address, owner, route, coverage, type: item.type, qualification: item.qualification,
+      inconsistencies: reports.inconsistencies, withheld: reports.withheld ? [withheldMetadata] : [],
       referents: item.referents, evidence: item.evidence, support: item.support, dependencies: item.dependencies, associationDependencies, dependencyDisplacements, item: bounded ? null : item,
       excerpt: bounded ? { text: serialized.slice(0, excerptCharacters), omittedCharacters: serialized.length - excerptCharacters! } : null };
   }
@@ -354,17 +401,27 @@ export class ProductionHandle {
     this.#access(declaration.domain);
     if (options.content) for (const member of declaration.members) if (member.kind === 'item') this.#access(this.#ledger.item(member.item).domain);
     const original = this.#ledger.status.association(address), owner = this.#owner(address.investigram);
+    const reports = this.#reports(original.inconsistencies);
     const status = { ...original, membership: this.#visible(original.membership), producing: this.#visible(original.producing),
-      inconsistencies: original.inconsistencies.filter(entry => this.#allowed(this.#ledger.metadata(entry).domain)) };
+      inconsistencies: reports.inconsistencies };
+    const memberInconsistencies: MemberInconsistencies[] = [];
+    let metadataWithheld = reports.withheld;
+    if (!options.content) for (const member of declaration.members) {
+      if (member.kind !== 'item') continue;
+      const visible = this.#reports(this.#ledger.inconsistencies(member));
+      if (visible.inconsistencies.length) memberInconsistencies.push({ item: member.item, inconsistencies: visible.inconsistencies });
+      metadataWithheld ||= visible.withheld;
+    }
     const disclosed = status.standing.displacedBy.filter(change => this.#allowed(this.#ledger.declaration(change).domain));
     const withheldCount = original.membership.length - status.membership.length + original.producing.length - status.producing.length
-      + original.inconsistencies.length - status.inconsistencies.length
       + status.standing.displacedBy.length - disclosed.length;
     this.#record({ kind: 'association', position: this.#ledger.position, association: address, disclosed,
       causes: changes([...status.membership, ...status.producing]) });
     const displacements = disclosed.map(change => this.#change(change));
     const content = options.content ? declaration.members.flatMap(member => member.kind === 'item' ? [this.#item(member.item, address, undefined)] : []) : [];
-    return { address, declaration, question: declaration.target.kind === 'result' ? originatingQuestion(this.#ledger, this.#ledger.result(declaration.target.result).origin) : null, owner, status, displacements, content, withheld: withheldCount ? [`${withheldCount} book-domain change or cause details withheld.`] : [],
+    return { address, declaration, question: declaration.target.kind === 'result' ? originatingQuestion(this.#ledger, this.#ledger.result(declaration.target.result).origin) : null, owner, status, displacements, content, memberInconsistencies,
+      withheld: [...(withheldCount ? [`${withheldCount} book-domain change or cause details withheld.`] : []),
+        ...(metadataWithheld ? [withheldMetadata] : [])],
       undeliveredMembers: declaration.members.flatMap(member => member.kind === 'association' ? [member.association] : []) };
   }
 

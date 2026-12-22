@@ -26,7 +26,7 @@ const definitions = { ...applicationCatalog, operations: { ...applicationCatalog
   ...spec.destinationOperations,
 }, repertoire: spec.repertoire ?? [{ operation: 'project-guide', implementation: 'stub' }, { operation: 'explain-account', implementation: 'stub' }] };
 const budget = requestBudget(spec.budget);
-let stage, ordinal, session;
+let stage, attempt, ordinal, session;
 const interrupt = () => { void session?.interrupt(); };
 process.once('SIGINT', interrupt);
 try {
@@ -37,10 +37,10 @@ try {
       try { const response = await fetch(url, options); budget.record(ordinal, { status: 'headers', stage, httpStatus: response.status }); return response; }
       catch (error) { budget.record(ordinal, { status: 'transport-failed', stage }); throw error; }
     },
-    onExchange: exchange => { append('exchanges.jsonl', { stage, ...exchange }); if (ordinal) budget.record(ordinal, { status: 'response', stage, usage: exchange.response?.usage ?? null }); },
+    onExchange: exchange => { append('exchanges.jsonl', { stage, attempt, ordinal, ...exchange }); if (ordinal) budget.record(ordinal, { status: 'response', stage, usage: exchange.response?.usage ?? null }); },
   });
   const agent = { identity: hosted.identity, open() { const conversation = hosted.open(); return { close: () => conversation.close(), exchange(input, signal, usage) {
-    append('inputs.jsonl', { stage, input }); return conversation.exchange(input, signal, usage);
+    attempt = input.attempt; append('inputs.jsonl', { stage, input }); return conversation.exchange(input, signal, usage);
   } }; } };
   const opened = await openApplication({ configPath: spec.project, excludedOutputDirectories: [spec.output] }, { investigation: { agent,
     onReport: report => append('attempts.jsonl', { stage, report }) } }, definitions);
@@ -68,6 +68,19 @@ try {
       accepted.push({ change, support: await session.book.acquire({ association: { investigram: change.investigram, declaration: change.declaration } }) });
     }
     save(`${stage}-accepted.json`, accepted);
+    // Inspect independent work even when it was reused or never placed on the map.
+    const nested = [];
+    for (const { current, outcome } of result.attribution.work) {
+      if (current.role !== 'nested-evaluation' || !outcome.execution) continue;
+      const origin = { caller: current.attempt, sequence: current.sequence, production: outcome.records[0] };
+      for (const { designation } of outcome.execution.answers) {
+        nested.push({ ...origin, designation, support: await session.book.acquire({ association: designation }) });
+      }
+      for (const item of outcome.execution.partial?.retained ?? []) {
+        nested.push({ ...origin, item, support: await session.book.acquire({ item }) });
+      }
+    }
+    save(`${stage}-nested.json`, nested);
     assert.equal(result.kind, 'answer'); assert.equal(result.failed, false);
     if (stage !== 'local') assert.equal(result.answer.content.value.projection.fulfillment, 'fulfilled');
     if (stage !== 'fresh-survey') {

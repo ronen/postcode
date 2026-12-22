@@ -15,12 +15,12 @@ import { MemoryProgramRecordStore } from '../src/lib/memory-store.js';
 import { InvestigationUsage } from '../src/lib/investigation/usage.js';
 import { CommandInterrupted, SessionInvalidated } from '../src/lib/execution-errors.js';
 import { UnauthorizedContribution } from '../src/lib/contributions/model.js';
-import type { BookObjectId, InvocationRequest, SubjectRef, SubmittedInvestigram } from '../src/lib/contributions/model.js';
+import type { BookObjectId, InvocationRequest, QueryResultId, SubjectRef, SubmittedInvestigram } from '../src/lib/contributions/model.js';
 import { agentic, caveat, evidenceRecord, session, submit } from './contribution-helpers.js';
 
 const operations: ContributionOperationCatalog = { ...bookAccountOperations,
   organizer: { id: 'organizer', subject: 'project', audience: 'agent-facing', domain: 'book', authority: 'book-organizer',
-    outputs: Object.keys(bookAccountOperations), resultContracts: [null, 'test/answer'], method: 'test/organizer@1', objective: 'Exercise actual organizing contributions.' },
+    registrations: Object.keys(bookAccountOperations), outputs: ['organizing-focus', 'node-characterization'], resultContracts: [null, 'test/answer'], method: 'test/organizer@1', objective: 'Exercise actual organizing contributions.' },
   destination: { id: 'destination', subject: 'project', audience: 'human-facing', domain: 'architecture', method: 'test/destination@1', objective: 'Explain a prospective question.',
     parameters: { perspective: { meaning: 'The explanatory perspective', choices: ['responsibilities', 'interactions'] } }, resultContracts: [null] },
 };
@@ -53,9 +53,9 @@ function setup() {
   return { ledger, store, evidence, run };
 }
 
-test('organizer registers declared destinations and accounts, retains interim work and supplies first account answers without executing them', async () => {
+test('organizer registers unanswered architecture and supplies only the focused Book answer before independent execution', async () => {
   const { ledger, run } = setup();
-  let architectureResult = '', rationaleResult = '', tag: BookObjectId;
+  let architectureResult!: QueryResultId, tag: BookObjectId;
   const { execution } = await run('organizer', [project], [
     () => ({ kind: 'tools', requests: [
       { kind: 'register-inquiry', request: { operation: 'destination', subjects: [project], parameters: { perspective: 'invented' } } },
@@ -64,7 +64,7 @@ test('organizer registers declared destinations and accounts, retains interim wo
     ] }),
     input => {
       assert.equal(input.responses[0]!.tool, 'unavailable');
-      const value = (input.responses[2] as { value: { result: { id: string } } }).value; architectureResult = value.result.id;
+      const value = (input.responses[2] as { value: { result: { id: QueryResultId } } }).value; architectureResult = value.result.id;
       return { kind: 'submit', intermediate: true, contribution: { investigrams: [{ key: 'vocabulary', qualification: caveat,
         bookObjects: [{ key: 'tag', kind: 'book-tag' }], items: [{ key: 'name', type: 'book-description', body: { name: 'Coordination', description: 'Shared control across calls.' } }],
         declarations: [{ key: 'name', operation: 'add', target: { kind: 'book-object', object: { local: 'tag' }, role: 'description' }, members: [local('vocabulary', 'name')] }] }] } };
@@ -74,18 +74,25 @@ test('organizer registers declared destinations and accounts, retains interim wo
       if (input.responses[0]!.tool !== 'accepted-submission') throw new Error('Expected receipt');
       tag = input.responses[0]!.acceptance.productions[0]!.bookObjects.tag!;
       return { kind: 'submit', intermediate: true, contribution: { inquiries: [{ key: 'focus', request: { operation: 'organizing-focus', subjects: [] } }],
-        investigrams: [account('architecture', 'architectural-survey', architectureResult, true), account('rationale', 'organizing-focus', { local: 'focus' }, true)] } };
+        investigrams: [account('rationale', 'organizing-focus', { local: 'focus' }, true)] } };
     },
     () => ({ kind: 'submit', contribution: { investigrams: [], report: { statement: 'Controlled organizing work complete.' } } }),
   ]);
   assert.equal(execution.outcome.kind, 'accepted');
   assert.equal(execution.production.submissions!.length, 3);
-  assert.equal(execution.production.investigrams.length, 3);
-  assert.equal(ledger.productions().length, 1, 'accounts were registered and answered, not executed');
-  rationaleResult = ledger.questions('organizing-focus')[0]!.result;
+  assert.equal(execution.production.investigrams.length, 2);
+  assert.equal(ledger.productions().length, 1, 'only the organizer ran');
+  const rationaleResult = ledger.questions('organizing-focus')[0]!.result;
+  assert.equal(ledger.questions('architectural-survey')[0]!.result, architectureResult);
+  assert.deepEqual(ledger.designations(architectureResult), []);
+  const independent = await run('architectural-survey', [project], [input => {
+    assert.equal(input.request.result, architectureResult);
+    return { kind: 'submit', contribution: { investigrams: [account('architecture', 'architectural-survey', input.request.result)] } };
+  }]);
+  assert.equal(independent.execution.outcome.kind, 'accepted');
   for (const contract of bookAccountResults.slice(0, 2)) {
     const result = contract.id.includes('architectural') ? architectureResult : rationaleResult;
-    assert.equal(assessFulfillment(ledger, contract, result as never).status, 'fulfilled');
+    assert.equal(assessFulfillment(ledger, contract, result).status, 'fulfilled');
   }
   assert.equal(ledger.bookObjects().filter(object => object.kind === 'page-node').length, 1);
   assert.ok(ledger.registrations().filter(event => event.production !== null).every(event => event.production === execution.production.id));
@@ -114,13 +121,13 @@ test('independent account evaluation uses real dialog, contract assessment and n
   }
 });
 
-test('incomplete account designations are rejected under the same contract regardless of producing inquiry', () => {
+test('an incomplete architectural designation is a shortfall only for an authorized producer', () => {
   const { ledger } = setup();
   const target = ledger.invoke(question('architectural-survey'));
   const organizer = ledger.invoke(question('organizer'));
   for (const invocation of [target.invocation, organizer.invocation]) {
     const value = account('partial', 'architectural-survey', target.result.id, invocation === organizer.invocation);
-    assert.throws(() => submit(ledger, agentic(), [{ ...value, items: [{ ...value.items![0]!, body: { summary: 'A useful partial observation.' } }] }], { invocation: invocation.id }), /Missing account aspects/);
+    assert.throws(() => submit(ledger, agentic(), [{ ...value, items: [{ ...value.items![0]!, body: { summary: 'A useful partial observation.' } }] }], { invocation: invocation.id }), invocation === organizer.invocation ? UnauthorizedContribution : /Missing account aspects/);
     assert.equal(assessFulfillment(ledger, bookAccountResults[0]!, target.result.id).status, 'no-designated-answer');
   }
 });
@@ -221,6 +228,31 @@ test('interim answer reports survive final report-only completion without claimi
   assert.deepEqual(execution.production.submissions![0]!.report!.answer, [prior.use('prior', 'answer')]);
 });
 
+test('rebuilding a failed attempt preserves an explicit answer from its accepted interim report', async () => {
+  const { ledger, store, evidence } = setup(), request = question('organizer');
+  const { invocation } = ledger.invoke(request);
+  const prior = submit(ledger, agentic(), [{ key: 'prior', qualification: caveat,
+    items: [{ key: 'p', type: 'prose', body: { text: 'Existing answer.' } }],
+    declarations: [{ key: 'answer', operation: 'add', target: { kind: 'result', result: invocation.result },
+      members: [local('prior', 'p')] }] }], { invocation: invocation.id });
+  const designation = prior.use('prior', 'answer');
+  const { agent, inputs } = participant([
+    () => ({ kind: 'submit', intermediate: true, contribution: { investigrams: [], report: { answer: [designation] } } }),
+    () => ({ kind: 'ended' }),
+  ]);
+  const evaluate = () => contributionEvaluation(store, ledger, evidence, new InvestigationUsage(), { agent, operations },
+    async () => {}, new AbortController().signal).evaluate(request, operations.organizer!, null, { subject: session });
+  const first = await evaluate(), rebuilt = await evaluate();
+  assert.equal(first.reused, false);
+  assert.equal(rebuilt.reused, true);
+  assert.equal(inputs.length, 2);
+  for (const value of [first, rebuilt]) {
+    assert.equal(value.attemptResult!.outcome.kind, 'investigation-failure');
+    assert.equal(value.attemptResult!.fulfillment, null);
+    assert.deepEqual(value.attemptResult!.answers.map(answer => answer.designation), [designation]);
+  }
+});
+
 test('a late reply cannot add work after interruption of a continuing organizer', async () => {
   const { ledger, run } = setup(), controller = new AbortController();
   let late!: (reply: DialogReply) => void;
@@ -319,6 +351,26 @@ for (const ending of ['accepted', 'abandoned'] as const) test(`later notices can
   const support = answerSupport(store, ledger); support.use({ investigram: first, declaration: 'answer' });
   assert.deepEqual(support.finish().owners.find(owner => owner.investigram === first)!.producing.map(cause => cause.change), [change]);
   assert.equal(JSON.stringify(snapshot), frozen);
+});
+
+test('each item keeps the inability from its own submission through later publications', () => {
+  const { ledger, store } = setup(), invocation = ledger.invoke(question('organizer')).invocation;
+  const production = ledger.begin({ producer: agentic(), invocation: invocation.id });
+  const publish = (key: string, inability?: string, intermediate = true) => {
+    const contribution = { investigrams: [{ key, qualification: caveat, items: [{ key: 'p', type: 'prose', body: { text: key } }] }],
+      ...(inability ? { report: { inability } } : {}) };
+    const owner = ledger.accept([{ production, contribution }], { intermediate }).productions[0]!.investigrams[key]!;
+    return { investigram: owner, item: 'p' };
+  };
+  const reader = ledger.begin({ producer: agentic(), invocation: invocation.id });
+  const first = publish('first', 'Only the opening chapter.');
+  assert.equal(reader.item(first).owner.reportedInability, 'Only the opening chapter.');
+  const middle = publish('middle'), last = publish('last', 'Only the appendix.', false);
+  const support = answerSupport(store, ledger);
+  for (const address of [first, middle, last]) support.item(address);
+  const expected = ['Only the opening chapter.', null, 'Only the appendix.'];
+  assert.deepEqual([first, middle, last].map(address => reader.item(address).owner.reportedInability), expected);
+  assert.deepEqual(support.finish().owners.map(owner => owner.report?.inability ?? null), expected);
 });
 
 test('rollback cannot remove accepted exposure or shift later knowledge into a submission boundary', () => {
@@ -699,27 +751,35 @@ for (const route of ['direct', 'supplied with catalogue', 'supplied by identity'
           declarations: [{ key: 'survey', operation: 'add', target: { kind: 'result', result: survey.result.id }, members: [local('survey', 'coverage')] }] }])] } }),
     ]);
     const operation = { ...catalog[invocation.request.operation]!, contract: direct ? bookAccountResults[0]! : surveyContract };
-    const execution = await conductDialog({ ledger, invocation: invocation.id, agent, operation, operations: catalog, check: async () => {},
+    const execution = await conductDialog({ ledger, invocation: invocation.id, agent, operation, operations: catalog, repairs: 0, check: async () => {},
       store: new MemoryProgramRecordStore(), evidence: { lookup: () => undefined, query: () => ({ status: 'available', records: [], selected: [], limitations: [] }) } });
+    if (!direct) {
+      assert.equal(execution.outcome.kind, 'invalid-submission');
+      assert.equal(execution.outcome.category, 'authority');
+      assert.equal(execution.production.partial, undefined);
+      assert.deepEqual(ledger.designations(target.result.id), []);
+      assert.deepEqual(ledger.designations(survey.result.id), []);
+      return;
+    }
     assert.equal(execution.outcome.kind, 'accepted');
     const owner = execution.outcome.acceptance.productions[0]!.investigrams.architecture!;
     const inputs = ledger.publicationInputs(owner);
     assert.equal(inputs.production, execution.production.id);
     const catalogues = inputs.deliveries.filter(value => value.kind === 'attribute-catalogue');
     assert.deepEqual(catalogues.map(value => [value.informand, value.domain, value.purposes, value.listed]),
-      route === 'supplied by identity' ? [] : [[entity, direct ? 'architecture' : 'book', ['support'], []]]);
+      [[entity, 'architecture', ['support'], []]]);
     for (const receipt of catalogues) assert.ok(receipt.position < inputs.position);
     const changes = [target, survey].map(({ invocation }) => {
       const value = submit(ledger, agentic(), [{ key: 'add', attributes: [{ key: 'q', label: 'Empty', type: 'collection', entity, meaning: 'New information' }] }],
         { invocation: invocation.id });
       return { informand: entity, attribute: value.acceptance.productions[0]!.attributes!.q! };
     });
-    const expected = direct ? changes.slice(0, 1) : route === 'supplied with catalogue' ? changes : [];
+    const expected = changes.slice(0, 1);
     assert.deepEqual(ledger.status.investigram(owner).producing.map(value => value.change), expected);
     const reader = ledger.begin({ producer: agentic(), invocation: target.invocation.id });
     const delivered = reader.association({ investigram: owner, declaration: 'answer' });
     assert.ok(!JSON.stringify(delivered).includes(changes[1]!.attribute));
-    assert.equal(delivered.owner.withheld.some(value => value.includes('cause details withheld')), route === 'supplied with catalogue');
+    assert.equal(delivered.owner.withheld.some(value => value.includes('cause details withheld')), false);
   });
 }
 

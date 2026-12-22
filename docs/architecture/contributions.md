@@ -64,8 +64,10 @@ is identity bookkeeping and creates no exposure.
 
 Provider-native identity claims require host-established namespace authority at the
 ledger's atomic acceptance boundary, including reassertions of an existing native
-tuple. Ordinary producers reuse the common Entity ID or introduce a separately
-identified Entity without a native tuple. Being mechanical, naming a provider's
+tuple. Only [Architecture producers](../decisions/entity-introduction-authority.md)
+may introduce an Entity, including one without a native tuple. The ledger
+checks each producer before allocating the proposed identity. Book producers
+can use established Entity IDs. Being mechanical, naming a provider's
 method, or submitting an object that resembles a credential grants no authority.
 The separate [method authority boundary](../decisions/attributes-and-entries.md#method-authority)
 protects predefined entries. Other producers can establish independent
@@ -87,7 +89,7 @@ permission inferred from producer-declared metadata or the hosted submission sch
 Forward and reverse mapping both require the expected Entity kind and implemented
 modality. A host-authorized but incompatible mapping therefore cannot become a
 module-operation subject. Contribution acceptance uses
-`postcode/contributions@26`. The native tuple and common-ID formulas are unchanged.
+`postcode/contributions@28`. The native tuple and common-ID formulas are unchanged.
 
 
 Organization providers can emit new record IDs when a requested module requirement
@@ -193,6 +195,139 @@ State-dependent behavior is the one architectural concept supported so far. Thre
 The renderer draws one node per supplied state, one edge per supplied transition and an entry marker only for an established entry. It produces an SVG picture, a plain-text form, a legend with every transition's full trigger, guard and effect, and notes stating the exact bearer, entry, coverage, applicability and unsupported semantics. Each model uses its own scoped role or Entity identity; Entity labels and their qualification are captured during answer construction, never looked up by the renderer. Agent-authored labels are neutralized in the picture and shown with visible control characters in text. A model with no states is incompatible, which is a missing-content condition and not a rendering failure.
 
 An explicit state-diagram request has a result contract requiring a designated answer that selects a state model with at least one state. Prose does not meet it, and each standing alternative is assessed on its own selected content.
+
+<a id="request-coordination"></a>
+## Coordination inside one request
+
+The [lifecycle decision](../decisions/investigation-lifecycle-and-outcomes.md)
+uses Investigation for the captured operation and its contract. Its Inquiry
+is the ledger's continuing QueryResult. Registration establishes the
+original Invocation. Fresh work records a new invocation for the same
+question. The evaluator supplies the current request's fresh flag to the
+dialog. An ordinary retry can reuse an invocation first registered by a
+fresh request. It reviews any prior answers without spending a tool on
+empty history solely because of that original flag. A dialog has a
+Production and an AttemptReport keyed by its attempt ID.
+A configuration failure can leave a Production with no conversation or
+inference usage. A nested refusal before dispatch creates neither.
+An accepted intermediate publication keeps the prefix of inputs it actually
+received even if its execution later fails.
+
+The Request Evaluation Outcome is the `ApplicationResult` with its
+`WorkReport` in `attribution`. The report records work and the covered
+request's `budget`. The result's `usage` gives cumulative Session usage.
+When execution throws, `Session.work()` and `Session.usage()` still expose
+the reports. The Inquiry Execution Outcome is retained in
+`Production.outcome`. For a dialog, `AttemptReport.termination` records
+how it ended alongside its own usage. `ContributionAttemptResult` reports
+the outcome, supplied answers and fulfillment for that execution, including
+when the evaluator selects it for reuse. Reuse adds no inference usage.
+
+The Session serializes the whole Request Evaluation. Its evaluator holds
+the reusable attempt reports alongside the ledger. A nested call descends
+through this same evaluator while the parent conversation waits. The
+[authorization checks](../decisions/nested-evaluation-and-acquisition.md#calling)
+use the captured evaluation repertoire, normalized request, resolved
+Domains and the current stack of inquiry identities. The pre-dispatch
+lookup publishes nothing. The first nested registration belongs to
+the caller. Every new child execution has its own production, conversation,
+input history and usage. Siblings can reuse a completed outcome. Checking
+only the active path allows expensive repetition after completion.
+Detecting recurrence would require comparing changes to state and
+outstanding work. The shared ceiling bounds that risk for now.
+
+The complete operational report carries the request context, nested
+trigger, caller attempt and tool occurrence, original production and
+disposition. A `nested` outcome on `finished` or `unavailable` records a
+prepared report. Only `consumed` records its dispatch. If a shared stop,
+interruption, invalidation or defect propagates instead, `unavailable`
+carries a `nestedStop` and a spending snapshot. It identifies the reason,
+whether the call registered a new inquiry, the invocation and inquiry if
+reached, and the attempt if one reported. A stop during participant
+selection can therefore show a registration without an execution. The
+[waiting caller's report](../decisions/nested-evaluation-and-acquisition.md#report-and-acquisition)
+uses opaque identities, outcomes and indicators. It omits diagnostic text
+and the producer's prose. Fulfillment refers to what the original execution
+supplied. Current answer selection still happens separately. Ordinary
+inventory reads record the current scope even for an empty listing.
+
+The `partialRetention` indicator means the execution supplied no answer
+and retained visible items, either by acceptance or after a submission
+shortfall. An accepted interim submission can designate an answer or
+explicitly return an existing one. Either counts on execution and reuse
+even if the dialog later fails. In that case the report keeps the failure
+and leaves fulfillment unassessed.
+
+Once the caller receives an execution or reuse report, `partial-items`
+can list that production's item addresses in pages of at most 32. The
+host filters by Domain before applying the offset. An empty page with
+no continuation or omission means that run retained no visible items.
+An earlier standing answer from another run counts as supplied only
+if this execution explicitly returned it.
+
+Opening an item, member or excerpt records that delivery under the
+acquiring producer. The owner carries any inability reported with the
+submission that supplied it. An interim publication keeps its own
+limitations even if the final submission reports a different scope.
+The same attribution applies to the client's retained answer support.
+No source acquisitions transfer between producers.
+A batch captures each read at its own position and computes
+notices before dispatch. A stop discards undispatched acquisitions while
+retaining accepted publications.
+
+The [shared ceiling](../decisions/shared-request-budgets-and-stopping.md)
+applies when a possible operation or prerequisite has a nonempty
+evaluation repertoire. Admission examines the captured bindings, including
+the same public follow-up eligibility used for instructions and execution.
+Only controlled catalogs declare `possiblePrerequisites` for admission.
+There is currently no route that runs a prerequisite investigation.
+Page Situation checks retained coverage without executing Book Survey.
+Book Survey and Page Situation each permit only Architectural Survey as
+a nested target. Architectural Survey has no evaluation targets. A direct
+account run therefore retains its individual guards, while a nested run
+also draws on the originating request's shared remainder. A future
+executable prerequisite route must supply its possible bindings at admission.
+
+| Default per covered request | What counts |
+| --- | --- |
+| 1,200 seconds | One monotonic interval including validation, resolution, waits and nested work |
+| 96 calls | Actual conversation dispatches, including repairs and unsuccessful calls |
+| 384 tool requests | Startup acquisitions and each requested tool, including repeated reads and evaluation requests |
+| 6,000,000 characters | Serialized dialog inputs and replies in UTF-16 code units, including repeated instructions |
+| 768 steps | Admission, evaluation attempts including refusals and reuse, acquired or requested tools and submissions |
+
+The [delegation comparison](../../records/validation/survey-delegation/README.md)
+took about 304 seconds, 19 calls and 64 explicit tools for one organizer
+and one independent survey. The defaults leave room for several such
+investigations, with three times the individual exchange volume and an
+independent bound on host coordination. They are provisional safeguards,
+not a conversion to tokens or a prediction of usefulness. Assembly can
+supply a fixed ceiling for a Session. Every covered request starts with
+its own allowance. There is no caller reserve. Reuse is checked before
+declining a new run whose mandatory instructions alone cannot fit.
+
+Individual guards still bound a runaway conversation and its repair and
+context costs. Only focused investigations and the two organizers count
+startup acquisitions against their individual tool guard on any route.
+All startup acquisitions count toward shared spending and the covered
+attempt's tool total. The remaining amounts sent with an exchange are
+measured before dispatch. When a dispatch, tool or reply would exceed
+both its individual and shared allowance, the shared stop takes precedence.
+
+The individual elapsed guard pauses across subsidiary evaluation.
+The attempt records both elapsed and active time. The earlier deadline
+governs, with ties going to the shared deadline. A reply received before
+the wait terminates counts in full even if the deadline or character
+check then prevents publication. Synchronous work and Session validation
+are cooperative. Final Session validation still applies after the evaluator
+returns. An elapsed overrun at that point appears in spending and preserves
+the completed result.
+
+A shared stop ends waiting callers and leaves earlier compatible outcomes
+eligible. An individual guard remains a reusable failure. A shared stop
+outside a dialog can end the request without an execution. Cancellation,
+invalidation and defects unwind the stack with separate finalization and
+cleanup reporting.
 
 ## Agentic dialog
 
@@ -435,6 +570,8 @@ Warnings confer no authority to replace a selection or trigger execution.
 
 The producer can repair a rejected submission within its execution budget. A successful repair publishes only the corrected pool. A structurally valid, authorized pool with a coverage or designation shortfall is eligible for terminal content retention. If a later repair fails validation or authority checks, the host uses the most recent eligible pool. Earlier accepted submissions keep their effects.
 
+A shared stop during repair or during the final validity check also preserves eligible content from the most recent qualifying submission. The host checks Session validity and cancellation before retaining any items. The declarations remain unapplied and the failure remains a nonreusable `shared-stop`. An ordinary retry can therefore receive the retained item addresses without treating the stopped execution as an answer.
+
 The host retains qualified items whose typed references, evidence and support survive together. It excludes items requiring withheld identities or declarations and propagates exclusions through item references and support. Each retained item keeps its owner and production. A partial provider finding belongs to its execution so that a subsequent complete result can establish the provider key. Attempt reporting identifies the chosen submission, its knowledge boundary, retained addresses, exclusions, unapplied declarations and mechanical shortfalls. The producer’s reported inability is recorded separately. The owning production preserves all actual deliveries. Cancellation and Session invalidation end the execution before terminal publication.
 
 Fulfillment has two distinct subjects. An attempt's fulfillment is assessed over the answers that attempt supplied: the designations it declared for its invocation's Query result and any exact existing designations it reported as its answer, which must belong to that result. An earlier answer that still stands does not fulfill a later attempt that neither designated nor returned an answer. Production instructions and the hosted report schema explain that own designations already count, so repeating them in `report.answer` is optional. Explicit report entries name retained owning investigram handles and declaration keys, or submission-local investigram keys and declaration keys; each must be an add or supersede designation of the invocation’s Query result. Invocation and Query-result handles are not investigram references. Reporting an existing designation neither creates a new designation nor changes its standing or reconsideration causes. A withdrawn or superseded designation remains eligible to be returned: that is neither endorsement nor re-adoption. Making its content current again requires a new declaration. Fulfillment alternatives capture their designation standing and exact displacing changes with their operations when assessed; a returned withdrawn designation can fulfill the attempt while the question separately has no current answer. A report-only return may submit an empty `investigrams` array. Each supplied investigram must contribute content, declarations or qualified metadata; qualification alone is insufficient. An optional adequacy judgment may instead be retained as a qualified prose item without a new answer designation. Production instructions and the hosted array description state these alternatives. The Query result as a whole is assessed separately, against every current designation or an explicitly selected alternative, and distinguishes a result that never had a designation from one whose designations were all displaced.
@@ -458,7 +595,7 @@ The representative Lenses below are answered from contributions and visible in t
 | `state-behavior` | One discovered module, by name or reference | The state-behavior operation with the state-diagram result contract | A contribution answer |
 | `follow-up` | One retained contribution, by its exact identity, with the option key as a parameter | The investigation the option proposes, under the option's own result contract | A contribution answer |
 
-Evaluation resolves the request to its invocation and Query result. An ordinary request reports the most recently concluded reusable attempt for that question and compatible producing method. Both accepted attempts and reusable failures count, including a terminal contract shortfall with no eligible items. A later transient failure leaves the previous reusable report available. A failed revision can therefore appear alongside an earlier standing answer. Reuse returns the selected attempt’s diagnostics and retained addresses. A fresh execution can supply a new outcome for the same inquiry. For retry startup, the host looks back to the latest concluded attempt on the inquiry that retained an investigram or produced a reusable outcome. If that attempt retained partial content, startup lists up to 32 visible item references and their total count. A transient failure before submission therefore preserves the previous listing. This applies to explicit fresh executions and ordinary retries after a transient failure. The investigator can acquire these items with their qualifications. Communication and configuration failures are not reusable. An explicit `fresh` request always runs a new producing attempt; it is refused for mechanical Lenses. The investigation Lenses accept it through the application API.
+Evaluation resolves the request to its invocation and Query result. An ordinary request reports the most recently concluded reusable attempt for that question and compatible producing method. Both accepted attempts and reusable failures count, including a terminal contract shortfall with no eligible items. A later transient failure leaves the previous reusable report available. A failed revision can therefore appear alongside an earlier standing answer. Reuse returns the selected attempt’s diagnostics and retained addresses. A fresh execution can supply a new outcome for the same inquiry. For retry startup, the host looks back to the latest concluded attempt on the inquiry that retained an investigram or produced a reusable outcome. If that attempt retained partial content, startup lists up to 32 visible item references and their total count. A transient failure before submission therefore preserves the previous listing. This applies to explicit fresh executions and ordinary retries after a transient failure. The investigator can acquire these items with their qualifications. Communication failures, configuration failures and shared budget stops are not reusable. An explicit `fresh` request always runs a new producing attempt; it is refused for mechanical Lenses. The investigation Lenses accept it through the application API.
 
 Invoking a follow-up option includes its exact owner and key in the question identity, as directed in the task follow-up for review finding R4-F1. Distinct options remain distinct questions even with identical operation, subjects and result contract. An ordinary invocation can reuse that same option’s outcome; a fresh invocation adds answers only to that option’s Query result. The defining option and its meaning are retained in fixed answer support and identified in attempt reporting. The option must name a supported operation and satisfy that operation's subject signature, otherwise the request is refused without running anything. Follow-up requests undergo prospective Presentation and supported-expansion checks before evaluation, so an already incompatible request cannot run a dialog or accept organizing changes. Production instructions enumerate the supported operations, their subject signatures and optional result-contract identities from the invocation catalogs. The option itself is delivered to the dialog as substantive input, and the exact selected content it names is the dialog's subject.
 
@@ -471,7 +608,10 @@ Application reporting carries the producing attempt’s outcome, its own fulfill
 <a id="hosted-transport"></a>
 ## Hosted transport
 
-The contribution wire protocol at version 19 names exact qualified uses
+The contribution wire protocol at version 21 selects the submission schema
+using the resolved Domain of each inquiry. Book dialogs use established
+Entity handles and omit Entity introduction. The protocol exposes evaluation
+requests and partial-item discovery. It names exact qualified uses
 `entry` and their creating addresses `{ investigram, declaration }`.
 Qualified owners disclose `causes`. A `restricted-warning` withholds
 change identity. Attribute keys are literal within the informand. The

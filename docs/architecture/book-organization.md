@@ -26,28 +26,50 @@ supported PageNode registration always requires a declared human-facing inquiry.
 Application initialization captures the catalog before other ledger consumers;
 subsequent attempts to supply different declarations fail explicitly.
 
-Items, declarations and their grounds carry the acceptance domain independently of
-their owning investigram. A book organizer may explicitly select an allowed
-architectural output contract, with its own qualification. This preserves the actual
-book producer and shared exposure without importing its book qualification as
-architectural evidence. Permitted outputs must be fixed-domain agent-facing book-account
-contracts; an explicit output designation or withdrawal must match the target inquiry's
-operation. Entity associations remain common qualified uses of the architectural account
-content and do not designate an answer to another inquiry. Architecture outputs cannot select book items as members,
-support, dependencies or metadata input. Designations must be compatible with the
-target inquiry. Supersessions and withdrawals must use the same acceptance domain as
-every displaced use. An organizer revises architectural uses under its permitted
-architectural account contract, with separate architectural qualification and grounds.
-Atomic rejection occurs before committing identities or content.
+Items, attribute definitions, declarations and grounds are checked against
+the actual producing investigation's resolved Domain. A named output contract
+must share that Domain and be authorized for the producer. A named designation
+or withdrawal must also match the target inquiry's operation. Every displaced
+use is checked. An invalid submission rejects the entire pool before identities
+or content are committed, even alongside a valid independent producer.
+
+Book Survey and Page Situation may register an unanswered Architectural
+Survey, request its independent evaluation, acquire its qualified answers
+and place its inquiry on the map. None of these permissions grants authorship.
+Only an Architecture producer can supply or revise architectural findings
+or [introduce an Entity](../decisions/entity-introduction-authority.md).
+The organizer may group modules for investigation. The independent
+investigator decides whether to identify a distinct mechanism.
+Architecture cannot select Book members, support, dependencies or metadata.
+Book producers can select architectural content for Book uses and contribute
+Book-domain entries on Entities. Both organizers may still supply and revise
+Organizing Focus and Node Characterization answers under the existing
+same-submission coverage rules.
+
+An Architectural Survey can associate one qualified account with relevant
+Entities and identify explicit referents on its items. Either route lets a
+later reader discover addresses without the inquiry identity or map placement.
+Readers acquire entries and items separately. The nested execution report
+does not deliver the findings or establish the current answer inventory.
 
 `ProductionHandle` enforces domain access for exact items/components, uses and
 declarations, whole investigrams, metadata, baselines, result inventories, book
 objects, scoped discovery and notices. A mixed whole-investigram request is refused
-without partial exposure. Selected architecture output from a book owner retains
-actual producer attribution, omits book owner context and discloses the omission.
-Restricted causes can propagate through the shared inputs of an
-organizer's architectural account, including through a standing alternative
-that a reader never acquired. Acquisition discloses bounded withheld counts.
+without partial exposure. For historical mixed records, a selected architectural
+output retains actual producer attribution and discloses the omission of Book
+owner context.
+
+Book readers can find a Book inconsistency report from either
+[exact target](../decisions/association-organization-and-exposure.md#qualified-inconsistency-without-displacement).
+Entry status lists reports about that use. Every item delivery, including
+an excerpt, lists reports about that item. When an entry omits content,
+it groups those references by direct item member. A reader acquires the
+qualified comparison separately through the metadata tool. Architecture
+readers see only a withholding indication for Book reports. Filing a
+report leaves standing unchanged and creates no cause or notice.
+
+Restricted causes on historical records can still
+propagate through shared inputs. Acquisition discloses bounded withheld counts.
 When the same permitted change has public and private routes, the
 delivered cause includes the public routes and a count of withheld
 routes. An exact notice with this count covers the restriction even
@@ -223,7 +245,8 @@ of `{ operation, implementation: 'dialog' | 'stub' }`, with the operation declar
 in `operations`. Capture validates human-facing audience, signature, parameter
 meaning/choices, result contracts and bindings before opening the project. The
 organizer receives only the supplied destination declarations, with their meaning
-and guidance, plus permitted internal account outputs. New inquiry registration and submitted
+and guidance, plus separate account registration, evaluation and output permissions.
+New human-facing inquiry registration and submitted
 PageNode creation enforce that selection boundary. Existing map PageNodes may be reused,
 recommended or related outside the repertoire; an unplaced inquiry does not suffice.
 Repeating registration of an existing outside-repertoire page reuses its inquiry and node. An originating
@@ -245,7 +268,9 @@ bound; withheld content is disclosed and is not recorded as producer knowledge.
 Individual response bounds also apply. Initial exact page inputs remain explicit
 and use the common response/whole-dialog bounds.
 
-The default organizer safeguards are eight minutes, 32 provider calls, 128
+Both organizers share a [whole-request budget](contributions.md#request-coordination)
+with their nested work, including on requests that ultimately make no nested
+calls. The default individual organizer safeguards are eight minutes, 32 provider calls, 128
 acquisitions and two million canonical exchange characters. Startup acquisitions,
 repeated and reused tool requests consume these safeguards. Caller-supplied bounds
 override defaults; the initiation report records the same bounds used by execution.
@@ -379,3 +404,10 @@ are Session-local; persistence and automatic reconsideration execution are absen
 The [focused integration report](../../records/validation/focused-book-organization/m6-integrated.md)
 covers direct reassessment and broad organizer judgments, the missing-definition
 page-map capture, and the handoff to reassessment and page composition.
+
+The [independent survey trials](../../records/validation/nested-investigations/README.md)
+trace acquisition, publication and cost across a shared request. A Book-only
+registration affected organizing judgments. Separate Architecture work
+could still affect earlier investigations through catalogues and current
+inventories. The [controls](../../records/validation/nested-investigations/controls.md)
+separate the effects of registration, investigation and publication.

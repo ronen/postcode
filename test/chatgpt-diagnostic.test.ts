@@ -30,7 +30,7 @@ test('diagnostic makes one inference attempt and preserves unknown cost on missi
   let posts = 0;
   const credentials = { session: async () => ({ token: async () => secret, watch: () => () => {} }) };
   const result = await diagnostic.diagnose(credentials, async (url: string) => {
-    if (String(url).endsWith('/models')) return Response.json({ models: [{ slug: 'gpt-5.6-sol', visibility: 'list' }] });
+    if (String(url).endsWith('/models')) return Response.json({ models: [{ slug: 'gpt-6-sol', visibility: 'list' }] });
     posts++; return new Response(null);
   });
   assert.equal(posts, 1); assert.equal(result.inferenceRequests, 1); assert.equal(result.check, 'not-completed');

@@ -212,7 +212,9 @@ no general planner or public Presentation registration API.
 Every Session request and direct interpretation entry establishes a frozen parent
 context before validation/work: correlation, normalized need, caller role, purpose
 and actual inherited investigation guards. Caller identity is not assumed to be
-human. There is no numeric whole-request budget. Requested-answer work remains
+human. Requests whose possible work can initiate nested evaluation have a
+[shared budget](contributions.md#request-coordination). Other requests keep
+their individual guards. Requested-answer work remains
 distinct from PostCode's subject-resolution prerequisites and investigator-triggered
 evidence work. Evidence triggers include the query and its attempt-local occurrence.
 

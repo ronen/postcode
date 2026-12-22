@@ -6,6 +6,10 @@ not an investigation CLI, page composer or persistence interface. Build first wi
 trials use the configured hosted route and its transmission authorization described
 in [hosted investigation](hosted-investigation.md).
 
+Keep the host awake during live trials. On some systems, sleep can consume
+an individual or shared elapsed-time allowance without further calls and
+interrupt work before publication. See the [observed stop](../records/validation/nested-investigations/README.md#elapsed-stop).
+
 ## Direct organizing trial
 
 Run `node scripts/book-organization/run-organizing-trial.mjs /absolute/spec.json`.
@@ -36,7 +40,12 @@ Optional fields:
 Opening creates no inference. Each stage captures its request, map before/after,
 result, host work and exact accepted uses. Ordinary repeat calls assert reuse without
 provider requests. Final question discovery follows all continuation pages. Each
-operation opens a fresh agent conversation. Raw exchanges, inputs and attempts are
+new execution opens a separate conversation. Inspect `<stage>-nested.json`
+for exact independent answer and partial-item support, including reused
+answers. Compare the stage's attributed work with acquired inputs to distinguish
+an execution report from a delivered finding. The archive groups startup by
+attempt. The trial request cap counts calls across all attempts in addition to
+the application's per-request and individual limits. Raw exchanges, inputs and attempts are
 recorded for audit, including rejected submissions and failed stage outputs; the
 runner stops on an unsuccessful stage. Outputs contain machine-facing source
 support and are not automatically suitable human presentations.
@@ -67,7 +76,10 @@ two-audience comparison, `placementContext` may supply `stateDefinition`
 and the initial `primary` and `alternative` Node Characterization bodies.
 The archived spec preserves these editorial inputs separately from the hosted
 investigator’s actual submission.
-Other existing stages exercise a controlled organizer and legacy functionality.
+The `organizer` stage requests an independent project Architectural Survey,
+inspects the result and supplies Book work only. Use the organizing runner
+to exercise the actual Book Survey and Page Situation operations. The
+`legacy` stage exercises module functionality.
 
 The account runner retains questions, exact contributions, outcomes, fulfillments
 and program evidence. Check outcomes and semantic adequacy independently: the
@@ -113,3 +125,10 @@ See the [capability reference](capability-reference.md#direct-book-organizing) a
 The [focused integration report](../records/validation/focused-book-organization/m6-integrated.md)
 links the subsequent survey, situation and direct reassessment archives, along
 with their request counts, limitations and client checks.
+
+The [nested investigations assessment](../records/validation/nested-investigations/README.md)
+traces both organizers from the request report to separately acquired
+findings and subsequent Book work. Its [procedure](../records/validation/nested-investigations/method.md)
+covers the three-stub sequence, oversized prior, reader probes and direct
+account client. Use the [selected captures](../records/validation/nested-investigations/samples.json)
+to compare what an organizer received with what it published.

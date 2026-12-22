@@ -956,7 +956,7 @@ test('a survey publishes focused vocabulary, placed accounts and their character
       acceptanceContract: 'architectural-survey', qualification: caveat, members: [local('architecture')] }] };
   const submit = (omit?: string, wrongEndpoint = false, otherAnswers: unknown[] = []) => {
     const select = (keys: string[]) => keys.filter(key => key !== omit).map(key => use('map', key));
-    return ledger.accept([{ production, contribution: { inquiries, investigrams: [map, architecture,
+    return ledger.accept([{ production, contribution: { inquiries, investigrams: [map,
       suppliedAssessment('broad', 'organizing-focus', ref('focus'), []),
       suppliedAssessment('tags', 'organizing-focus', ref('vocabulary'), select(tagUses)),
       suppliedAssessment('placement', 'node-characterization', ref('placement'), select(wrongEndpoint ? nodeUses : [...nodeUses, ...edgeUses])),
@@ -965,6 +965,16 @@ test('a survey publishes focused vocabulary, placed accounts and their character
     ] } }], { intermediate: true }).productions[0]!;
   };
   const before = ledger.position;
+  assert.throws(() => ledger.accept([{ production, contribution: {
+    inquiries: [focusRequest, { key: 'empty', request: { operation: 'architectural-survey', subjects: [] } }],
+    investigrams: [suppliedAssessment('broad', 'organizing-focus', ref('focus'), [])],
+  } }], { intermediate: true }), /subject cardinality/);
+  assert.equal(ledger.position, before);
+  assert.deepEqual(ledger.questions('organizing-focus'), []);
+  assert.deepEqual(ledger.questions('architectural-survey'), []);
+  assert.throws(() => submit(undefined, false, [architecture]), /Output contract/);
+  assert.equal(ledger.position, before);
+  assert.deepEqual(ledger.questions('architectural-survey'), []);
   for (const key of [...tagUses, ...nodeUses, ...edgeUses, 'arch-label']) {
     assert.throws(() => submit(key), new RegExp('Select the .* declaration "' + key + '"'));
     assert.equal(ledger.position, before);
@@ -982,11 +992,19 @@ test('a survey publishes focused vocabulary, placed accounts and their character
   assert.throws(() => submit('assignment', false, [focusAssessingNode]), /eligible map entries/);
   assert.equal(ledger.position, before);
   const accepted = submit(), previous = { investigram: accepted.investigrams.map!, declaration: 'definition' };
-  for (const [key, inquiry] of [['broad', 'focus'], ['tags', 'vocabulary'], ['placement', 'placement'], ['arch-placement', 'arch-placement'], ['architecture', 'architecture']] as const) {
+  for (const [key, inquiry] of [['broad', 'focus'], ['tags', 'vocabulary'], ['placement', 'placement'], ['arch-placement', 'arch-placement']] as const) {
     const owner = ledger.investigram(accepted.investigrams[key]!);
     assert.equal(owner.production, production.id);
     assert.deepEqual(ledger.designations(accepted.inquiries![inquiry]!).map(entry => entry.address), [{ investigram: owner.id, declaration: 'answer' }]);
   }
+  const registered = accepted.inquiries!.architecture!;
+  assert.deepEqual(ledger.designations(registered), []);
+  assert.equal(ledger.questions('architectural-survey')[0]!.result, registered);
+  const independent = ledger.begin({ producer: agentic(), invocation: ledger.result(registered).origin });
+  ledger.accept([{ production: independent, contribution: { investigrams: [{ ...architecture,
+    declarations: architecture.declarations.map(declaration => ({ ...declaration, target: { kind: 'result', result: registered } })) }] } }]);
+  assert.equal(ledger.designations(registered)[0]!.owner.production, independent.id);
+  assert.equal(ledger.bookObjects().filter(object => object.kind === 'account-node' && object.result === registered).length, 1);
   const revised = { key: 'update', qualification: caveat, items: [{ key: 'meaning', type: 'book-description', body: { name: 'State lifetime', description: 'Duration of shared control state.' } }],
     declarations: [{ key: 'meaning', operation: 'supersede', target: { kind: 'book-object', object: accepted.bookObjects.tag, role: 'description' },
       displaces: [previous], grounds: { text: 'Distinguish lifetime from ownership.' }, members: [local('update', 'meaning')] },

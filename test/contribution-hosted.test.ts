@@ -12,7 +12,7 @@ const session = 'session:33333333-3333-4333-8333-333333333333';
 const id = (kind: string, n: string) => `${session}:${kind}:${n.repeat(64)}`;
 const entity = id('entity', 'a'), investigram = id('investigram', 'b'), module = id('module', 'c'), claim = id('claim', 'd'), result = id('query-result', 'e');
 const literal = `The account mentions ${entity} in prose.`;
-const input = { attempt: id('production', 'f') as RecordId, instructions: 'Explain the state-dependent behavior.',
+const input = { domain: 'architecture', attempt: id('production', 'f') as RecordId, instructions: 'Explain the state-dependent behavior.',
   request: { invocation: id('invocation', '1'), result, operation: 'state-behavior', fresh: false, parameters: {}, resultContract: 'postcode/state-diagram-answer@1',
     subjects: [{ role: null, subject: { kind: 'entity', entity }, moduleRecord: module }] },
   notices: [{ change: { investigram, declaration: 'use' }, operation: 'withdraw', displaces: [{ investigram, declaration: 'old' }], establishes: null, routes: [], omittedRoutes: 0 }],
@@ -24,6 +24,53 @@ const usage = { input_tokens: 10, output_tokens: 5, total_tokens: 15 };
 const response = (output: unknown[]) => new Response(JSON.stringify({ id: 'resp', object: 'response', status: 'completed', model: 'gpt-6-sol', service_tier: 'default', usage, output }),
   { status: 200, headers: { 'content-type': 'application/json' } });
 const call = (name: string, args: unknown) => ({ type: 'function_call', call_id: 'call_1', id: 'fc_1', status: 'completed', name, arguments: typeof args === 'string' ? args : JSON.stringify(args) });
+
+test('hosted evaluation uses the captured repertoire and translates subjects, paths and partial production handles', () => {
+  const codec = contributionProtocol.codec();
+  const repertoire = ['architectural-survey'], production = id('production', '3');
+  const message = codec.message({ ...input, evaluationRepertoire: repertoire, responses: [
+    { tool: 'evaluation', report: { disposition: 'declined', reason: 'active-chain', result, path: [result] } },
+    { tool: 'evaluation', report: { disposition: 'executed', result, production, outcome: 'contract-shortfall',
+      fulfillment: null, reportedInability: false, statementWithheld: true, partialRetention: true, acquisition: 'Acquire separately.' } },
+  ] } as unknown as DialogInput);
+  const request = message.content.request as { subjects: { subject: { entity: string } }[]; result: string };
+  const reports = (message.responses as { report: { path?: string[]; result: string; production: string } }[]).map(entry => entry.report);
+  assert.deepEqual(message.content.evaluationRepertoire, repertoire);
+  assert.deepEqual(reports[0]!.path, [request.result]);
+  assert.equal(reports[1]!.result, request.result);
+  assert.ok(!JSON.stringify(reports).includes(session));
+  const evaluate = (entity: string) => ({ kind: 'evaluate', fresh: true, request: { operation: repertoire[0], subjects: [{ kind: 'entity', entity }] } });
+  const partial = (production: string) => ({ kind: 'partial-items', production, offset: 32 });
+  assert.deepEqual(codec.tools({ requests: [evaluate(request.subjects[0]!.subject.entity), partial(reports[1]!.production)] }),
+    { kind: 'tools', requests: [evaluate(entity), partial(production)] });
+  const tool = contributionProtocol.functions(input).find(value => value.name === 'request_information')!;
+  assert.match(tool.description!, /"evaluate"/);
+  assert.match(tool.description!, /"partial-items"/);
+  codec.close();
+});
+
+test('hosted submission tools follow the resolved Domain on each conversation', async () => {
+  const sent: Record<string, any>[] = [];
+  const agent = openAIDialogAgent(sentinel, { fetch: async (_url, options) => {
+    sent.push(JSON.parse(String(options?.body)));
+    return response([call('submit_contribution', { investigrams: [] })]);
+  } });
+  for (const domain of ['book', 'architecture', 'book'] as const) {
+    const conversation = agent.open();
+    await conversation.exchange({ ...input, domain, request: { ...input.request, operation: 'clarification' } }, new AbortController().signal, () => {});
+    conversation.close();
+    const schema = sent.at(-1)!.tools.find((tool: { name: string }) => tool.name === 'submit_contribution').parameters.properties;
+    const fields = schema.investigrams.items.properties;
+    assert.equal('entities' in fields, domain === 'architecture');
+    assert.equal(JSON.stringify(schema).includes('entityKind'), domain === 'architecture');
+    assert.ok(fields.bookObjects && fields.attributes && fields.declarations);
+    if (domain === 'book') {
+      assert.equal(fields.attributes.items.properties.entity.type, 'string');
+      assert.equal(fields.items.items.properties.referents.items.type, 'string');
+      assert.equal(fields.referents.items.type, 'string');
+    }
+  }
+});
 
 test('the hosted transport carries the contribution dialog with exact handles and literal content', async () => {
   const sent: Record<string, any>[] = [], captures: OpenAIExchange[] = [], reported: ReportedUsage[] = [];
@@ -184,6 +231,19 @@ test('common native findings translate typed references while literal and unknow
   codec.close();
 });
 
+
+test('a report referenced by an item can be acquired through its scoped metadata handle', () => {
+  const codec = contributionProtocol.codec();
+  const report = { investigram: id('investigram', '9'), metadata: 'inconsistency', key: 'abort-wait-disagreement' };
+  const message = codec.message({ ...input, domain: 'book', responses: [
+    { tool: 'contribution', kind: 'item', value: { address: { investigram, item: 'claim' }, inconsistencies: [report] } }] });
+  const encoded = (message.responses as { value: { inconsistencies: typeof report[] } }[])[0]!.value.inconsistencies[0]!;
+  assert.notEqual(encoded.investigram, report.investigram);
+  assert.equal(encoded.key, report.key);
+  assert.deepEqual(codec.tools({ requests: [{ kind: 'metadata', address: encoded }] }),
+    { kind: 'tools', requests: [{ kind: 'metadata', address: report }] });
+  codec.close();
+});
 
 test('explicit input context uses the same scoped wire handles as delivered content', () => {
   const codec = contributionProtocol.codec();

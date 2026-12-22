@@ -77,7 +77,10 @@ items and declarations retain their own acceptance classification. Architecture
 investigators cannot acquire book content through exact selections, mixed owners,
 support or metadata. Restricted owner qualification and change grounds are withheld
 with explicit limitations while standing remains visible. Architectural uses can be
-displaced only under architectural acceptance contracts. Restricted transitive warnings
+displaced only by Architecture producers. A Book inconsistency report can
+compare two architectural designations without changing standing or creating
+a warning. An Architecture reader sees only that metadata was withheld.
+Restricted transitive warnings
 are disclosed during production without exposing or marking the hidden change as known.
 Book investigators may
 acquire architectural material. Client book access is inspection, not investigator
@@ -127,9 +130,27 @@ designations. An unmet gate returns `prerequisite-not-met` before starting an ag
 it does not run a survey automatically. Mechanical book access and internal account
 execution remain ungated. Session invalidation still ends further requests.
 
+Both organizers can register an unanswered Architectural Survey, request
+independent evaluation, acquire qualified findings and place the inquiry in
+an AccountNode. Only Architecture producers may author or revise the
+architectural account or introduce an Entity. Organizers can select several
+established modules together and add Book attributes and entries on existing
+Entities. Organizers can still supply both kinds of focused
+Book answer. Associations and explicit referents allow discovery from a
+relevant Entity even when the account spans several subjects and has no node.
+
+The only nested target is Architectural Survey. Its separate conversation
+receives the inquiry without a Book lead or page context. An ordinary nested
+request may reuse a compatible outcome. Nested `fresh` applies only to the
+target. The operational report identifies the result and outcome. Callers
+acquire current answer addresses, qualified entries or partial items separately.
+Each organizer request has a shared budget from admission, even on reuse
+or when no nested call occurs. Each execution keeps its individual guards.
+Shared exhaustion alone creates no reusable failure or automatic retry.
+
 Application assembly injects the human-facing destination repertoire and its
 implementation bindings before Session opening. Organizers may create new
-inquiries/pages only from that repertoire, and may reuse existing map pages outside
+human-facing inquiries and pages only from that repertoire, and may reuse existing map pages outside
 it. An unplaced inquiry is insufficient to create an outside-repertoire PageNode.
 Registration never executes an inquiry. The default repertoire is empty; choosing
 substantive destination investigations and composing pages remain later work.

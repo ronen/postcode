@@ -20,6 +20,8 @@ export interface InvestigationContract {
   readonly parameters: Readonly<Record<string, { readonly meaning: string; readonly kind?: 'page-answers'; readonly choices?: readonly string[] }>>;
   readonly resultContracts: readonly (string | null)[];
   readonly authority?: 'book-organizer' | 'book-account';
+  /** Account inquiries the organizer may register, including bundled establishment. */
+  readonly registrations?: readonly string[];
   /** Explicit contracts whose outputs this producer may supply without executing their inquiries. */
   readonly outputs?: readonly string[];
   readonly destinations?: readonly string[];
@@ -46,10 +48,17 @@ export function captureInvestigations(catalog: InvestigationCatalog): Investigat
     }
     for (const destination of entry.destinations ?? []) if (entry.authority !== 'book-organizer' || captured[destination]?.audience !== 'human-facing') throw new Error('Invalid organizer destination repertoire');
     for (const parameter of Object.values(entry.parameters)) if (parameter.kind !== undefined && (parameter.kind !== 'page-answers' || entry.id !== 'page-situation')) throw new Error('Unsupported parameter kind');
-    for (const output of entry.outputs ?? []) {
-      const contract = Object.hasOwn(captured, output) ? captured[output] : undefined;
-      if (entry.authority !== 'book-organizer' || contract?.audience !== 'agent-facing' || contract.authority !== 'book-account'
-        || contract.domain === 'subjects') throw new Error('Permitted outputs require a fixed-domain agent-facing book-account contract');
+    for (const names of [entry.registrations, entry.outputs]) {
+      if (names === undefined) continue;
+      if (!Array.isArray(names) || new Set(names).size !== names.length) throw new Error('Invalid account permission list');
+      for (const name of names) {
+        const contract = typeof name === 'string' && Object.hasOwn(captured, name) ? captured[name] : undefined;
+        if (entry.authority !== 'book-organizer' || contract?.audience !== 'agent-facing' || contract.authority !== 'book-account'
+          || contract.domain === 'subjects') throw new Error('Account permissions require a fixed-domain agent-facing book-account contract');
+      }
+    }
+    for (const name of entry.outputs ?? []) {
+      if (captured[name]!.domain !== entry.domain) throw new Error('Output contracts must share the producing Domain');
     }
   }
   return captured;
@@ -120,7 +129,7 @@ export function parseInquiry(ledger: ContributionLedger, input: unknown, resolve
   const parameters = record(value.parameters ?? {}, Object.keys(contract.parameters), 'inquiry parameters');
   const subjects = list(value.subjects, 'inquiry subjects').map(value => {
     const subject = record(value, ['kind', 'entity', 'object', 'scope', 'investigram', 'item', 'component', 'association'], 'inquiry subject');
-    if (!['entity', 'book-object', 'scope', 'investigram', 'content', 'designation'].includes(String(subject.kind))) throw new InvalidContribution('Invalid inquiry subject kind');
+    if (typeof subject.kind !== 'string' || !['entity', 'book-object', 'scope', 'investigram', 'content', 'designation'].includes(subject.kind)) throw new InvalidContribution('Invalid inquiry subject kind');
     const field = subject.kind === 'entity' ? 'entity' : subject.kind === 'book-object' ? 'object' : subject.kind === 'scope' ? 'scope'
       : subject.kind === 'investigram' ? 'investigram' : subject.kind === 'content' ? 'item' : 'association';
     record(subject, ['kind', field, ...(subject.kind === 'content' ? ['component'] : [])], 'inquiry subject');

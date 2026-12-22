@@ -1,3 +1,5 @@
+import { coveredRequest } from './admission.js';
+import { captureCeiling, sharedCeiling, SharedStop } from '../investigation/request-budget.js';
 import { operationBounds } from '../investigation/bounds.js';
 import { bookAccess } from './book.js';
 import type { BookAccess } from './book.js';
@@ -29,6 +31,7 @@ export async function openApplication(options: ProjectOptions, lifetime: Applica
   options = { ...options, excludedOutputDirectories: [...(options.excludedOutputDirectories ?? [])] };
   const catalog = captureApplicationCatalog(definitions);
   const investigation = { ...lifetime.investigation, ...(lifetime.investigation?.bounds ? { bounds: freezeOwned(structuredClone(lifetime.investigation.bounds)) } : {}) };
+  const ceiling = captureCeiling(investigation.sharedCeiling ?? sharedCeiling);
   const owner = lifetime.runGit ? undefined : new GitExecutionOwner();
   const controller = new AbortController(), reports = new Map<RecordId, AttemptReport>();
   const usage = new InvestigationUsage();
@@ -125,18 +128,29 @@ export async function openApplication(options: ProjectOptions, lifetime: Applica
     : error instanceof SessionInvalidated ? 'invalidated' : error instanceof AnalysisFailure ? 'failed' : 'defect',
     'Execution threw before completing the request; work without a returned boundary outcome is unknown.');
   const perform = async (request: SemanticRequest, execution: { readonly requestId?: string; readonly invocation?: CapturedInvocation }): Promise<ApplicationResult> => {
-    const context: ApplicationContext = freezeOwned({ ...initiation(request, execution.requestId, operationBounds(request.kind, investigation.bounds)), ...(execution.invocation ? { invocation: execution.invocation } : {}) });
+    const authorization = coveredRequest(request, catalog) ? ceiling : null;
+    const context: ApplicationContext = freezeOwned({
+      ...initiation(request, execution.requestId, operationBounds(request.kind, investigation.bounds), authorization),
+      ...(execution.invocation ? { invocation: execution.invocation } : {}),
+    });
     const work = new RequestWork(context, state!.store, progress, controller.signal); currentWork = work;
     try {
       await check();
+      work.budget?.check();
       const result = await state!.execute(context, work);
       await check();
       alive();
+      // Final validation can invalidate the Session, but an elapsed overrun cannot undo a returned result.
       const attribution = finishWork(work, result.kind === 'resolution' ? 'refused' : result.kind === 'answer' && result.failed ? 'failed' : 'completed');
       return freezeOwned({ ...result, attribution });
     } catch (error) {
       if (error instanceof TerminalFinalizationError) { shutdownFailures.push(...error.failures); error = error.terminal; }
       if (disposed) error = disposed;
+      if (error instanceof SharedStop) {
+        try { await check(); } catch (invalid) { failWork(work, invalid); throw invalid; }
+        return freezeOwned({ kind: 'resolution', context, usage: usageReport(), attribution: finishWork(work, 'failed'),
+          resolution: { reason: 'shared-stop', explanation: error.message, candidates: [], criteria: [], qualifications: [], prerequisites: [], retainedAnswers: [] } });
+      }
       if (operationalIO(error)) {
         try { await check(); } catch (invalid) { failWork(work, invalid); throw invalid; }
         error = new AnalysisFailure(error.message);

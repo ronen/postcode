@@ -24,24 +24,28 @@ const usage = Object.fromEntries(stages.map(stage => {
   const calls = requests.filter(request => request.stage === stage), usage = calls.map(call => call.usage ?? {});
   return [stage, { requests: calls.length, inputTokens: usage.reduce((n, u) => n + (u.input_tokens ?? 0), 0), outputTokens: usage.reduce((n, u) => n + (u.output_tokens ?? 0), 0), totalTokens: usage.reduce((n, u) => n + (u.total_tokens ?? 0), 0), cachedInputTokens: usage.reduce((n, u) => n + (u.input_tokens_details?.cached_tokens ?? 0), 0) }];
 }));
-const startup = stages.map(stage => {
-  const input = inputs.find(input => input.stage === stage).input, request = exchanges.find(exchange => exchange.stage === stage).request;
-  return { stage, request: input.request, instructions: input.instructions, transport: { model: request.model, reasoning: request.reasoning, tools: request.tools }, initialRemaining: input.remaining };
-});
-const repairs = inputs.flatMap((row, index) => row.input.responses.filter(value => value.tool === 'invalid-submission' || value.tool === 'unavailable').map(response => ({ stage: row.stage, requestOrdinal: requests[index]?.ordinal, response })));
-const acceptedSubmissions = inputs.flatMap((row, index) => row.input.responses.filter(value => value.tool === 'accepted-submission').map(response => ({ stage: row.stage, deliveredBeforeRequestOrdinal: requests[index]?.ordinal, acceptance: response.acceptance })));
+const startup = [];
+for (const { stage, input } of inputs) {
+  const attempt = input.attempt;
+  if (startup.some(value => value.stage === stage && value.attempt === attempt)) continue;
+  const request = exchanges.find(exchange => exchange.stage === stage && (!exchange.attempt || exchange.attempt === attempt))?.request;
+  startup.push({ stage, attempt, request: input.request, instructions: input.instructions, evaluationRepertoire: input.evaluationRepertoire,
+    transport: request ? { model: request.model, reasoning: request.reasoning, tools: request.tools } : null, initialRemaining: input.remaining });
+}
+const repairs = inputs.flatMap((row, index) => row.input.responses.filter(value => value.tool === 'invalid-submission' || value.tool === 'unavailable').map(response => ({ stage: row.stage, attempt: row.input.attempt, requestOrdinal: requests[index]?.ordinal, response })));
+const acceptedSubmissions = inputs.flatMap((row, index) => row.input.responses.filter(value => value.tool === 'accepted-submission').map(response => ({ stage: row.stage, attempt: row.input.attempt, deliveredBeforeRequestOrdinal: requests[index]?.ordinal, acceptance: response.acceptance })));
 const turns = exchanges.map((exchange, index) => {
   const calls = exchange.response.output.filter(value => value.type === 'function_call').map(({ name, arguments: args, call_id }) => ({ name, arguments: args, callId: call_id }));
   // Preserve the captured wire-to-domain bindings actually used in these calls,
   // so registration ordering can be audited against exact retained object IDs.
   const references = (exchange.references?.bindings ?? []).filter(binding => calls.some(call => call.arguments.includes(JSON.stringify(binding.handle))));
-  return { stage: exchange.stage, requestOrdinal: requests[index]?.ordinal, responseId: exchange.response.id, model: exchange.response.model, status: exchange.response.status, error: exchange.response.error, calls, references };
+  return { stage: exchange.stage, attempt: exchange.attempt, requestOrdinal: exchange.ordinal ?? requests[index]?.ordinal, responseId: exchange.response.id, model: exchange.response.model, status: exchange.response.status, error: exchange.response.error, calls, references };
 });
 const portableSpec = { ...spec }; for (const field of ['project', 'output', 'budget']) delete portableSpec[field];
 const catalog = existsSync(path.join(raw, 'catalog.json')) ? read(path.join(raw, 'catalog.json')) : { operations: read(path.join(raw, 'declarations.json')) };
 const work = Object.fromEntries(stages.filter(stage => existsSync(path.join(raw, `${stage}-work.json`))).map(stage => [stage, read(path.join(raw, `${stage}-work.json`))]));
 save('execution.json', { id: spec.id, basis: read(basisFile), spec: portableSpec, methods: read(path.join(raw, 'methods.json')), catalog, requestCap, requests, usage, startup, turns, repairs, acceptedSubmissions, attempts, work });
-const answers = {}, inspections = {}, supports = {}, results = {}, maps = {}, accepted = {};
+const answers = {}, inspections = {}, supports = {}, results = {}, maps = {}, accepted = {}, nested = {};
 const canonical = value => JSON.stringify(value);
 const capture = (table, value) => {
   const key = 'artifact:' + createHash('sha256').update(canonical(value)).digest('hex'); table[key] = value; return key;
@@ -56,6 +60,8 @@ for (const stage of stages) {
     if (existsSync(answerFile)) { const projection = read(answerFile); answers[projection.id] = projection; }
     results[stage] = result;
   }
+  const nestedFile = path.join(raw, `${stage}-nested.json`);
+  if (existsSync(nestedFile)) nested[stage] = read(nestedFile).map(value => ({ ...value, support: capture(supports, value.support) }));
   const acceptedFile = path.join(raw, `${stage}-accepted.json`);
   if (existsSync(acceptedFile)) accepted[stage] = read(acceptedFile).filter(value => value.change.targets.some(target => target.kind === 'result')).map(value => ({ change: value.change, support: capture(supports, value.support) }));
 }
@@ -78,9 +84,9 @@ if (existsSync(path.join(raw, 'retained.json'))) {
     archiveCoverage: { notice: 'Direct account and controlled setup productions/contributions are retained exactly. Unrelated mechanical ledger records are omitted; exact selected answer support remains in answers. This is review evidence, not a restorable Session.', omittedMechanicalProductions: retained.productions.length - productions.length, omittedMechanicalContributions: retained.contributions.length - contributions.length },
   };
 }
-const artifactFormat = Object.keys(maps).length ? 'Result answers reference exact projections in answers; map nodes/tags/relationships reference exact inspections; accepted result declarations reference exact supports. Artifact keys are deduplication only. Map reconstruction is checked. Other map declarations are captured in map inspections and operational reports.'
+const artifactFormat = Object.keys(maps).length ? 'Result answers reference exact projections in answers; map nodes/tags/relationships reference exact inspections; accepted result declarations and independent nested findings reference exact supports. Artifact keys are deduplication only. Map reconstruction is checked. Other map declarations are captured in map inspections and operational reports.'
   : 'The answers table contains the captured projections. Where available, controlledInitial and internalRetained contain the setup and subsequent contributions. This archive contains no map snapshots.';
-save('retained.json', { artifactFormat, results, answers, maps, inspections, accepted, supports, ...directAccounts, ...(existsSync(questionsFile) ? { questions: read(questionsFile) } : {}) });
+save('retained.json', { artifactFormat, results, answers, maps, inspections, accepted, nested, supports, ...directAccounts, ...(existsSync(questionsFile) ? { questions: read(questionsFile) } : {}) });
 const labels = {};
 // Labels come from the very same delivered mechanical records, never a later source read.
 const records = new Map(), entities = new Map(), labelEvidence = [];
@@ -116,12 +122,14 @@ for (const name of ['initial-map', ...stages.flatMap(stage => [`${stage}-before-
 }
 for (const [id, answer] of Object.entries(answers)) sections.push(view.answer(answer, `${answer.lens}: retained answer`, presentationNames));
 const renderedAccounts = new Set();
-for (const values of Object.values(accepted)) for (const value of values) {
+for (const value of [...Object.values(accepted).flat(), ...Object.values(nested).flat()]) {
+  if (value.item) continue; // Partial findings have no answer designation.
+  const address = value.designation ?? { investigram: value.change.investigram, declaration: value.change.declaration };
   const support = supports[value.support];
-  const accountUses = support.uses.filter(use => canonical(use.address) === canonical({ investigram: value.change.investigram, declaration: value.change.declaration }));
+  const accountUses = support.uses.filter(use => canonical(use.address) === canonical(address));
   if (!accountUses.some(use => use.declaration.members.some(member => member.kind === 'item' && ['architectural-survey', 'organizing-rationale', 'organizing-focus', 'node-characterization'].includes(support.items.find(value => canonical(value.address) === canonical(member.item))?.item.type)))) continue;
   if (renderedAccounts.has(value.support)) continue; renderedAccounts.add(value.support);
-  sections.push(view.account({ ...support, uses: accountUses }, 'Survey-retained account', presentationNames));
+  sections.push(view.account({ ...support, uses: accountUses }, value.designation ? 'Independent account' : 'Survey-retained account', presentationNames));
 }
 const assessment = assessmentFile ? readFileSync(assessmentFile, 'utf8').trim() : null;
 writeFileSync(path.join(output, 'results.html'), view.document(spec.id, sections, assessment));

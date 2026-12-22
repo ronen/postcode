@@ -23,8 +23,13 @@ export interface ContributionOperation extends Omit<DialogOperation, 'contract'>
   readonly parameters?: InvestigationContract['parameters'];
   readonly resultContracts?: InvestigationContract['resultContracts'];
   readonly authority?: InvestigationContract['authority'];
+  readonly registrations?: readonly string[];
   readonly outputs?: readonly string[];
   readonly destinations?: readonly string[];
+  /** Independent of registration, destination selection and output authority. */
+  readonly evaluations?: readonly string[];
+  /** Possible host work for admission only. Listing an operation never dispatches it. */
+  readonly possiblePrerequisites?: readonly string[];
   readonly implementation?: 'dialog' | 'stub';
 }
 export function operationContracts(operations: ContributionOperationCatalog): InvestigationCatalog {
@@ -36,6 +41,7 @@ export function operationContracts(operations: ContributionOperationCatalog): In
       : operation.subject === 'architecture-set' ? ['entity', 'scope'] : operation.subject === 'node' ? ['book-node'] : ['book-set', 'page'].includes(operation.subject) ? ['book-object'] : ['content', 'designation', 'investigram'],
     cardinality: operation.subject === 'none' ? 'none' : operation.subject.endsWith('-set') ? 'unordered-nonempty' : 'one',
     parameters: operation.parameters ?? {}, resultContracts: operation.resultContracts ?? [null, stateDiagramContract.id],
+    ...(operation.registrations ? { registrations: operation.registrations } : {}),
     ...(operation.authority ? { authority: operation.authority } : {}), ...(operation.outputs ? { outputs: operation.outputs } : {}), ...(operation.destinations ? { destinations: operation.destinations } : {}),
   } satisfies InvestigationContract]));
 }
@@ -68,9 +74,13 @@ export function resultContract(id: string | null): ResultContract | null | undef
   return id === null ? null : Object.hasOwn(contributionResultContracts, id) ? contributionResultContracts[id] : undefined;
 }
 
+export function supportsFollowUp(operation: ContributionOperation): boolean {
+  return operation.audience === 'human-facing' && ['module', 'selected-content'].includes(operation.subject);
+}
+
 /** Current executable follow-ups, derived from the same operation and contract registrations as invocation. */
 export function followUpInstructions(catalog: ContributionOperationCatalog = contributionOperations): string {
-  const executable = Object.values(catalog).filter(operation => operation.audience === 'human-facing' && ['module', 'selected-content'].includes(operation.subject));
+  const executable = Object.values(catalog).filter(supportsFollowUp);
   const promised = new Set(executable.flatMap(operation => operation.resultContracts ?? [null, stateDiagramContract.id]));
   return [
     'SUPPORTED FOLLOW-UP OPERATIONS (exactly one subject):',

@@ -46,9 +46,9 @@ const assessmentGuidance = `Designate only your own request.result. Submit one f
 
 export const bookAccountOperations: ContributionOperationCatalog = {
   'architectural-survey': { id: 'architectural-survey', audience: 'agent-facing', domain: 'architecture', subject: 'architecture-set', authority: 'book-account',
-    resultContracts: [bookAccountResults[0]!.id], method: `${methods.contributionDialog} postcode/architectural-survey@1`,
+    resultContracts: [bookAccountResults[0]!.id], method: `${methods.contributionDialog} postcode/architectural-survey@2`,
     objective: 'What is the architectural account for this unordered set of established Entities and/or the configured project? Explain responsibilities, interactions, structural context and uncertainties. Assess current captured evidence, rather than reproducing an earlier answer.',
-    guidance: `${organizingPrinciples}\nParticular book placements, tags and organizing judgments are not architectural evidence. Do not request them or justify architectural claims by them. General organizing principles only guide what architectural information is useful.\n${shapeGuidance('architectural-survey')}` },
+    guidance: `${organizingPrinciples}\nParticular book placements, tags and organizing judgments are not architectural evidence. Do not request them or justify architectural claims by them. General organizing principles only guide what architectural information is useful. Inspect captured evidence for the subjects. Associate the account with relevant Entities using qualified entries on appropriate attributes. Identify explicit Entity referents on the account item for discovery. One account can span several subjects. A separate association for every subject is unnecessary. Submit only a final contribution.\n${shapeGuidance('architectural-survey')}` },
   'organizing-focus': { id: 'organizing-focus', audience: 'agent-facing', domain: 'book', subject: 'none', authority: 'book-account', identity: 'explicit', firstAnswer: 'required', answerDesignationScope: 'own-inquiry',
     resultContracts: [bookAccountResults[1]!.id], method: `${methods.contributionDialog} postcode/organizing-focus@2`,
     objective: 'What organization usefully expresses this continuing concern, and why?',
@@ -59,5 +59,7 @@ export const bookAccountOperations: ContributionOperationCatalog = {
     guidance: `${organizingPrinciples} Assess the identified node, its underlying question, current attributes, relevant vocabulary and neighbors. Assess its whole tag selection, including a justified empty selection. Discover relevant organizing-focus inquiries and selectively acquire their qualified rationale. Use existing tags and destinations. You may revise descriptions, labels and assignments on your subject node, and create, describe, assert or label its relationships. For exact entry members select only your subject node’s description, labels and tag assignments, and descriptions/assertions/labels on relationships with it as an endpoint. Use tag definitions as the dependencies of assignments or perspectives; exclude their description uses from your answer membership. Leave proposed tag definitions and changes to other nodes unapplied. Establish or revise only relationships with this node as an endpoint that belong to this judgment. Other incident edges can supply context. Keep page content and displayed links outside this assessment. ${shapeGuidance('node-characterization')} ${assessmentGuidance}` },
 };
 
-export const accountAuthoringGuidance = (Object.keys(aspects) as (keyof typeof aspects)[]).map(type =>
-  `${bookAccountOperations[type]!.objective} ${shapeGuidance(type, false)}`).join('\n');
+export function accountAuthoringGuidance(outputs: readonly string[]) {
+  return (Object.keys(aspects) as (keyof typeof aspects)[]).filter(type => outputs.includes(type))
+    .map(type => `${bookAccountOperations[type]!.objective} ${shapeGuidance(type, false)}`).join('\n');
+}

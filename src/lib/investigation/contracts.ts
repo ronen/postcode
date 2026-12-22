@@ -48,7 +48,12 @@ export interface AttemptReport {
   readonly request: InvestigationRequest;
   readonly agent: AgentIdentity;
   readonly instructions: string;
-  readonly termination: 'accepted' | 'contract-shortfall' | 'limit-stop' | 'investigation-failure' | AgentFailure['kind'] | 'interrupted' | 'invalidated' | 'defect' | 'running';
+  readonly termination: 'accepted' | 'contract-shortfall' | 'limit-stop' | 'shared-stop' | 'investigation-failure' | AgentFailure['kind'] | 'interrupted' | 'invalidated' | 'defect' | 'running';
+  readonly caller?: RecordId;
+  readonly inquiry?: import('../contributions/model.js').QueryResultId;
+  readonly invocation?: import('../contributions/model.js').InvocationId;
+  readonly bounds?: import('./bounds.js').InvestigationBounds;
+  readonly spent?: import('./bounds.js').InvestigationBounds;
   readonly elapsedMilliseconds: number;
   readonly usage: readonly CallUsage[];
   /** Contribution deliveries actually dispatched. */

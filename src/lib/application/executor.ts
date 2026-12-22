@@ -30,7 +30,7 @@ import type { contributionEvaluation, ContributionEvaluated } from '../contribut
 import { UnknownReference } from '../contributions/model.js';
 import type { InvocationRequest, SubjectRef } from '../contributions/model.js';
 import { entityModule, moduleEntity, sessionLedger } from '../contributions/modules.js';
-import { resultContract } from '../contributions/operations.js';
+import { resultContract, supportsFollowUp } from '../contributions/operations.js';
 import type { ContributionOperation } from '../contributions/operations.js';
 
 export function requestExecutor(store: ProgramRecordStore, analysis: ModuleAnalysis, session: SessionId,
@@ -186,7 +186,7 @@ export function requestExecutor(store: ProgramRecordStore, analysis: ModuleAnaly
       if (operation?.audience === 'agent-facing') return basic('unsupported-subject', 'This follow-up option names an internal agent-facing investigation, which is not a public follow-up operation.', criteria);
       const subjects = option.request.subjects.map(item => item.subject);
       const moduleSubject = (item: SubjectRef | undefined) => item?.kind === 'entity' ? entityModule(store, session, item.entity) : undefined;
-      const satisfied = operation && subjects.length === 1 && (operation.subject === 'module' ? moduleSubject(subjects[0]) !== undefined
+      const satisfied = operation && supportsFollowUp(operation) && subjects.length === 1 && (operation.subject === 'module' ? moduleSubject(subjects[0]) !== undefined
         : operation.subject === 'selected-content' && ['content', 'designation', 'investigram'].includes(subjects[0]!.kind));
       // Naming an unsupported operation, or a subject it does not accept, does not make an option executable.
       if (!operation || !satisfied) return basic('unsupported-subject', `This follow-up option requests ${JSON.stringify(option.request.operation)} on a subject no supported operation accepts, so it cannot be invoked.`, criteria);

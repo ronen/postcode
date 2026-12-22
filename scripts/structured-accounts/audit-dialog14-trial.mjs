@@ -5,6 +5,7 @@
 import assert from 'node:assert/strict';
 import { readFileSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
+import { chatGPTIdentity } from '../../_build/src/lib/investigation/openai/adapter.js';
 import { dialogInstructions } from '../../_build/src/lib/contributions/dialog.js';
 import { contributionOperations, resultContract } from '../../_build/src/lib/contributions/operations.js';
 import { contributionFunctions, contributionWireProtocol } from '../../_build/src/lib/investigation/openai/contribution-protocol.js';
@@ -23,13 +24,13 @@ assert.equal(budget.ceiling, 20); assert.ok(budget.requests.length <= 20);
 assert.equal(attempts.length, 2); assert.equal(attempts[0].agent.origin, 'scripted');
 assert.equal(invoked.agent.origin, 'hosted'); assert.equal(invoked.agent.configuration.billingRoute, 'chatgpt-plan');
 assert.equal(invoked.agent.configuration.protocol, contributionWireProtocol); assert.equal(invoked.agent.configuration.retries, 0);
-const first = inputs[0], expectedInstructions = dialogInstructions({ ...contributionOperations[first.request.operation], contract: resultContract(first.request.resultContract) });
+const first = inputs[0], expectedInstructions = dialogInstructions({ ...contributionOperations[first.request.operation], contract: resultContract(first.request.resultContract) }, first.domain);
 assert.equal(first.instructions, expectedInstructions);
 for (const exchange of exchanges) {
   assert.equal(exchange.request.instructions, expectedInstructions + '\n\n' + referenceInstructions);
-  assert.equal(exchange.request.model, 'gpt-5.6-sol'); assert.equal(exchange.request.reasoning.effort, 'medium');
+  assert.equal(exchange.request.model, chatGPTIdentity.model); assert.equal(exchange.request.reasoning.effort, 'medium');
   assert.equal(exchange.request.tools.length, 1); assert.equal(exchange.request.tools[0].name, 'postcode');
-  assert.deepEqual(exchange.request.tools[0].tools, contributionFunctions);
+  assert.deepEqual(exchange.request.tools[0].tools, contributionFunctions[first.domain]);
 }
 // Decode captured structural reference slots independently, then compare the first wire message to the domain input.
 // This fixture uses prose bodies, whose strings deliberately remain literal.
