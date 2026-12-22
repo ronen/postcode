@@ -6,6 +6,10 @@ not an investigation CLI, page composer or persistence interface. Build first wi
 trials use the configured hosted route and its transmission authorization described
 in [hosted investigation](hosted-investigation.md).
 
+Keep the host awake during live trials. On some systems, sleep can consume
+an individual or shared elapsed-time allowance without further calls and
+interrupt work before publication. See the [observed stop](../records/validation/nested-investigations/README.md#elapsed-stop).
+
 ## Direct organizing trial
 
 Run `node scripts/book-organization/run-organizing-trial.mjs /absolute/spec.json`.

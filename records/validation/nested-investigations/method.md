@@ -42,6 +42,11 @@ The direct account client overrides individual limits with 600 seconds,
 24 calls, 96 tools and two million characters. The shared clock continues
 while a parent waits. Sessions are distinct across clients.
 
+Keep the host awake throughout each trial. If elapsed time jumps,
+compare the host power log with the provider timestamps and the
+attempt clock before interpreting latency. Keep stopped attempts in
+the totals, as in the [Node Characterization run](README.md#elapsed-stop).
+
 ## Application sequence
 
 Use [run-organizing-trial](../../../scripts/book-organization/run-organizing-trial.mjs)

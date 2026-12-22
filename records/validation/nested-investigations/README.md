@@ -100,6 +100,7 @@ The fresh survey spent 9 calls, 57 guarded tools, 856,514 characters,
 attempt. The internal clients retain attempt counters and lack the
 application's end-to-end WorkReport.
 
+<a id="elapsed-stop"></a>
 ## Validation clients and the elapsed stop
 
 The account runner's direct retry-module survey fulfilled its contract.
@@ -114,15 +115,28 @@ without assuming that interactions contained responsibilities.
 
 The Node Characterization starting with call 127 reached the individual
 600-second guard after one call. Provider timestamps span about four
-seconds. The attempt clock recorded 19,614.5 seconds across an unexplained
-local time gap. The returned seven information requests count as explicit
-requests. No follow-up delivery or proposed submission was observed.
-The runner saved the failed result and stopped before writing the final
-retained-ledger export. The archive still rendered the four stage results.
-The earlier designations were accepted before this stop. We cannot
-measure reasoning that was never submitted or attribute the time gap to
-the provider. Keep this sample in elapsed totals and exclude it from
-claims about normal latency.
+seconds. The attempt clock recorded 19,614.5 seconds. The host power log
+shows 19,610 seconds of idle sleep starting on 21 December at 15:07:24
+EST, just after the provider completed its response. The timing and
+duration make host sleep the very likely cause of the gap. The
+[integrated review](../../reviews/nested-investigations/2026-12-21-integrated-round-1-claude-findings.md) identified this match.
+A second check of `pmset -g log` confirmed the interval. We did not
+reproduce the sleep.
+
+The [individual guard](../../../src/lib/contributions/dialog.ts) and
+[shared clock](../../../src/lib/investigation/request-budget.ts) both
+use `performance.now()`, which appears to have advanced during sleep on
+this host. A sleeping host could exhaust an organizer's 1,200-second
+shared allowance without any additional calls. Unpublished work could
+be lost. Accepted work remains available in a valid Session.
+
+The returned seven information requests count as explicit requests.
+No follow-up delivery or proposed submission was observed. The runner
+saved the failed result and stopped before writing the final retained-ledger
+export. The archive still rendered the four stage results. The earlier
+designations were accepted before this stop. We cannot measure reasoning
+that was never submitted. Keep this sample in elapsed totals and exclude
+it from claims about normal latency.
 
 The new node-only Session completed in ten calls using the unchanged
 individual limit. It described and labeled the responsibilities question,
