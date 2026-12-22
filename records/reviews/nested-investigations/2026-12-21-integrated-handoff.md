@@ -2,8 +2,8 @@ Record type: handoff
 Prepared: 2026-12-21
 Task: [Independent architectural authorship and nested investigations](../../tasks/2026-12-21-nested-investigations.md)
 Review gate: Final integrated review
-Review target: `90661175036093637d56fcd42a3d4effd22ab34f`
-Baseline or diff range: `43bd90d15589c98b8deef577b2f71d79f33e3658..90661175036093637d56fcd42a3d4effd22ab34f`
+Review target: `4bc0a8dfdea5e0738c0298b318fbba6585512d14`
+Baseline or diff range: `43bd90d15589c98b8deef577b2f71d79f33e3658..4bc0a8dfdea5e0738c0298b318fbba6585512d14`
 Branch: `codex/nested-investigations`
 Worktree: `../app-worktrees/nested-investigations`
 Pull request: [#22](https://github.com/ronen/postcode/pull/22)
@@ -13,7 +13,9 @@ Pull request: [#22](https://github.com/ronen/postcode/pull/22)
 ## Review assignment and boundaries
 
 Independently review the complete change against the [plan](../../../docs/plans/nested-investigations.md)
-and the two recorded follow-ups. Recommend whether the implementation
+and the [recorded follow-ups](../../tasks/2026-12-21-nested-investigations.md#follow-ups).
+Use this revised assignment. The copy at the review target predates
+the human decision to proceed. Recommend whether the implementation
 and evidence are sufficient to close this task or identify corrections
 and missing checks. This is the [integrated review](../../../dev/task-protocol.md#independent-review).
 The [coordination](2026-12-21-coordination-disposition.md) and
@@ -72,6 +74,28 @@ Treat the results as observations on one project. The chosen model,
 different requested work, scripted error, directed recovery and prior
 exposure limit the inference. Live runs cannot establish general reader
 success, worst-case cost or eventual maintenance savings.
+
+## Decision and open concerns
+
+The human [chose to proceed](../../validation/nested-investigations/README.md#review-decision)
+with the adopted rules unchanged. Independent authorship protected the
+architectural accounts from the Book-only change and allowed the organizer
+to flag a disputed claim. Spending increased substantially, but the model
+and requested work differed and no request exhausted its shared budget.
+Whether the benefits justify ongoing operational cost remains open.
+
+Check the evidence for two concerns when reviewing the assessment.
+
+* **Duplicated source exploration.** In the application sequence each
+  investigator read every file its organizer read. Consider where using
+  qualified findings could reduce repeated exploration while preserving
+  independent authorship and the evidence each producer needs.
+* **Potentially low-value warnings.** Legitimate Architecture dependencies
+  carried five changes to each retry reader during the bulkhead investigation.
+  The [controls](../../validation/nested-investigations/controls.md) separate
+  this effect from registration. When planning how to reassess a flagged
+  judgment, consider whether such warnings warrant rechecking the particular
+  claim and how much that work costs.
 
 ## Review focus and reproduction
 
