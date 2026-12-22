@@ -1,6 +1,6 @@
 # Upcoming work
 
-Last considered: 2026-12-21
+Last considered: 2026-12-22
 
 A living document for keeping track of upcoming work and deciding what order to
 do it in. Major checkpoints are useful occasions to reconsider it in strategy
@@ -74,7 +74,8 @@ Codes identify items independently of ordering.
 
 ```mermaid
 flowchart TD
-    RECONSIDER["✦ RECONSIDER — Reassess a flagged judgment"] -->|Implementation| PAGE["✦ PAGE — Page composition"]
+    REVISE["✦ REVISE — Maintenance and revision of retained judgments"] --> RECONSIDER["✦ RECONSIDER — Reassessment orchestration"]
+    RECONSIDER -->|Implementation| PAGE["✦ PAGE — Page composition"]
     PAGE --> BOOK["✦ BOOK — Initial book capability"]
     BOOK --> MINIGUI["✦ MINIGUI — Minimal graphical investigation"]
     BOOK -. If a new or adapted investigation is needed .-> INVEST["✦ INVEST — Human-facing investigation repertoire"]
@@ -94,7 +95,8 @@ in either order.
 
 | Position | Item | Why here / what could change it |
 | --- | --- | --- |
-| Next | [RECONSIDER — Reassess a flagged judgment](#reconsider) | Use the dependencies and costs observed in nested investigations to decide how to stage maintenance, advisories and recursive reassessment. |
+| Next | [REVISE — Maintenance and revision of retained judgments](#revise) | Establish who can revise a judgment and what resolves a concern. Use manually sequenced trials to see which investigations need to run again. |
+| After REVISE | [RECONSIDER — Reassessment orchestration](#reconsider) | Use the trial results to automate the work needed to settle a requested judgment before PAGE relies on it. |
 | Plan in parallel, implement after RECONSIDER | [PAGE — Page composition](#page) | Use fixtures to exercise composition choices, then check a detail request end to end with the implemented reassessor. |
 | Resume after PAGE | [BOOK — Initial book capability](#book) | Follow the composed pages from the Cockatiel breaker case to assess what the reader learns and what needs work. |
 | During BOOK if a needed explanation calls for a new or adapted investigation | [INVEST — Human-facing investigation repertoire](#invest) | Select a repertoire that supplies the needed explanations and return real answers for BOOK to assess. |
@@ -260,8 +262,8 @@ Alphabetical by code.
   When several answers stand, bring them into one intelligible treatment while
   preserving their sources, qualifications and disagreements.
 - **Page opening:** implement how an API request opens a page, obtains the answers
-  for its treatment and consults the map for surrounding context. Request
-  `page-situation` help when the available tags or destinations are inadequate.
+  for its treatment and consults the map for surrounding context. Seek
+  organizing help when the available tags or destinations are inadequate.
   The composer chooses the links and can finish even when it finds no useful
   broader destination.
 - **On-demand detail:** when investigating an offered detail raises a relevant
@@ -272,8 +274,8 @@ Alphabetical by code.
   and substantive fixture answers, including complementary and conflicting accounts.
   Exercise both a sufficient map and a request for organizing help. Follow a selected
   link and compose its destination through the same API. Reverse a broader-context
-  relationship the composer relied on and verify that the existing
-  `needs-reconsideration` mechanism identifies the cause for the affected composition.
+  relationship the composer relied on and verify that the resulting warning
+  identifies why the composition needs reassessment.
   Use controlled reassessment outcomes to exercise changes to the treatment,
   detail offers and contextual links. Verify a detail request with the real
   reassessor through the API. Retain the pages, exact inputs, selected links
@@ -301,31 +303,43 @@ Alphabetical by code.
 - **Source:** [candidate UX: returning to an investigation](candidate-ux.md#returning-to-an-investigation).
 
 <a id="reconsider"></a>
-### RECONSIDER — Reassess a flagged judgment
+### RECONSIDER — Reassessment orchestration
 
 - **Kind:** ✦
-- **Outcome:** an explicit request reassesses a flagged judgment in light of the
-  judgments it depends on. Show why the requested judgment was revised, still
-  holds or remains in doubt.
-- **Scope:** follow the recorded dependencies relevant to the concern, working
-  back through them as far as needed. Reassess prerequisites that are themselves
-  in doubt, then use those findings to reassess the requested judgment. Record
-  the causes addressed, the grounds and any unresolved dependencies. Preserve
-  exact earlier judgments and independent concerns.
-- **Planning:** two answers from one survey inherited the same four warnings.
-  Distinguish what the survey received from what qualifies as evidence for each
-  judgment. Account for warnings whose cause the recipient cannot inspect.
-  Consider testing evidence eligibility, maintenance authority and advisory
-  handling together in manually sequenced trials before recursive reassessment.
-- **Book integration:** when two focused answers include the same relationship,
-  establish which inquiry maintains it. When a tag definition changes, distinguish
-  acknowledging the change from assessing whether the placement still holds.
-- **Deferred:** extending the request to other judgments that depend on the
-  reassessed work, and automatically scheduling reassessment.
-- **Sources:** [implementation handoff: information model](../records/validation/information-model/crowded-startup.md#planning-handoff),
+- **Outcome:** a caller can request a settled assessment. PostCode determines
+  which inquiries to run and in what order, then reports what settled and
+  why any work remains unresolved.
+- **Scope:** follow dependencies back to the judgments that need attention.
+  Recheck what still needs to run after each result. Handle new dependencies
+  and changes to earlier inputs discovered during execution. Bound repeated
+  work within the shared request budget.
+- **Deferred:** automatically initiating reassessment when a warning appears
+  or extending the request to other judgments that depend on the result.
+- **Sources:** [planning handoff: bounded reassessment](../notes/reconsideration.md),
+  [backlog: reassessment and cause clearing](../docs/backlog.md#reconsider-investigrams-after-context-corrections).
+
+<a id="revise"></a>
+### REVISE — Maintenance and revision of retained judgments
+
+- **Kind:** ✦
+- **Outcome:** a caller can raise an advisory and explicitly rerun the inquiry
+  responsible for a judgment. The inquiry explains what it confirmed, revised
+  or withdrew and how it addressed each concern. A confirmed judgment can
+  still depend on unsettled evidence.
+- **Scope:** establish exclusive maintenance authority while preserving
+  alternatives and exact history. Distinguish evidence from guidance, including
+  objections that draw attention back to an inquiry’s own earlier conclusions.
+- **Book integration:** let organizers request independent focused assessments
+  as they work. Decide how an organizer can flag a disputed architectural claim
+  without passing Book context to the architectural investigator.
+- **Validation:** manually sequence reassessment of an architectural account,
+  a tag definition and a node’s placement. Measure how often equivalent
+  support lets dependent judgments stand without rerunning their inquiries.
+  Check that independent causes remain visible.
+- **Sources:** `notes/reconsider-revise-handoff.md` in the `reconsider-planning` worktree,
+  [trial: disputed cancellation guarantee](../records/validation/nested-investigations/controls.md#disputed-items),
+  [implementation handoff: information model](../records/validation/information-model/crowded-startup.md#planning-handoff),
   [implementation handoff: focused book reassessment](../notes/focused-book-reassessment-handoff.md),
-  [planning handoff: bounded reassessment](../notes/reconsideration.md),
-  [backlog: reassessment and cause clearing](../docs/backlog.md#reconsider-investigrams-after-context-corrections),
   [backlog: reassessment of book organization](../docs/backlog.md#reconsider-book-organization).
 
 <a id="principles-for-choosing-the-order"></a>
