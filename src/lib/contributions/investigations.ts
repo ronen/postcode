@@ -129,7 +129,7 @@ export function parseInquiry(ledger: ContributionLedger, input: unknown, resolve
   const parameters = record(value.parameters ?? {}, Object.keys(contract.parameters), 'inquiry parameters');
   const subjects = list(value.subjects, 'inquiry subjects').map(value => {
     const subject = record(value, ['kind', 'entity', 'object', 'scope', 'investigram', 'item', 'component', 'association'], 'inquiry subject');
-    if (!['entity', 'book-object', 'scope', 'investigram', 'content', 'designation'].includes(String(subject.kind))) throw new InvalidContribution('Invalid inquiry subject kind');
+    if (typeof subject.kind !== 'string' || !['entity', 'book-object', 'scope', 'investigram', 'content', 'designation'].includes(subject.kind)) throw new InvalidContribution('Invalid inquiry subject kind');
     const field = subject.kind === 'entity' ? 'entity' : subject.kind === 'book-object' ? 'object' : subject.kind === 'scope' ? 'scope'
       : subject.kind === 'investigram' ? 'investigram' : subject.kind === 'content' ? 'item' : 'association';
     record(subject, ['kind', field, ...(subject.kind === 'content' ? ['component'] : [])], 'inquiry subject');

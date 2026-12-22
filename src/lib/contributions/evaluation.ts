@@ -69,15 +69,15 @@ export function contributionEvaluation(store: ProgramRecordStore, ledger: Contri
     if (operation.evaluations?.length && !budget) throw new Error('Evaluation repertoire requires a shared ceiling');
     const method = contributionOperationMethod(operation, dependencies.operations);
     if (operation.id !== request.operation || (contract?.id ?? null) !== request.resultContract) throw new Error('Execution must match the requested operation and result contract');
-    const position = ledger.position;
-    const { invocation, result } = ledger.invoke(request, { fresh: options.fresh === true, ...(parent ? { producer: parent.caller } : {}), ...(options.result === undefined ? {} : { result: options.result }) });
+    const position = ledger.position, fresh = options.fresh === true;
+    const { invocation, result } = ledger.invoke(request, { fresh, ...(parent ? { producer: parent.caller } : {}), ...(options.result === undefined ? {} : { result: options.result }) });
     if (parent) {
       parent.progress.invocation = invocation.id;
       parent.progress.result = result.id;
       parent.progress.registered = position !== ledger.position;
       if (parent.progress.registered) parent.scope?.record('interpretation', 'established', { records: [result.id, invocation.id] });
     }
-    if (!options.fresh) {
+    if (!fresh) {
       // Concluded productions are recorded in completion order. The attempt report
       // follows the latest reusable execution; the projection selects standing answers.
       const attempt = parent ? parent.reusable : reusable(method, result.id);
@@ -127,7 +127,7 @@ export function contributionEvaluation(store: ProgramRecordStore, ledger: Contri
         return run(child, target, contract, { fresh, subject: subject.kind === 'scope' ? ledger.session : subjectOwner(subject),
           ...(options.work ? { work: options.work } : {}) }, budget, parent);
       }) : undefined;
-    const execution = await conductDialog({ ledger, store, evidence, operation: { ...operation, method, contract }, invocation: invocation.id, agent, ...(options.work ? { work: options.work } : {}), ...(dependencies.operations ? { operations: dependencies.operations } : {}), usage, check, signal,
+    const execution = await conductDialog({ ledger, store, evidence, operation: { ...operation, method, contract }, invocation: invocation.id, fresh, agent, ...(options.work ? { work: options.work } : {}), ...(dependencies.operations ? { operations: dependencies.operations } : {}), usage, check, signal,
       ...(budget ? { budget } : {}), ...(evaluate ? { evaluate } : {}),
       onReport: value => {
         if (parent) parent.progress.attempt = value.attempt;

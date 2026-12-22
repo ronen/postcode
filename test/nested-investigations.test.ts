@@ -251,6 +251,21 @@ for (const family of ['book-survey', 'page-situation']) test('interrupt a defaul
   assert.equal(session.work()!.status, 'interrupted');
 });
 
+test('a non-string subject kind cannot coerce, register a question or abort the batch', async t => {
+  const { session, agent } = await fixture(t, (input, index) => {
+    if (index) return answer(input);
+    return tools(ask(architecture, [{ kind: { toString: null } }]), ask(architecture, [{ kind: ['scope'], scope: 'configured-project' }]),
+      { kind: 'discovery', scope: { kind: 'questions', investigation: architecture } });
+  });
+  const done = result(await session.execute(survey));
+  assert.equal(done.failed, false);
+  assert.deepEqual(done.reporting.organizing!.registrations, []);
+  const reply = agent.inputs[0]![1]!;
+  assert.deepEqual(reports(reply), Array(2).fill({ disposition: 'declined', reason: 'invalid-request' }));
+  assert.equal(data<{ total: number }>(reply, 2).total, 0);
+  assert.equal(agent.inputs.length, 1);
+});
+
 test('ordered child publication, exact registration attribution, sibling reuse and separate qualified recovery', async t => {
   let inquiry: QueryResultId;
   const discovery = { kind: 'discovery', scope: { kind: 'questions', investigation: architecture } };
@@ -663,6 +678,48 @@ test('shared deadline interrupts a pending child, settles the caller and keeps t
   assert.deepEqual(stopped.usage.attempts.map(attempt => attempt.termination), ['shared-stop', 'shared-stop']);
   assert.equal(agent.closes, 2);
   await session.check();
+});
+
+test('an ordinary retry after the first fresh startup stop spends no tool on empty history', async t => {
+  const { session, agent } = await fixture(t, input => answer(input), catalog(), { toolCalls: 4 });
+  const stopped = result(await session.execute({ ...survey, fresh: true }));
+  assert.equal(stopped.attribution.budget!.stopped, 'toolCalls');
+  assert.equal(stopped.usage.calls, 0);
+  const retried = result(await session.execute(survey));
+  assert.equal(retried.failed, false);
+  assert.equal(retried.attribution.budget!.spent.toolCalls, 4);
+  assert.equal(agent.inputs.at(-1)![0]!.request.fresh, false);
+  const reused = result(await session.execute(survey));
+  assert.equal(reused.reporting.reused, true);
+  assert.equal(reused.attribution.budget!.spent.calls, 0);
+});
+
+test('ordinary retries of a fresh organizer and child use the current mode after a shared stop', async t => {
+  let retry = false;
+  const { session, agent } = await fixture(t, (input, index) => {
+    if (input.request.operation === architecture) return retry ? answer(input) : tools(inventory(input.request.result));
+    return index ? answer(input) : tools(ask(architecture, [project], !retry));
+  }, catalog(), { calls: 3 });
+  const stopped = result(await session.execute({ ...survey, fresh: true }));
+  assert.deepEqual(stopped.usage.attempts.map(attempt => attempt.termination), ['shared-stop', 'shared-stop']);
+  retry = true;
+  const retried = result(await session.execute(survey));
+  assert.equal(retried.failed, false);
+  assert.deepEqual(agent.inputs.map(dialog => dialog[0]!.request.fresh), [true, true, false, false]);
+  for (const index of [0, 1]) assert.equal(agent.inputs[index]![0]!.request.invocation, agent.inputs[index + 2]![0]!.request.invocation);
+});
+
+test('an ordinary child retry after a fresh communication failure uses ordinary mode in the same batch', async t => {
+  let first = true;
+  const { session, agent } = await fixture(t, (input, index) => {
+    if (input.request.operation !== architecture) return index ? answer(input) : tools(ask(architecture, [project], true), ask(), ask());
+    if (!first) return answer(input);
+    first = false;
+    return { kind: 'communication-failure', code: 'test', diagnostic: 'Transient failure' };
+  });
+  assert.equal(result(await session.execute(survey)).failed, false);
+  assert.deepEqual(agent.inputs.slice(1).map(dialog => dialog[0]!.request.fresh), [true, false]);
+  assert.deepEqual(reports(agent.inputs[0]![1]!).map(report => report.disposition), ['executed', 'executed', 'reused']);
 });
 
 test('service failure is optional and transient, completed sibling failure is reusable, fresh is local', async t => {

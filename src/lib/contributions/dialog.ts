@@ -130,6 +130,8 @@ export interface DialogOptions {
   readonly operation: DialogOperation;
   readonly operations?: ContributionOperationCatalog;
   readonly invocation: InvocationId;
+  /** Current request mode. An ordinary retry can reuse an invocation created by a fresh request. */
+  readonly fresh?: boolean;
   readonly agent: DialogAgent;
   readonly usage?: InvestigationUsage;
   /** Checks shared captured inputs. Invalidity ends the Session; it is not a dialog outcome. */
@@ -219,6 +221,7 @@ class LimitStop extends Error {}
  */
 export async function conductDialog(options: DialogOptions): Promise<DialogExecution> {
   const { ledger, store, operation } = options, invocation = ledger.invocation(options.invocation);
+  const fresh = options.fresh ?? invocation.fresh;
   if (ledger.investigation(invocation.request.operation) && (operation.id !== invocation.request.operation
     || (operation.contract?.id ?? null) !== invocation.request.resultContract)) throw new Error('Dialog must match the registered inquiry operation and result contract');
   const bounds = { ...(options.bounds ?? investigationBounds) }, repairs = options.repairs ?? 1;
@@ -613,7 +616,7 @@ export async function conductDialog(options: DialogOptions): Promise<DialogExecu
     for (const address of new Map(context.map(address => [JSON.stringify([address.investigram, address.metadata, address.key]), address])).values()) responses.push(contribution({ kind: 'metadata', address }));
     // A repeated question is supplied with the answers currently designated for it.
     const focused = isFocusedInvestigation(operation.id);
-    const revisiting = invocation.fresh || priorAnswers.length > 0;
+    const revisiting = fresh || priorAnswers.length > 0;
     if (focused) {
       const scope = { kind: 'result' as const, result: invocation.result };
       responses.push(contribution({ kind: 'inventory', scope, inventory: 'all-history' }, ['historical-review']));
@@ -714,7 +717,7 @@ export async function conductDialog(options: DialogOptions): Promise<DialogExecu
       const restricted = handle.notifyRestricted();
       if (restricted) notices.push(restricted);
       const input: DialogInput = freezeOwned(structuredClone({ attempt, domain: invocation.domain, instructions, responses, notices,
-        request: { invocation: invocation.id, result: invocation.result, operation: operation.id, fresh: invocation.fresh, subjects, context: invocation.request.context,
+        request: { invocation: invocation.id, result: invocation.result, operation: operation.id, fresh, subjects, context: invocation.request.context,
           parameters: invocation.request.parameters, resultContract: invocation.request.resultContract,
           ...(invocation.request.option ? { option: invocation.request.option } : {}) },
         ...(budget ? { evaluationRepertoire: options.operations?.[operation.id]?.evaluations ?? [] } : {}),
