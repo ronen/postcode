@@ -10,6 +10,7 @@ A document whose lifecycle prevents later editorial repair must not link to note
 
 ## Current notes
 
+- [REVISE planning discussion](revise-planning.md) records conclusions and open questions about maintenance and revision of retained judgments after NEST.
 - [RECONSIDER handoff from focused book organization](focused-book-reassessment-handoff.md): responsibility, dependency and completion integration, advisory routes and validation obligations carried forward from the focused-book proposal.
 - [Evaluation watchlist](evaluation-watchlist.md): questions and behaviors to revisit in actual use.
 - [Reconsideration planning handoff](reconsideration.md) covers cause-specific reassessment, backward dependencies and bounded termination.
