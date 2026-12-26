@@ -25,10 +25,28 @@ export class StandingChanges {
   constructor(
     private readonly definition: (target: AssociationTarget) => Attribute,
     private readonly prior: (address: AssociationAddress) => AssociationTarget,
+    private readonly displacements: (address: AssociationAddress) => readonly (AssociationAddress | null)[],
     private readonly standing: (target: AssociationTarget) => readonly AssociationAddress[],
   ) {}
 
   preserves(address: AssociationAddress) { return !this.#displaced.has(addressKey(address)); }
+
+  /** A historical target may accompany its current successor. Follow only
+   * supersessions, including compatible moves. Withdrawals end that path. */
+  #checkSuccessors(targets: readonly AssociationAddress[]) {
+    const named = new Set(targets.map(addressKey)), seen = new Set<string>();
+    const pending = [...targets];
+    for (const address of pending) {
+      const key = addressKey(address);
+      if (seen.has(key)) continue;
+      seen.add(key);
+      const displacedBy = this.displacements(address);
+      if (!displacedBy.length && !named.has(key)) {
+        throw new InvalidContribution('Replacement must supersede the standing entry in the successor chain');
+      }
+      for (const successor of displacedBy) if (successor) pending.push(successor);
+    }
+  }
 
   check(change: Declaration, producer: QueryResultId | null) {
     let responsibility: QueryResultId | undefined;
@@ -53,7 +71,10 @@ export class StandingChanges {
       if (this.#displaced.has(key)) throw new InvalidContribution('Conflicting dispositions for one entry');
       this.#displaced.add(key);
     }
-    if (change.operation === 'withdraw' || authorized(change.target).type === 'collection') return;
+    if (change.operation === 'withdraw') return;
+    const destination = authorized(change.target);
+    if (change.operation === 'supersede') this.#checkSuccessors(change.displaces);
+    if (destination.type === 'collection') return;
     const key = targetKey(change.target);
     if (this.#successors.has(key)) throw new InvalidContribution('Competing entries for one concern');
     this.#successors.add(key);

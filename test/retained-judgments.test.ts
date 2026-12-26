@@ -279,3 +279,69 @@ test('replaying a naming judgment preserves one binding and exact, separately di
     assert.equal(ledger.lookupName(name, { history: true }).matches[0]!.standing.state, 'displaced');
   }
 });
+
+function organizerTrial() {
+  const ledger = new ContributionLedger({ session, investigations: {
+    organize: { ...survey, id: 'organize', authority: 'book-organizer', domain: 'book', registrations: ['account'],
+      maintenance: { answers: 'required', dynamic: false } },
+    page: { ...survey, id: 'page', audience: 'human-facing' },
+    account: { ...survey, id: 'account', authority: 'book-account' },
+  } });
+  const { invocation, result } = ledger.invoke(request('organize'));
+  return { ledger, invocation: invocation.id, result: result.id };
+}
+
+test('refused organizer registration publishes neither a page nor its question or continuing production', () => {
+  const { ledger, invocation } = organizerTrial();
+  const handle = ledger.begin({ producer: agentic(), invocation });
+  const snapshot = () => ({
+    position: ledger.position, registrations: ledger.registrations(), definitions: ledger.establishments(),
+    questions: ledger.questions('page'), objects: ledger.bookObjects(), productions: ledger.productions(),
+    resolved: ledger.resolveInquiry(request('page')).existing,
+  });
+  const before = snapshot();
+  assert.throws(() => ledger.registerInquiry(handle, request('page')), UnauthorizedContribution);
+  assert.deepEqual(snapshot(), before);
+  const accepted = ledger.registerInquiry(handle, request('account'));
+  assert.equal(accepted.node, null);
+  assert.equal(ledger.attribute(accepted.result.id, 'answers').maintainer, accepted.result.id);
+  assert.equal(ledger.registrations().at(-1)?.production, handle.id);
+  ledger.abandon(handle, 'Stopped after independent registration');
+  assert.equal(ledger.questions('account').length, 1);
+});
+
+test('a maintained organizer cannot publish interim changes before abandoning a fresh execution', () => {
+  const { ledger, invocation, result } = organizerTrial();
+  const first = submit(ledger, agentic(), [{ key: 'work', qualification: caveat,
+    items: [{ key: 'account', type: 'prose', body: { text: 'A controlled survey.' } }],
+    declarations: [{ key: 'answer', operation: 'add', target: { kind: 'result', result }, members: [account], grounds }],
+  }], { invocation }).use('work', 'answer');
+  const production = ledger.begin({ producer: agentic(), invocation: ledger.invoke(request('organize'), { fresh: true }).invocation.id });
+  const contribution = { investigrams: [{ key: 'interim', qualification: caveat,
+    declarations: [{ key: 'remove', operation: 'withdraw', displaces: [first], grounds }] }] };
+  const position = ledger.position;
+  assert.throws(() => ledger.accept([{ production, contribution }], { intermediate: true, submissionKey: 'early' }), UnauthorizedContribution);
+  assert.equal(ledger.position, position);
+  ledger.abandon(production, 'Stopped without a final answer');
+  assert.deepEqual(ledger.designations(result).map(entry => entry.address), [first]);
+  assert.deepEqual(ledger.displacements(first), []);
+});
+
+test('a historical member cannot fork a standing successor, including after a second replacement', () => {
+  const { ledger, entity, attribute, members, publish } = populated();
+  const target = attribute('notes');
+  const add = { key: 'note', operation: 'add', target, members, grounds } as const;
+  const initial = publish([add, { ...add, key: 'other' }]);
+  const one = initial.use('revision', 'note'), other = initial.use('revision', 'other');
+  const replace = (...displaces: typeof one[]) => publish([{ ...add, operation: 'supersede', displaces }]).use('revision', 'note');
+  const two = replace(one);
+  assert.throws(() => replace(one), InvalidContribution);
+  const three = replace(two);
+  assert.throws(() => replace(one), InvalidContribution);
+  assert.throws(() => replace(one, other), InvalidContribution);
+  const four = replace(one, three);
+  assert.deepEqual(ledger.entries(entity, target.attribute).map(entry => entry.address), [other, four]);
+  publish([{ key: 'withdraw', operation: 'withdraw', displaces: [four], grounds }]);
+  const five = replace(one);
+  assert.deepEqual(ledger.entries(entity, target.attribute).map(entry => entry.address), [other, five]);
+});

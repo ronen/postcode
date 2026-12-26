@@ -264,16 +264,21 @@ export class ContributionLedger {
   investigation(id: string): InvestigationContract | undefined { return Object.hasOwn(this.investigations, id) ? this.investigations[id] : this.#methodContracts.get(id); }
   /** Mechanical registration creates no qualified organizing assertion. */
   registerPage(request: InvocationRequest, producer?: ProductionHandle, selected?: QueryResultId): BookObject & { readonly kind: 'page-node' | 'account-node' } {
+    return this.#registerPage(request, producer, selected).node;
+  }
+
+  #registerPage(request: InvocationRequest, producer?: ProductionHandle, selected?: QueryResultId) {
     if (this.maintained) deny('Page registration requires a characterization binding');
     if (producer) this.#owns(producer);
     const contract = this.investigation(request.operation);
     if (!contract || contract.audience !== 'human-facing') throw new InvalidContribution('A PageNode requires a supported human-facing inquiry');
-    const { result } = this.invoke(request, { ...(producer ? { producer } : {}), ...(selected === undefined ? {} : { result: selected }) }), earlier = this.#nodes.get(result.id);
-    if (earlier) return this.bookObject(earlier) as BookObject & { readonly kind: 'page-node' | 'account-node' };
+    const registered = this.invoke(request, { ...(producer ? { producer } : {}), ...(selected === undefined ? {} : { result: selected }) });
+    const { result } = registered, earlier = this.#nodes.get(result.id);
+    if (earlier) return { ...registered, node: this.bookObject(earlier) as BookObject & { readonly kind: 'page-node' | 'account-node' } };
     const node = this.capture({ kind: 'page-node' as const, id: recordId(this.session, 'book-node', [identityReference(this.session, result.id)]) as BookNodeId, result: result.id, position: this.#position + 1 });
     this.#position++; this.#nodes.set(result.id, node.id); this.#bookObjects.set(node.id, node);
     this.#registered({ kind: 'book-object', object: node.id }, 'book', producer?.id ?? null);
-    return node;
+    return { ...registered, node };
   }
   /** Endpoints do not deduplicate relationships. Reuse requires selecting an existing identity. */
   establishRelationship(endpoints: readonly [BookNodeId, BookNodeId]): Extract<BookObject, { kind: 'book-relationship' }> {
@@ -547,10 +552,11 @@ export class ContributionLedger {
     this.#owns(producer);
     const origin = producer.invocation ? this.investigation(this.invocation(producer.invocation).request.operation) : undefined;
     const target = this.#authorizeOrganizer(request, origin);
-    const registered = this.invoke(request, { producer });
-    const node = target.audience === 'human-facing' ? this.registerPage(request, producer) : null;
+    // Page prerequisites must be checked before the underlying question becomes visible.
+    const registered = target.audience === 'human-facing' ? this.#registerPage(request, producer)
+      : { ...this.invoke(request, { producer }), node: null };
     if (!this.#continuing.has(producer.id)) this.#continuing.set(producer.id, { handle: producer, submissions: [] });
-    return { ...registered, node };
+    return registered;
   }
 
   /** Open one producing execution. Its acquisitions are the only source of recorded exposure. */
@@ -613,6 +619,7 @@ export class ContributionLedger {
    * A designation must satisfy its fixed result contract over exact assembled members.
    */
   accept(submissions: readonly { readonly production: ProductionHandle; readonly contribution: unknown }[], options: { readonly intermediate?: boolean; readonly submissionKey?: string } = {}): Acceptance {
+    if (this.maintained && options.intermediate) deny('Maintained judgments require a final publication');
     if (options.submissionKey === undefined) return this.#accept(submissions, options);
     if (submissions.length !== 1) fail('A replayable submission belongs to one producing execution');
     const key = text(options.submissionKey, 'submission key');
@@ -876,7 +883,7 @@ export class ContributionLedger {
       }
       if (this.maintained) {
         const inquiry = staged.handle.invocation ? this.invocation(staged.handle.invocation) : null;
-        if (!inquiry || !this.investigation(inquiry.request.operation)?.maintenance?.dynamic || options.intermediate) {
+        if (!inquiry || !this.investigation(inquiry.request.operation)?.maintenance?.dynamic) {
           throw new UnauthorizedContribution('Dynamic attributes require an authorized maintaining inquiry');
         }
         attributes.establish({ ...definition, maintainer: inquiry.result }, local);
@@ -1181,6 +1188,7 @@ export class ContributionLedger {
       if (target.kind === 'book-object') return this.attribute(target.object, target.role);
       return pendingById.has(target.result) ? this.#answers(question(target.result), position, null) : this.attribute(target.result, 'answers');
     }, address => this.association(address).declaration.target,
+    address => this.displacements(address).map(({ change }) => this.declaration(change).operation === 'supersede' ? change : null),
     target => (this.#byTarget.get(targetKey(target)) ?? []).filter(entry => !this.#displacements.has(addressKey(entry.address))).map(entry => entry.address)) : null;
     const answered = new Set<QueryResultId>();
     for (const owner of retained) {
