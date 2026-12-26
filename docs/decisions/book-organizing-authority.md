@@ -1,9 +1,13 @@
 # Survey-answer authority and reuse of existing map pages
 
-Status: accepted
+Status: partially superseded
 Decided: 2026-11-29
 Arising from: [Book organization](../plans/book-organization.md), [M4 review findings 1 and 2](../../records/reviews/book-organization/2026-11-29-m4-organizing-round-1-findings.md), and the [human's recorded direction](../../records/tasks/2026-11-29-book-organization.md)
 Scope: authority over book-survey result designations and the repertoire boundary for existing PageNodes
+Superseded in part:
+
+- [Reserve survey-result changes to survey productions](#reserve-survey-result-changes-to-survey-productions), operation-wide authority over coverage, qualifying interim designations and gating, by [Maintenance of Book organization](book-organization-maintenance.md#book).
+- [Restrict new destinations while allowing existing map pages](#restrict-new-destinations-while-allowing-existing-map-pages), organizer authority to describe, tag and relate existing pages directly, preserving repertoire restrictions on new destinations, by [Maintenance of Book organization](book-organization-maintenance.md#relationships).
 
 ## Context
 

@@ -1,9 +1,12 @@
 # Answer revision authority for direct focused investigations
 
-Status: accepted
+Status: superseded
 Decided: 2026-12-10
 Arising from: [M4 focused book review](../../records/reviews/focused-book-organization/2026-12-10-m4-focused-accounts-round-1-findings.md) and [human direction on the implementation task](../../records/tasks/2026-12-09-focused-book-organization.md)
 Scope: Answer designations by direct Organizing Focus and Node Characterization executions
+Superseded by:
+
+- [Interim restriction](#interim-restriction), the entire interim restriction on who can revise focused work, by [Maintenance of attributes and answers](retained-attribute-maintenance.md#maintenance).
 
 ## Interim restriction
 

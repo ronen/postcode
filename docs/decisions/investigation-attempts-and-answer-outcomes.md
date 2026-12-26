@@ -1,9 +1,13 @@
 # Separate investigation-attempt diagnostics from retained answers
 
-Status: accepted
+Status: partially superseded
 Decided: 2026-11-18
 Arising from: human-directed resolution of an M3 migration conflict in [Structured architectural accounts](../plans/structured-architectural-accounts.md), following the M2 separation of attempt reporting from answer identity
 Scope: failed, unavailable and incomplete investigation attempts; answer selection, identity and exact presentation for new and migrated investigation families
+Superseded in part:
+
+- [Decision](#separate-attempt-reporting-and-answer-meaning), retaining judgment effects of structurally valid but incomplete assessments, preserving separate attempt diagnostics, by [Executing and publishing assessments](assessment-execution.md#execution).
+
 Supersedes:
 
 - [Qualified construction and retained support](qualified-answers-over-contributions.md#qualified-construction-and-retained-support), only its requirement to retain investigation-attempt failure/unavailability kind, code and diagnostic in answer selections. Replaced by [Separate attempt reporting and answer meaning](#separate-attempt-reporting-and-answer-meaning); all other construction, support and qualification obligations remain accepted.

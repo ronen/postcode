@@ -1,30 +1,110 @@
-# Planning handoff: reconsidering a flagged judgment
+# RECONSIDER planning handoff for automatic settlement
 
-PostCode’s existing `needs-reconsideration` flag identifies a judgment that may need another look and exposes the causes. The proposed capability lets a caller request a bounded reassessment for a specific cause. The result explains which supporting judgments it relied on, what changed or still holds and what remains in doubt.
+A caller wants a settled assessment. Which inquiries must run, in what
+order, and when can the request return? If work remains, the caller needs
+to know what settled, what still needs attention and why the request stopped.
 
-## Starting point
+This interim handoff follows adoption of [REVISE](../docs/plans/retained-judgments.md#boundary).
+Implementation and trial results are still to come. Use the adopted
+decisions when revisiting the earlier combined proposal. The remaining
+work is [automatic settlement](../docs/backlog.md#reconsider-investigrams-after-context-corrections).
 
-PostCode already derives cause-bearing concerns from recorded producer exposure, including acquired scopes, and from designated membership. A cause identifies a reason to look again. Whether it matters to the judgment requires assessment. A fresh investigation can supply evidence for that assessment, but running it does not settle an earlier concern. Earlier contributions and exact answer snapshots retain their meaning as current standing changes. [Accepted exposure and reconsideration decision](../docs/decisions/association-organization-and-exposure.md#exposure-and-reconsideration) · [Implemented behavior](../docs/architecture/contributions.md#exposure-and-reconsideration)
+## What REVISE supplies
+
+- **The unit of reassessment.** A particular cause can prompt a request.
+  The responsible inquiry reviews its entire responsibility set and
+  establishes support afresh. A [concern](../docs/decisions/retained-attribute-maintenance.md#one-entry)
+  has at most one standing entry, including an answer designation.
+  Competing interpretations can appear within one qualified judgment.
+  Collections retain independently revisable members. An assessed empty
+  value can be settled. Exact displaced material remains available.
+- **Which inputs need settlement.** [Fixed selections](../docs/decisions/evidence-and-guidance.md#assessment-selection)
+  are guidance even when required. Resolve each requirement for current
+  evidence separately and check it again after settlement. Ordinary
+  [inventory discovery](../docs/decisions/evidence-and-guidance.md#inventories)
+  is guidance. A judgment relying on catalogue coverage needs a supporting
+  acquisition. Revisit earlier examples that assumed every addition
+  affected everyone who browsed the catalogue.
+- **Which inquiries need work.** [Inquiry status](../docs/decisions/inquiry-settlement.md#local-work)
+  traces outstanding local obligations and the routes through which
+  consumers depend on unsettled support. A change warning records history.
+  A consumer unsettled only through a prerequisite may settle by
+  [equivalent renewal](../docs/decisions/inquiry-settlement.md#renewal)
+  without executing. Check again after each result. Independent
+  obligations survive. A dependency cycle alone creates no obligation.
+- **What a running caller can already receive.** REVISE covers renewal,
+  inventory recapture and [delivery of changed, settled evidence](../docs/decisions/assessment-execution.md#refresh).
+  It cannot use unsettled evidence while waiting for a prerequisite.
+  The [failure cases](../docs/decisions/assessment-execution.md#failure)
+  identify where coordinating further executions would be necessary.
+  Use them to test what automatic settlement must do before startup,
+  during execution and after publication.
 
 ## Decisions for planning
 
-- **What is being reassessed?** Identify the target and cause precisely enough to distinguish, for example, a concern about the production of an account from one about a particular use of its content. Decide what a caller can request directly and how a coordinating investigation can request the same work with attributable execution and resource use.
-- **Which support needs attention first?** Follow the recorded dependencies relevant to the concern backward. Where a supporting judgment is itself in doubt, reassess it and use the actual outcome when returning to the original judgment. Exposure is evidence of what was available to a producer. It leaves open how much that input mattered.
-- **How should investigations within one request be scheduled?** A depth-first walk can discover prerequisites on demand and reuse completed results. A bottom-up schedule can identify shared prerequisites up front and run each investigation when its inputs are ready. Consider a diamond in which B and C both depend on D. When can both use one reassessment of D, and what if B's work changes an input to D before C uses the result? Compare the approaches against this case and the stopping case below.
-- **What does the outcome establish?** Work through revision, a reasoned finding that the earlier judgment still holds, and an unresolved or partial result. How do later callers inspect the grounds and the effect on that specific concern? Preserve independent causes, standing alternatives and exact historical results. Revising an organizing rationale, for example, leaves a separate question about whether a particular tag assignment still holds. [General reassessment backlog](../docs/backlog.md#reconsider-investigrams-after-context-corrections) · [Book organization cases](../docs/backlog.md#reconsider-book-organization)
-- **When does the flag clear?** The current flag is derived. What retained result establishes that a particular cause has been addressed for this judgment? Its current flag should clear when the last applicable cause is resolved, including when reassessment confirms the judgment still holds. An independent or newly raised cause keeps the flag raised. Earlier snapshots and the grounds for resolution should remain inspectable. [Derived status](../docs/architecture/contributions.md#contributions-and-declarations)
-- **Where does the request stop?** Choose bounds and a truthful result when new information appears, resources run short or a prerequisite remains unresolved. Other judgments may acquire concerns through the existing mechanism. Executing reassessment forward across those dependents and scheduling background work are deferred.
+- **Initiation and authority.** How does a caller request settlement?
+  How does the host obtain necessary work for initial and explicitly
+  fresh evaluations, including on-demand evidence? A public follow-up
+  may need an Architectural Survey that its client cannot request directly.
+  Specify the authority, attribution and shared resource allowance for
+  that work. A warning or inspection alone authorizes no execution.
+- **Scheduling.** Compare discovering prerequisites depth first with
+  scheduling known work bottom up. B and C both depend on D. When can
+  both use one reassessment of D? What if B changes an input to D before
+  C uses the result? Check for new dependencies and reconsider whether
+  each waiting inquiry still needs to run.
+- **Waiting and resumption.** What can a caller do when an optional
+  acquisition fails? What must be settled and delivered before it can
+  resume if support it already used changes? Distinguish a cycle in
+  retained dependencies, circular justification and a request to run an
+  inquiry already active in the call chain.
+- **Advisory timing.** An investigator advises the maintainer of evidence
+  it used. With [independent registration](../docs/decisions/reassessment-advisories.md#evaluation-with-advice),
+  the sender must recheck support even before an evaluation requested in
+  the same exchange. How can settlement and that request share work
+  while respecting fresh intent and registering advice just once?
+  With advice bundled into a valid assessment, publication succeeds
+  first. Keep that result and check settlement afterwards. Can confirmation
+  settle the sender by renewal? What if the recipient revises instead?
+- **Stopping and reporting.** Bound repeated work within the shared
+  budget. Preserve successful publications, exact inputs, costs and
+  remaining obligations when the request cannot obtain settlement.
+  Leave background work and automatically running other dependents
+  outside the request.
 
 ## A case that tests termination
 
-A depends on B, and B depends on C. A change to C raises a concern about B that reaches A.
+A depends on B. B acquired catalogue C as evidence for a claim about
+coverage. A change to C gives B local work and leaves A unsettled through B.
 
-1. A request to reassess A follows the dependency back to B. It reassesses B against C₁ and addresses the original concern.
-2. A uses that B. In the course of reassessing A, the investigation produces C₂, a change relevant to B. B now has a fresh cause for concern.
-3. The request can return. Its result identifies the B that A used, the C₁ that B used, the concern addressed and the new concern arising from C₂. The caller can decide whether another pass is worthwhile.
+1. A request for settled A first reassesses B against C₁. Suppose B
+   revises the account A used, so A now needs to execute.
+2. A uses B's revised account and establishes a visible attribute in
+   its own publication. The [catalogue change](../docs/decisions/inquiry-settlement.md#catalogue-timing)
+   to C₂ gives B fresh work. A published successfully and is unsettled again.
+3. If B confirms on the next pass, eligible renewal can settle A.
+   If B revises again, another execution of A could change C again.
 
-The dependency chain was acyclic. Requiring every prerequisite to be clear at return could nevertheless make the request revisit B and A indefinitely, with a genuinely new cause on each pass.
+The original dependency chain was acyclic. What bounds repeated passes?
+At a stop, can the caller trace A's assessment to the version of B's
+account it used and from there to the catalogue B examined? Can the
+caller distinguish the concern addressed from the new one still
+outstanding? Repeat with C supplied only for discovery to isolate
+the effect of that dependency.
 
-## Verification
+## What to bring back from REVISE implementation
 
-Existing Architectural Survey or Organizing Rationale accounts offer concrete material for acceptance cases. For example, if a judgment still holds despite a changed input, can the caller see why one concern was resolved while another remains open? [Book account investigations](../docs/decisions/book-organizing-investigations.md#book-account-investigations)
+Use the [bottom-up trial](../docs/plans/retained-judgments.md#worked-case)
+to compare explicit sequencing with the proposed automatic behavior.
+Record executions avoided by renewal, new work after publication, where a
+caller lost progress and which observations still need real orchestration.
+Identify any step supplied by a test substitute. Bring the
+[trial evidence](../docs/plans/retained-judgments.md#live-book) and
+[evaluation watchlist](evaluation-watchlist.md#retained-judgments) back
+to this handoff after implementation.
+
+If repeated acquisition for confirmation proves costly, compare the
+savings from retaining a validated prior basis with the cost of checking
+original receipts, eligibility, citations, cycles and growing dependencies.
+Citations alone cannot reconstruct support. Keep fresh support as the
+baseline for that comparison.

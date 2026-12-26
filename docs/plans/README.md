@@ -4,6 +4,10 @@ Plans in this directory describe future work that the human has explicitly appro
 
 Use descriptive, unnumbered filenames, such as `initial-product-slice.md` or `agent-context-exchange.md`. Do not encode priority or sequence in filenames. Express dependencies and ordering in the plan itself or in a current roadmap when one becomes necessary.
 
+## Approved work
+
+- [Maintenance and revision of retained judgments](retained-judgments.md) — exclusive maintenance, advisories, evidence eligibility, complete assessment, settlement status and Book organization. Automatic coordination of further work remains separate.
+
 ## Completed work
 
 - [Independent architectural authorship and nested investigations](nested-investigations.md) — implemented and [evaluated](../../records/validation/nested-investigations/README.md) independent Architectural Surveys requested by Book Survey and Page Situation within a shared budget. The [implementation task](../../records/tasks/2026-12-21-nested-investigations.md) closed on 2026-12-21.

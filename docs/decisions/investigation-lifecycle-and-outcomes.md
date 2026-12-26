@@ -1,9 +1,14 @@
 # Investigation lifecycle and outcomes
 
-Status: accepted
+Status: partially superseded
 Decided: 2026-12-21
 Arising from: [Independent architectural authorship and nested investigations](../plans/nested-investigations.md)
 Scope: Terminology for investigative work, continuing identities, execution and request reporting
+Superseded in part:
+
+- [Investigation and Inquiry](#identity), inquiry registration, focus identity and authority to supply answers for another inquiry, by [Maintenance of attributes and answers](retained-attribute-maintenance.md#maintenance).
+- [Request and execution](#outcomes) and [Reading earlier decisions](#reading), intermediate judgments surviving failure and the example of answering another inquiry in the same execution, by [Executing and publishing assessments](assessment-execution.md#execution).
+
 Supersedes:
 
 - [Identified things and inquiry results](common-analysis-contributions.md#identified-things-and-inquiry-results), the separate Query result definition and its relation to invocation history, by [Investigation and Inquiry](#identity).

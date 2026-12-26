@@ -20,6 +20,19 @@ Describe the need, why it matters, and relevant constraints without designing th
 
 ## Candidates
 
+<a id="inline-page-links"></a>
+## Explore links to other pages within the prose
+
+Added: 2026-12-24
+Origin: Discussion of citations, referents and [page navigation](decisions/book-map-and-qualified-access.md)
+Area: page composition and human-facing book navigation
+
+Should a reader be able to follow a link to another page at the point where a question arises? For example, the Cockatiel page on circuit-breaker states could link the words “failure criterion” directly to the page explaining how different breakers decide when to open.
+
+Consider how the composer could place a link when it uses an architectural answer verbatim, preserving the original account and its qualifications. What should happen to the link when the passage changes? Distinguish a link offered for navigation from a citation or a claim that relies on the destination’s content.
+
+Under the adopted rules, a [referent](decisions/evidence-and-guidance.md#referents) can identify an inquiry or an exact account included in a judgment. Assess when a composer could use such a reference to offer navigation and when it should add a page-local link independently. A destination page can exist before its inquiry has produced an account.
+
 <a id="report-relevant-anomalies"></a>
 ## Report relevant anomalies without inventing a rationale
 
@@ -40,7 +53,7 @@ Area: investigator context and discovery
 
 Two investigations missed a conflicting account beyond the first 32 definitions. In a [repeat with the same questions and operation](../records/validation/information-model/crowded-startup.md), all 47 definitions fit at startup. The investigator read the competing entries on concern 47 and the follow-up refined concern 46. The pair used ten requests instead of six and more than twice the input tokens. A [multi-subject review](../records/reviews/information-model/2026-12-18-integrated-round-6-claude-findings.md) found that expanded pages could together prevent the first exchange. Distinct Entities now share a [provisional 96,000-character allowance](../records/validation/information-model/crowded-startup.md#shared-startup-allowance) for startup definitions.
 
-A single repeat cannot establish reliable discovery, selective revision or typical cost. Reassess the allowance in representative multi-Entity investigations. Measure which entries investigators find through shorter pages, the cost of resending history and how much room remains for later work. Revisit ordering and other ways to discover relevant accounts. During operational reassessment, check how often warnings from unrelated catalogue additions lead to useful work and what reviewing them costs.
+A single repeat cannot establish reliable discovery or typical cost. Reassess the allowance in representative multi-Entity investigations. Measure which entries investigators find through shorter pages, the cost of resending history and how much room remains for later work. Compare ordering and other ways to discover relevant accounts. Under [discovery as guidance](decisions/evidence-and-guidance.md#inventories), look for missed opportunities after additions. Distinguish useful advisories from changes to catalogues actually acquired as evidence.
 
 <a id="restricted-warning-cost"></a>
 ## Assess restricted warning counts and processing cost
@@ -63,17 +76,15 @@ Assess all existing client-returned objects that comprise or contain retained co
 The book-organization plan supplies conforming APIs for its new objects and map results; it does not perform this broader audit. Scope remediation from the assessed implementation rather than presupposing a facade for every internal type. Do not interpret adoption of the principle as a claim that existing APIs already satisfy it.
 
 <a id="reconsider-book-organization"></a>
-## Execute reconsideration and reassess book organization
+## Assess Book exploration and coordinate reassessment
 
 Added: 2026-11-28
 Origin: [Book account investigations](decisions/book-organizing-investigations.md#book-account-investigations), [focused assessments](decisions/focused-book-organization.md#investigation-contracts) and [publication inputs](decisions/publication-dependencies.md#publication-inputs)
 Area: retained accounts, organizing policy, revision
 
-Design operational use of independently executable assessments. Coordinate book-specific selection and revision with [general reassessment](#reconsider-investigrams-after-context-corrections), including initiation, authorization, attribution, cost and alternatives. Preserve qualified grounds, exact history, historical briefs, inquiry identity, unresolved alternatives and partiality. Rerunning one inquiry cannot by itself settle the map.
+Use the [Book trials](plans/retained-judgments.md#live-book) to evaluate prior coverage discovery across surveys, the usefulness of progress reports and coverage judgments, and the effects of limiting surveys to guidance on organizing principles. Compare missed placements with duplicate work and the cost of advice. Assess whether subject selection and available architectural investigations express recurring organizing needs. Consider overlap with investigations intended for human readers while preserving Domain isolation.
 
-Use the [focused-book handoff](plans/focused-book-organization.md#reassessment-integration) with the [information model handoff](plans/information-model.md#learning-and-handoff). Define a unique contract-validated maintainer when several answers cover an entry. Membership and regrouping do not transfer responsibility. Address both ends of a proposed move. Specify maintenance of Entity entries exposing Architectural Survey accounts and evaluate shared inputs, refresh loops and cost.
-
-Settle supporting definitions independently of historical selection and notice. An assignment knowingly referencing a displaced definition does not establish that current support was assessed. Consider the assignment, its revision, both definitions and any pending proposals to change the outputs. Include current references without acquisition in completion, circular-support checks and mechanical confirmation. Distinguish these dependencies from actual receipt and evidence eligibility. Preserve the difference between omitted answer members and unaddressed review targets. Content-only retention cannot complete reassessment or trigger withdrawal by omission.
+Coordinate [automatic settlement](#reconsider-investigrams-after-context-corrections) across interacting maintainers. Investigate repeated work, interrupted surveys, changes to shared inputs and convergence when a proposed move affects both endpoints. Settling one node cannot certify the whole map. Decide production placement notifications with page composition, including which changes warrant advice, recipients and responses.
 
 <a id="page-map-connectivity"></a>
 ## Assess page-map connectivity after omitting AccountNodes
@@ -467,15 +478,15 @@ Retain available provider usage metadata without assuming every integration repo
 the same measures or supports precise cost accounting.
 
 <a id="reconsider-investigrams-after-context-corrections"></a>
-## Reassess contributions and clear specific reconsideration causes
+## Coordinate automatic settlement of retained judgments
 
 Added: 2026-09-25
 Origin: [Association exposure and reconsideration](decisions/association-organization-and-exposure.md#exposure-and-reconsideration) and [publication dependencies](decisions/publication-dependencies.md)
 Area: retained analysis and qualification
 
-Design qualified reassessment for a specific target and cause, including a finding that earlier information remains appropriate. Neither a fresh investigation nor exact notice settles earlier causes. Account for inputs already flagged at acquisition even when the new judgment receives no warning. Use representative changes, attribute catalogue acquisitions, shared support and no-change outcomes to assess burden. Controlled propagation counts cannot estimate user warning rates.
+Build on [inquiry settlement](decisions/inquiry-settlement.md) and [explicit sequencing](plans/retained-judgments.md#boundary). Choose and run prerequisite work, coordinate waiting callers and recheck after publication under explicit initiation, attribution and resource authority. Handle cycles, failure, repeated changes and exhaustion. Warnings, browsing and hosted-service enablement alone confer no authority. Preserve precise routes, independent causes, historical captures and qualified outcomes.
 
-Preserve original content, inputs, independent causes and current standing of historical causes. Specify downstream effects without claiming downstream judgments were reassessed. Clearing one route must not clear independent routes or reinstate displaced entries. Consider automatic reassessment of immediate dependents or currently or recently viewed information under explicit resource and initiation authority. Warnings, browsing and hosted-service enablement alone confer none. Consider targeted suppression or directed propagation only with accountable qualified grounds and history.
+Measure representative work and consumer executions avoided by renewal. If reacquisition costs warrant it, assess whether retaining a validated prior basis could save enough redelivery to justify checking original receipts, citation eligibility, cycles and accumulating dependencies. Preserve fresh support until that question is resolved.
 
 ## Investigate multi-project repositories
 
@@ -545,7 +556,7 @@ Added: 2026-11-15
 Origin: [Exposure limits](decisions/association-organization-and-exposure.md#exposure-and-reconsideration) and [selection and change](decisions/publication-dependencies.md#selection-and-change)
 Area: retained analysis and reconsideration
 
-Collect cases where meaningful dependence escapes acquisition scopes and contract-defined current references. A later waiting case can affect an earlier admission judgment even when published under a different attribute outside its supporting acquisitions. Compare improved discovery and grouping with additional declared dependencies, targeted suppression or producer-directed propagation. A producer inspecting earlier affected results would require a separately designed access and qualified-declaration contract. Fix defects in promised propagation independently.
+Collect cases where meaningful dependence escapes supporting acquisitions and contract-defined current references. A later waiting case can affect an earlier admission judgment outside those scopes. Compare improved discovery, grouping and [targeted advice](decisions/reassessment-advisories.md#advisories) with additional declared dependencies or directed propagation. Respect acquisition and disclosure limits when evaluating how a producer could identify affected judgments. Fix defects in promised propagation independently.
 
 Keep truthful receipts. A new entry can reuse an old item without acquiring its earlier use. Displacement of that earlier use alone creates no dependency through the shared literal data. Assess the usefulness of auditing existing references and deliveries before introducing a dedicated record or additional propagation rule.
 
@@ -557,9 +568,9 @@ Area: identity and retained information
 
 Investigate needs for explicit Entity supersession, merge or split correspondence and resulting lookup or reconsideration effects. Independently identified things remain distinct. Qualified correspondence does not redirect IDs or merge histories. New Entities and entries can describe a conflation while preserving earlier references.
 
-Assess the need to challenge or reverse a declaration itself. Present re-adoption uses an authorized addition and leaves earlier displacement intact. An agent can contest a predefined method finding in a separate account or report a qualified inconsistency. Neither grants authority to displace or reinstate a method's entry. Preserve the designated method's production contract when evaluating possible challenges.
+An investigator can contest a method finding in a separate account. For a maintained attribute or entry, an authorized agent that acquires that target can also [advise its maintainer](decisions/reassessment-advisories.md#advisories). This records the objection and a disposition. A mechanical maintainer immediately rejects it because the fixed method cannot adjudicate the challenge. Neither route reverses a declaration or reinstates a displaced entry. Re-adoption creates a new use under the maintainer's authority.
 
-Specify authority, exact targets, causes and competing interpretations before introducing reversal. Consider any need to limit deliberate reassertion separately from equivalent recomputation, which never renews a displaced use. A minimum-guarantee or ranking selector remains deferred. Preserve explicit changes of method, scope and guarantee in supersession grounds without assuming a universal ordering.
+Assess whether any cases require challenging or reversing the declaration itself beyond these remedies. Preserve the designated method's production contract. Specify authority, exact targets, causes and competing interpretations before introducing reversal. Consider any need to limit deliberate reassertion separately from equivalent recomputation, which never renews a displaced use. A minimum-guarantee or ranking selector remains deferred. Preserve explicit changes of method, scope and guarantee in supersession grounds without assuming a universal ordering.
 
 ## Explore organization of contributions and architectural entities
 

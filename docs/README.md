@@ -21,6 +21,8 @@ The [information model plan](plans/information-model.md) covers attribute struct
 
 The [nested investigations plan](plans/nested-investigations.md) covers independent architectural authorship, evaluation requested by a running investigator and resource limits shared across the request. It includes the transition from organizer-authored architectural accounts.
 
+The [retained judgments plan](plans/retained-judgments.md) covers maintenance, advisories, confirmation, renewal and the change to independently maintained Book organization. It identifies the [gaps before the coordinated switch](plans/retained-judgments.md#contracts) and the trials for explicit bottom-up reassessment.
+
 <a id="application-specification"></a>
 ### Application specification
 

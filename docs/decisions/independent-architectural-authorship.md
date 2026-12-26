@@ -1,9 +1,16 @@
 # Independent architectural authorship
 
-Status: accepted
+Status: partially superseded
 Decided: 2026-12-21
 Arising from: [Independent architectural authorship and nested investigations](../plans/nested-investigations.md)
 Scope: Domain authority, Architectural Survey and the capabilities of Book organizers
+Superseded in part:
+
+- [Separate permissions](#permissions) and [Publication and revision](#publication), organizer repertoire and Book supply, placement authorship, first-answer establishment and the survey gate, by [Maintenance of Book organization](book-organization-maintenance.md#book).
+- [Publication and revision](#publication), same-Domain revision authority without exclusive maintenance, including establishment of competing entries on one concern, by [Maintenance of attributes and answers](retained-attribute-maintenance.md#maintenance).
+- [Discovery and placement](#discovery), supplied focus discovery and organizer responsibility for qualified placements, by [Maintenance of Book organization](book-organization-maintenance.md#focus).
+- [When an organizer finds an error](#disputed-claims), filing and receiving inconsistency reports and associated restrictions on communication, preserving Domain isolation, by [Reassessment advisories](reassessment-advisories.md#disagreements).
+
 Supersedes:
 
 - [Retained-content classification](investigation-audience-and-domain.md#retained-content-classification), the output-contract exception to the producing Domain for content, declarations and grounds, by [Publication and revision](#publication).

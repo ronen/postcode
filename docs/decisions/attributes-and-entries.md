@@ -9,6 +9,17 @@ Superseded in part:
 - [Inquiry and book attributes](#inquiry-and-book-attributes), only the Book relationship row, by [Separate relationship attributes](book-relationship-descriptions.md#separate-relationship-attributes).
 - [Domain of an attribute](#domain-of-an-attribute), the exception for Book producers to publish or revise Architecture definitions and entries, by [Publication and revision](independent-architectural-authorship.md#publication).
 
+- [Informands and definitions](#informands-and-definitions), establishment without a registered, contract-bound maintainer, by [Maintenance of attributes and answers](retained-attribute-maintenance.md#maintenance).
+- [Informands and definitions](#informands-and-definitions), treating fixed endpoints as structural facts of a separate relationship informand, by [Maintenance of Book organization](book-organization-maintenance.md#relationships).
+- [Informands and definitions](#informands-and-definitions), the restriction to predefined Book attributes, allowing dynamic organizing briefs on the book, by [Maintenance of Book organization](book-organization-maintenance.md#focus).
+- [Informands and definitions](#informands-and-definitions) and [Domain of an attribute](#domain-of-an-attribute), concurrent standing alternatives on one concern and their role in defining the reader's population, preserving the single Domain per attribute, by [Maintenance of attributes and answers](retained-attribute-maintenance.md#one-entry).
+- [Informands and definitions](#informands-and-definitions), treatment of an empty listing as the value before assessment, by [Maintenance of attributes and answers](retained-attribute-maintenance.md#attribute-assessment).
+- [Entries and declarations](#entries-and-declarations) and [Method authority](#method-authority), retention of inconsistency reports on items and entries and their use to contest a method finding, preserving separate interpretations and method authority, by [Reassessment advisories](reassessment-advisories.md#disagreements).
+- [Entries and declarations](#entries-and-declarations) and [Compatible amendment](#compatible-amendment), competing entries and successors for one concern and amendment authority across maintainers, by [Maintenance of attributes and answers](retained-attribute-maintenance.md#one-entry).
+- [Inquiry and book attributes](#inquiry-and-book-attributes), first-answer requirements, concurrent designations, current selection of historical members and the interpretation of an empty answers concern, by [Maintenance of attributes and answers](retained-attribute-maintenance.md#attribute-assessment).
+- [Inquiry and book attributes](#inquiry-and-book-attributes), node and tag ownership, shared assertions across endpoints, focused selection of the whole arrangement and organizer coverage of assignments, by [Maintenance of Book organization](book-organization-maintenance.md#relationships).
+- [Method authority](#method-authority), the sufficiency of method authority alone for changing maintained uses, by [Maintenance of attributes and answers](retained-attribute-maintenance.md#mechanical).
+
 Supersedes:
 
 - [Identified things and inquiry results](common-analysis-contributions.md#identified-things-and-inquiry-results), the identifying-description requirement and organization of identification, by [Informands and definitions](#informands-and-definitions).

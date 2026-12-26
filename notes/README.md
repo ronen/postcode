@@ -12,7 +12,7 @@ A document whose lifecycle prevents later editorial repair must not link to note
 
 - [RECONSIDER handoff from focused book organization](focused-book-reassessment-handoff.md): responsibility, dependency and completion integration, advisory routes and validation obligations carried forward from the focused-book proposal.
 - [Evaluation watchlist](evaluation-watchlist.md): questions and behaviors to revisit in actual use.
-- [Reconsideration planning handoff](reconsideration.md) covers cause-specific reassessment, backward dependencies and bounded termination.
+- [RECONSIDER planning handoff](reconsideration.md) covers automatic settlement after REVISE, scheduling and stopping cases, and evidence to bring back from implementation.
 - [Reconsideration advisories](reconsideration-advisories.md): qualified advisories with optional immediate reconsideration of the caller's affected dependencies, direct versus indirect concerns, and experiments with change authority and answer cardinality.
 - [Investigation output formats](investigation-output-formats.md): Markdown for human-facing prose, explicit format contracts and experiments with agent-facing representations; ideas for later work.
 - [Cockatiel survey-procedure exploration](cockatiel-survey-procedure-exploration.md): manual source inspection to compare with survey choices and missed connections during book-organization implementation; revisit when the plan concludes.

@@ -11,6 +11,15 @@ Superseded in part:
 - [Architectural Survey](#architectural-survey), only the existing Entity inventory forms, by [Selecting values and history](attribute-acquisition.md#selecting-values-and-history).
 - [Architectural Survey](#architectural-survey), the premise that an organizer may produce the original architectural account, by [Discovery and placement](independent-architectural-authorship.md#discovery).
 
+- [Investigation contracts](#investigation-contracts), [Organizing focus and its map judgments](#organizing-focus-and-its-map-judgments) and [Title and organizing brief in the answer](#title-and-organizing-brief-in-the-answer), first-answer supply, focus identity, answer-borne framing and responsibility for node relationships, by [Maintenance of Book organization](book-organization-maintenance.md#focus).
+- [Node Characterization and its relationships](#node-characterization-and-its-relationships) and [Answers and operative map content](#answers-and-operative-map-content), cross-node authorship, shared relationship objects and selection of a second formal arrangement in the answer, by [Maintenance of Book organization](book-organization-maintenance.md#relationships).
+- [Answers supplied during organizing work](#answers-supplied-during-organizing-work), [Independent execution and access](#independent-execution-and-access) and [Mechanical contribution permissions](#mechanical-contribution-permissions), covering answers, capability inheritance, direct review inputs, cross-inquiry authority and the evaluation repertoire, by [Maintenance of Book organization](book-organization-maintenance.md#book).
+- [Guidance on substantive scope](#guidance-on-substantive-scope) and [Authority and application integration](#authority-and-application-integration), collaboration, responsibility for maintaining arrangements and mandatory characterization or survey gates, by [Maintenance of Book organization](book-organization-maintenance.md#book).
+- [Adoption, rationale and conformance](#adoption-rationale-and-conformance), keeping the brief in the answer as the sole record of the framing, by [Maintenance of Book organization](book-organization-maintenance.md#focus).
+- [Adoption, rationale and conformance](#adoption-rationale-and-conformance), the Page Situation requester restriction and the commitment to unchanged survey and page authority, preserving reuse of existing pages, by [Maintenance of Book organization](book-organization-maintenance.md#book).
+- [Adoption, rationale and conformance](#adoption-rationale-and-conformance), immutable relationship endpoints on a shared object and authority to publish placements, by [Maintenance of Book organization](book-organization-maintenance.md#relationships).
+- [Architectural Survey](#architectural-survey), deferral of responsibility for maintaining the Entity attributes established by Architectural Survey, by [Maintenance of attributes and answers](retained-attribute-maintenance.md#maintenance).
+
 Supersedes:
 
 - [AccountNode](book-map-and-qualified-access.md#accountnode), only blanket book-account eligibility, by [Investigation contracts](#investigation-contracts).
