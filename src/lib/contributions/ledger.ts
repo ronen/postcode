@@ -76,6 +76,7 @@ export interface NameMatch extends IndexedName {
 export interface LedgerOptions {
   readonly methods?: {
     readonly revisions?: RevisionPolicy;
+    mayDisplace?(handle: ProductionHandle, entry: AssociationDeclaration): boolean;
     owns(handle: ProductionHandle, raw: object): boolean;
     schema(entity: Entity): readonly MethodSchema[];
     validate(use: MethodUse): void;
@@ -1166,8 +1167,11 @@ export class ContributionLedger {
       const data = attribute.data;
       if (data.kind === 'item' && entry.members.length !== 1) fail('Entry must supply one item of the attribute data type');
       const policy = attribute.origin.kind === 'predefined' ? attribute.origin.policy : null;
-      const verifyFinding = policy !== null && !permitsRevision(this.#methods?.revisions, handle, entry, displacement);
-      if (verifyFinding && (displacement || entry.operation !== 'add'
+      const verifyFinding = policy !== null && !(displacement && this.maintained && this.#methods?.mayDisplace?.(handle, entry))
+        && !permitsRevision(this.#methods?.revisions, handle, entry, displacement);
+      // A maintained provider may publish a new finding as a successor. Every
+      // displaced use still needs its own exact grant, checked independently.
+      if (verifyFinding && (displacement || (!this.maintained && entry.operation !== 'add')
         || handle.producer.method !== policy || !this.#methods?.owns(handle, stagedById.get(owner.id)!.raw))) {
         deny('Method attribute requires designated production authority');
       }

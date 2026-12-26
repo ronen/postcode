@@ -1,4 +1,4 @@
-import { completedMaterialization } from '../evaluation-state.js';
+import { completedAvailable } from '../evaluation-state.js';
 import type { EvaluationState } from '../records.js';
 import type { ModuleProjectionContent } from '../module-content.js';
 import type { OrganizationProjectionContent } from '../organization/content.js';
@@ -15,9 +15,6 @@ export type QualifiedContent =
   | { readonly contract: 'module-exports'; readonly value: ModuleExportsContent }
   | { readonly contract: 'contribution-inspection'; readonly value: ContributionInspectionContent }
   | { readonly contract: 'contribution'; readonly value: ContributionAnswerContent };
-
-const complete = (state: Pick<EvaluationState, 'applicability' | 'availability' | 'execution' | 'materialization'>) =>
-  state.applicability === 'applicable' && state.availability === 'available' && completedMaterialization(state);
 
 /** Malformed internal content is a defect; qualified incompleteness is data.
  * The family resolvers have already checked support records and their kinds. */
@@ -60,7 +57,7 @@ export function validateContent(content: QualifiedContent): void {
 
 /** Explain unmet operational completeness without treating qualifications as defects. */
 export function materializationLimitations(content: QualifiedContent): readonly string[] {
-  const state = (label: string, value: Pick<EvaluationState, 'applicability' | 'availability' | 'execution' | 'materialization' | 'reason'>) => complete(value) ? []
+  const state = (label: string, value: Pick<EvaluationState, 'applicability' | 'availability' | 'execution' | 'materialization' | 'reason'>) => completedAvailable(value) ? []
     : [`${label}: ${value.applicability}, ${value.availability}, ${value.execution}, ${value.materialization}${value.reason ? `; ${value.reason}` : ''}`];
   const outsiders = (ids: readonly string[] | undefined) => ids?.length ? ['Selected subjects are outside the supplied evaluation population.'] : [];
   switch (content.contract) {

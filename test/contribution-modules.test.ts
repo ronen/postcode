@@ -1,4 +1,4 @@
-import { controlledHost, organizing, policy, revision } from './method-revisions.js';
+import { controlledHost, maintainedHost, organizing, policy, revision } from './method-revisions.js';
 import assert from 'node:assert/strict';
 import path from 'node:path';
 import { test } from 'node:test';
@@ -432,3 +432,53 @@ test('a runtime-registration account is discoverable alongside exports with inde
   assert.deepEqual(fresh.contributions.support.metadata.map(entry => entry.address), [address]);
   assert.deepEqual(before, snapshot);
 });
+
+for (const [a, b] of [['partial', 'full'], ['full', 'partial'], ['failed', 'full'], ['full', 'failed'], ['partial', 'different']] as const) {
+  test('maintained exports keep the exact finding and a single qualified use across ' + a + '-' + b, async () => {
+    const { store, analysis, claims, evaluation } = await discover(fixture('exports'), [], maintainedHost);
+    const ledger = sessionLedger(store, evaluation.session);
+    const barrel = claims.find(claim => claim.information.handle === 'barrel')!.subject;
+    const entity = moduleEntity(store, barrel)!;
+    const discovery = analysis.discover(store, ['exports']);
+    const original = discovery.expansions!.find(value => value.requirement === 'exports' && value.modules.includes(barrel))!;
+    const all = original.claims.filter(id => {
+      const claim = store.get(id);
+      return claim.kind === 'claim' && claim.subject === barrel && claim.information.type === 'export';
+    });
+    assert.ok(all.length > 1);
+    const run = (state: typeof a | typeof b) => {
+      const complete = state === 'full' || state === 'different';
+      const claims = state === 'different' ? all.slice(1) : state === 'full' ? all : state === 'partial' ? all.slice(0, 1) : [];
+      const expansion = { ...original, modules: [barrel], claims,
+        materialization: state === 'failed' ? 'none' as const : state === 'partial' ? 'partial' as const : 'full' as const,
+        execution: state === 'failed' ? 'failed' as const : 'completed' as const, reason: complete ? null : 'Controlled ' + state };
+      const basis = recordModuleEvaluation(store, { ...discovery, expansions: [expansion] });
+      const projection = moduleExports(store, basis, [barrel], 'exports');
+      const surface = projection.contributions.surface!;
+      assert.deepEqual(projection.exports, expansion.claims);
+      assert.equal(resolveModuleExports(store, projection).complete, complete);
+      return { projection, surface, basis };
+    };
+    const before = run(a);
+    const first = ledger.entries(entity, 'exports');
+    const after = run(b);
+    assert.equal(first.length, a === 'failed' ? 0 : 1);
+    assert.notDeepEqual(before.surface.item, after.surface.item);
+    const current = ledger.entries(entity, 'exports');
+    assert.equal(current.length, 1);
+    const standing = a === 'full' || b === 'different' ? before : after;
+    assert.deepEqual(current[0]!.declaration.members, [{ kind: 'item', item: standing.surface.item }]);
+    for (const { projection, surface } of [before, after]) {
+      assert.ok(projection.contributions.support.items.some(record => record.address.investigram === surface.item.investigram));
+      assert.deepEqual(resolveModuleExports(store, projection).projection.contributions.surface, surface);
+    }
+    if (a === 'partial' && b === 'full') {
+      assert.equal(ledger.standing(first[0]!.address).state, 'displaced');
+      assert.equal(before.surface.uses[0]!.standing, 'standing');
+      assert.equal(moduleExports(store, before.basis, [barrel], 'exports').contributions.surface!.uses[0]!.standing, 'displaced');
+    }
+    const count = ledger.productions().length;
+    assert.deepEqual(run(b).surface.item, after.surface.item);
+    assert.equal(ledger.productions().length, count);
+  });
+}

@@ -107,7 +107,7 @@ export function selectContributionAnswer(store: ProgramRecordStore, ledger: Cont
     if (displacedBy.length) support.use(entry.address);
     return displacedBy.length ? [{ designation: entry.address, displacedBy }] : [];
   });
-  const payload: Omit<ContributionAnswer, 'id'> = store.capture({ kind: 'contribution-projection', method: ledger.maintained ? 'postcode/maintenance-projection@1' : methods.contributionProjection, session, lens: selection.lens,
+  const payload: Omit<ContributionAnswer, 'id'> = store.capture({ kind: 'contribution-projection', method: ledger.maintained ? methods.maintenanceProjection : methods.contributionProjection, session, lens: selection.lens,
     subject: selection.subject, parameters: selection.parameters, question: { result: result.id, request }, alternatives, history, support: support.finish(), fulfillment: fulfillment?.status ?? null });
   // Exact immutable owners identify content, provenance and the question. Only selection and
   // captured derived status need value keys. Normalize reference positions, never literal text

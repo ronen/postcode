@@ -11,13 +11,26 @@ import type { ProductionHandle } from './production.js';
  * own handles for this synchronous acceptance, without putting a credential on the wire. */
 export function providerPublisher() {
   const batches = new WeakMap<ProductionHandle, Set<object>>();
+  const replacements = new WeakMap<ProductionHandle, ReadonlySet<AssociationDeclaration>>();
   return {
     publish(ledger: ContributionLedger, submissions: readonly {
       production: ProductionHandle; contribution: { investigrams: readonly SubmittedInvestigram[] };
+      replaces?: readonly AssociationDeclaration[];
     }[]) {
-      for (const { production, contribution } of submissions) batches.set(production, new Set(contribution.investigrams));
+      for (const { production, contribution, replaces } of submissions) {
+        batches.set(production, new Set(contribution.investigrams));
+        if (replaces) replacements.set(production, new Set(replaces));
+      }
       try { return ledger.accept(submissions); }
-      finally { for (const { production } of submissions) batches.delete(production); }
+      finally {
+        for (const { production } of submissions) {
+          batches.delete(production);
+          replacements.delete(production);
+        }
+      }
+    },
+    mayDisplace(handle: ProductionHandle, entry: AssociationDeclaration) {
+      return handle.producer.mechanism === 'mechanical' && replacements.get(handle)?.has(entry) === true;
     },
     owns(handle: ProductionHandle, raw: object): boolean {
       return handle.producer.mechanism === 'mechanical' && batches.get(handle)?.has(raw) === true;

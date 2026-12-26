@@ -1,3 +1,4 @@
+import { completedAvailable } from '../evaluation-state.js';
 import type { DependencyEvaluationRecord } from '../dependencies/records.js';
 import type { ProgramRecordStore, RecordId } from '../records.js';
 import { sessionLedger } from './modules.js';
@@ -22,8 +23,7 @@ export function dependencyBases(store: ProgramRecordStore, evaluation: Dependenc
   if (store.lookup(evaluation.id) !== evaluation || evaluation.kind !== 'dependency-evaluation') throw new Error('Expected retained dependency pass');
   const ledger = sessionLedger(store, evaluation.session);
   if (!ledger.maintained) throw new Error('Dependency maintenance requires an isolated maintenance Session');
-  if (evaluation.execution !== 'completed' || evaluation.materialization !== 'full'
-    || evaluation.applicability !== 'applicable' || evaluation.availability !== 'available') return [];
+  if (!completedAvailable(evaluation)) return [];
 
   const relationships = new Map<RecordId, Finding[]>(), occurrences = new Map<RecordId, Finding[]>(), coverage = new Map<RecordId, Finding[]>();
   const index = (map: Map<RecordId, Finding[]>, owner: RecordId, record: RecordId) => {

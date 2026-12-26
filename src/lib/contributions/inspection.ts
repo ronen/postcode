@@ -63,7 +63,7 @@ export function selectContributionInspection(store: ProgramRecordStore, ledger: 
   }
   const questions = subjects.flatMap(subject => subject.kind === 'result' ? [ledger.invocation(ledger.result(subject.result).origin)] : []);
   const payload: Omit<ContributionInspection, 'id'> = store.capture({ kind: 'contribution-inspection-projection', session: ledger.session,
-    method: ledger.maintained ? 'postcode/maintenance-inspection@1' : methods.contributionInspection, lens: 'inspect', parameters: {}, subjects, mechanical, ...(questions.length ? { questions } : {}), attributes: [...attributes], uses: [...uses.values()], items: [...items.values()],
+    method: ledger.maintained ? methods.maintenanceInspection : methods.contributionInspection, lens: 'inspect', parameters: {}, subjects, mechanical, ...(questions.length ? { questions } : {}), attributes: [...attributes], uses: [...uses.values()], items: [...items.values()],
     support: support.finish(), investigations: [...new Map(subjects.flatMap(subject => subject.kind === 'result' ? ledger.executionsOf(subject.result) : ledger.investigationsOf(subject)).map(invocation => [invocation.id, invocation])).values()],
     coverage: subjects.every(subject => subject.kind === 'entity') ? 'all-retained-associated-uses' : 'exact-selection' });
   // Immutable exact references identify selected content. Hash captured standing,

@@ -5,11 +5,10 @@ import os from 'node:os';
 import path from 'node:path';
 import { test } from 'node:test';
 import { dependencyBases } from '../src/lib/contributions/dependency-basis.js';
-import { sessionLedger } from '../src/lib/contributions/modules.js';
-import { nativeEntity } from '../src/lib/contributions/native.js';
+import { nativeEntity, nativeItem } from '../src/lib/contributions/native.js';
 import { UnauthorizedContribution } from '../src/lib/contributions/model.js';
 import { agentic, caveat, submit } from './contribution-helpers.js';
-import { organizing, policy, revision, revisionPolicy } from './method-revisions.js';
+import { maintainedHost, organizing, policy, revision } from './method-revisions.js';
 import { normalizeSession, inputBasis } from './helpers.js';
 import { evaluateDependencies } from '../src/lib/dependencies/evaluate.js';
 import type { DependencyCoverageRecord, DependencyEvaluationRecord, DependencyOccurrenceRecord, DependencyRelationshipClaim } from '../src/lib/dependencies/records.js';
@@ -514,10 +513,7 @@ test('one dependency pass binds separate subjects, distinguishing empty collecti
     const opened = await openTypeScriptProject({ configPath: path.join(root, 'tsconfig.json') });
     assert.equal(opened.status, 'opened');
     const store = new MemoryProgramRecordStore();
-    const ledger = sessionLedger(store, opened.session, { trial: {
-      id: 'trial', method: 'test/trial@1', audience: 'human-facing', domain: 'architecture', subject: 'project',
-      objective: 'Controlled architecture trial', maintenance: { answers: 'required', dynamic: true },
-    } }, undefined, revisionPolicy);
+    const ledger = maintainedHost(store, opened.session);
     const evaluation = evaluateDependencies(store, opened.analysis);
     const registration = ledger.registrations();
     assert.ok(registration.length);
@@ -568,5 +564,36 @@ test('one dependency pass binds separate subjects, distinguishing empty collecti
     assert.deepEqual(dependencyBases(store, again), bases);
     assert.equal(ledger.standing(entry).state, 'displaced');
     assert.equal(ledger.registrations().length, registration.length + 1);
+  });
+});
+
+test('maintained recognition keeps partial evidence without obstructing the complete ordered coverage', async () => {
+  await temporary({ 'entry.cts': "export {}; function f(require) { require('./one'); require('./two'); }" }, async root => {
+    const opened = await openTypeScriptProject({ configPath: path.join(root, 'tsconfig.json') });
+    assert.equal(opened.status, 'opened');
+    const store = new MemoryProgramRecordStore();
+    const ledger = maintainedHost(store, opened.session);
+    const limited = () => evaluateDependencies(store, { discover(target, expansions, dependencies) {
+      const result = opened.analysis.discover(target, expansions, dependencies);
+      assert.equal(result.dependencies!.coverage.length, 2);
+      return { ...result, dependencies: { ...result.dependencies!, coverage: result.dependencies!.coverage.slice(0, 1),
+        materialization: 'partial', reason: 'Controlled one-record pass' } };
+    } });
+    const partial = limited();
+    const subject = nativeEntity(store, partial.projectModules[0]!)!;
+    const first = nativeItem(store, partial.coverage[0]!)!;
+    assert.ok(first);
+    const prior = ledger.entries(subject, 'dependency-coverage');
+    const full = evaluateDependencies(store, opened.analysis);
+    assert.deepEqual(prior, []);
+    assert.deepEqual(nativeItem(store, partial.coverage[0]!), first);
+    const current = ledger.entries(subject, 'dependency-coverage');
+    assert.equal(current.length, 1);
+    assert.deepEqual(current[0]!.declaration.members, full.coverage.map(id => ({ kind: 'item', item: nativeItem(store, id) })));
+    const count = ledger.productions().length;
+    limited();
+    evaluateDependencies(store, opened.analysis);
+    assert.deepEqual(ledger.entries(subject, 'dependency-coverage'), current);
+    assert.equal(ledger.productions().length, count);
   });
 });

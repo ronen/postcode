@@ -1,3 +1,4 @@
+import { completedAvailable } from '../evaluation-state.js';
 import type { DependencyEvaluationRecord } from '../dependencies/records.js';
 import { providerPublisher } from './method-authority.js';
 import { nativeIdentity, nativeRecordEntity, programProviderIdentityAuthority } from './native-identity.js';
@@ -128,7 +129,10 @@ export function contributeNativeFindings(store: ProgramRecordStore, session: Ses
   // A coverage record describes a single request. The policy selects the complete
   // module population on this evaluation, including already contributed records.
   const groups = new Map<RecordId, RecordId[]>();
-  for (const id of dependency?.coverage ?? []) {
+  // An incomplete pass still contributes its individual records. It cannot
+  // establish a complete ordered coverage concern for any particular owner.
+  const coverage = dependency && (!ledger.maintained || completedAvailable(dependency)) ? dependency.coverage : [];
+  for (const id of coverage) {
     const record = store.get(id);
     if (record.kind !== 'dependency-coverage') throw new Error('Expected dependency coverage');
     if (!record.owner) continue;
@@ -143,7 +147,7 @@ export function contributeNativeFindings(store: ProgramRecordStore, session: Ses
     const method = context(store.get(records[0]!)).method;
     if (records.some(id => context(store.get(id)).method !== method)) throw new Error('Mixed dependency recognition methods');
     const providerKey = 'coverage ' + digest([method, identityReference(session, module), records.map(key)]);
-    if (ledger.established(providerKey)) continue;
+    if (ledger.established(providerKey) || (ledger.maintained && ledger.entries(entity, 'dependency-coverage').length)) continue;
     organizing.push({ key: providerKey, providerKey,
       qualification: { status: 'organizing-policy', limitations: ['Groups the exact recognition coverage records for this module and method. No additional recognition guarantee.'] },
       declarations: [{ key: 'use', operation: 'add', target: { kind: 'entity', entity, attribute: 'dependency-coverage' },
@@ -189,10 +193,14 @@ export function contributeNativeFindings(store: ProgramRecordStore, session: Ses
         } }],
     };
     producer.investigrams.push(item);
-    if (entity) organizing.push({ key: `use ${key(value.id)}`, providerKey: `use ${key(value.id)}`,
+    if (!entity) continue;
+    const attribute = identification ? 'name' : value.kind === 'claim' ? value.information.type : value.kind;
+    // A new native finding does not implicitly amend an occupied concern.
+    if (ledger.maintained && typeof entity === 'string' && ledger.attribute(entity, attribute).type === 'concern'
+      && ledger.entries(entity, attribute).length) continue;
+    organizing.push({ key: `use ${key(value.id)}`, providerKey: `use ${key(value.id)}`,
       qualification: { status: 'organizing-policy', limitations: ['Deterministic wrapper use of a provider finding about its explicit subject; this organizing use adds no provider guarantee.'] },
-      declarations: [{ key: 'use', operation: 'add', target: { kind: 'entity', entity,
-        attribute: identification ? 'name' : value.kind === 'claim' ? value.information.type : value.kind },
+      declarations: [{ key: 'use', operation: 'add', target: { kind: 'entity', entity, attribute },
       members: [{ kind: 'item', item: { investigram: { local: key(value.id) }, item: 'finding' } }] }] });
   }
   const policy = organizing.length ? ledger.begin({ producer: { mechanism: 'mechanical', method: methods.nativeFindingPolicy, agent: null },
