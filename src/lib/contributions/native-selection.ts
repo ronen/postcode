@@ -50,7 +50,7 @@ export function selectNativeContributions(store: ProgramRecordStore, session: Se
   const findings = [...selected.values()].sort((a, b) => compare(a.record ?? itemKey(a.item), b.record ?? itemKey(b.item))).map(value => {
     support.item(value.item);
     const item = ledger.item(value.item);
-    const uses = item.referents.flatMap(entity => usesFor(entity, value.item)).sort((a, b) => compare(addressKey(a), addressKey(b)));
+    const uses = item.referents.flatMap(entity => typeof entity === 'string' ? usesFor(entity, value.item) : []).sort((a, b) => compare(addressKey(a), addressKey(b)));
     uses.forEach(use => support.use(use));
     return { ...value, uses };
   });
