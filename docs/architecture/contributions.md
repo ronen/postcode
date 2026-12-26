@@ -13,6 +13,23 @@ Entity attributes bind to their authorized producing inquiry. Native
 attributes bind to per-subject method inquiries at establishment while
 the actual finding and organizing policy keep their separate provenance.
 
+In the controlled Session, organizer registration checks the page's
+prerequisites before registering its inquiry. Acceptance refuses interim
+publication. A replacement that names a historical entry must include
+any standing successor, even after a move or several replacements in a
+collection.
+
+A provider can retain a finding without changing a standing concern.
+A failed export evaluation leaves standing unchanged. A completed,
+qualified partial result can occupy an empty exports concern. A full
+result from the same method that includes every earlier claim can
+supersede that partial use. The policy receives authority over that
+exact prior entry for the acceptance alone. Otherwise an occupied
+concern keeps its use. A partial dependency pass contributes individual
+records but cannot establish the ordered recognition coverage for a
+module. These rules govern organizing uses during the trial. Complete
+assessments remain part of the next slice.
+
 The ledger checks every proposed entry and displacement against the
 prior standing and the whole pool. Read-only selection captures bindings
 and exact historical uses. Reverse discovery follows explicit references

@@ -71,6 +71,34 @@ two tasks for each examined owner and the excluded owner's recognition
 task all selected the same evaluation record. Swapping two delegated
 grants failed. With the proper grant, withdrawal survived provider reuse.
 
+## Controls added after the first review
+
+The [first review](../../reviews/retained-judgments/2026-12-26-identity-and-standing-round-1-claude-findings.md)
+identified four failures. Eight regression cases reproduced them before
+the corrections. The ledger controls now check that refusal leaves no
+registration or continuing production, that abandoning an organizer run
+after a refused interim withdrawal preserves the required answer, and
+that replacing a historical collection member cannot fork its standing
+successor. An amendment naming both entries succeeded.
+
+The [exports controls](../../../test/contribution-modules.test.ts) use
+one barrel from a real TypeScript project with controlled expansion
+outcomes. A full result and a partial subset left the full use standing
+in either order. When the partial use stood first, a fresh selection of
+that finding showed displacement while the earlier capture still showed
+standing. A failed result before or after a full one had its own finding
+and no use. A further case omitted the partial finding's claim from a
+different full result. Both remained selectable and the partial use
+stood. Repeating the second result added no production in any case.
+
+The dependency control limited a pass to one of two recognition records.
+The record was retained with no ordered coverage entry. The full pass
+reused that record in a single ordered pair. Repeating both passes
+preserved the entry and the production count.
+
+With corrections `aead8a1b` and `29530019`, `npm run check` and all 784
+tests in `npm test` passed on Node 26.13.0 with local listener access.
+
 ## Limits
 
 The dependency selection describes the coverage of a retained pass. It
