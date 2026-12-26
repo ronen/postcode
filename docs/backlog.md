@@ -20,6 +20,19 @@ Describe the need, why it matters, and relevant constraints without designing th
 
 ## Candidates
 
+<a id="inline-page-links"></a>
+## Explore links to other pages within the prose
+
+Added: 2026-12-24
+Origin: REVISE discussion of citations, referents and [page navigation](decisions/book-map-and-qualified-access.md)
+Area: page composition and human-facing book navigation
+
+Should a reader be able to follow a link to another page at the point where a question arises? For example, the Cockatiel page on circuit-breaker states could link the words “failure criterion” directly to the page explaining how different breakers decide when to open.
+
+Consider how the composer could place a link when it uses an architectural answer verbatim, preserving the original account and its qualifications. What should happen to the link when the passage changes? Distinguish a link offered for navigation from a citation or a claim that relies on the destination’s content.
+
+Would inline links warrant extending Entity referents to identify architectural accounts as well, or should the page composer handle links between pages entirely within the Book? A destination page can exist before its underlying investigation has produced an account.
+
 <a id="report-relevant-anomalies"></a>
 ## Report relevant anomalies without inventing a rationale
 
