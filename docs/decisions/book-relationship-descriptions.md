@@ -1,9 +1,13 @@
 # Book relationship descriptions
 
-Status: accepted
+Status: superseded
 Decided: 2026-12-17
 Arising from: [Information model implementation clarifications](../../records/tasks/2026-12-17-information-model.md#follow-ups)
 Scope: Predefined attributes of a BookMapRelationship
+Superseded by:
+
+- [Separate relationship attributes](#separate-relationship-attributes), the entire separate relationship attribute contract, by [Maintenance of Book organization](book-organization-maintenance.md#relationships).
+
 Supersedes:
 
 - [Inquiry and book attributes](attributes-and-entries.md#inquiry-and-book-attributes), only the Book relationship row, by [Separate relationship attributes](#separate-relationship-attributes).

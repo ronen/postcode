@@ -1,9 +1,14 @@
 # Shared request budgets and stopping
 
-Status: accepted
+Status: partially superseded
 Decided: 2026-12-21
 Arising from: [Independent architectural authorship and nested investigations](../plans/nested-investigations.md)
 Scope: Shared limits for requests that can initiate nested evaluation, with operational attribution and stopping across the request
+Superseded in part:
+
+- [One shared budget](#budget) and [Before starting another run](#dispatch), early publication of survey judgments, updating interim coverage and the Page Situation gate, by [Executing and publishing assessments](assessment-execution.md#execution).
+- [Stopping and subsequent reuse](#stops), outcome and reuse rules where support needs further execution or publication leaves obligations, by [Executing and publishing assessments](assessment-execution.md#failure).
+
 Supersedes:
 
 - [Access and outcomes](common-analysis-contributions.md#access-and-outcomes), only the scope of reusable execution-limit failures, now explicitly limited to individual stops, by [Stopping and subsequent reuse](#stops).

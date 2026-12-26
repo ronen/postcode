@@ -1,7 +1,7 @@
 # Executing and publishing assessments
 
-Status: in preparation
-Decided: pending
+Status: accepted
+Decided: 2026-12-26
 Arising from: [Maintenance and revision of retained judgments](../plans/retained-judgments.md)
 Scope: Assessment, nested work, refresh, failure, cost and qualified application access within one Session
 Supersedes:

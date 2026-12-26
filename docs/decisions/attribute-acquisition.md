@@ -8,6 +8,13 @@ Superseded in part:
 
 - [Selecting values and history](#selecting-values-and-history), only the example of Book Survey supplying an Architectural Survey answer, by [Discovery and placement](independent-architectural-authorship.md#discovery).
 
+- [Attribute catalogue](#attribute-catalogue), automatic supporting acquisition of the catalogue and withholding the maintainer, by [Evidence and guidance in investigations](evidence-and-guidance.md#inventories).
+- [Selecting values and history](#selecting-values-and-history), value and historical selection without assessment context or standing metadata on history inventories, by [Evidence and guidance in investigations](evidence-and-guidance.md#assessment-selection).
+- [Selecting values and history](#selecting-values-and-history), shared relationship lookup, supplied focus answers and the effect of endpoint and tag discovery, by [Maintenance of Book organization](book-organization-maintenance.md#relationships).
+- [Name lookup](#name-lookup), independently standing names for a single concern, by [Maintenance of attributes and answers](retained-attribute-maintenance.md#data).
+- [Delivery roles](#delivery-roles) and [Agent vocabulary](#agent-vocabulary), a single delivery classification, automatic support through additional context, discovery and metadata, and deferral of eligibility checks, by [Evidence and guidance in investigations](evidence-and-guidance.md#acquisition-roles).
+- [Delivery roles](#delivery-roles), the four Book startup contracts, including the originating need and exact selections for Page Situation, by [Maintenance of Book organization](book-organization-maintenance.md#book-startup).
+
 Supersedes:
 
 - [Acquisition, baseline context and discovery](association-organization-and-exposure.md#acquisition-baseline-context-and-discovery), the Entity baseline, identification and topic scopes, by [Attribute catalogue](#attribute-catalogue) and [Selecting values and history](#selecting-values-and-history).

@@ -1,7 +1,7 @@
 # Reassessment advisories
 
-Status: in preparation
-Decided: pending
+Status: accepted
+Decided: 2026-12-26
 Arising from: [Maintenance and revision of retained judgments](../plans/retained-judgments.md)
 Scope: Objections and proposals addressed to maintainers, communication authority and disposition
 Supersedes:

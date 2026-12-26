@@ -1,6 +1,6 @@
 # Maintenance and revision of retained judgments
 
-Status: in preparation
+Status: approved
 Created: 2026-12-25
 Updated: 2026-12-26
 

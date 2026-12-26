@@ -65,39 +65,43 @@ Use the [lifecycle reading rules](investigation-lifecycle-and-outcomes.md#readin
 
 ## Accepted decisions
 
-- [Investigation lifecycle and outcomes](investigation-lifecycle-and-outcomes.md)
-- [Independent architectural authorship](independent-architectural-authorship.md)
+- [Maintenance of attributes and answers](retained-attribute-maintenance.md)
+- [Reassessment advisories](reassessment-advisories.md)
+- [Evidence and guidance in investigations](evidence-and-guidance.md)
+- [Inquiry settlement and equivalent renewal](inquiry-settlement.md)
+- [Executing and publishing assessments](assessment-execution.md)
+- [Maintenance of Book organization](book-organization-maintenance.md)
+
+- [Investigation lifecycle and outcomes](investigation-lifecycle-and-outcomes.md) — partially superseded, including registration, authorship and publication.
+- [Independent architectural authorship](independent-architectural-authorship.md) — partially superseded, including authority, evaluation routes, placement and communication.
 - [Authority to introduce Entities](entity-introduction-authority.md)
-- [Nested evaluation and acquisition](nested-evaluation-and-acquisition.md)
-- [Shared request budgets and stopping](shared-request-budgets-and-stopping.md)
+- [Nested evaluation and acquisition](nested-evaluation-and-acquisition.md) — partially superseded, including ordering, nested reporting, reuse and resumption.
+- [Shared request budgets and stopping](shared-request-budgets-and-stopping.md) — partially superseded, including dispatch, interim publication, stopping and reuse.
 
-- [Delivery of displacement grounds](displacement-grounds.md)
 - [Dependency recognition coverage by module and method](dependency-recognition-coverage.md)
-- [Book relationship descriptions](book-relationship-descriptions.md)
 
-- [Attributes and qualified entries](attributes-and-entries.md) — partially superseded for the Book relationship list and the Architecture output exception.
-- [Attribute discovery and qualified acquisition](attribute-acquisition.md) — partially superseded for the organizer-supplied Architectural Survey example.
-- [Publication inputs and causes for reconsideration](publication-dependencies.md) — partially superseded for the authorship premise of the competing Architecture entries example.
+- [Attributes and qualified entries](attributes-and-entries.md) — partially superseded, including attribute responsibility, standing and Book ownership.
+- [Attribute discovery and qualified acquisition](attribute-acquisition.md) — partially superseded, including catalogues, assessment selection, startup and delivery roles.
+- [Publication inputs and causes for reconsideration](publication-dependencies.md) — partially superseded, including supporting inputs, scope, timing examples and renewal.
 
-- [Inquiry establishment and contract-conforming answers](inquiry-establishment-and-answer-acceptance.md)
-- [Declared association dependencies and answer membership](declared-association-dependencies.md) — partially superseded for sensitivity to alternatives, cause propagation and timing.
-- [Answer revision authority for direct focused investigations](focused-answer-revision-authority.md)
-- [Focused book organization investigations](focused-book-organization.md) — partially superseded for Entity inventories, the dependency effect of review and examination, and Architectural Survey authorship.
+- [Inquiry establishment and contract-conforming answers](inquiry-establishment-and-answer-acceptance.md) — partially superseded, including registration, publication and incomplete assessment.
+- [Declared association dependencies and answer membership](declared-association-dependencies.md) — partially superseded, including current use and tag-definition selection.
+- [Focused book organization investigations](focused-book-organization.md) — partially superseded, including focus identity, independent execution and placement.
 
-- [Book map objects and qualified access](book-map-and-qualified-access.md) — partially superseded for focused work, book attributes, tag dependencies, timing, propagation and internal account execution.
-- [Book organizing and account investigations](book-organizing-investigations.md) — partially superseded for focused assessments, coverage, identity, answer acceptance, startup roles, publication inputs, architectural accounts and the rationale for organizer supply.
-- [Survey-answer authority and reuse of existing map pages](book-organizing-authority.md)
-- [Investigation audience, domain and discovery](investigation-audience-and-domain.md) — partially superseded for explicit inquiry discovery, the focused account example, producer Domain authority and the rationale for organizer authorship.
+- [Book map objects and qualified access](book-map-and-qualified-access.md) — partially superseded, including relationships, map access, discovery and organizing help.
+- [Book organizing and account investigations](book-organizing-investigations.md) — partially superseded, including organizing contracts, authority, startup and publication.
+- [Survey-answer authority and reuse of existing map pages](book-organizing-authority.md) — partially superseded, including coverage, prerequisites and page editing.
+- [Investigation audience, domain and discovery](investigation-audience-and-domain.md) — partially superseded, including classification, discovery and evidence eligibility.
 
 - [Share terminal finalization for Session invalidation and abort](terminal-session-invalidation.md)
 - [Retire the investigation CLI while preserving the application](cli-shell-retirement.md) — partially superseded only as to the abort-only scope of terminal finalization.
 - [Execution ownership and cancellation](execution-ownership-and-cancellation.md) — partially superseded; resource ownership and unaffected acquisition/validation obligations remain.
 - [Precise subject designations and unsuccessful lookup bindings](precise-subject-designations-and-lookup-bindings.md) — partially superseded; precise-ID validation remains while compact alias allocation/acceptance retires.
-- [Common qualified analysis contributions](common-analysis-contributions.md) — partially superseded for organizing submissions, inquiry identity, answer acceptance, partial retention, Entity identification, lifecycle definitions, nested evaluation and limit outcomes.
-- [Association organization and actual exposure](association-organization-and-exposure.md) — partially superseded for targets, declarations, acceptance, acquisition, exposure and reconsideration. See the record's mappings for continuing obligations.
-- [Qualified application answers over retained contributions](qualified-answers-over-contributions.md) — partially superseded; see the record’s heading mapping.
-- [Separate investigation-attempt diagnostics from retained answers](investigation-attempts-and-answer-outcomes.md)
-- [Structured architectural explanation and illustrations](structured-architectural-explanation.md) — partially superseded for the extension to exact-association dependencies.
+- [Common qualified analysis contributions](common-analysis-contributions.md) — partially superseded, including inquiry results, publication, access and provenance.
+- [Association organization and actual exposure](association-organization-and-exposure.md) — partially superseded, including declarations, exposure, reassessment and disagreement handling.
+- [Qualified application answers over retained contributions](qualified-answers-over-contributions.md) — partially superseded, including answer selection, qualification and captured identity.
+- [Separate investigation-attempt diagnostics from retained answers](investigation-attempts-and-answer-outcomes.md) — partially superseded, including declaration effects of incomplete assessments.
+- [Structured architectural explanation and illustrations](structured-architectural-explanation.md) — partially superseded, including interpretations, guidance and diagram requirements.
 - [Validate follow-up capability availability at invocation](follow-up-capability-validation.md)
 
 - [Internal application API independent of interfaces](internal-application-api.md) — partially superseded; see the record’s heading mappings.

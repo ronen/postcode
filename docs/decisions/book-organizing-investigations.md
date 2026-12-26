@@ -26,6 +26,14 @@ Superseded in part:
 - [Rationale and alternatives](#rationale-and-alternatives), only the justification for organizer supply of Architectural Survey answers, by [Separate permissions](independent-architectural-authorship.md#permissions).
 - [Rationale and alternatives](#rationale-and-alternatives), only the justification for deferring operational execution of Architectural Survey, by [Calling another Investigation](nested-evaluation-and-acquisition.md#calling).
 
+- [Shared organizing guidance and startup context](#shared-guidance-and-startup-context), common startup material, review and collaboration roles for organizers, by [Maintenance of Book organization](book-organization-maintenance.md#book-startup).
+- [Resource safeguards](#resource-safeguards) and [Organizing execution and accepted submissions](#organizing-execution), intermediate assessments, organizer publication authority, supply and prerequisite behavior, by [Maintenance of Book organization](book-organization-maintenance.md#book).
+- [book-survey](#book-survey) and [page-situation](#page-situation), survey identity, coverage publication and the targeted current and historical situation operation, by [Maintenance of Book organization](book-organization-maintenance.md#book).
+- [Rationale and alternatives](#rationale-and-alternatives), the rationale for the global prerequisite, need-specific local identity and organizer supply of focused answers, by [Maintenance of Book organization](book-organization-maintenance.md#book).
+- [Adoption and conformance](#adoption-and-conformance), the survey prerequisite for later page composition and the availability of intermediate judgment submissions, by [Maintenance of Book organization](book-organization-maintenance.md#book).
+- [Retained side effects and placement](#retained-side-effects), [Creating tags](#creating-tags), [Placing AccountNodes](#placing-accountnodes) and [Defining PageNodes](#defining-pagenodes), placement authority, tag creation and maintenance of attributes on new or existing nodes, by [Maintenance of Book organization](book-organization-maintenance.md#relationships).
+- [Book account investigations](#book-account-investigations) and [Supplied human-facing investigation repertoire](#human-facing-investigation-repertoire), account execution repertoire, focused supply and targeting through Page Situation, by [Maintenance of Book organization](book-organization-maintenance.md#book).
+
 Supersedes:
 
 - [Production and execution](common-analysis-contributions.md#production-and-execution), only the exclusion of intermediate agentic submission for book organizing investigations, by [Organizing execution and accepted submissions](#organizing-execution). The fresh-dialog rule and deferral of multi-operation dialog grouping remain in force; unaffected operation families retain their execution contract.

@@ -1,9 +1,14 @@
 # Inquiry establishment and contract-conforming answers
 
-Status: accepted
+Status: partially superseded
 Decided: 2026-12-09
 Arising from: [Focused book organization](../plans/focused-book-organization.md)
 Scope: all investigation families; explicit inquiry identity, supplied answers, acceptance and terminal partial-content retention
+Superseded in part:
+
+- [Inquiry identity and establishment](#inquiry-identity-and-establishment), first-answer establishment, focus identity, optional registration of a maintainer and authority to supply another inquiry, by [Maintenance of attributes and answers](retained-attribute-maintenance.md#maintenance).
+- [Answer acceptance and partial retention](#answer-acceptance-and-partial-retention), [Reference closure of retained content](#reference-closure-of-retained-content) and [Repair ending without an eligible final submission](#repair-ending-without-an-eligible-final-submission), the boundary of successful publication, treatment of incomplete assessments and reference eligibility in repair, preserving qualified terminal content retention, by [Executing and publishing assessments](assessment-execution.md#execution).
+
 Supersedes:
 
 - [Qualified declarations and exact uses](association-organization-and-exposure.md#qualified-declarations-and-exact-uses), only whole-pool retention; declaration acceptance remains submission-wide atomic, by [Answer acceptance and partial retention](#answer-acceptance-and-partial-retention).

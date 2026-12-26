@@ -1,7 +1,7 @@
 # Maintenance of Book organization
 
-Status: in preparation
-Decided: pending
+Status: accepted
+Decided: 2026-12-26
 Arising from: [Maintenance and revision of retained judgments](../plans/retained-judgments.md)
 Scope: Organizing contracts, collaboration, nested repertoires, qualified placements and map access
 Supersedes:

@@ -12,6 +12,9 @@ Superseded in part:
 - [Domain-aware acquisition](#domain-aware-acquisition), the permission for organizers to publish architectural accounts despite Book access and any implication of mixed authorship by one producer, by [Publication and revision](independent-architectural-authorship.md#publication).
 - [Rationale and alternatives](#rationale-and-alternatives), only the defense of organizer-authored Architecture findings and the assumption of such authorship in the discovery example, by [Publication and revision](independent-architectural-authorship.md#publication).
 
+- [Investigation audience and domain](#investigation-designations), [Retained-content classification](#retained-content-classification) and [Domain-aware acquisition](#domain-aware-acquisition), sufficiency of audience and Domain alone to classify permitted deliveries, adding Mechanism and Book function, by [Evidence and guidance in investigations](evidence-and-guidance.md#support).
+- [Discovery by registered investigation](#investigation-discovery), discovery as supporting acquisition and examples relying on organizer-supplied answers, by [Evidence and guidance in investigations](evidence-and-guidance.md#inventories).
+
 ## Context
 
 Book organization produces both judgments about a book and reusable architectural findings. Future architectural investigations must be able to find those findings without receiving editorial judgments as software evidence. Classifying solely by the producing operation would hide the findings; reclassifying on answer designation would let any use relabel content.

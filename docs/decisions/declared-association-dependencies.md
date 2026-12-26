@@ -10,6 +10,9 @@ Superseded in part:
 - [Cause categories and timing](#cause-categories-and-timing) by [Timing by route](publication-dependencies.md#timing-by-route) and [Status and disclosure](publication-dependencies.md#status-and-disclosure).
 - [Tag definitions and qualified uses](#tag-definitions-and-qualified-uses), only the exclusion of changes to other alternatives, by [Selection and change](publication-dependencies.md#selection-and-change). Exact references, tag identity and missing-definition handling remain binding.
 
+- [Contract-declared dependencies](#contract-declared-dependencies), sufficiency of reference resolution for current use at acceptance, by [Executing and publishing assessments](assessment-execution.md#execution).
+- [Tag definitions and qualified uses](#tag-definitions-and-qualified-uses), concurrent definitions and unrestricted joint publication of definitions and placements, by [Maintenance of Book organization](book-organization-maintenance.md#relationships).
+
 Supersedes:
 
 - [Exposure and reconsideration](association-organization-and-exposure.md#exposure-and-reconsideration), only the exhaustive cause-route list and displacement-only membership propagation; actual exposure and known-change rules remain binding, by [Cause categories and timing](#cause-categories-and-timing).

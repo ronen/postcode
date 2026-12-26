@@ -1,7 +1,7 @@
 # Maintenance of attributes and answers
 
-Status: in preparation
-Decided: pending
+Status: accepted
+Decided: 2026-12-26
 Arising from: [Maintenance and revision of retained judgments](../plans/retained-judgments.md)
 Scope: Registration, exclusive authority, assessed values, answer contracts and mechanical production
 Supersedes:

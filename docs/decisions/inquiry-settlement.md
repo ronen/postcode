@@ -1,7 +1,7 @@
 # Inquiry settlement and equivalent renewal
 
-Status: in preparation
-Decided: pending
+Status: accepted
+Decided: 2026-12-26
 Arising from: [Maintenance and revision of retained judgments](../plans/retained-judgments.md)
 Scope: Local obligations, dependency routes, confirmation, renewal and historical causes
 Supersedes:

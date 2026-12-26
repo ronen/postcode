@@ -1,9 +1,12 @@
 # Delivery of displacement grounds
 
-Status: accepted
+Status: superseded
 Decided: 2026-12-18
 Arising from: [Information model implementation clarifications](../../records/tasks/2026-12-17-information-model.md#follow-ups)
 Scope: Supporting dependencies through the qualified grounds of supersessions and withdrawals
+Superseded by:
+
+- [Role of displacement grounds](#role-of-displacement-grounds), the whole decision on delivery of displacement grounds, by [Inquiry settlement and equivalent renewal](inquiry-settlement.md#displaced-support).
 
 ## Context
 
