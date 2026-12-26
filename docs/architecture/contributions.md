@@ -4,6 +4,23 @@ This describes the implemented common contribution mechanism under `src/lib/cont
 
 ## Current integration status
 
+The supported contracts below still allow supplied answers and competing
+standing entries. During the [retained judgments transition](../plans/retained-judgments.md#delivery)
+the host can assemble a separate controlled Session. The ledger captures
+one set of contracts for its lifetime and rejects mixed authority. In
+these trials each registered inquiry maintains its answers. Dynamic
+Entity attributes bind to their authorized producing inquiry. Native
+attributes bind to per-subject method inquiries at establishment while
+the actual finding and organizing policy keep their separate provenance.
+
+The ledger checks every proposed entry and displacement against the
+prior standing and the whole pool. Read-only selection captures bindings
+and exact historical uses. Reverse discovery follows explicit references
+on owners and items, optionally expanding the selected entry's structural
+membership. The returned handles are guidance. See the [identity and
+standing observations](../../records/validation/retained-judgments/identity-and-standing.md)
+for the limits of the controlled contracts.
+
 The [attributes and entries decision](../decisions/attributes-and-entries.md)
 governs establishment and amendment. The dialog implements
 [attribute acquisition](../decisions/attribute-acquisition.md). See the
