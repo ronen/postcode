@@ -4,6 +4,12 @@ import { mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSy
 import os from 'node:os';
 import path from 'node:path';
 import { test } from 'node:test';
+import { dependencyBases } from '../src/lib/contributions/dependency-basis.js';
+import { sessionLedger } from '../src/lib/contributions/modules.js';
+import { nativeEntity } from '../src/lib/contributions/native.js';
+import { UnauthorizedContribution } from '../src/lib/contributions/model.js';
+import { agentic, caveat, submit } from './contribution-helpers.js';
+import { organizing, policy, revision, revisionPolicy } from './method-revisions.js';
 import { normalizeSession, inputBasis } from './helpers.js';
 import { evaluateDependencies } from '../src/lib/dependencies/evaluate.js';
 import type { DependencyCoverageRecord, DependencyEvaluationRecord, DependencyOccurrenceRecord, DependencyRelationshipClaim } from '../src/lib/dependencies/records.js';
@@ -215,14 +221,16 @@ test('ownership respects named modules, namespaces and unresolved augmentations 
   }, { moduleDetection: 'legacy' });
 });
 
+const augmentation = {
+  'entry.ts': "import { T } from 'outside'; export {}; declare module 'outside' { interface Added { t: import('./target').T } }",
+  'target.ts': 'export interface T {}',
+  'node_modules/outside/package.json': '{"types":"index.d.ts"}',
+  'node_modules/outside/index.d.ts': "export interface T { t: import('./other').U }",
+  'node_modules/outside/other.d.ts': 'export interface U {}',
+};
+
 test('external interiors stay opaque and external augmentations do not become enclosing module requests', async () => {
-  await temporary({
-    'entry.ts': "import { T } from 'outside'; export {}; declare module 'outside' { interface Added { t: import('./target').T } }",
-    'target.ts': 'export interface T {}',
-    'node_modules/outside/package.json': '{"types":"index.d.ts"}',
-    'node_modules/outside/index.d.ts': "export interface T { t: import('./other').U }",
-    'node_modules/outside/other.d.ts': 'export interface U {}',
-  }, async root => {
+  await temporary(augmentation, async root => {
     const result = (await analyze(path.join(root, 'tsconfig.json')));
     assert.equal(result.occurrences.length, 1);
     assert.equal(result.relationships.length, 1);
@@ -498,5 +506,67 @@ test('dependency evaluations reject disjoint relationships for one ordered pair 
       assert.deepEqual(store.get(evaluation.id), evaluation);
       assert.deepEqual(store.get(edge.id), edge);
     }
+  });
+});
+
+test('one dependency pass binds separate subjects, distinguishing empty collections from excluded interiors', async () => {
+  await temporary(augmentation, async root => {
+    const opened = await openTypeScriptProject({ configPath: path.join(root, 'tsconfig.json') });
+    assert.equal(opened.status, 'opened');
+    const store = new MemoryProgramRecordStore();
+    const ledger = sessionLedger(store, opened.session, { trial: {
+      id: 'trial', method: 'test/trial@1', audience: 'human-facing', domain: 'architecture', subject: 'project',
+      objective: 'Controlled architecture trial', maintenance: { answers: 'required', dynamic: true },
+    } }, undefined, revisionPolicy);
+    const evaluation = evaluateDependencies(store, opened.analysis);
+    const registration = ledger.registrations();
+    assert.ok(registration.length);
+    assert.ok(ledger.establishments().every(value => value.maintainer && ledger.hasResult(value.maintainer)));
+    const bases = dependencyBases(store, evaluation);
+    assert.equal(bases.length, 2 * evaluation.projectModules.length + 1);
+    assert.equal(new Set(bases.map(value => value.maintainer)).size, bases.length);
+    assert.ok(bases.every(value => value.evaluation === evaluation.id));
+    const external = store.get(evaluation.coverage[0]!);
+    assert.equal(external.kind, 'dependency-coverage');
+    assert.equal(external.outcome, 'external-owner');
+    const excluded = nativeEntity(store, external.owner!)!;
+    const selected = bases.filter(value => value.subject === excluded);
+    assert.equal(selected.length, 1);
+    assert.equal(selected[0]!.maintainer, ledger.attribute(excluded, 'dependency-coverage').maintainer);
+    assert.deepEqual(selected[0]!.values[0]!.findings.map(value => value.record), [external.id]);
+    const empty = bases.filter(value => value.values.length === 2 && value.values.every(entry => !entry.findings.length));
+    assert.equal(empty.length, 1);
+    assert.deepEqual(empty[0]!.values.map(entry => entry.attribute), ['dependency', 'dependency-occurrence']);
+    assert.notEqual(empty[0]!.subject, excluded);
+    const binding = ledger.attribute(excluded, 'dependency').maintainer!;
+    assert.equal(ledger.attribute(excluded, 'dependency-occurrence').maintainer, binding);
+    assert.ok(!bases.some(value => value.maintainer === binding));
+    assert.equal(ledger.attribute(binding, 'answers').maintainer, binding);
+    const question = ledger.invocation(ledger.result(binding).origin);
+    assert.ok(ledger.discovery.page({ kind: 'questions', investigation: question.request.operation }, 'architecture')
+      .entries.some(value => value.identity === binding));
+    assert.throws(() => ledger.begin({ producer: agentic(), invocation: question.id }), UnauthorizedContribution);
+    const entry = ledger.entries(excluded, 'dependency-coverage')[0]!.address;
+    const withdrawal = { key: 'retire', operation: 'withdraw', displaces: [entry], grounds: { text: 'Controlled withdrawal.' } } as const;
+    const { invocation } = ledger.invoke({ operation: 'trial', subjects: [{ subject: { kind: 'scope', scope: 'configured-project' }, role: null }],
+      parameters: {}, context: [], resultContract: null });
+    assert.throws(() => submit(ledger, agentic(), [{ key: 'agent', qualification: caveat, declarations: [withdrawal] }],
+      { invocation: invocation.id }), UnauthorizedContribution);
+    const contribution = { investigrams: [{ key: 'policy', qualification: organizing, declarations: [withdrawal] }] };
+    const granted = revision(ledger, [entry]);
+    const name = ledger.entries(excluded, 'name')[0]!.address;
+    const other = revision(ledger, [name]);
+    const rename = { investigrams: [{ key: 'other', qualification: organizing, declarations: [{ ...withdrawal, displaces: [name] }] }] };
+    // Both grants exist in this pool, on the wrong producers.
+    assert.throws(() => ledger.accept([{ production: other, contribution }, { production: granted, contribution: rename }]),
+      UnauthorizedContribution);
+    assert.equal(ledger.standing(name).state, 'standing');
+    assert.throws(() => ledger.accept([{ production: ledger.begin({ producer: policy }), contribution }]), UnauthorizedContribution);
+    assert.equal(ledger.standing(entry).state, 'standing');
+    ledger.accept([{ production: granted, contribution }]);
+    const again = evaluateDependencies(store, opened.analysis);
+    assert.deepEqual(dependencyBases(store, again), bases);
+    assert.equal(ledger.standing(entry).state, 'displaced');
+    assert.equal(ledger.registrations().length, registration.length + 1);
   });
 });

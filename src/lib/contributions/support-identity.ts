@@ -21,7 +21,7 @@ export function answerSupportIdentity(session: SessionId, support: AnswerSupport
   // Exact immutable references identify source content and provenance. Only captured derived
   // status needs a value key; normalize its reference positions without rewriting ordinary text.
   return {
-    establishments: support.establishments.map(value => [ref(value.informand), value.key]),
+    establishments: support.establishments.map(value => value.maintainer ? [ref(value.informand), value.key, ref(value.maintainer)] : [ref(value.informand), value.key]),
     registrations: support.registrations.map(event),
     owners: support.owners.map(owner => ({ investigram: ref(owner.investigram), producing: owner.producing.map(cause) })),
     items: support.items.map(item => ({ address: address(item.address), identifyingNames: item.identifyingNames, inconsistencies: item.inconsistencies.map(address) })),

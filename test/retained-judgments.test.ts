@@ -1,0 +1,281 @@
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+import { selectContributionAnswer, resolveContributionAnswer } from '../src/lib/contributions/answers.js';
+import { bookAccess } from '../src/lib/application/book.js';
+import { ContentCatalog, identificationContract, proseContract } from '../src/lib/contributions/catalog.js';
+import { resolveContributionInspection, selectContributionInspection } from '../src/lib/contributions/inspection.js';
+import { captureInvestigations } from '../src/lib/contributions/investigations.js';
+import { ContributionLedger } from '../src/lib/contributions/ledger.js';
+import { InvalidAcquisition, InvalidContribution, UnauthorizedContribution } from '../src/lib/contributions/model.js';
+import type { InvocationRequest, SubmittedDeclaration, SubmittedInvestigram } from '../src/lib/contributions/model.js';
+import { attemptAnswers } from '../src/lib/contributions/outcomes.js';
+import type { Referent } from '../src/lib/contributions/referents.js';
+import { MemoryProgramRecordStore } from '../src/lib/memory-store.js';
+import { agentic, caveat, createLedger, session, submit, tableContract } from './contribution-helpers.js';
+
+const survey = { id: 'survey', audience: 'agent-facing', domain: 'architecture', subjects: ['scope'], cardinality: 'one',
+  parameters: {}, resultContracts: [null], maintenance: { answers: 'may-be-empty', dynamic: true } } as const;
+const investigations = { survey, required: { ...survey, id: 'required', maintenance: { answers: 'required', dynamic: false } },
+  peer: { ...survey, id: 'peer', maintenance: { answers: 'may-be-empty', dynamic: false } },
+  guide: { ...survey, id: 'guide', domain: 'book' } } as const;
+const request = (operation: string): InvocationRequest => ({ operation, subjects: [{ role: null,
+  subject: { kind: 'scope', scope: 'configured-project' } }], parameters: {}, context: [], resultContract: null });
+const grounds = { text: 'The evidence covers recovery only.' };
+const account = { kind: 'item', item: { investigram: { local: 'work' }, item: 'account' } } as const;
+function setup() {
+  const store = new MemoryProgramRecordStore();
+  store.put([{ kind: 'session', id: session, session, method: 'test/session@1', methods: ['test/session@1'] }]);
+  const ledger = new ContributionLedger({ session, investigations, catalog: new ContentCatalog([proseContract, tableContract, identificationContract]) });
+  const { invocation, result } = ledger.invoke(request('survey'));
+  const target = { kind: 'result', result: result.id } as const;
+  const member = { kind: 'association', association: { investigram: { local: 'work' }, declaration: 'define' } } as const;
+  const work: SubmittedInvestigram = { key: 'work', qualification: caveat, entities: [{ key: 'module', entityKind: 'module' }],
+    attributes: ['original', 'destination', 'notes'].map(key => ({ key, type: key === 'notes' ? 'collection' : 'concern',
+      meaning: key, label: 'Recovery', entity: { local: 'module' } })),
+    items: [{ key: 'account', type: 'test-table', body: { rows: ['timeouts', 'recovery'] } }],
+    declarations: [
+      { key: 'define', operation: 'add', target: { kind: 'entity', entity: { local: 'module' }, attribute: { local: 'original' } }, members: [account], grounds },
+      { key: 'answer', operation: 'add', target, members: [member], grounds },
+    ] };
+  const publish = (declarations: SubmittedDeclaration[], operation = 'survey') =>
+    submit(ledger, agentic(), [{ key: 'revision', qualification: caveat, declarations }],
+      { invocation: ledger.invoke(request(operation), { fresh: true }).invocation.id });
+  return { ledger, store, result: result.id, invocation: invocation.id, work, target, publish };
+}
+function populated() {
+  const state = setup();
+  const first = submit(state.ledger, agentic(), [state.work], { invocation: state.invocation });
+  const entity = first.entity('module');
+  const attribute = (name: string) => ({ kind: 'entity', entity, attribute: first.acceptance.productions[0]!.attributes![name]! } as const);
+  const item = first.item('work', 'account'), members = [{ kind: 'item', item }] as const;
+  return { ...state, first, attribute, entity, members, item, entry: first.use('work', 'define'), answer: first.use('work', 'answer') };
+}
+
+test('maintenance is captured for the entire Session and registration binds answers before execution', () => {
+  const { ledger, result } = setup();
+  const { maintenance: _, ...legacy } = survey;
+  assert.throws(() => captureInvestigations({ ...investigations, other: { ...legacy, id: 'other' } }), /Incompatible/);
+  assert.throws(() => captureInvestigations({ survey: { ...survey, firstAnswer: 'required' } }), /Incompatible/);
+  assert.throws(() => captureInvestigations({ survey: { ...survey, outputs: ['survey'] } }), /Incompatible/);
+  assert.throws(() => ledger.invoke(request('uncaptured')), UnauthorizedContribution);
+  assert.throws(() => ledger.registerPage(request('survey')), UnauthorizedContribution);
+  assert.equal(ledger.invoke(request('survey')).result.id, result);
+  assert.equal(ledger.registrations().length, 1);
+  assert.equal(ledger.attribute(result, 'answers').maintainer, result);
+  assert.deepEqual(ledger.attribute(result, 'answers').data, { kind: 'answer', contract: null, requirement: 'may-be-empty' });
+  assert.deepEqual(ledger.executionsOf(result), []);
+  assert.deepEqual(ledger.designations(result), []);
+  assert.equal(ledger.discovery.page({ kind: 'questions', investigation: 'survey' }, 'architecture').entries[0]?.identity, result);
+  assert.throws(() => submit(createLedger(), agentic(), [{ key: 'x', qualification: caveat, referents: [{ kind: 'inquiry', result }],
+    items: [{ key: 'x', type: 'prose', body: { text: 'Unreachable' } }] }]), InvalidContribution);
+});
+
+test('a peer cannot supply a first answer or use a local binding in either pool order', () => {
+  for (const reverse of [true, false]) for (const answer of [true, false]) {
+    const { ledger, work, invocation, target } = setup();
+    const peer = ledger.invoke(request('peer')).invocation.id;
+    const prior = ledger.position;
+    const pool = [{ production: ledger.begin({ producer: agentic(), invocation }), contribution: { investigrams: [work] } },
+      { production: ledger.begin({ producer: agentic(), invocation: peer }), contribution: { investigrams: [{ key: 'peer', qualification: caveat,
+        declarations: [{ operation: 'add', key: 'supply', target: answer ? target :
+          { kind: 'entity', entity: { local: 'module' }, attribute: { local: 'notes' } }, members: [account] }] }] } }];
+    assert.throws(() => ledger.accept(reverse ? pool.reverse() : pool), UnauthorizedContribution);
+    assert.equal(ledger.position, prior);
+    assert.deepEqual(ledger.entities(), []);
+    assert.equal(ledger.establishments().length, 2);
+    assert.deepEqual(ledger.investigrams(), []);
+  }
+});
+
+test('conflicts are rejected before publication, collections retain independent uses and compatible moves preserve history', () => {
+  const { ledger, entity, result, attribute, publish, members, entry, answer, target } = populated();
+  assert.ok(ledger.attributes(entity, 'architecture').every(value => value.maintainer === result));
+  const add = { key: 'add', operation: 'add', target: attribute('destination'), members, grounds } as const;
+  const replace = { ...add, operation: 'supersede', displaces: [entry] } as const;
+  for (const proposal of [add, replace, { ...replace, target, displaces: [answer] }]) {
+    const other = { ...proposal, key: 'other', grounds: { text: 'A different proposal.' } };
+    for (const pair of [[proposal, other], [other, proposal]]) assert.throws(() => publish(pair), /Competing|Conflicting/);
+  }
+  assert.throws(() => publish([replace, { operation: 'withdraw', displaces: [entry], key: 'also', grounds }]), /Conflicting/);
+  assert.throws(() => publish([{ ...add, target: attribute('original') }]), /standing entry/);
+  assert.throws(() => publish([replace], 'peer'), UnauthorizedContribution);
+  const note = { ...add, target: attribute('notes') };
+  const notes = publish([note, { ...note, key: 'second' }]);
+  publish([{ key: 'remove', operation: 'withdraw', displaces: [notes.use('revision', 'add')], grounds }]);
+  assert.deepEqual(ledger.entries(entity, note.target.attribute).map(value => value.address), [notes.use('revision', 'second')]);
+  const moved = publish([replace]);
+  assert.equal(ledger.standing(entry).state, 'displaced');
+  assert.deepEqual(ledger.association(answer).declaration.members, [{ kind: 'association', association: entry }]);
+  assert.throws(() => publish([replace]), /standing entry/);
+  assert.deepEqual(ledger.entries(entity, add.target.attribute).map(value => value.address), [moved.use('revision', 'add')]);
+});
+
+test('exact application selection survives replacement, withdrawal, historical return and re-adoption', () => {
+  const { ledger, store, result, entry, answer, members, publish, target } = populated();
+  const exact = { kind: 'designation', association: answer } as const;
+  const select = () => selectContributionAnswer(store, ledger, { lens: 'trial', subject: result, parameters: {}, result, contract: null });
+  const original = select();
+  const before = selectContributionInspection(store, ledger, [exact]);
+  const replacement = publish([{ key: 'new', operation: 'supersede', target, members, grounds, displaces: [answer] }]);
+  const next = replacement.use('revision', 'new');
+  assert.throws(() => publish([{ key: 'stale', operation: 'supersede', target, members, grounds, displaces: [answer] }]), /standing/);
+  const withdraw = { key: 'withdraw', operation: 'withdraw', grounds, displaces: [next] } as const;
+  assert.throws(() => publish([withdraw], 'peer'), UnauthorizedContribution);
+  publish([withdraw]);
+  const report = submit(ledger, agentic(), [], { invocation: ledger.invoke(request('survey'), { fresh: true }).invocation.id, report: { answer: [answer] } });
+  assert.deepEqual(attemptAnswers(ledger, ledger.production(report.handle.id), result), [answer]);
+  assert.deepEqual(ledger.designations(result), []);
+  assert.equal(ledger.attribute(result, 'answers').maintainer, result);
+  assert.deepEqual(ledger.responsibilities(result).map(value => value.label), ['Answers', 'Recovery', 'Recovery', 'Recovery']);
+  const readopt = { key: 'back', operation: 'add', target, members, grounds } as const;
+  assert.throws(() => publish([readopt], 'peer'), UnauthorizedContribution);
+  publish([readopt]);
+  assert.equal(ledger.designations(result, 'all').length, 3);
+  const latest = select();
+  assert.equal(latest.alternatives.length, 1);
+  assert.deepEqual(latest.history.map(value => value.designation), [answer, next]);
+  assert.deepEqual(resolveContributionAnswer(store, original).projection.alternatives.map(value => value.designation), [answer]);
+  assert.equal(ledger.standing(entry).state, 'standing');
+  const after = bookAccess(store, ledger).acquire({ association: answer });
+  assert.equal(after.establishments.length, 2);
+  assert.ok(after.establishments.every(value => value.maintainer === result));
+  assert.equal(after.uses.find(use => use.address.declaration === 'answer')?.status.standing.state, 'displaced');
+  assert.equal(resolveContributionInspection(store, before).projection.support.uses[0]!.status.standing.state, 'standing');
+  assert.notEqual(before.id, selectContributionInspection(store, ledger, [exact]).id);
+});
+
+test('bounded reverse discovery follows exact historical membership only and records guidance without exposure', () => {
+  const { ledger, result, item, entry, answer, entity, attribute, publish, target, invocation } = populated();
+  const old = { kind: 'designation', association: answer } as const;
+  const original = { kind: 'entry', association: entry } as const;
+  const selected = { kind: 'content', item, component: null } as const;
+  const component = { ...selected, component: 'recovery' };
+  const reader = ledger.begin({ invocation, producer: agentic() });
+  const peer = ledger.invoke(request('peer')).invocation.id;
+  const guide = ledger.invoke(request('guide')).invocation;
+  const object = { kind: 'inquiry', result: guide.result } as const;
+  const describe = (id: typeof invocation, refs: Referent[], owner: Referent[] = []) =>
+    submit(ledger, agentic(), [{ key: 'comparison', qualification: caveat, referents: owner,
+      items: [{ key: 'text', type: 'prose', body: { text: 'Comparison' }, referents: refs }] }], { invocation: id });
+  const first = describe(peer, [selected], [component]);
+  assert.deepEqual(first.handle.deliveries, []);
+  const second = describe(peer, [selected]);
+  describe(guide.id, [selected], [component]);
+  assert.throws(() => describe(peer, [object]), UnauthorizedContribution);
+  assert.throws(() => describe(peer, [{ ...component, component: 'missing' }]), InvalidContribution);
+  assert.throws(() => describe(peer, [{ ...old, kind: 'entry' }]), InvalidContribution);
+  assert.throws(() => reader.references(object), InvalidAcquisition);
+  assert.throws(() => reader.references(selected, 'inclusive'), InvalidAcquisition);
+  assert.deepEqual(reader.references(old).matches, []);
+  assert.equal(reader.references(original, 'inclusive').total, 3);
+  const initial = reader.references(old, 'inclusive', { limit: 1 });
+  assert.equal(initial.withheld, 2);
+  assert.equal(initial.total, 3);
+  assert.deepEqual(initial.matches, [{ investigram: first.investigram('comparison'), item: 'text', target: selected }]);
+  assert.ok(initial.next);
+  describe(peer, [selected]);
+  const continuation = initial.next;
+  assert.throws(() => reader.references(old, 'exact', { continuation }), InvalidAcquisition);
+  assert.throws(() => ledger.begin({ invocation: guide.id, producer: agentic() }).references(old, 'inclusive', { continuation }), InvalidAcquisition);
+  const rest = reader.references(old, 'inclusive', { continuation });
+  assert.deepEqual(rest.matches, [{ investigram: second.investigram('comparison'), item: 'text', target: selected },
+    { investigram: first.investigram('comparison'), item: null, target: component }]);
+  const replacement = publish([{ operation: 'supersede', key: 'new', target, grounds, displaces: [answer],
+    members: [{ kind: 'item', item: second.item('comparison', 'text') }] }]);
+  const current = { kind: 'designation', association: replacement.use('revision', 'new') } as const;
+  assert.equal(reader.references(old, 'inclusive').total, 4);
+  assert.equal(reader.references(current, 'inclusive').total, 0);
+  const exact: Referent[] = [old, current, original, { kind: 'inquiry', result }, entity,
+    { kind: 'attribute', informand: entity, attribute: attribute('original').attribute },
+    { kind: 'registration', ...ledger.registrations()[0]!.address }, { kind: 'investigram', investigram: item.investigram }];
+  const comparison = describe(peer, exact);
+  for (const ref of exact) assert.equal(reader.references(ref).matches[0]?.investigram, comparison.investigram('comparison'));
+  assert.ok(reader.deliveries.every(value => value.kind === 'references' && value.purposes[0] === 'guidance'));
+  const delivered = reader.item(first.item('comparison', 'text'));
+  assert.deepEqual(delivered.referents, [selected]);
+  assert.deepEqual(delivered.owner.referents, [component]);
+});
+
+test('the operation can require a designation even with no specialized result contract', () => {
+  const { ledger, members, publish } = populated();
+  const { result } = ledger.invoke(request('required'));
+  const target = { kind: 'result', result: result.id } as const;
+  const add = { key: 'first', operation: 'add', target, members, grounds } as const;
+  const invocation = ledger.invoke(request('required')).invocation.id;
+  assert.throws(() => submit(ledger, agentic(), [{ key: 'prose', qualification: caveat,
+    items: [{ key: 'x', type: 'prose', body: { text: 'No designation.' } }] }], { invocation }), /requires a standing answer/);
+  const first = publish([add], 'required').use('revision', 'first');
+  assert.throws(() => publish([{ key: 'withdraw', operation: 'withdraw', displaces: [first], grounds }], 'required'),
+    /requires a standing answer/);
+  assert.deepEqual(ledger.designations(result.id).map(entry => entry.address), [first]);
+});
+
+test('moving between two maintainers is forbidden even with compatible types, one Entity and one Domain', () => {
+  const { ledger, entity, entry, members, publish } = populated();
+  const second = ledger.invoke({ ...request('survey'), context: [{ kind: 'entity', entity }] });
+  const owner = submit(ledger, agentic(), [{ key: 'other', qualification: caveat,
+    attributes: [{ key: 'other', entity, type: 'concern', label: 'Recovery', meaning: 'Recovery in another context' }],
+    items: [{ key: 'discussion', type: 'prose', body: { text: 'A second proposal.' } }] }], { invocation: second.invocation.id });
+  const target = { kind: 'entity', entity, attribute: owner.acceptance.productions[0]!.attributes!.other! } as const;
+  const move = { operation: 'supersede', key: 'move', target, members, displaces: [entry], grounds } as const;
+  assert.throws(() => publish([move]), UnauthorizedContribution);
+  assert.throws(() => submit(ledger, agentic(), [{ key: 'other', qualification: caveat, declarations: [move] }],
+    { invocation: second.invocation.id }), UnauthorizedContribution);
+  assert.equal(ledger.standing(entry).state, 'standing');
+  assert.deepEqual(ledger.entries(entity, target.attribute), []);
+});
+
+test('a comparison examines two exact designations and retains them independently of later standing', () => {
+  const { ledger, answer, entry, item, result, target, publish, invocation } = populated();
+  const change = submit(ledger, agentic(), [{ key: 'correction', qualification: caveat, items: [
+    { key: 'new', type: 'test-table', body: { rows: ['recovery'] } },
+  ], declarations: [{ key: 'corrected', operation: 'supersede', target, displaces: [answer], grounds, members: [
+    { kind: 'item', item: { investigram: { local: 'correction' }, item: 'new' } },
+  ] }] }], { invocation: ledger.invoke(request('survey'), { fresh: true }).invocation.id });
+  const replacement = change.use('correction', 'corrected');
+  const context = [answer, replacement].map(association => ({ kind: 'designation', association } as const));
+  const compare = ledger.invoke({ ...request('peer'), context });
+  const comparison = submit(ledger, agentic(), handle => {
+    handle.forPurposes(['fixed-examination'], () => {
+      assert.equal(handle.association(answer).maintainer, result);
+      assert.deepEqual(handle.association(entry, { content: true }).content[0]!.address, item);
+      assert.deepEqual(handle.association(replacement, { content: true }).content[0]!.address, change.item('correction', 'new'));
+    });
+    return [{ key: 'delta', qualification: caveat, items: [{ key: 'scope', type: 'prose',
+      body: { text: 'The second account leaves out timeouts.' }, referents: context }] }];
+  }, { invocation: compare.invocation.id });
+  publish([{ key: 'retire', operation: 'withdraw', displaces: [replacement], grounds }]);
+  const selected = comparison.item('delta', 'scope');
+  assert.deepEqual(ledger.item(selected).referents, context);
+  const reader = ledger.begin({ invocation, producer: agentic() });
+  for (const ref of context) assert.equal(reader.references(ref).matches[0]!.investigram, selected.investigram);
+  assert.deepEqual(ledger.status.investigram(selected.investigram).producing, []);
+  assert.ok(comparison.handle.deliveries.every(delivery => delivery.purposes.includes('fixed-examination')));
+});
+
+test('replaying a naming judgment preserves one binding and exact, separately discoverable names', () => {
+  const { ledger, entity, invocation, publish } = populated();
+  const production = ledger.begin({ producer: agentic(), invocation });
+  const names = ['Circuit Breaker', 'Recovery Controller'];
+  const contribution = { investigrams: [{ key: 'names', qualification: caveat,
+    attributes: [{ key: 'name', entity, type: 'concern', label: 'name', meaning: 'Architectural naming alternatives' }],
+    items: names.map(name => ({ key: name, type: 'identification', body: { name, designation: name, nameOrigin: 'assigned' } })),
+    declarations: [{ key: 'both', operation: 'add', target: { kind: 'entity', entity, attribute: { local: 'name' } }, grounds,
+      members: names.map(item => ({ kind: 'item', item: { investigram: { local: 'names' }, item } })) }] }] };
+  const submitNames = () => ledger.accept([{ production, contribution }], { submissionKey: 'naming' });
+  const accepted = submitNames();
+  const entry = { investigram: accepted.productions[0]!.investigrams.names!, declaration: 'both' };
+  for (const name of names) {
+    const matches = ledger.lookupName(name).matches;
+    assert.equal(matches.length, 1);
+    assert.deepEqual(matches[0]!.association, entry);
+    assert.equal(matches[0]!.item.item, name);
+  }
+  publish([{ operation: 'withdraw', key: 'retire', displaces: [entry], grounds }]);
+  assert.equal(submitNames(), accepted);
+  assert.equal(ledger.attributes(entity, 'architecture').filter(value => value.label === 'name').length, 1);
+  for (const name of names) {
+    assert.deepEqual(ledger.lookupName(name).matches, []);
+    assert.equal(ledger.lookupName(name, { history: true }).matches[0]!.standing.state, 'displaced');
+  }
+});

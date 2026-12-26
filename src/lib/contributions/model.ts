@@ -1,3 +1,4 @@
+import type { Referent, ReferencePage } from './referents.js';
 import type { Informand } from './attributes.js';
 import type { Coverage, InventoryCoverage } from './acquisition.js';
 import type { DiscoveryScope, RegistrationAddress } from './discovery.js';
@@ -126,7 +127,7 @@ export interface ContentItem {
   readonly type: string;
   readonly body: unknown;
   /** Explicitly identified things this item concerns; prose mentions are not referents. */
-  readonly referents: readonly EntityId[];
+  readonly referents: readonly Referent[];
   readonly evidence: readonly RecordId[];
   /** Retained content cited as support. A reference is not proof of delivery. */
   readonly support: readonly ItemAddress[];
@@ -203,7 +204,7 @@ export interface Investigram {
   /** Position within its acceptance; enumeration only, never priority. */
   readonly ordinal: number;
   readonly qualification: Qualification | null;
-  readonly referents: readonly EntityId[];
+  readonly referents: readonly Referent[];
   readonly items: readonly ContentItem[];
   readonly declarations: readonly Declaration[];
   readonly options: readonly FollowUpOption[];
@@ -246,7 +247,7 @@ export interface RestrictedConcernNotice {
  * causes of the declaring owner and, for a use, its membership causes. They reached the
  * producer identified exactly, so the history must show them.
  */
-export type DeliveryPurpose = 'support' | 'historical-review' | 'fixed-examination';
+export type DeliveryPurpose = 'guidance' | 'support' | 'historical-review' | 'fixed-examination';
 export type Delivery = DeliveryRecord & { readonly purposes: readonly DeliveryPurpose[] };
 
 /** The exact selection remains visible even when an alternative supplied the cause. */
@@ -276,6 +277,7 @@ export interface NoticeRoutes {
   readonly withheldRoutes?: number;
 }
 export type DeliveryRecord =
+  | { readonly kind: 'references'; readonly position: number; readonly page: ReferencePage }
   | (NoticeRoutes & { readonly kind: 'establishment-notice'; readonly position: number; readonly change: EstablishmentAddress })
   | { readonly kind: 'attribute-catalogue'; readonly informand: Informand; readonly position: number; readonly domain: InvestigationDomain;
       readonly listed: readonly string[]; readonly compact: readonly string[]; readonly coverage: Coverage }
@@ -419,9 +421,9 @@ export interface SubmittedInvestigram {
     | { readonly key: string; readonly kind: 'page-node' | 'account-node'; readonly result: QueryResultId | { readonly local: string } }
     | { readonly key: string; readonly kind: 'book-relationship'; readonly endpoints: readonly [BookObjectId | { readonly local: string }, BookObjectId | { readonly local: string }] }
   )[];
-  readonly referents?: readonly EntityRef[];
+  readonly referents?: readonly (EntityRef | Referent)[];
   readonly items?: readonly {
-    readonly key: string; readonly type: string; readonly body: unknown; readonly acceptanceContract?: string; readonly referents?: readonly EntityRef[];
+    readonly key: string; readonly type: string; readonly body: unknown; readonly acceptanceContract?: string; readonly referents?: readonly (EntityRef | Referent)[];
     readonly evidence?: readonly RecordId[]; readonly support?: readonly SubmittedItemRef[]; readonly qualification?: SubmittedQualification | null;
   }[];
   readonly declarations?: readonly SubmittedDeclaration[];

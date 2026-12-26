@@ -1,3 +1,4 @@
+import type { Referent } from './referents.js';
 import { AcquisitionPages, catalogueDefinition, type InventoryCoverage, type PageRequest, type PartRequest } from './acquisition.js';
 import type { Attribute, Informand } from './attributes.js';
 import type { DeliveryPurpose, DeliveryRecord, NoticeRoutes, CauseRoute } from './model.js';
@@ -33,6 +34,7 @@ export function publicationReport(production: Production, investigram: Investigr
 }
 
 export interface DeliveredOwner {
+  readonly referents?: readonly Referent[];
   readonly investigram: InvestigramId;
   readonly production: ProductionId;
   readonly producer: Producer;
@@ -63,7 +65,7 @@ export interface DeliveredItem {
    * attribution and support, accompany every delivery; an excerpt bounds only the body.
    */
   readonly qualification: Qualification | null;
-  readonly referents: readonly EntityId[];
+  readonly referents: readonly Referent[];
   readonly evidence: readonly RecordId[];
   readonly support: readonly ItemAddress[];
   readonly dependencies: readonly ItemAddress[];
@@ -103,6 +105,7 @@ interface MemberInconsistencies {
   readonly inconsistencies: readonly MetadataAddress[];
 }
 export interface DeliveredAssociation {
+  readonly maintainer?: QueryResultId;
   readonly address: AssociationAddress;
   readonly declaration: AssociationDeclaration;
   /** The exact question designated by this use, which may differ from its producer’s question. */
@@ -290,7 +293,8 @@ export class ProductionHandle {
     const owner = this.#ledger.investigram(investigram), production = this.#ledger.production(owner.production);
     const all = provenanceOnly ? [] : this.#ledger.status.investigram(investigram).producing, causes = this.#visible(all);
     const restricted = !this.#allowed(owner.domain);
-    return { investigram, production: production.id, producer: production.producer,
+    return { investigram, production: production.id,
+      ...(this.#ledger.maintained && !restricted ? { referents: owner.referents } : {}), producer: production.producer,
       origin: production.invocation && this.#allowed(this.#ledger.invocation(production.invocation).domain) ? originatingQuestion(this.#ledger, production.invocation) : null,
       qualification: restricted ? null : owner.qualification, causes,
       reportedInability: restricted ? null : publicationReport(production, investigram)?.inability ?? null,
@@ -419,7 +423,8 @@ export class ProductionHandle {
       causes: changes([...status.membership, ...status.producing]) });
     const displacements = disclosed.map(change => this.#change(change));
     const content = options.content ? declaration.members.flatMap(member => member.kind === 'item' ? [this.#item(member.item, address, undefined)] : []) : [];
-    return { address, declaration, question: declaration.target.kind === 'result' ? originatingQuestion(this.#ledger, this.#ledger.result(declaration.target.result).origin) : null, owner, status, displacements, content, memberInconsistencies,
+    return { address, declaration, ...(this.#ledger.maintained ? { maintainer: this.#ledger.entryAttribute(address).maintainer! } : {}),
+      question: declaration.target.kind === 'result' ? originatingQuestion(this.#ledger, this.#ledger.result(declaration.target.result).origin) : null, owner, status, displacements, content, memberInconsistencies,
       withheld: [...(withheldCount ? [`${withheldCount} book-domain change or cause details withheld.`] : []),
         ...(metadataWithheld ? [withheldMetadata] : [])],
       undeliveredMembers: declaration.members.flatMap(member => member.kind === 'association' ? [member.association] : []) };
@@ -572,6 +577,14 @@ export class ProductionHandle {
     const { population, scope: captured, domain, entries, withheld, ...coverage } = page;
     this.#record({ kind: 'discovery-scope', position: this.#ledger.position, scope: captured, domain, population, withheld, coverage: { population, ...coverage },
       listed: entries.map(entry => entry.identity), assignments: entries.flatMap(entry => entry.assignments), complete: page.complete });
+    return page;
+  }
+
+  /** Handles and matched identities only. No supporting read or subscription. */
+  references(target: Referent, scope: 'exact' | 'inclusive' = 'exact', options: { limit?: number; continuation?: string } = {}) {
+    this.#open();
+    const page = this.#ledger.references(target, this.domain, scope, options);
+    this.forPurposes(['guidance'], () => this.#record({ kind: 'references', position: this.#ledger.position, page }));
     return page;
   }
 

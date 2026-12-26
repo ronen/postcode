@@ -14,6 +14,11 @@ export interface InvestigationContract {
   readonly subjects: readonly ('entity' | 'module' | 'scope' | 'content' | 'designation' | 'investigram' | 'book-object' | 'book-node')[];
   readonly cardinality: 'none' | 'one' | 'unordered-nonempty';
   readonly identity?: 'explicit';
+  /** Present only on the isolated maintenance contracts until the coordinated switch. */
+  readonly maintenance?: {
+    readonly answers: 'required' | 'may-be-empty';
+    readonly dynamic: boolean;
+  };
   readonly firstAnswer?: 'required';
   /** Restricts this producer's additions and displacements of result designations. */
   readonly answerDesignationScope?: 'own-inquiry';
@@ -30,7 +35,11 @@ export type InvestigationCatalog = Readonly<Record<string, InvestigationContract
 
 export function captureInvestigations(catalog: InvestigationCatalog): InvestigationCatalog {
   const captured = freezeOwned(structuredClone(catalog));
+  const maintained = Object.values(captured).some(entry => entry.maintenance !== undefined);
   for (const [id, entry] of Object.entries(captured)) {
+    if (maintained && (!entry.maintenance || !['required', 'may-be-empty'].includes(entry.maintenance.answers)
+      || typeof entry.maintenance.dynamic !== 'boolean' || entry.firstAnswer || entry.outputs?.length
+      || entry.id.startsWith('method/'))) throw new Error('Incompatible maintenance contracts or supplied-answer permissions');
     if (id !== entry.id || !id || !['human-facing', 'agent-facing'].includes(entry.audience)
       || !['architecture', 'book', 'subjects'].includes(entry.domain)
       || !['none', 'one', 'unordered-nonempty'].includes(entry.cardinality) || (entry.cardinality === 'none') !== (entry.subjects.length === 0)

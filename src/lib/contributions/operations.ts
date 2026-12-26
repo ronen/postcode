@@ -18,6 +18,7 @@ export interface ContributionOperation extends Omit<DialogOperation, 'contract'>
   readonly domain: InvestigationDomain | 'subjects';
   readonly subject: 'module' | 'selected-content' | 'project' | 'architecture-set' | 'book-set' | 'node' | 'page' | 'none';
   readonly identity?: InvestigationContract['identity'];
+  readonly maintenance?: InvestigationContract['maintenance'];
   readonly firstAnswer?: InvestigationContract['firstAnswer'];
   readonly answerDesignationScope?: InvestigationContract['answerDesignationScope'];
   readonly parameters?: InvestigationContract['parameters'];
@@ -35,6 +36,7 @@ export interface ContributionOperation extends Omit<DialogOperation, 'contract'>
 export function operationContracts(operations: ContributionOperationCatalog): InvestigationCatalog {
   return Object.fromEntries(Object.values(operations).map(operation => [operation.id, {
     id: operation.id, audience: operation.audience, domain: operation.domain,
+    ...(operation.maintenance ? { maintenance: operation.maintenance } : {}),
     ...(operation.identity ? { identity: operation.identity } : {}), ...(operation.firstAnswer ? { firstAnswer: operation.firstAnswer } : {}),
     ...(operation.answerDesignationScope ? { answerDesignationScope: operation.answerDesignationScope } : {}),
     subjects: operation.subject === 'none' ? [] : operation.subject === 'module' ? ['module'] : operation.subject === 'project' ? ['scope']
