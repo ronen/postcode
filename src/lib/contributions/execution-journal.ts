@@ -1,3 +1,4 @@
+import { isBookSurvey } from './book-assessment.js';
 import { identityReference, recordId } from '../identity.js';
 import type { RecordId } from '../records.js';
 import { list, record, text } from './catalog.js';
@@ -194,7 +195,7 @@ export class ExecutionJournal {
     } else if (input.kind === 'source-relevance') {
       record(input, ['kind', 'acquisition', 'explanation'], 'source relevance');
       content = { kind: input.kind, acquisition: acquisition(handle, input.acquisition), explanation: text(input.explanation, 'source relevance') };
-    } else if (input.kind === 'book-survey' && this.ledger.invocation(handle.invocation!).request.operation === 'book-survey'
+    } else if (input.kind === 'book-survey' && isBookSurvey(this.ledger.invocation(handle.invocation!).request.operation)
       && handle.domain === 'book') {
       record(input, ['kind', 'territory', 'perspectives', 'limitations', 'acquisitions'], 'survey progress');
       const perspectives = list(input.perspectives, 'perspectives').map(value => text(value, 'perspective'));

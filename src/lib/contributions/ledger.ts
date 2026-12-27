@@ -755,7 +755,9 @@ export class ContributionLedger {
   registerInquiry(producer: ProductionHandle, request: InvocationRequest) {
     this.#owns(producer);
     const origin = producer.invocation ? this.investigation(this.invocation(producer.invocation).request.operation) : undefined;
-    const target = this.#authorizeOrganizer(request, origin);
+    const local = this.maintained && origin?.id === 'node-characterization'
+      && request.operation === 'local-book-survey' && origin.registrations?.includes(request.operation);
+    const target = local ? this.investigation(request.operation)! : this.#authorizeOrganizer(request, origin);
     // Page prerequisites must be checked before the underlying question becomes visible.
     const registered = target.audience === 'human-facing' ? this.#registerPage(request, producer)
       : { ...this.invoke(request, { producer }), node: null };

@@ -112,11 +112,10 @@ test('application survey recovers progress after interruption and repairs missin
     const reports = startup.responses.find(value => value.tool === 'contribution' && value.kind === 'reports');
     assert.ok(reports?.tool === 'contribution');
     assert.deepEqual((reports.value as { entries: { kind: string }[] }).entries.map(report => report.kind),
-      ['work-note', 'source-relevance', 'book-survey']);
+      ['book-survey']);
     const orientation = inputs[0]!.responses.find(value => value.tool === 'evidence')!.acquisitions![0]!;
     const history = (reports.value as { entries: { acquisition?: number; acquisitions?: number[] }[] }).entries;
-    assert.equal(history[1]!.acquisition, orientation.index);
-    assert.deepEqual(history[2]!.acquisitions, [orientation.index]);
+    assert.deepEqual(history[0]!.acquisitions, [orientation.index]);
     assert.equal(inputs[start + 1]!.review, undefined);
     assert.equal(inputs[start + 1]!.responses[0]!.tool, 'invalid-submission');
     assert.equal(result.kind, 'answer');
@@ -125,7 +124,7 @@ test('application survey recovers progress after interruption and repairs missin
     const inspected = await session.book.inquiry(startup.request.result);
     assert.equal(inspected.settlement.status, 'settled');
     assert.equal(inspected.assessments.length, 1);
-    assert.equal(inspected.reports.entries.length, 3);
+    assert.deepEqual(inspected.reports.entries.map(report => report.kind), ['work-note', 'source-relevance', 'book-survey']);
     assert.equal(inspected.attempts.length, 2);
     assert.deepEqual(inspected.assessments[0]!.values[0]!.entries, inspected.settlement.basis[0]!.assessment!.values[0]!.entries);
     const pending = await session.book.inquiry(nested[0]!.request.result);
@@ -652,4 +651,90 @@ test('whole links project by owning endpoint and only accepted placement changes
   assert.equal(access.inspect(storage.id, true).associations.length, 3);
   assert.deepEqual(projection.relationships[0]!.associations[0]!.address, first);
   ledger.abandon(survey, 'End of placement fixture');
+});
+
+test('a local survey can advise a suspended characterization before any page or global answer exists', async t => {
+  const root = temporaryDirectory(t, 'postcode-local-');
+  cpSync(source, root, { recursive: true });
+  execFileSync('git', ['init', '--quiet', root]);
+  const calls: DialogInput[] = [];
+  let page: import('../src/lib/contributions/model.js').BookNodeId;
+  const nodeRequest = (operation: string) => ({ operation, subjects: [{ kind: 'book-object', object: page }] });
+  const agent: DialogAgent = { identity: { provider: 'test', model: 'controlled', configuration: {}, origin: 'scripted' },
+    open() {
+      let turn = 0;
+      let review: NonNullable<DialogInput['review']>;
+      return { close() {}, async exchange(input): Promise<DialogReply> {
+        const { operation, result } = input.request;
+        calls.push(input);
+        if (input.review) review = input.review;
+        turn++;
+        if (operation === 'book-survey') {
+          if (turn === 1) return { kind: 'tools', requests: [{ kind: 'evaluate', request: nodeRequest('node-characterization') }] };
+          return { kind: 'ended' };
+        }
+        const local = operation === 'local-book-survey';
+        const survey = nodeRequest('local-book-survey');
+        if (turn === 1) {
+          if (!local) return { kind: 'tools', requests: [{ kind: 'register-inquiry', request: survey }] };
+          const characterization = input.responses.find(value => value.tool === 'contribution' && value.kind === 'assessment');
+          assert.ok(characterization?.tool === 'contribution');
+          const target = binding((characterization.value as { attribute: Attribute }).attribute);
+          return { kind: 'tools', requests: [
+            { kind: 'advise', advice: { target, grounds: 'Distinguish recovery from initialization.' } },
+            { kind: 'evaluate', fresh: true, request: nodeRequest('node-characterization') },
+          ] };
+        }
+        if (!local && turn === 2) {
+          const registered = input.responses[0]!;
+          assert.equal(registered.tool, 'contribution');
+          const target = binding((registered.value as { answers: Attribute }).answers);
+          return { kind: 'tools', requests: [{ kind: 'evaluate', request: survey, fresh: true,
+            advice: { target, grounds: 'Check recovery context for the prospective page.' } }] };
+        }
+        const objections = local ? review.advisories : input.newAdvisories!;
+        const assessment = { previous: null, acknowledged: true,
+          responses: objections.map(advice => ({ advisory: advice.id, outcome: 'accept', reason: 'Limit placement claims to initialization.' })),
+          values: review.definitions.map(definition => ({ target: binding(definition), scope: 'Counter initialization', confirm: [],
+            grounds: 'No evidence of a separate recovery mechanism.', limitations: ['Prospective page.'] })) };
+        const item = local ? { key: 'answer', type: 'book-survey-coverage', body: { coverage: 'Examined the counter page inquiry.',
+          limitations: ['Prospective page.'], unresolvedLeads: ['Recovery'], stoppingReason: 'No recovery evidence yet.' } }
+          : { key: 'answer', type: 'node-characterization', body: { summary: 'Cover initialization only.',
+            grounds: ['The page asks about the counter.'], uncertainties: ['Recovery.'] } };
+        return { kind: 'submit', contribution: { assessment, investigrams: [{ key: 'work', qualification: caveat, items: [item],
+          declarations: [{ key: 'answer', operation: 'add', target: { kind: 'result', result }, members: [member('answer')], grounds }] }] } };
+      } };
+    } };
+  const opened = await openApplication({ configPath: path.join(root, 'tsconfig.json') }, { investigation: { agent } },
+    { lenses: {}, operations, evaluationRepertoires: { 'book-survey': ['node-characterization'],
+      'node-characterization': ['local-book-survey'], 'local-book-survey': ['node-characterization'] },
+      repertoire: [{ operation: 'guide', implementation: 'dialog' }] });
+  assert.equal(opened.status, 'opened');
+  const { session } = opened;
+  try {
+    const node = await session.book.registerPage(request('guide'));
+    assert.equal(node.kind, 'page-node');
+    page = node.id;
+    await session.execute({ kind: 'book-survey' });
+    const local = calls.filter(input => input.request.operation === 'local-book-survey');
+    const caller = calls.filter(input => input.request.operation === 'node-characterization');
+    assert.equal(local.length, 2, JSON.stringify(calls.at(-1)?.responses).slice(0, 500));
+    assert.equal(local[0]!.review!.advisories[0]!.grounds, 'Check recovery context for the prospective page.');
+    assert.ok(local[0]!.responses.filter(r => r.tool === 'contribution' && r.kind === 'assessment')
+      .every(r => r.tool === 'contribution' && r.purposes?.[0] === 'guidance'));
+    const refusal = local[1]!.responses[1]!;
+    assert.equal(refusal.tool, 'evaluation');
+    assert.equal(refusal.report.disposition, 'declined');
+    assert.equal(refusal.report.reason, 'active-chain');
+    assert.equal(caller[2]!.newAdvisories![0]!.grounds, 'Distinguish recovery from initialization.');
+    for (const input of [local[0]!, caller[0]!]) {
+      const history = await session.book.inquiry(input.request.result);
+      assert.equal(history.advice.entries[0]!.disposition!.outcome, 'accept');
+      assert.equal(history.assessments.length, 1);
+      assert.deepEqual(history.assessments[0]!.support, []);
+      assert.equal(history.settlement.status, 'settled');
+    }
+    assert.equal((await session.book.inquiry(node.result)).assessments.length, 0);
+    assert.equal((await session.book.inquiry(calls[0]!.request.result)).assessments.length, 0);
+  } finally { await session.close(); }
 });

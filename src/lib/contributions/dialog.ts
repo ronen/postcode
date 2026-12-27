@@ -5,7 +5,8 @@ import type { DeliveryPurpose, InvestigationDomain, NoticeRoutes } from './model
 import { maximumPageEntries, startupCatalogueLimits, type PageRequest, type PartRequest } from './acquisition.js';
 import { addressKey, itemKey } from './model.js';
 import type { ProductionHandle } from './production.js';
-import { isFocusedInvestigation } from './book-assessment.js';
+import { previewOrganization } from './book-startup.js';
+import { isBookSurvey, isFocusedInvestigation } from './book-assessment.js';
 import { untilAborted } from '../execution-wait.js';
 import { SupportLost } from './execution-journal.js';
 import { SubmissionRepairs } from './partial-retention.js';
@@ -250,7 +251,7 @@ export async function conductDialog(options: DialogOptions): Promise<DialogExecu
   const attempt = recordId(ledger.session, 'production', [operation.method, randomUUID()]);
   const handle = ledger.begin({ producer: { mechanism: 'agentic', method: operation.method, agent: { ...identity } }, invocation: invocation.id, id: attempt });
   const instructions = ledger.maintained ? [operation.objective, operation.guidance,
-    ['book-survey', 'page-situation'].includes(operation.id)
+    isBookSurvey(operation.id)
       ? 'Optional vocabulary previews are guidance. Request {kind:"discovery",scope:{kind:"tag-families"}} or {kind:"discovery",scope:{kind:"family-tags",focus}}. A listing supplies no content.'
       : undefined,
     'Only request additional inventories when needed. For registered inquiry counts use {kind:"support-discovery",scope:{kind:"questions",investigation:operationName}}. For a module’s visible attributes use support-catalogue alone.',
@@ -355,7 +356,7 @@ export async function conductDialog(options: DialogOptions): Promise<DialogExecu
   let unguardedStartup = 0;
   const chargeTool = () => {
     alive();
-    const guarded = !startup || isFocusedInvestigation(operation.id) || ['book-survey', 'page-situation'].includes(operation.id);
+    const guarded = !startup || isFocusedInvestigation(operation.id) || isBookSurvey(operation.id) || operation.id === 'page-situation';
     if (guarded && toolCalls >= bounds.toolCalls) {
       budget?.require('steps');
       budget?.require('toolCalls');
@@ -386,13 +387,13 @@ export async function conductDialog(options: DialogOptions): Promise<DialogExecu
     const acquisitions = handle.acquisitionsSince(start);
     return acquisitions.length ? { acquisitions } : {};
   };
-  const briefDeliveries = new Map<DialogResponse, () => DialogResponse>();
+  const bindingDeliveries = new Map<DialogResponse, () => DialogResponse>();
   const contribution = (tool: ContributionTool, roles: readonly DeliveryPurpose[] = ['support'], component?: string,
     startupLimit?: number): DialogResponse => {
     startupAcquisition();
     const work = options.work?.evidence({ kind: 'contribution', request: tool }, attempt), start = handle.checkpoint();
     let purposes: readonly DeliveryPurpose[] = ledger.maintained && (['advisory-history', 'reports', 'execution-report', 'advise', 'establish-account-node', 'establish-brief',
-      'register-inquiry', 'discovery', 'attribute-catalogue', 'entity-context', 'report-source', 'metadata'].includes(tool.kind) || startup && operation.id === 'book-survey') ? ['guidance']
+      'register-inquiry', 'discovery', 'attribute-catalogue', 'entity-context', 'report-source', 'metadata'].includes(tool.kind) || startup && isBookSurvey(operation.id)) ? ['guidance']
       : tool.kind === 'review-inventory' || tool.kind === 'review-entry' || tool.kind === 'review-member' ? ['historical-review']
       : tool.kind.startsWith('examine-') ? ['fixed-examination'] : roles;
     const fixedWhole = tool.kind === 'contribution' && purposes.includes('fixed-examination') ? tool.investigram : undefined;
@@ -487,14 +488,17 @@ export async function conductDialog(options: DialogOptions): Promise<DialogExecu
       }
       return result;
     };
-    if (response.tool === 'contribution' && response.kind === 'establish-brief') {
+    if (ledger.maintained && response.tool === 'contribution' && (response.kind === 'establish-brief' || response.kind === 'register-inquiry')) {
       // Registration takes effect in order. Stage the returned definition only
       // after the batch so no subsequent action can use or retain it early.
-      const definition = response.value as ReturnType<ContributionLedger['establishBrief']>;
-      briefDeliveries.set(response, () => {
+      const registered = response.kind === 'register-inquiry' ? response.value as ReturnType<ContributionLedger['registerInquiry']> : null;
+      const definition = registered ? ledger.attribute(registered.result.id, 'answers')
+        : response.value as ReturnType<ContributionLedger['establishBrief']>;
+      bindingDeliveries.set(response, () => {
         const first = handle.checkpoint().deliveries;
         return finish(bounded(() => handle.forPurposes(purposes, () => ({
-          ...response, value: handle.definition(definition.informand, definition.key), ...receipts(first),
+          ...response, value: registered ? { ...registered, answers: handle.definition(definition.informand, definition.key) }
+            : handle.definition(definition.informand, definition.key), ...receipts(first),
         }))), first);
       });
       return response;
@@ -721,7 +725,7 @@ export async function conductDialog(options: DialogOptions): Promise<DialogExecu
     const focused = isFocusedInvestigation(operation.id);
     const revisiting = fresh || priorAnswers.length > 0;
     if (ledger.maintained) {
-      if (operation.id === 'book-survey') responses.push(contribution({ kind: 'reports', selection: { inquiry: invocation.result } }, ['guidance']));
+      if (isBookSurvey(operation.id)) responses.push(contribution({ kind: 'reports', selection: { inquiry: invocation.result, kind: 'book-survey' } }, ['guidance']));
     } else if (focused) {
       const scope = { kind: 'result' as const, result: invocation.result };
       responses.push(contribution({ kind: 'inventory', scope, inventory: 'all-history' }, ['historical-review']));
@@ -767,7 +771,7 @@ export async function conductDialog(options: DialogOptions): Promise<DialogExecu
       const items = previous.partial.retained.filter(address => invocation.domain === 'book' || ledger.item(address).domain === 'architecture');
       responses.push({ tool: 'prior-partial-content', items: items.slice(0, 32), total: items.length });
     }
-    if (['book-survey', 'page-situation'].includes(operation.id)) {
+    if (isBookSurvey(operation.id) || operation.id === 'page-situation' || ledger.maintained && operation.id === 'node-characterization') {
       // Compact startup shares delivery/exposure and work accounting with ordinary tools.
       // Withheld content never becomes producer knowledge, and its acquisition remains reported.
       let startupCharacters = 0;
@@ -781,20 +785,24 @@ export async function conductDialog(options: DialogOptions): Promise<DialogExecu
         return null;
       };
       if (operation.id === 'book-survey') await appendStartup(() => evidence({ kind: 'orientation' }));
-      const tags = await appendStartup(() => contribution({ kind: 'discovery', scope: { kind: 'book-objects', objectKind: 'tags' }, limit: 12 }));
-      if (tags?.tool === 'contribution') for (const entry of (tags.value as import('./discovery.js').DiscoveryPage).entries) {
-        await appendStartup(() => contribution({ kind: 'book-object', object: entry.identity as BookObjectId }));
-        await appendStartup(() => contribution({ kind: 'inventory', scope: { kind: 'book-object', object: entry.identity as BookObjectId, role: 'description' }, inventory: 'current-only' }));
-        const descriptions = ledger.associations({ kind: 'book-object', object: entry.identity as BookObjectId, role: 'description' }, 'current');
-        for (const description of descriptions.slice(0, 2)) await appendStartup(() => contribution({ kind: 'entry', entry: description.address, content: true }));
-        if (descriptions.length > 2) responses.push({ tool: 'unavailable', limitations: ['Only the first two qualified descriptions of this tag were supplied; additional exact uses remain available through its description inventory.'] });
-      }
-      await appendStartup(() => contribution({ kind: 'discovery', scope: { kind: 'questions', investigation: 'organizing-focus' }, limit: 8 }));
-      await appendStartup(() => contribution({ kind: 'discovery', scope: { kind: 'questions', investigation: 'book-survey' }, limit: 1 }));
-      // Book Survey reviews its own prior answers above. Only Page Situation needs coverage as support.
-      if (operation.id === 'page-situation') {
-        const survey = ledger.questions('book-survey')[0];
-        if (survey) await appendStartup(() => contribution({ kind: 'designations', result: survey.result, content: true }));
+      if (ledger.maintained) {
+        await previewOrganization(ledger, invocation, tool => appendStartup(() => contribution(tool, ['guidance'])));
+      } else {
+        const tags = await appendStartup(() => contribution({ kind: 'discovery', scope: { kind: 'book-objects', objectKind: 'tags' }, limit: 12 }));
+        if (tags?.tool === 'contribution') for (const entry of (tags.value as import('./discovery.js').DiscoveryPage).entries) {
+          await appendStartup(() => contribution({ kind: 'book-object', object: entry.identity as BookObjectId }));
+          await appendStartup(() => contribution({ kind: 'inventory', scope: { kind: 'book-object', object: entry.identity as BookObjectId, role: 'description' }, inventory: 'current-only' }));
+          const descriptions = ledger.associations({ kind: 'book-object', object: entry.identity as BookObjectId, role: 'description' }, 'current');
+          for (const description of descriptions.slice(0, 2)) await appendStartup(() => contribution({ kind: 'entry', entry: description.address, content: true }));
+          if (descriptions.length > 2) responses.push({ tool: 'unavailable', limitations: ['Only the first two qualified descriptions of this tag were supplied; additional exact uses remain available through its description inventory.'] });
+        }
+        await appendStartup(() => contribution({ kind: 'discovery', scope: { kind: 'questions', investigation: 'organizing-focus' }, limit: 8 }));
+        await appendStartup(() => contribution({ kind: 'discovery', scope: { kind: 'questions', investigation: 'book-survey' }, limit: 1 }));
+        // Book Survey reviews its own prior answers above. Only Page Situation needs coverage as support.
+        if (operation.id === 'page-situation') {
+          const survey = ledger.questions('book-survey')[0];
+          if (survey) await appendStartup(() => contribution({ kind: 'designations', result: survey.result, content: true }));
+        }
       }
     }
     startup = false;
@@ -946,9 +954,9 @@ export async function conductDialog(options: DialogOptions): Promise<DialogExecu
         responses.push(!tool ? { tool: 'unavailable', limitations: ['Malformed or unsupported tool request; required addresses and fields must have the stated shapes. Paths and arbitrary reads are not permitted.'] }
           : contributionTools.includes(tool.kind) ? contribution(tool as ContributionTool) : await wait(() => evidence(tool as EvidenceQuery)));
       }
-      if (briefDeliveries.size) {
-        responses = responses.map(response => briefDeliveries.get(response)?.() ?? response);
-        briefDeliveries.clear();
+      if (bindingDeliveries.size) {
+        responses = responses.map(response => bindingDeliveries.get(response)?.() ?? response);
+        bindingDeliveries.clear();
       }
     }
   } catch (error) {

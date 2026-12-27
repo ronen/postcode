@@ -1,3 +1,4 @@
+import { isBookSurvey } from './book-assessment.js';
 import { canonical } from '../identity.js';
 import type { RecordId } from '../records.js';
 import type { Assessment } from './assessment.js';
@@ -72,10 +73,10 @@ export function permitsSupport(ledger: ContributionLedger, recipient: QueryResul
   const to = ledger.invocation(ledger.result(recipient).origin);
   if (from.domain === 'architecture') return true;
   if (to.domain !== 'book') return false;
+  if (isBookSurvey(to.request.operation)) return false;
   switch (to.request.operation) {
-    case 'book-survey': case 'page-situation': return false;
     case 'organizing-focus': case 'node-characterization': return from.request.operation === 'organizing-focus';
-    default: return ['book-survey', 'page-situation', 'organizing-focus', 'node-characterization'].includes(from.request.operation);
+    default: return isBookSurvey(from.request.operation) || ['organizing-focus', 'node-characterization'].includes(from.request.operation);
   }
 }
 

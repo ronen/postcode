@@ -1,3 +1,4 @@
+import { isBookSurvey } from './book-assessment.js';
 import type { Referent } from './referents.js';
 import { AcquisitionPages, catalogueDefinition, type InventoryCoverage, type PageRequest, type PartRequest } from './acquisition.js';
 import type { Attribute, Informand } from './attributes.js';
@@ -619,7 +620,7 @@ export class ProductionHandle {
     if (!this.#ledger.maintained) return false;
     if (scope.kind === 'nodes-by-tag' || scope.kind === 'relationships') return true;
     return (scope.kind === 'tag-families' || scope.kind === 'family-tags') && !!this.invocation
-      && ['book-survey', 'page-situation'].includes(this.#ledger.invocation(this.invocation).request.operation);
+      && isBookSurvey(this.#ledger.invocation(this.invocation).request.operation);
   }
 
   discoverScope(scope: DiscoveryScope, options: { readonly limit?: number; readonly continuation?: string } = {}): import('./discovery.js').DiscoveryPage {

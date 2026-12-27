@@ -66,6 +66,8 @@ export function captureInvestigations(catalog: InvestigationCatalog): Investigat
       if (!Array.isArray(names) || new Set(names).size !== names.length) throw new Error('Invalid account permission list');
       for (const name of names) {
         const contract = typeof name === 'string' && Object.hasOwn(captured, name) ? captured[name] : undefined;
+        if (maintained && entry.id === 'node-characterization' && entry.domain === 'book' && names === entry.registrations
+          && contract?.id === 'local-book-survey' && contract.authority === 'book-organizer' && contract.subjects.includes('book-node')) continue;
         if (entry.authority !== 'book-organizer' || contract?.audience !== 'agent-facing' || contract.authority !== 'book-account'
           || contract.domain === 'subjects') throw new Error('Account permissions require a fixed-domain agent-facing book-account contract');
       }
@@ -118,6 +120,9 @@ export function normalizeInquiry(ledger: InquiryBasis, request: InvocationReques
     if (typeof value !== 'string' || !value.trim() || rule.choices && !rule.choices.includes(value)) fail('Unsupported investigation parameter value');
   }
   if (contract.id === 'book-survey' && (request.context.length || request.subjects[0]?.role !== null)) fail('Book survey has only the configured project subject, without additional selected context or roles');
+  if (contract.id === 'local-book-survey' && (request.subjects[0]?.role !== null || request.context.length)) {
+    fail('Local Book Survey takes only the identified map node');
+  }
   if (contract.id === 'node-characterization') {
     if (request.subjects[0]?.role !== null || request.context.length) fail('Node Characterization takes only the identified map node');
   }

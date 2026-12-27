@@ -2,6 +2,10 @@ import { addressKey } from './model.js';
 import type { ContributionLedger } from './ledger.js';
 import type { AssociationDeclaration, BookNodeId, BookObjectId, ContentItem, Declaration, ItemAddress, BookObject, Invocation, InvocationRequest, Investigram, QueryResultId, SubmissionProblem } from './model.js';
 
+export function isBookSurvey(operation: string) {
+  return operation === 'book-survey' || operation === 'local-book-survey';
+}
+
 export function isFocusedInvestigation(operation: string) {
   return operation === 'organizing-focus' || operation === 'node-characterization';
 }
