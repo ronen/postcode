@@ -11,7 +11,7 @@ export function attributionKey(target: Attribution['target']) {
 
 /** A replacement changes only the attribution at a reviewed address. The
  * immutable item or declaration still records its original citations. */
-function changes(input: unknown, itemRef: (value: unknown) => ItemAddress) {
+function changes(input: unknown, itemRef: (value: unknown) => ItemAddress, resolves: (id: RecordId) => boolean) {
   const result = new Map<string, Attribution>();
   if (input === undefined) return result;
   for (const value of list(input, 'citation replacements')) {
@@ -21,7 +21,11 @@ function changes(input: unknown, itemRef: (value: unknown) => ItemAddress) {
     if (('item' in ref) === ('declaration' in ref)) throw new InvalidContribution('Expected an item or entry grounds');
     const target = 'item' in ref ? { investigram, item: text(ref.item, 'item') } : { investigram, declaration: text(ref.declaration, 'entry') };
     const support = list(raw.support, 'cited items').map(itemRef);
-    const evidence = list(raw.evidence, 'program evidence').map(id => text(id, 'record') as RecordId);
+    const evidence = list(raw.evidence, 'program evidence').map(value => {
+      const id = text(value, 'record') as RecordId;
+      if (!resolves(id)) throw new InvalidContribution('Unknown program evidence reference');
+      return id;
+    });
     if (result.has(attributionKey(target))) throw new InvalidContribution('Duplicate citation replacement');
     result.set(attributionKey(target), { target, support, evidence });
   }
@@ -52,7 +56,7 @@ export function validateAssessmentEvidence(handle: ProductionHandle, inquiry: Qu
     }
   };
   const prior = new Map(ledger.assessment(inquiry)?.citations.map(value => [attributionKey(value.target), value]));
-  const edits = changes(replacements, itemRef);
+  const edits = changes(replacements, itemRef, resolves);
   const current = new Map<string, Attribution>(), submitted = new Map<string, Attribution>();
   const include = (target: Attribution['target'], source: Pick<ContentItem, 'support' | 'evidence'>) => {
     submitted.set(attributionKey(target), { target, evidence: source.evidence, support: source.support });
@@ -67,18 +71,22 @@ export function validateAssessmentEvidence(handle: ProductionHandle, inquiry: Qu
     }
   }
 
-  // Follow citations only into this submission or content the maintainer
-  // reviewed with the prior value. Prior authorship alone confers no receipt.
   const reaffirm = (target: Attribution['target']) => {
     const id = attributionKey(target);
     if (current.has(id)) return;
-    const source = submitted.get(id) ?? prior.get(id);
+    let source = submitted.get(id) ?? prior.get(id);
+    // Only an explicit selection can bring back an earlier, unassessed item.
+    // Recheck its original attribution unless the investigator replaces it.
+    if (!source && 'item' in target) {
+      const earlier = ledger.earlierItem(inquiry, target);
+      if (earlier) source = { target, support: earlier.support, evidence: earlier.evidence };
+    }
     if (!source) {
       if (!received.has(id)) gap('Acquire the selected external item as evidence');
       return;
     }
     const value = edits.get(id) ?? source;
-    if (prior.has(id)) {
+    if (!submitted.has(id)) {
       edits.delete(id);
       if ('item' in target) for (const dependency of ledger.item(target).associationDependencies) requireEntry(dependency.association);
     }
@@ -94,7 +102,7 @@ export function validateAssessmentEvidence(handle: ProductionHandle, inquiry: Qu
       else reaffirm(member.item);
     }
   }
-  if (edits.size) throw new InvalidContribution('Replace citations only on reviewed, reaffirmed items or grounds');
+  if (edits.size) throw new InvalidContribution('Replace citations only on reviewed or reselected items or grounds');
 
   const checking = new Set<string>(), checked = new Set<string>();
   const check = (id: string, source: Attribution) => {
@@ -105,12 +113,12 @@ export function validateAssessmentEvidence(handle: ProductionHandle, inquiry: Qu
       if ('item' in source.target) withheld.set(id, reason);
       gap(reason);
     };
-    for (const record of source.evidence) if (!evidence.has(record) || !resolves(record)) missing('Reacquire cited program evidence');
+    for (const record of source.evidence) if (!evidence.has(record)) missing('Reacquire cited program evidence');
     for (const citation of source.support) {
       const ref = itemKey(citation), local = current.get(ref) ?? submitted.get(ref);
       if (local) {
         check(ref, local);
-        if (prior.has(ref)) withheld.set(id, 'Requires an unpublished reaffirmation');
+        if (!submitted.has(ref)) withheld.set(id, 'Requires an unpublished reaffirmation');
       } else if (!received.has(ref)) missing('Acquire cited material as eligible evidence in this execution');
     }
     checking.delete(id);

@@ -424,6 +424,11 @@ export class ContributionLedger {
   native(native: NativeIdentity): EntityId | undefined { return this.#natives.get(canonical(native)); }
   /** The contribution already established for a provider contribution key; equivalent recomputation reuses it. */
   established(providerKey: string): InvestigramId | undefined { return this.#providerKeys.get(providerKey); }
+  earlierItem(inquiry: QueryResultId, address: ItemAddress) {
+    const owner = this.#investigrams.get(address.investigram);
+    const invocation = owner && this.production(owner.production).invocation;
+    if (invocation && this.invocation(invocation).result === inquiry) return this.item(address);
+  }
   investigram(id: InvestigramId): Investigram { return this.#investigrams.get(id) ?? this.#missing('investigram', id); }
   investigrams(): readonly Investigram[] { return [...this.#investigrams.values()]; }
   item(address: ItemAddress): ContentItem { return this.#items.get(itemKey(address)) ?? this.#missing('content item', itemKey(address)); }

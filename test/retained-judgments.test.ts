@@ -17,7 +17,7 @@ import { attemptAnswers } from '../src/lib/contributions/outcomes.js';
 import type { Referent } from '../src/lib/contributions/referents.js';
 import { MemoryProgramRecordStore } from '../src/lib/memory-store.js';
 import { assess } from './assessment-helpers.js';
-import { agentic, caveat, createLedger, session, submit as unassessed, submitted, tableContract } from './contribution-helpers.js';
+import { agentic, caveat, createLedger, evidenceRecord, session, submit as unassessed, submitted, tableContract } from './contribution-helpers.js';
 
 function submit(...[ledger, producer, items, options]: Parameters<typeof unassessed>) {
   if (!ledger.maintained) return unassessed(ledger, producer, items, options);
@@ -39,7 +39,7 @@ const account = { kind: 'item', item: { investigram: { local: 'work' }, item: 'a
 function setup() {
   const store = new MemoryProgramRecordStore();
   store.put([{ kind: 'session', id: session, session, method: 'test/session@1', methods: ['test/session@1'] }]);
-  const ledger = new ContributionLedger({ session, investigations, catalog: new ContentCatalog([proseContract, tableContract, identificationContract]) });
+  const ledger = new ContributionLedger({ session, investigations, resolvesRecord: id => id === evidenceRecord, catalog: new ContentCatalog([proseContract, tableContract, identificationContract]) });
   const { invocation, result } = ledger.invoke(request('survey'));
   const target = { kind: 'result', result: result.id } as const;
   const member = { kind: 'association', association: { investigram: { local: 'work' }, declaration: 'define' } } as const;
@@ -677,4 +677,102 @@ test('a long dialog receives one full review and only the new advisory on a late
   const deliveries = execution.production.deliveries;
   assert.equal(deliveries.filter(value => value.kind === 'item').length, 50);
   assert.deepEqual(inputs[0]!.review!.acquisitions, deliveries.map(({ kind }, index) => ({ kind, index })));
+});
+
+test('reselecting undesignated and displaced items checks the original or replacement citations afresh', () => {
+  const { ledger, entry, item } = populated();
+  const peer = ledger.invoke(request('peer')).invocation;
+  const target = { kind: 'result' as const, result: peer.result };
+  const earlier = submit(ledger, agentic(), handle => {
+    handle.association(entry, { content: true });
+    return [{ key: 'draft', qualification: caveat, items: [
+      { key: 'detail', type: 'prose', body: { text: 'The account mentions timeouts.' }, support: [item] },
+    ] }];
+  }, { invocation: peer.id });
+  const detail = earlier.item('draft', 'detail');
+  const answer: SubmittedInvestigram = { key: 'work', qualification: caveat,
+    declarations: [{ key: 'answer', operation: 'add', target, members: [{ kind: 'item', item: detail }], grounds }] };
+  const fresh = () => ledger.begin({ producer: agentic(), invocation: ledger.invoke(request('peer'), { fresh: true }).invocation.id });
+  const first = fresh();
+  first.item(detail);
+  const proposal = assess(first, [answer], grounds.text);
+  const select = () => ledger.accept([{ production: first, contribution: { investigrams: [answer], assessment: proposal } }]);
+  assert.throws(select, /Acquire cited material/);
+  first.member(entry, item);
+  const designation = submitted(select(), first).use('work', 'answer');
+  assert.deepEqual(ledger.association(designation).declaration.members, [{ kind: 'item', item: detail }]);
+  submit(ledger, agentic(), [{ key: 'retire', qualification: caveat, declarations: [
+    { key: 'retire', operation: 'withdraw', displaces: [designation], grounds },
+  ] }], { invocation: ledger.invoke(request('peer'), { fresh: true }).invocation.id });
+  assert.deepEqual(ledger.assessment(peer.result)!.citations, []);
+
+  const later = fresh();
+  later.item(detail);
+  const retry = assess(later, [answer], grounds.text);
+  const reselect = (record: string) => ledger.accept([{ production: later, contribution: { investigrams: [answer],
+    assessment: { ...retry, citations: [{ target: detail, support: [], evidence: [record] }] } } }]);
+  assert.throws(() => reselect(evidenceRecord), /Reacquire cited program evidence/);
+  later.supplied([evidenceRecord]);
+  reselect(evidenceRecord);
+  assert.deepEqual(ledger.assessment(peer.result)!.citations.find(value => 'item' in value.target)?.evidence, [evidenceRecord]);
+  assert.deepEqual(ledger.item(detail).support, [item]);
+  assert.equal(ledger.standing(designation).state, 'displaced');
+  assert.equal(ledger.investigram(detail.investigram).production, earlier.handle.id);
+
+  const other = ledger.begin({ producer: agentic(), invocation: ledger.invoke(request('required')).invocation.id });
+  other.item(detail);
+  const foreign = { ...answer, declarations: [{ key: 'answer', operation: 'add' as const,
+    target: { kind: 'result' as const, result: ledger.invocation(other.invocation!).result },
+    members: [{ kind: 'item' as const, item: detail }], grounds }] };
+  assert.throws(() => ledger.accept([{ production: other, contribution: {
+    investigrams: [foreign], assessment: assess(other, [foreign], grounds.text) } }]), /selected external item/);
+  ledger.abandon(other, 'No independent receipt');
+});
+
+test('a nonexistent program record in a replacement prevents any partial retention', () => {
+  const { ledger, item } = populated();
+  const handle = ledger.begin({ producer: agentic(), invocation: ledger.invoke(request('survey'), { fresh: true }).invocation.id });
+  const independent = { key: 'note', qualification: caveat, items: [{ key: 'note', type: 'prose', body: { text: 'Independent.' } }] };
+  const proposal = assess(handle, [independent], grounds.text);
+  const publish = (id: string) => ledger.accept([{ production: handle, contribution: { investigrams: [independent],
+    assessment: { ...proposal, citations: [{ target: item, support: [], evidence: [id] }] } } }]);
+  assert.throws(() => publish('missing'), (error: unknown) =>
+    error instanceof InvalidContribution && !(error instanceof SubmissionShortfall) && /Unknown program evidence/.test(error.message));
+  assert.throws(() => publish(evidenceRecord), SubmissionShortfall);
+  ledger.abandon(handle, 'No publication');
+});
+
+test('a fresh dialog can select a partial item by its original address with reacquired support', async () => {
+  const { ledger, store, item, entry } = populated();
+  const first = ledger.begin({ producer: agentic(), invocation: ledger.invoke(request('required')).invocation.id });
+  first.member(entry, item);
+  const work = { key: 'work', qualification: caveat, items: [
+    { key: 'detail', type: 'prose', body: { text: 'Recovery is discussed.' }, support: [item] },
+  ] };
+  assert.throws(() => ledger.accept([{ production: first, contribution: {
+    investigrams: [work], assessment: assess(first, [work], grounds.text) } }]), (error: unknown) => {
+    assert.ok(error instanceof SubmissionShortfall);
+    error.retain(1, { kind: 'contract-shortfall', problems: error.problems });
+    return true;
+  });
+  const retained = ledger.production(first.id).partial!.retained[0]!;
+  const fresh = ledger.invoke(request('required'), { fresh: true }).invocation;
+  const execution = await conductDialog({ ledger, store, evidence: { lookup: id => store.lookup(id), query() { throw new Error('Unexpected query'); } },
+    operation: { id: 'required', method: 'test/required@1', objective: 'Finish the answer.' }, invocation: fresh.id, check: async () => {},
+    agent: { identity: { provider: 'test', model: 'controlled', origin: 'scripted', configuration: {} },
+      open: () => ({ close() {}, async exchange(input): Promise<DialogReply> {
+        if (input.review) {
+          const partial = input.responses.find(response => response.tool === 'prior-partial-content')!;
+          assert.deepEqual(partial.items, [retained]);
+          return { kind: 'tools', requests: [{ kind: 'item', item: partial.items[0] }, { kind: 'member', entry, item }] };
+        }
+        assert.deepEqual(input.responses.map(value => value.tool), ['contribution', 'contribution']);
+        return { kind: 'submit', contribution: { investigrams: [{ key: 'answer', qualification: caveat, declarations: [
+          { key: 'answer', operation: 'add', target: { kind: 'result', result: fresh.result }, members: [{ kind: 'item', item: retained }], grounds },
+        ] }], assessment: { previous: null, acknowledged: true, values: [{ target: { informand: fresh.result, attribute: 'answers' },
+          confirm: [], scope: 'Fixture', limitations: [], grounds: grounds.text }] } } };
+      } }) } });
+  assert.equal(execution.outcome.kind, 'accepted');
+  assert.deepEqual(ledger.designations(fresh.result)[0]!.declaration.members, [{ kind: 'item', item: retained }]);
+  assert.equal(ledger.investigram(retained.investigram).production, first.id);
 });
