@@ -25,6 +25,8 @@ Re-adoption can itself be mechanical where the maintainer's policy establishes t
 
 authorization granted
 
+The slice 3 review gate is satisfied. Proceed to slice 4.
+
 ## Outcome
 
 ## Verification
