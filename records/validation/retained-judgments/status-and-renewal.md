@@ -72,15 +72,15 @@ not model token counts or evidence of investigator comprehension.
 
 | Tags | Pending objections | Character limit | Exchanges | Incoming | Submission | Result |
 | ---: | ---: | ---: | ---: | ---: | ---: | --- |
-| 2 | 2 | 2,000,000 | 1 | 35,700 | 2,896 | Accepted |
+| 2 | 2 | 2,000,000 | 1 | 35,900 | 2,896 | Accepted |
 | 2 | 20 | 10,000 | 0 | 0 | 0 | Stopped before dispatch |
-| 2 | 40 | 2,000,000 | 1 | 84,600 | 10,572 | Accepted |
-| 8 | 2 | 2,000,000 | 1 | 87,800 | 6,940 | Accepted |
-| 32 | 2 | 2,000,000 | 3 | 311,000 | 23,138 | Accepted |
-| 33 | 2 | 2,000,000 | 1 | 110,100 | 23,813 | Rejected incomplete review |
-| 33 | 2 | 155,000 | 1 | 110,100 | 0 | Stopped before continuation |
-| 33 | 2 | 2,000,000 | 6 | 570,500 | 23,813 | Accepted |
-| 34 | 2 | 2,000,000 | 19 | 1,974,900 | 0 | Stopped before completion |
+| 2 | 40 | 2,000,000 | 1 | 84,900 | 10,572 | Accepted |
+| 8 | 2 | 2,000,000 | 1 | 88,000 | 6,940 | Accepted |
+| 32 | 2 | 2,000,000 | 3 | 311,800 | 23,138 | Accepted |
+| 33 | 2 | 2,000,000 | 1 | 110,400 | 23,813 | Rejected incomplete review |
+| 33 | 2 | 155,000 | 1 | 110,400 | 0 | Stopped before continuation |
+| 33 | 2 | 2,000,000 | 6 | 572,100 | 23,813 | Accepted |
+| 34 | 2 | 2,000,000 | 19 | 1,979,800 | 0 | Stopped before completion |
 
 The ordinary limits were 32 calls, 96 tool requests, 180 seconds and
 2,000,000 characters. The 33rd definition included 240,000 padding
@@ -101,26 +101,147 @@ The controlled investigator did no independent semantic investigation.
 A real judgment about scope, coherence and the cost of investigating
 those objections remains for live evaluation.
 
-## Live verification pending
+## Live chain
 
-The [isolated runner](../../../scripts/retained-judgments/chain.mjs)
-uses the shared controlled contracts and explicit sequencing. The
-estimate is 20–30 calls to gpt-6-sol at medium reasoning on the
-ChatGPT plan with a ceiling of 48 including failures and retries.
-Automatic approval review blocked transmission of the fixture and
-trial material to OpenAI before the first call. The request ledger
-remained empty. The runner passed a syntax check only.
+After [explicit transmission authorization](../../tasks/2026-12-26-retained-judgments.md#follow-ups)
+I ran [the isolated client](../../../scripts/retained-judgments/chain.mjs)
+on a copy of [the four-module fixture](../../../fixtures/module-investigation-assessment).
+The final run used the controlled instructions and wire schema in
+`d2a40c0d`, the Responses streaming adapter, gpt-6-sol at medium
+reasoning, and ChatGPT plan usage. The client recorded each reservation
+before sending. The estimate was 20–30 requests. We used 42 of 48,
+including stops, failures and repairs. No model or billing fallback ran.
+Reported usage totaled 187,004 input and 19,461 output tokens across
+41 completed responses. Request 7 was interrupted without a usage report.
+Actual monetary cost is unavailable.
 
-The real-agent comparison of confirmations, changed referents, citation
-choices, repairs, source-relevance notes and acquisition costs remains
-open. The controlled runs do not establish live instruction adequacy.
-No production switch or review-gate conclusion is implied.
+The scripted survey registered a project survey, an isolation brief and
+a prospective guide page through normal authority checks. It supplied
+no judgments. The client explicitly selected the project survey A,
+the registered focus F, the characterization N and the independent
+Architecture inquiry K on counter.ts. It selected A and F afresh after
+K. All six successful publications came from separate live executions.
+Registration, sequencing and status inspection required no provider
+requests. There were no nested calls in this experiment. Each execution
+had the ordinary 32-call, 96-tool, 180-second and 2,000,000-character
+limits with one submission repair.
+
+### What changed
+
+| Stage | Assessment suffix | Observation |
+| --- | --- | --- |
+| A | `c53f2aab03` | The unexported sequence is shared by callers of one module instance. The visible catalogue lacked a recovery-policy definition. Both answer and module concern used the source-backed survey item. |
+| F | `0b325a361d` | The focus published a brief, rationale and “Counter state boundaries” definition D, leaving the label empty. The grounds of all three populated entries cited A's survey item. |
+| N | `abe3294c78` | N used D to place the prospective guide. It explicitly qualified uncertainty about the page's eventual contents and left its label and description empty. The chain was settled. |
+| K | `dcf7fcf227` | The independent inquiry opened “Failed-increment recovery policy” and a second “Counter isolation” concern. Both catalogue additions reached A. The extra isolation concern overlaps A's subject. |
+| A again | `a5caccfd11` | The new account distinguished the registered recovery concern from an actual recovery mechanism. It replaced both prior uses. F now had local work and N inherited it. |
+| F again | `e3e87df858` | The focus changed the brief and rationale to distinguish source behavior from the registered concern. It reaffirmed D and the empty label by reference. N settled without running again. |
+
+The final Session identifier was `e84bfef3-98f0-492c-867c-abb4a580c3b5`.
+I checked the captured graph after each publication. The failed first K
+attempt left N settled. After the successful K publication the path was
+N → F → A with two local catalogue events at A. A's revision shortened
+it to N → F. The last capture had no outstanding routes. N's assessment
+remained identical across all five captures from initial placement onward.
+Its receipt still identified F's first assessment. The applicable link
+identified F's second. One N execution was avoided. No hypothetical token
+saving is counted.
+
+For D the agent retained the exact definition “Locate the private counter,
+its exported access path, and the limits of visible recovery behavior.”
+It explained why the existing limitation remained apt. I checked equality
+of the entry selections, scope, grounds and limitations for D and the
+empty label. F changed two other selections substantively. Neither
+revision was needed merely to credit a different source. No revision in
+the chain was attributable solely to a changed referent. N's placement
+retains D as a substantive selection.
+
+Counting each credit once by the role of its finding or declaration
+grounds across the two reassessments, **one was kept, three replaced,
+zero added and zero explicitly removed**. A kept the same file capture
+as evidence on its revised survey item. F replaced three references
+to the earlier survey item. Two replacements accompanied superseded
+judgments. Only D required an explicit citation edit on an unchanged
+entry. At exact target granularity this is one in-place edit and three
+newly authored credit-bearing targets replacing earlier targets.
+The initial A, F, N and K publications introduced seven credits in all.
+N's own two credits remained untouched. The trial instructions explicitly
+asked for credit on D and to check attribution on reassessment. This
+does not show how often an unprompted agent would make those choices.
+
+### Source selection and cost
+
+The first survey recorded why the complete counter file was useful for
+identifying the state boundary and exported operation. During reassessment
+the agent retrieved that note, then followed acquisition 1. I checked
+the delivered receipt against the original. It identified the source
+query, selected capture, associated records, availability and limits.
+The note supplied the reason for consulting that file. The receipt
+and note came as guidance. The survey then reacquired the file and the
+visible catalogue as support. The agent reported using the note for
+relevance and the receipt for selection. The client had already supplied
+the counter locator and required those reads, so the note's independent
+effect on selection cannot be measured. Its explanation also appeared
+in the revised structural account, where process detail added little
+for the reader.
+
+| Final run | Request numbers | Input tokens | Output tokens | Result |
+| --- | --- | ---: | ---: | --- |
+| A | 23–25 | 9,061 | 986 | Accepted |
+| F | 26–28 | 11,307 | 2,656 | Accepted after repair |
+| N | 29–30 | 5,923 | 986 | Accepted |
+| K | 31–33 | 15,411 | 2,431 | Refused after repair |
+| K fresh | 34–36 | 15,248 | 2,137 | Accepted after repair |
+| A fresh | 37–40 | 27,749 | 1,260 | Accepted |
+| F fresh | 41–42 | 19,783 | 1,515 | Accepted |
+
+A again acquired one source and one catalogue. F again acquired one
+account. N's only supporting assessment remained F. The two reassessments
+took 50,307 tokens including history, review, reasoning and submissions.
+Calls 37 and 38 requested the note and its receipt (12,183 tokens).
+Calls 39 and 40 requested the fresh evidence and submitted the result
+(16,826 tokens). F's reread and decision used 21,298 tokens. These are
+whole exchanges, not marginal costs of individual responses. Prior review
+alone occupied about 24,300 and 40,500 serialized characters respectively.
+Neither reassessment needed a submission repair.
+
+### Stops and repairs
+
+- Requests 1–7 started with shared guidance about tag inventories.
+  The Architecture agent repeatedly requested Book material even after
+  obtaining its evidence. I stopped that run and scoped the vocabulary
+  guidance to Book surveys. Six reported responses used 24,174 tokens.
+- Requests 8–18 used 50,382 tokens. A and F published. N used numeric
+  delivery indices as evidence twice. The host rejected both attempts.
+  We distinguished report indices, program handles and item addresses
+  in the instructions and repair feedback.
+- Requests 19–22 used 15,456 tokens. A used a bare local name and then
+  supplied an object for assessment grounds. The repair corrected only
+  the first problem. The trial schema now specifies plain text for
+  assessment grounds and the guidance distinguishes declaration grounds.
+- Requests 23–42 used 116,453 tokens. F initially proposed replacement
+  citations on a new local item. It repaired by giving credit on the
+  new declarations. K invented a content type and then tried to add
+  to A's concern. Authorization prevented publication. The client allowed
+  a single fresh retry after a structurally invalid initial execution.
+  The retry corrected another unsupported type on repair and opened the
+  two concerns above. No missing-source repair occurred during A or F
+  reassessment.
+
+The successful chain demonstrates a confirmation, changed credit and
+renewal on real deliveries. It also exposes avoidable work. K was asked
+to establish a distinct recovery concern while sharing the general
+architectural guidance for a module concern. The additional isolation
+concern and the process detail in A's answer warrant scrutiny when
+integrating the production contracts. This narrow experiment used a
+controlled wire vocabulary and directed source choices. Broader judgments
+about Book usefulness and production prompts remain for later slices.
 
 ## Offline verification
 
-On Node 26.13.0 at `61a27c87`, `npm run check` passed and `npm test`
-passed all 813 tests with local listener access. The focused selection
-passed 81 tests. After building, reproduce it with the following command.
+On Node 26.13.0 at `d2a40c0d`, `npm run check` passed and `npm test`
+passed all 814 tests with local listener access. The focused selection
+passed 82 tests. After building, reproduce it with the following command.
 
 ```sh
 node --test _build/test/retained-judgments.test.js _build/test/maintained-book.test.js _build/test/dependencies.test.js _build/test/contribution-modules.test.js
