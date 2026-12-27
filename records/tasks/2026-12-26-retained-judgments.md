@@ -27,6 +27,10 @@ authorization granted
 
 The slice 3 review gate is satisfied. Proceed to slice 4.
 
+*Context for the reply below. The agent requested permission for slice 4 Book and non-Book verification to send the isolated module-investigation-assessment fixture, derived analysis, trial instructions and judgments to OpenAI on the ChatGPT plan. The estimate was 55–100 requests, with a separate cap including repairs, failures and reruns after instruction changes.*
+
+Authorize up to 160 requests for slice 4 on that fixture.
+
 ## Outcome
 
 ## Verification
