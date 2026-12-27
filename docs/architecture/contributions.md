@@ -67,11 +67,34 @@ Bundled advice and recipient dispositions commit with the assessment.
 The production and delivery index identify each reported acquisition,
 including the query, selected records and limits of a program evidence
 page. Supporting entry deliveries identify the assessment in force and
-supply its scope, grounds, limitations and applicable citations. Losing
-that basis stops the execution and leaves a later request free to retry.
-Pending objections and active review can block supporting access even
-through an uncited acquisition of an empty value. Equivalent renewal,
-complete inventory propagation and refresh are later steps.
+supply its scope, grounds, limitations and applicable citations. The
+source-relevance link exposes its earlier acquisition as guidance.
+
+[Settlement](../../src/lib/contributions/settlement.ts) follows the
+current assessment of each supporting inquiry. A selected member keeps
+its exact identity. A set also depends on membership through every
+intervening assessment. A confirmation can carry fresh evidence and
+different citations while preserving the selected judgment. Its new
+assessment becomes the applicable basis without replacing the original
+receipt. Application selections resolve the applicable attribution
+alongside the immutable item and declaration.
+
+The ledger derives local obligations for missing work, objections,
+active review, changed inventories and lost or revised inputs. They
+propagate to all readers over the remaining eligible edges. The graph
+retains immediate dependencies and a path to each reachable origin.
+The controlled application's inquiry inspection returns this capture
+alongside assessments, attempts and report and advisory history. Earlier
+captures keep their original status. No inquiry runs during inspection.
+
+Catalogue browsing and survey vocabulary previews supply guidance.
+Explicit supporting inventory acquisitions track the requested visible
+scope, including empty values. When a waiting dialog receives changed
+settled support, a refresh links the new acquisition to the earlier
+delivery. The investigator must reconsider the new material. An
+unsettled prerequisite still stops the execution. A large prior review
+can span exchanges. The investigator must receive all of it within the
+total budget to publish. See the [controlled observations](../../records/validation/retained-judgments/status-and-renewal.md).
 
 In the controlled Book trial the application accepts an explicitly
 assembled catalog. Global Book Survey can register an organizing brief
