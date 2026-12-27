@@ -355,3 +355,85 @@ test('a historical member cannot fork a standing successor, including after a se
   const five = replace(one);
   assert.deepEqual(ledger.entries(entity, target.attribute).map(entry => entry.address), [other, five]);
 });
+
+test('a delivered objection survives interruption and only the recipient can dispose of it on a complete fresh assessment', () => {
+  const { ledger, result, entry, attribute } = populated();
+  const sender = ledger.begin({ producer: agentic('peer'), invocation: ledger.invoke(request('peer')).invocation.id });
+  const advice = { target: entry, grounds: 'Timeouts do not establish a recovery policy.', proposal: 'Explain the limitation.' };
+  assert.throws(() => ledger.advise(sender, advice), UnauthorizedContribution);
+  const original = ledger.assessment(result)!;
+  const source = ledger.acquireAssessment(sender, entry, 'support');
+  assert.equal(source.assessment, original.id);
+  const note = ledger.report(sender, { kind: 'work-note', text: 'Check the treatment of timeouts.' });
+  assert.throws(() => ledger.report(sender, { kind: 'source-relevance', acquisition: 999, explanation: 'No such receipt' }), InvalidContribution);
+  const relevance = ledger.report(sender, { kind: 'source-relevance', acquisition: sender.deliveries.length - 1,
+    explanation: 'The account mentions recovery but leaves the policy open.' });
+  assert.throws(() => ledger.advise(sender, { ...advice, target: { informand: attribute('notes').entity, attribute: attribute('notes').attribute } }),
+    UnauthorizedContribution);
+  const { advisory, disposition } = ledger.advise(sender, advice);
+  assert.equal(disposition, null);
+  assert.throws(() => ledger.checkSupport(sender), InvalidAcquisition);
+  ledger.abandon(sender, 'The supporting assessment needs work.');
+  assert.deepEqual(ledger.reports('architecture', { production: sender.id, through: note.position }).entries, [note]);
+  assert.deepEqual(ledger.reports('architecture', { after: note.position }).entries, [relevance]);
+  assert.equal(ledger.reports('architecture', { limit: 1 }).remaining, 1);
+  assert.equal(ledger.assessment(result), original);
+  const open = () => ledger.begin({ producer: agentic(), invocation: ledger.invoke(request('survey'), { fresh: true }).invocation.id });
+  const failed = open();
+  assert.deepEqual(ledger.review(failed).advisories, [advisory]);
+  const proposal = assess(failed, [], 'The existing account already states its limits.');
+  assert.throws(() => ledger.accept([{ production: failed, contribution: { investigrams: [], assessment: proposal } }]), /Missing advisory disposition/);
+  ledger.abandon(failed, 'Incomplete review');
+  assert.equal(ledger.advisoryHistory(result, 'architecture').entries[0]!.disposition, null);
+  const next = open();
+  const repair = assess(next, [], 'The fixture distinguishes timeouts from recovery. The prior scope remains apt.');
+  const response = { advisory: advisory.id, outcome: 'reject', reason: 'The existing limitation explicitly excludes a policy claim.' };
+  const submit = (values: typeof proposal.values) => ledger.accept([{ production: next, contribution:
+    { investigrams: [], assessment: { ...repair, values, responses: [response] } } }]);
+  assert.throws(() => submit(repair.values.slice(1)), /Missing assessment/);
+  assert.throws(() => submit(repair.values.map(value => ({ ...value, confirm: [] }))), /Missing disposition/);
+  assert.equal(ledger.assessment(result), original);
+  submit(repair.values);
+  const current = ledger.assessment(result)!;
+  assert.deepEqual(current.responses, [response]);
+  assert.equal(current.previous, original.id);
+  assert.equal(ledger.standing(entry).state, 'standing');
+  assert.equal(ledger.advisoryHistory(result, 'architecture').entries[0]!.disposition!.assessment, current.id);
+  const reader = ledger.begin({ producer: agentic(), invocation: sender.invocation });
+  assert.equal(ledger.acquireAssessment(reader, entry, 'support').assessment, current.id);
+  const fresh = open();
+  assert.throws(() => ledger.acquireAssessment(reader, entry, 'support'), InvalidAcquisition);
+  ledger.abandon(fresh, 'No change to earlier obligations');
+  ledger.checkSupport(reader);
+});
+
+test('unassessed bindings receive independent advice, bundled advice commits once and stale review cannot dispose of new advice', () => {
+  const { ledger, invocation, result } = setup();
+  const target = { informand: result, attribute: 'answers' };
+  const sender = ledger.begin({ producer: agentic('peer'), invocation: ledger.invoke(request('peer')).invocation.id });
+  const advisory = { target, grounds: 'Please examine timeouts.' };
+  const checkpoint = sender.checkpoint();
+  assert.equal(ledger.acquireAssessment(sender, target, 'guidance').assessment, null);
+  sender.discard(checkpoint);
+  assert.throws(() => ledger.advise(sender, advisory), UnauthorizedContribution);
+  ledger.acquireAssessment(sender, target, 'guidance');
+  const reader = ledger.begin({ producer: agentic(), invocation });
+  const proposal = assess(reader, [], 'The available information warrants no additional answer.');
+  const assessment = assess(sender, [], 'The recovery question belongs to the survey. No separate account is needed.');
+  const send = (acknowledged: boolean) => ledger.accept([{ production: sender,
+    contribution: { investigrams: [], assessment: { ...assessment, acknowledged }, advice: [advisory] } }], { submissionKey: 'advice' });
+  assert.throws(() => send(false), /Acknowledge/);
+  assert.deepEqual(ledger.advisoryHistory(result, 'architecture').entries, []);
+  assert.deepEqual(send(true), send(true));
+  const history = ledger.advisoryHistory(result, 'architecture');
+  assert.equal(history.entries.length, 1);
+  const responses = [{ advisory: history.entries[0]!.advisory.id, outcome: 'accept', reason: 'Considered the requested issue.' }];
+  const finish = () => ledger.accept([{ production: reader, contribution: { investigrams: [], assessment: { ...proposal, responses } } }]);
+  assert.throws(finish, /Review newly received/);
+  ledger.review(reader);
+  finish();
+  assert.equal(ledger.assessments(result).length, 1);
+  const book = ledger.begin({ producer: agentic(), invocation: ledger.invoke(request('guide')).invocation.id });
+  ledger.acquireAssessment(book, target, 'support');
+  assert.throws(() => ledger.advise(book, advisory), UnauthorizedContribution);
+});

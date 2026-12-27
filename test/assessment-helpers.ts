@@ -16,6 +16,8 @@ export function assess(handle: ProductionHandle, owners: readonly SubmittedInves
       const prior = assessment?.values.find(value => canonical(value.target) === canonical(target));
       return { target, ...explanation, confirm: prior?.entries.filter(address => !displaced.has(canonical(address))) ?? [] };
     }),
+    ...owners.flatMap(owner => owner.bookObjects?.flatMap(value => ['label', 'description'].map(key =>
+      ({ target: { local: value.key + '/' + key }, ...explanation, confirm: [] }))) ?? []),
     ...owners.flatMap(owner => owner.attributes?.map(value => ({ target: { local: value.key }, ...explanation, confirm: [] })) ?? []),
   ] };
 }

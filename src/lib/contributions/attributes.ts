@@ -29,6 +29,7 @@ function item(key: string, label: string, meaning: string, type: Attribute['type
 }
 
 export function bookSchema(object: BookObject): Schema[] {
+  if (object.kind === 'book') return [];
   const label: Schema = { key: 'label', label: 'Map label', meaning: 'Display wording on the map', type: 'concern', data: { kind: 'items' } };
   if (object.kind === 'book-relationship') return [label,
     item('description', 'Description', 'Organizing description of the relationship', 'concern', 'book-description'),

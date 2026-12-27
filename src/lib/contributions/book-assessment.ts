@@ -16,7 +16,7 @@ export function isSubjectNode(request: InvocationRequest, object: BookObject) {
 
 /** Scope shared by focused map writes and the arrangement selected in a focused answer. */
 export function assessedObject(request: InvocationRequest, object: BookObject) {
-  if (request.operation === 'organizing-focus') return object.kind === 'book-tag' || object.kind === 'book-relationship';
+  if (request.operation === 'organizing-focus') return object.kind === 'book' || object.kind === 'book-tag' || object.kind === 'book-relationship';
   const subject = request.subjects[0]?.subject;
   return isSubjectNode(request, object) || object.kind === 'book-relationship' && subject?.kind === 'book-object'
     && object.endpoints.some(id => id === subject.object);

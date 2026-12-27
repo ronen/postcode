@@ -1,4 +1,5 @@
 import { identityReference, methods, recordId } from '../identity.js';
+import type { ExecutionJournal, Response } from './execution-journal.js';
 import type { RecordId } from '../records.js';
 import { list, record, text } from './catalog.js';
 import type { Attribute } from './attributes.js';
@@ -10,6 +11,7 @@ import type { ProductionHandle } from './production.js';
 export interface AssessmentProposal {
   readonly previous: RecordId | null;
   readonly acknowledged: boolean;
+  readonly responses?: readonly Response[];
   readonly values: readonly {
     readonly target: EstablishmentAddress | { readonly local: string };
     readonly scope: string;
@@ -26,6 +28,7 @@ export interface Assessment {
   readonly production: ProductionId;
   readonly previous: RecordId | null;
   readonly evaluation: RecordId | null;
+  readonly responses: readonly Response[];
   readonly values: readonly (AssessmentProposal['values'][number] & {
     readonly target: EstablishmentAddress;
     readonly entries: readonly AssociationAddress[];
@@ -66,7 +69,7 @@ export class AssessmentHistory {
   readonly #history = new Map<QueryResultId, Assessment[]>();
   readonly #reviews = new WeakMap<ProductionHandle, { inquiry: QueryResultId; previous: RecordId | null; last: Delivery; deliveries: number }>();
 
-  constructor(private readonly ledger: ContributionLedger) {}
+  constructor(private readonly ledger: ContributionLedger, private readonly journal: ExecutionJournal) {}
 
   history(inquiry: QueryResultId): readonly Assessment[] { return [...(this.#history.get(inquiry) ?? [])]; }
   current(inquiry: QueryResultId) { return this.#history.get(inquiry)?.at(-1); }
@@ -86,7 +89,7 @@ export class AssessmentHistory {
         entries.push(entry);
         pending.push(...entry.undeliveredMembers);
       }
-      return { inquiry, assessment, definitions, entries };
+      return { inquiry, assessment, definitions, entries, advisories: this.journal.review(handle, inquiry) };
     });
     const deliveries = handle.deliveries;
     this.#reviews.set(handle, { inquiry, previous: assessment?.id ?? null, last: deliveries.at(-1)!, deliveries: deliveries.length });
@@ -141,7 +144,8 @@ export class AssessmentHistory {
       }
     }
     if (proposal === undefined) { gap('Missing whole-inquiry assessment'); return; }
-    const raw = record(proposal, ['previous', 'acknowledged', 'values'], 'assessment');
+    const raw = record(proposal, ['previous', 'acknowledged', 'values', 'responses'], 'assessment');
+    const responses = this.journal.responses(handle, inquiry, raw.responses, gap);
     if (raw.previous !== previous) gap('Assessment must address the current prior publication');
     if (raw.acknowledged !== true) gap('Acknowledge eligible evidence and guidance roles');
     const values = list(raw.values, 'assessed values').map(input => {
@@ -161,13 +165,14 @@ export class AssessmentHistory {
     for (const definition of byKey.values()) gap('Missing assessment of ' + definition.key);
     const { session, position } = this.ledger;
     return this.ledger.capture({ id: recordId(session, 'assessment', [methods.maintainedContributions, identityReference(session, inquiry),
-      identityReference(session, handle.id)]), position: position + 1, inquiry, production: handle.id, previous,
+      identityReference(session, handle.id)]), position: position + 1, inquiry, production: handle.id, previous, responses,
       evaluation: policy?.evaluation ?? (handle.producer.mechanism === 'mechanical' ? prior?.evaluation ?? null : null), values });
   }
 
   publish(assessments: readonly Assessment[]) {
     for (const assessment of assessments) {
       const history = this.#history.get(assessment.inquiry) ?? [];
+      this.journal.resolve(assessment);
       history.push(assessment);
       this.#history.set(assessment.inquiry, history);
     }

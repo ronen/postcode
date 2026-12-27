@@ -2,6 +2,8 @@ import { answersSchema, attributeTarget, AttributePool, bookSchema, compatibleAt
 import type { Attribute, Informand, MethodSchema } from './attributes.js';
 import { ReferenceIndex, retainedReferent } from './referents.js';
 import type { Referent } from './referents.js';
+import { ExecutionJournal } from './execution-journal.js';
+import type { Advisory, Advice, ReportContent, ReportSelection } from './execution-journal.js';
 import { AssessmentHistory, targetBinding } from './assessment.js';
 import type { Assessment } from './assessment.js';
 import { methodContract, methodOperation, StandingChanges } from './maintenance.js';
@@ -135,7 +137,41 @@ export class ContributionLedger {
   readonly investigations: InvestigationCatalog;
   readonly #maintained: boolean;
   get maintained() { return this.#maintained; }
-  readonly #assessments = new AssessmentHistory(this);
+  readonly #journal = new ExecutionJournal(this);
+  readonly #assessments = new AssessmentHistory(this, this.#journal);
+
+  #independent(handle: ProductionHandle) {
+    this.#position++;
+    handle.retainInputs();
+    if (!this.#continuing.has(handle.id)) this.#continuing.set(handle.id, { handle, submissions: [] });
+  }
+
+  report(handle: ProductionHandle, input: ReportContent) {
+    this.#owns(handle);
+    const report = this.#journal.append(handle, input);
+    this.#independent(handle);
+    return report;
+  }
+
+  reports(domain: InvestigationDomain, selection?: ReportSelection) { return this.#journal.reports(domain, selection); }
+  advisoryHistory(inquiry: QueryResultId, domain: InvestigationDomain, after?: number, limit?: number) {
+    return this.#journal.history(inquiry, domain, after, limit);
+  }
+
+  acquireAssessment(handle: ProductionHandle, target: Advice['target'], role: 'guidance' | 'support') {
+    this.#owns(handle);
+    return this.#journal.acquire(handle, target, role === 'support');
+  }
+
+  advise(handle: ProductionHandle, input: Advice) {
+    this.#owns(handle);
+    const notice = this.#journal.prepare(handle, input, 'independent');
+    this.#independent(handle);
+    return this.#journal.register(notice);
+  }
+
+  checkSupport(handle: ProductionHandle) { this.#journal.checkSupport(handle); }
+
   assessments(inquiry: QueryResultId) { return this.#assessments.history(inquiry); }
   assessment(inquiry: QueryResultId) { return this.#assessments.current(inquiry); }
 
@@ -282,7 +318,7 @@ export class ContributionLedger {
   }
   #registered(subject: RegistrationEvent['subject'], domain: InvestigationDomain, production: ProductionId | null = null): void {
     const event = this.capture({ address: { registration: recordId(this.session, 'registration', [subject]) }, position: this.#position, production, domain, subject });
-    this.#install(subject.kind === 'book-object'
+    if (subject.kind !== 'book-object' || !this.maintained) this.#install(subject.kind === 'book-object'
       ? predefined(subject.object, event.position, production, domain, bookSchema(this.bookObject(subject.object)))
       : [this.#answers(this.invocation(this.result(subject.result).origin), event.position, production)]);
     this.#registrations.push(event); this.#registrationById.set(event.address.registration, event);
@@ -291,13 +327,48 @@ export class ContributionLedger {
   bookObject(id: BookObjectId): BookObject { return this.#bookObjects.get(id) ?? this.#missing('book object', id); }
   bookObjects(): readonly BookObject[] { return [...this.#bookObjects.values()]; }
   investigation(id: string): InvestigationContract | undefined { return Object.hasOwn(this.investigations, id) ? this.investigations[id] : this.#methodContracts.get(id); }
+  /** A brief is an independently established concern on the Session's book.
+   * Its fixed scope identifies the work before the focus supplies a value. */
+  establishBrief(producer: ProductionHandle, description: string) {
+    this.#owns(producer);
+    const focus = this.investigation('organizing-focus');
+    if (!this.maintained || producer.domain !== 'book' || !producer.invocation || !focus || focus.domain !== 'book'
+      || focus.identity !== 'explicit' || focus.cardinality !== 'none'
+      || !this.investigation(this.invocation(producer.invocation).request.operation)?.registrations?.includes(focus.id)) {
+      return deny('Establishing a brief requires authority to register its focus');
+    }
+    const meaning = text(description, 'fixed organizing concern and scope');
+    const { owned } = this.#validatedRequest({ operation: focus.id, subjects: [], parameters: {}, context: [], resultContract: focus.resultContracts[0]! });
+    const { result, invocation } = this.#makeInvocation(owned, 'book', this.#invocations.size, false);
+    const book = recordId(this.session, 'book', []) as BookObjectId;
+    const key = 'brief-' + digest(identityReference(this.session, result.id));
+    const [attribute] = predefined(book, this.#position + 1, producer.id, 'book', [
+      { key, type: 'concern', label: 'Organizing brief', meaning, data: { kind: 'item', type: 'prose' } },
+    ], this.#contributionMethod);
+    this.#independent(producer);
+    if (!this.#bookObjects.has(book)) {
+      this.#bookObjects.set(book, this.capture({ kind: 'book', id: book, position: this.#position }));
+      this.#registered({ kind: 'book-object', object: book }, 'book', producer.id);
+    }
+    this.#publish(invocation, result, null, producer.id);
+    this.#install([{ ...attribute!, maintainer: result.id }]);
+    return this.attribute(book, key);
+  }
+
   /** Mechanical registration creates no qualified organizing assertion. */
   registerPage(request: InvocationRequest, producer?: ProductionHandle, selected?: QueryResultId): BookObject & { readonly kind: 'page-node' | 'account-node' } {
     return this.#registerPage(request, producer, selected).node;
   }
 
   #registerPage(request: InvocationRequest, producer?: ProductionHandle, selected?: QueryResultId) {
-    if (this.maintained) deny('Page registration requires a characterization binding');
+    const characterization = this.maintained ? this.investigation('node-characterization') : undefined;
+    if (this.maintained) {
+      if (!characterization || characterization.domain !== 'book' || characterization.cardinality !== 'one'
+        || characterization.identity || !characterization.subjects.includes('book-node') || Object.keys(characterization.parameters).length) {
+        deny('Page registration requires a characterization binding');
+      }
+      if (producer) this.#authorizeOrganizer(request, producer.invocation ? this.investigation(this.invocation(producer.invocation).request.operation) : undefined);
+    }
     if (producer) this.#owns(producer);
     const contract = this.investigation(request.operation);
     if (!contract || contract.audience !== 'human-facing') throw new InvalidContribution('A PageNode requires a supported human-facing inquiry');
@@ -306,6 +377,15 @@ export class ContributionLedger {
     if (earlier) return { ...registered, node: this.bookObject(earlier) as BookObject & { readonly kind: 'page-node' | 'account-node' } };
     const node = this.capture({ kind: 'page-node' as const, id: recordId(this.session, 'book-node', [identityReference(this.session, result.id)]) as BookNodeId, result: result.id, position: this.#position + 1 });
     this.#position++; this.#nodes.set(result.id, node.id); this.#bookObjects.set(node.id, node);
+    if (characterization) {
+      const request: InvocationRequest = this.capture({ operation: characterization.id,
+        subjects: [{ role: null, subject: { kind: 'book-object', object: node.id } }], context: [], parameters: {},
+        resultContract: characterization.resultContracts[0]! });
+      const pending = this.#makeInvocation(request, 'book', this.#invocations.size, false);
+      this.#publish(pending.invocation, pending.result, canonical(request), producer?.id ?? null);
+      this.#install(predefined(node.id, this.#position, producer?.id ?? null, 'book', bookSchema(node), this.#contributionMethod)
+        .map(definition => ({ ...definition, maintainer: pending.result.id })));
+    }
     this.#registered({ kind: 'book-object', object: node.id }, 'book', producer?.id ?? null);
     return { ...registered, node };
   }
@@ -572,6 +652,7 @@ export class ContributionLedger {
     } else if (domain === 'book' || source?.authority || handle.producer.mechanism === 'agentic' && origin?.request.operation !== owned.operation) {
       deny('Production lacks authority to establish this inquiry');
     }
+    if (this.maintained && contract?.identity === 'explicit') deny('Register a focus by establishing its brief');
     const key = contract?.identity === 'explicit' ? null : canonical(owned);
     return { owned, domain, key };
   }
@@ -600,6 +681,7 @@ export class ContributionLedger {
     if (this.#productions.has(id)) throw new Error('Production identity already concluded');
     if (this.#continuing.has(id)) throw new Error('Production identity already continuing');
     const handle = new ProductionHandle(this, { id, producer: this.capture(init.producer), invocation: init.invocation ?? null });
+    if (this.maintained && handle.invocation) this.#journal.start(handle, this.invocation(handle.invocation).result);
     if (init.nativeIdentityAuthority !== undefined) this.#nativeAuthorities.set(handle, init.nativeIdentityAuthority);
     return handle;
   }
@@ -626,6 +708,7 @@ export class ContributionLedger {
   }
   /** Closing a continuing producer retains accepted work and its final actual exposure. */
   productionClosed(handle: ProductionHandle, termination: import('./model.js').ProductionTermination): void {
+    if (this.maintained) this.#journal.finish(handle);
     const continuing = this.#continuing.get(handle.id);
     if (continuing?.handle === handle) this.#conclude(handle,
       { kind: 'terminated', termination, reason: continuing.submissions.length
@@ -687,6 +770,7 @@ export class ContributionLedger {
       return localResults.get(key) ?? fail('Unknown local inquiry reference.');
     };
     const assessments = new Map<ProductionHandle, unknown>();
+    const bundled: Advisory[] = [];
     const delegations = new Map<ProductionHandle, NonNullable<ReturnType<MaintenanceDelegation>>>();
     const handles = new Set<ProductionHandle>(), pool = new Map<string, Staged>(), reports = new Map<ProductionHandle, unknown>();
     for (const { production: handle, contribution } of submissions) {
@@ -696,8 +780,12 @@ export class ContributionLedger {
       // Distinct handles can carry the same caller-supplied identity; one would overwrite the other's history.
       if (handles.has(handle) || [...handles].some(other => other.id === handle.id)) throw new Error('Production submitted twice');
       handles.add(handle);
-      const value = record(contribution, this.maintained ? ['investigrams', 'report', 'inquiries', 'assessment'] : ['investigrams', 'report', 'inquiries'], 'contribution');
+      const value = record(contribution, this.maintained ? ['investigrams', 'report', 'inquiries', 'assessment', 'advice'] : ['investigrams', 'report', 'inquiries'], 'contribution');
       if (this.maintained) {
+        this.#journal.checkSupport(handle);
+        for (const advice of optional(value.advice, 'bundled advice')) {
+          bundled.push(this.#journal.prepare(handle, advice as Advice, 'publication', bundled.length));
+        }
         const delegation = this.#delegation(handle);
         if (delegation) delegations.set(handle, delegation);
         if (handle.invocation || delegation) assessments.set(handle, value.assessment);
@@ -800,7 +888,7 @@ export class ContributionLedger {
         && !names.includes(question(object.result).request.operation)) deny('New destination is outside the supplied repertoire');
     };
     const bookEntries = [...pool.values()].flatMap(staged => optional(staged.raw.bookObjects, 'book object').map(entry => ({ staged, raw: record(entry, ['key', 'kind', 'result', 'endpoints'], 'book object') })));
-    if (this.maintained && bookEntries.length) deny('Book objects require maintained Book contracts');
+
     for (const { staged, raw } of bookEntries) {
       const key = text(raw.key, 'book object key');
       identities.book(key, raw, () => {
@@ -808,6 +896,9 @@ export class ContributionLedger {
         if (invocation?.domain !== 'book') deny('Submission-borne book objects require a book-domain production');
         const authority = invocation ? this.investigation(invocation.request.operation)?.authority : undefined;
         const operation = invocation?.request.operation;
+        if (this.maintained && (operation !== 'organizing-focus' || raw.kind !== 'book-tag')) {
+          deny('Only a focus can establish its own tags during assessment');
+        }
         const focusedCreation = operation === 'organizing-focus' && (raw.kind === 'book-tag' || raw.kind === 'book-relationship')
           || operation === 'node-characterization' && raw.kind === 'book-relationship';
         if (authority !== 'book-organizer' && !focusedCreation) deny('Only a book organizing investigation may create submitted book objects');
@@ -892,6 +983,15 @@ export class ContributionLedger {
       return { domain, acceptanceContract: name };
     };
     const attributes = new AttributePool((entity, key) => this.#attributes.get(entity)?.get(key));
+    if (this.maintained) for (const [id, object] of createdBooks) {
+      const production = createdBookProducers.get(id)!;
+      const handle = [...handles].find(value => value.id === production)!;
+      const maintainer = this.invocation(handle.invocation!).result;
+      const local = [...localBooks].find(([, value]) => value === id)![0];
+      for (const definition of predefined(id, position, production, 'book', bookSchema(object), this.#contributionMethod)) {
+        attributes.establish({ ...definition, maintainer }, local + '/' + definition.key);
+      }
+    }
     const methodContracts = new Map<string, InvestigationContract>();
     for (const entity of created.values()) {
       const production = stagedById.get(entity.introducedBy)!.handle.id;
@@ -997,7 +1097,8 @@ export class ContributionLedger {
         if (item.kind === 'book-object') {
           const object = bookRef(item.object);
           record(value, ['kind', 'object', 'role'], 'book target');
-          if (typeof item.role !== 'string' || !['description', 'tag-assignment', 'relationship', 'label'].includes(String(item.role))) fail('Invalid book information role');
+          if (typeof item.role !== 'string' || !(object.kind === 'book' && this.maintained && item.role.startsWith('brief-'))
+            && !['description', 'tag-assignment', 'relationship', 'label'].includes(String(item.role))) fail('Invalid book information role');
           return { kind: 'book-object', object: object.id, role: item.role as BookRole };
         }
         if (item.kind === 'result') {
@@ -1120,6 +1221,38 @@ export class ContributionLedger {
         items, declarations, options, illustrations, inconsistencies });
     }
 
+    if (this.maintained) for (const handle of handles) {
+      if (!handle.invocation) continue;
+      const origin = this.invocation(handle.invocation);
+      if (origin.request.operation !== 'organizing-focus') continue;
+      const brief = this.responsibilities(origin.result).find(value => value.key.startsWith('brief-'));
+      if (!brief) return deny('A focus must be registered by an organizing brief');
+      const selected = this.assessment(origin.result)?.values.find(value => value.target.attribute === brief.key)?.entries[0];
+      let current = selected;
+      for (const owner of built) if (owner.production === handle.id) for (const declaration of owner.declarations) {
+        if (declaration.operation !== 'add' && selected && declaration.displaces.some(address => addressKey(address) === addressKey(selected))
+          && current === selected) current = undefined;
+        if (declaration.operation !== 'withdraw' && declaration.target.kind === 'book-object' && declaration.target.role === brief.key) {
+          current = { investigram: owner.id, declaration: declaration.key };
+        }
+      }
+      // The host supplies the current brief link. It is a local dependency,
+      // never independent evidence for the focus's rationale.
+      if (!current) fail('A focus requires a standing brief');
+      let linked = false;
+      for (const [index, owner] of built.entries()) if (owner.production === handle.id) {
+        const declarations = owner.declarations.map(change => {
+          if (change.operation === 'withdraw' || change.target.kind !== 'result' || change.target.result !== origin.result) return change;
+          linked = true;
+          const next = { ...change, members: [...change.members, { kind: 'association' as const, association: current! }] };
+          stagedDeclarations.set(addressKey({ investigram: owner.id, declaration: change.key }), next);
+          return next;
+        });
+        built[index] = { ...owner, declarations };
+      }
+      if (current !== selected && !linked) fail('Revise the focus answer with its changed brief');
+    }
+
     // Checks over the whole assembled pool.
     const declared = (address: DeclarationAddress): Declaration => stagedDeclarations.get(addressKey(address)) ?? this.declaration(address);
     const isDesignation = (address: AssociationAddress): boolean => {
@@ -1231,7 +1364,7 @@ export class ContributionLedger {
     };
     const standing = this.maintained ? new StandingChanges(target => {
       if (target.kind === 'entity') return attributes.resolve(target.entity, target.attribute);
-      if (target.kind === 'book-object') return this.attribute(target.object, target.role);
+      if (target.kind === 'book-object') return attributes.events.get(target.object)?.get(target.role) ?? this.attribute(target.object, target.role);
       return pendingById.has(target.result) ? this.#answers(question(target.result), position, null) : this.attribute(target.result, 'answers');
     }, address => this.association(address).declaration.target,
     address => this.displacements(address).map(({ change }) => this.declaration(change).operation === 'supersede' ? change : null),
@@ -1326,7 +1459,9 @@ export class ContributionLedger {
         if (declaration.domain !== 'book') deny('Book attributes require a book-domain acceptance contract');
         const object = createdBooks.get(target.object) ?? this.bookObject(target.object);
         const items = declaration.members.map(member => member.kind === 'item' ? stagedItems.get(itemKey(member.item)) ?? this.item(member.item) : fail('Book attributes select content items'));
-        if (!bookSchema(object).some(attribute => attribute.key === target.role)) fail('Attribute is not defined for this book object');
+        if (object.kind === 'book') {
+          if (items.length !== 1 || items[0]!.type !== 'prose') fail('A brief must select one framing of its concern');
+        } else if (!bookSchema(object).some(attribute => attribute.key === target.role)) fail('Attribute is not defined for this book object');
         if (target.role === 'tag-assignment' && (!['page-node', 'account-node'].includes(object.kind) || items.length !== 1 || items[0]!.type !== 'book-tag-assignment')) fail('A node tag assignment is one independent tagged use');
         if (target.role === 'description' && (items.length !== 1 || items[0]!.type !== 'book-description')) fail('A book description requires a name and description');
         if (target.role === 'relationship') {
@@ -1475,6 +1610,7 @@ export class ContributionLedger {
     // Commit. Nothing above has changed retained state, and nothing below can fail.
     this.#position = position;
     this.#assessments.publish(prepared);
+    for (const advisory of bundled) this.#journal.register(advisory);
     for (const [id, contract] of methodContracts) this.#methodContracts.set(id, contract);
     for (const entry of stagedQuestions) this.#publish(entry.invocation, entry.result, entry.key, entry.producer);
     for (const [id, object] of createdBooks) { this.#bookObjects.set(id, this.capture(object)); this.#registered({ kind: 'book-object', object: id }, 'book', createdBookProducers.get(id)!); if (object.kind === 'page-node' || object.kind === 'account-node') this.#nodes.set(object.result, object.id); }

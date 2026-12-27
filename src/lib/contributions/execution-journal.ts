@@ -1,0 +1,248 @@
+import { identityReference, recordId } from '../identity.js';
+import type { RecordId } from '../records.js';
+import { list, record, text } from './catalog.js';
+import type { ContributionLedger } from './ledger.js';
+import type { ProductionHandle } from './production.js';
+import { addressKey, InvalidAcquisition, InvalidContribution, UnauthorizedContribution } from './model.js';
+import type { AssociationAddress, Delivery, EstablishmentAddress, InvestigationDomain, ProductionId, QueryResultId } from './model.js';
+import { binding } from './assessment.js';
+import type { Assessment } from './assessment.js';
+
+interface Authorship {
+  readonly id: RecordId;
+  readonly position: number;
+  readonly inquiry: QueryResultId;
+  readonly production: ProductionId;
+  readonly domain: InvestigationDomain;
+}
+
+export type ReportContent =
+  | { readonly kind: 'work-note'; readonly text: string }
+  | { readonly kind: 'source-relevance'; readonly acquisition: number; readonly explanation: string }
+  | { readonly kind: 'book-survey'; readonly territory: string; readonly perspectives: readonly string[]; readonly limitations: readonly string[]; readonly acquisitions: readonly number[] };
+export type ExecutionReport = Authorship & ReportContent;
+export interface ReportSelection {
+  readonly inquiry?: QueryResultId;
+  readonly production?: ProductionId;
+  readonly kind?: ReportContent['kind'];
+  readonly after?: number;
+  readonly through?: number;
+  readonly limit?: number;
+}
+export interface Advice {
+  readonly target: AssociationAddress | EstablishmentAddress;
+  readonly grounds: string;
+  readonly proposal?: string;
+}
+export interface Advisory extends Authorship, Advice {
+  readonly recipient: QueryResultId;
+  readonly assessment: RecordId | null;
+  readonly acquisition: number;
+  readonly origin: 'independent' | 'publication';
+}
+export interface Response {
+  readonly advisory: RecordId;
+  readonly outcome: 'accept' | 'partial' | 'reject' | 'inapplicable';
+  readonly reason: string;
+}
+interface Disposition extends Response {
+  readonly production: ProductionId | null;
+  readonly position: number;
+  readonly assessment: RecordId | null;
+}
+interface Receipt {
+  readonly assessment: RecordId | null;
+  readonly last: Delivery;
+  readonly acquisition: number;
+  readonly target: AssociationAddress | EstablishmentAddress;
+  readonly support: boolean;
+}
+
+function bounded<T>(values: readonly T[], limit = 20) {
+  if (!Number.isSafeInteger(limit) || limit < 1 || limit > 100) throw new InvalidAcquisition('Expected a limit from 1 through 100');
+  return { entries: values.slice(0, limit), remaining: Math.max(values.length - limit, 0) };
+}
+
+function acquisition(handle: ProductionHandle, index: unknown) {
+  if (typeof index !== 'number' || !Number.isSafeInteger(index) || index < 0 || !handle.deliveries[index]) {
+    throw new InvalidContribution('Expected an acquisition in this execution');
+  }
+  return index;
+}
+
+function visible(reader: InvestigationDomain, source: InvestigationDomain) { return reader === 'book' || source === 'architecture'; }
+
+/** Reports and independent advice commit at their own positions. A final
+ * publication stages its notices and dispositions before any become visible. */
+export class ExecutionJournal {
+  readonly #active = new Map<QueryResultId, Set<ProductionHandle>>();
+
+  start(handle: ProductionHandle, inquiry: QueryResultId) {
+    const active = this.#active.get(inquiry) ?? new Set<ProductionHandle>();
+    active.add(handle);
+    this.#active.set(inquiry, active);
+  }
+
+  finish(handle: ProductionHandle) {
+    if (!handle.invocation) return;
+    const inquiry = this.ledger.invocation(handle.invocation).result;
+    const active = this.#active.get(inquiry);
+    if (active?.delete(handle) && !active.size) this.#active.delete(inquiry);
+  }
+
+  #eligible(handle: ProductionHandle, inquiry: QueryResultId) {
+    if (this.#active.has(inquiry) || this.outstanding(inquiry).length) return false;
+    const source = this.ledger.invocation(this.ledger.result(inquiry).origin);
+    if (source.domain === 'architecture') return true;
+    if (!handle.invocation || handle.domain !== 'book') return false;
+    const recipient = this.ledger.invocation(handle.invocation).request.operation;
+    if (recipient === 'book-survey' || recipient === 'page-situation') return false;
+    if (recipient === 'organizing-focus' || recipient === 'node-characterization') return source.request.operation === 'organizing-focus';
+    return ['book-survey', 'page-situation', 'organizing-focus', 'node-characterization'].includes(source.request.operation);
+  }
+
+  readonly #reports: ExecutionReport[] = [];
+  readonly #advice = new Map<QueryResultId, Advisory[]>();
+  readonly #responses = new Map<RecordId, Disposition>();
+  readonly #received = new WeakMap<ProductionHandle, Receipt[]>();
+  readonly #reviewed = new WeakMap<ProductionHandle, readonly Advisory[]>();
+
+  constructor(private readonly ledger: ContributionLedger) {}
+
+  #author(handle: ProductionHandle, kind: string, index = 0): Authorship {
+    if (!handle.invocation || !this.ledger.maintained) throw new UnauthorizedContribution('Expected an executing investigator');
+    const position = this.ledger.position + 1, session = this.ledger.session;
+    return { id: recordId(session, kind, [identityReference(session, handle.id), position, index]), position,
+      inquiry: this.ledger.invocation(handle.invocation).result, production: handle.id, domain: handle.domain };
+  }
+
+  append(handle: ProductionHandle, input: ReportContent): ExecutionReport {
+    const author = this.#author(handle, 'execution-report');
+    let content: ReportContent;
+    if (input.kind === 'work-note') {
+      record(input, ['kind', 'text'], 'work note');
+      content = { kind: input.kind, text: text(input.text, 'work note') };
+    } else if (input.kind === 'source-relevance') {
+      record(input, ['kind', 'acquisition', 'explanation'], 'source relevance');
+      content = { kind: input.kind, acquisition: acquisition(handle, input.acquisition), explanation: text(input.explanation, 'source relevance') };
+    } else if (input.kind === 'book-survey' && this.ledger.invocation(handle.invocation!).request.operation === 'book-survey'
+      && handle.domain === 'book') {
+      record(input, ['kind', 'territory', 'perspectives', 'limitations', 'acquisitions'], 'survey progress');
+      const perspectives = list(input.perspectives, 'perspectives').map(value => text(value, 'perspective'));
+      if (!perspectives.length) throw new InvalidContribution('Survey progress requires an examined perspective');
+      content = { kind: input.kind, territory: text(input.territory, 'territory'), perspectives,
+        limitations: list(input.limitations, 'limitations').map(value => text(value, 'limitation')),
+        acquisitions: list(input.acquisitions, 'acquisitions').map(value => acquisition(handle, value)) };
+    } else throw new UnauthorizedContribution('Report keyword unavailable for this investigation');
+    const report = this.ledger.capture({ ...author, ...content });
+    this.#reports.push(report);
+    return report;
+  }
+
+  reports(domain: InvestigationDomain, selection: ReportSelection = {}) {
+    const { inquiry, production, kind, after = 0, through = this.ledger.position, limit } = selection;
+    return bounded(this.#reports.filter(report => visible(domain, report.domain) && report.position > after && report.position <= through
+      && (!inquiry || report.inquiry === inquiry) && (!production || report.production === production) && (!kind || report.kind === kind)), limit);
+  }
+
+  outstanding(inquiry: QueryResultId) {
+    return (this.#advice.get(inquiry) ?? []).filter(value => !this.#responses.has(value.id));
+  }
+
+  history(inquiry: QueryResultId, domain: InvestigationDomain, after = 0, limit?: number) {
+    return bounded((this.#advice.get(inquiry) ?? []).filter(value => value.position > after && visible(domain, value.domain))
+      .map(advisory => ({ advisory, disposition: this.#responses.get(advisory.id) ?? null })), limit);
+  }
+
+  review(handle: ProductionHandle, inquiry: QueryResultId) {
+    const pending = this.ledger.capture(this.outstanding(inquiry));
+    this.#reviewed.set(handle, pending);
+    return pending;
+  }
+
+  acquire(handle: ProductionHandle, target: Advice['target'], support: boolean) {
+    const exact = 'investigram' in target;
+    const definition = exact ? this.ledger.entryAttribute(target) : this.ledger.attribute(target.informand, target.attribute);
+    if (!definition.maintainer || !visible(handle.domain, definition.domain)) throw new InvalidAcquisition('Assessment unavailable');
+    const inquiry = definition.maintainer;
+    const assessment = exact ? this.ledger.assessments(inquiry).findLast(value =>
+      value.values.some(field => field.entries.some(entry => addressKey(entry) === addressKey(target)))) : this.ledger.assessment(inquiry);
+    if (exact && !assessment) throw new InvalidAcquisition('Entry unavailable through an assessment');
+    if (support && (!assessment || this.ledger.assessment(inquiry) !== assessment || !this.#eligible(handle, inquiry))) {
+      throw new InvalidAcquisition('Assessment unavailable for current support');
+    }
+    const field = assessment?.values.find(value => addressKey(value.target) === addressKey(binding(definition)));
+    const material = handle.forPurposes([support ? 'support' : 'guidance'], () => {
+      const attribute = handle.definition(definition.informand, definition.key);
+      const entries = (exact ? [target] : field?.entries ?? []).map(address => handle.association(address, { content: true }));
+      return { attribute, assessment: assessment?.id ?? null, value: field ?? null, entries };
+    });
+    const deliveries = handle.deliveries;
+    const receipts = this.#received.get(handle) ?? [];
+    receipts.push({ target: this.ledger.capture(target), assessment: material.assessment, support,
+      acquisition: deliveries.length - 1, last: deliveries.at(-1)! });
+    this.#received.set(handle, receipts);
+    return this.ledger.capture(material);
+  }
+
+  checkSupport(handle: ProductionHandle) {
+    const deliveries = handle.deliveries;
+    for (const receipt of this.#received.get(handle) ?? []) {
+      if (!receipt.support || deliveries[receipt.acquisition] !== receipt.last) continue;
+      const target = receipt.target;
+      const definition = 'investigram' in target ? this.ledger.entryAttribute(target) : this.ledger.attribute(target.informand, target.attribute);
+      const inquiry = definition.maintainer!;
+      if (this.ledger.assessment(inquiry)?.id !== receipt.assessment || !this.#eligible(handle, inquiry)) {
+        throw new InvalidAcquisition('Previously delivered support needs reassessment');
+      }
+    }
+  }
+
+  prepare(handle: ProductionHandle, input: Advice, origin: Advisory['origin'], index = 0): Advisory {
+    const author = this.#author(handle, 'advisory', index);
+    record(input, ['target', 'grounds', 'proposal'], 'advice');
+    const target = input.target;
+    if (!target || typeof target !== 'object') throw new InvalidContribution('Expected advisory target');
+    const exact = 'investigram' in target;
+    record(target, exact ? ['investigram', 'declaration'] : ['informand', 'attribute'], 'target');
+    const definition = exact ? this.ledger.entryAttribute(target) : this.ledger.attribute(target.informand, target.attribute);
+    if (!definition.maintainer || handle.domain !== definition.domain) throw new UnauthorizedContribution('Advisory Domain unavailable');
+    const recipient = definition.maintainer;
+    const deliveries = handle.deliveries;
+    const receipt = this.#received.get(handle)?.findLast(value => addressKey(value.target) === addressKey(target)
+      && deliveries[value.acquisition] === value.last && (exact || value.assessment !== null || !this.ledger.assessment(recipient)));
+    if (!receipt) throw new UnauthorizedContribution('Acquire the advisory target through its assessment or unassessed binding');
+    return this.ledger.capture({ ...author, target, recipient, origin, acquisition: receipt.acquisition, assessment: receipt.assessment,
+      grounds: text(input.grounds, 'advisory grounds'), ...(input.proposal === undefined ? {} : { proposal: text(input.proposal, 'advisory proposal') }) });
+  }
+
+  register(advisory: Advisory) {
+    const history = this.#advice.get(advisory.recipient) ?? [];
+    history.push(advisory);
+    this.#advice.set(advisory.recipient, history);
+    const operation = this.ledger.invocation(this.ledger.result(advisory.recipient).origin).request.operation;
+    if (operation.startsWith('method/')) this.#responses.set(advisory.id, this.ledger.capture({
+      advisory: advisory.id, outcome: 'reject', position: advisory.position, assessment: null, production: null,
+      reason: 'The fixed method ' + operation + ' cannot adjudicate this objection. Examine the provider findings and their limitations.' }));
+    return { advisory, disposition: this.#responses.get(advisory.id) ?? null };
+  }
+
+  responses(handle: ProductionHandle, inquiry: QueryResultId, submitted: unknown, gap: (message: string) => void): Response[] {
+    const pending = new Set(this.outstanding(inquiry).map(advisory => advisory.id));
+    for (const id of pending) if (!this.#reviewed.get(handle)?.some(value => value.id === id)) gap('Review newly received advisory ' + id);
+    const responses = list(submitted ?? [], 'advisory dispositions').map(input => {
+      const raw = record(input, ['advisory', 'outcome', 'reason'], 'disposition');
+      const advisory = text(raw.advisory, 'advisory') as RecordId;
+      if (!pending.delete(advisory)) throw new UnauthorizedContribution('Expected a pending advisory for this inquiry');
+      if (typeof raw.outcome !== 'string' || !['accept', 'partial', 'reject', 'inapplicable'].includes(raw.outcome)) throw new InvalidContribution('Expected advisory disposition');
+      return { advisory, outcome: raw.outcome as Response['outcome'], reason: text(raw.reason, 'disposition reason') };
+    });
+    if (pending.size) gap('Missing advisory disposition');
+    return responses;
+  }
+
+  resolve(assessment: Assessment) {
+    for (const response of assessment.responses) this.#responses.set(response.advisory, this.ledger.capture({
+      ...response, assessment: assessment.id, production: assessment.production, position: assessment.position }));
+  }
+}

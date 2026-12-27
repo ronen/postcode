@@ -18,10 +18,11 @@ export type BookNodeId = BookObjectId & { readonly bookNodeId: unique symbol };
 export type BookTagId = BookObjectId & { readonly bookTagId: unique symbol };
 export type BookRelationshipId = BookObjectId & { readonly bookRelationshipId: unique symbol };
 export type BookObject =
+  | { readonly kind: 'book'; readonly id: BookObjectId; readonly position: number }
   | { readonly kind: 'page-node' | 'account-node'; readonly id: BookNodeId; readonly result: QueryResultId; readonly position: number }
   | { readonly kind: 'book-tag'; readonly id: BookTagId; readonly position: number }
   | { readonly kind: 'book-relationship'; readonly id: BookRelationshipId; readonly endpoints: readonly [BookNodeId, BookNodeId]; readonly position: number };
-export type BookRole = 'description' | 'tag-assignment' | 'relationship' | 'label';
+export type BookRole = `brief-${string}` | 'description' | 'tag-assignment' | 'relationship' | 'label';
 
 export type EntityId = RecordId & { readonly entityId: unique symbol };
 export type InvestigramId = RecordId & { readonly investigramId: unique symbol };
@@ -445,6 +446,7 @@ export interface SubmittedReport {
 }
 export interface SubmittedContribution {
   readonly assessment?: import('./assessment.js').AssessmentProposal;
+  readonly advice?: readonly import('./execution-journal.js').Advice[];
   readonly inquiries?: readonly { readonly key: string; readonly request: {
     readonly operation: string; readonly subjects: readonly (SubjectRef | { readonly kind: 'book-object'; readonly object: { readonly local: string } })[]; readonly parameters?: Readonly<Record<string, unknown>>; readonly resultContract?: string | null;
   } }[];
