@@ -4,6 +4,7 @@ import { cpSync } from 'node:fs';
 import path from 'node:path';
 import test from 'node:test';
 import { investigationBounds } from '../src/lib/investigation/bounds.js';
+import { selectContributionAnswer } from '../src/lib/contributions/answers.js';
 import { openApplication } from '../src/lib/application/index.js';
 import { surveyContract } from '../src/lib/contributions/book-organizing.js';
 import { bookAccountResults } from '../src/lib/contributions/book-accounts.js';
@@ -184,17 +185,22 @@ for (const branch of ['logging', 'recovery', 'definition', 'direct', 'advice']) 
   assert.throws(() => ledger.acquireAssessment(survey, definition, 'support'), InvalidAcquisition);
   const n = begin(node);
   n.forPurposes(['guidance'], () => n.catalogue(entity));
+  if (branch === 'definition') assert.equal(n.discoverScope({ kind: 'family-tags', focus }).total, 1);
   ledger.acquireAssessment(n, definition, 'support');
   publish(n, { key: 'work', qualification: caveat, items: [
     { key: 'placement', type: 'book-tag-assignment', body: { tag: target.object, definitions: [definition] } },
     { key: 'answer', type: 'node-characterization', body: { summary: 'The page explains isolation.', grounds: ['Selected the isolation definition.'], uncertainties: ['Prospective page.'] } }],
     declarations: [{ key: 'place', operation: 'add', target: { kind: 'book-object', object: page.id, role: 'tag-assignment' },
-      members: [member('placement')], grounds }, answer(node)] });
+      members: [member('placement')], grounds }, { ...answer(node), members: [member('answer'),
+        { kind: 'association', association: { investigram: { local: 'work' }, declaration: 'place' } }] }] });
   assert.equal(ledger.entries(entity, ledger.entryAttribute(a0).key).length, 1);
   assert.equal(ledger.associations({ kind: 'book-object', object: page.id, role: 'tag-assignment' }, 'current').length, 1);
   assert.equal(ledger.designations(page.result).length, 0);
   assert.equal(new Set([author, focus, node].map(id => ledger.assessment(id)!.production)).size, 3);
   const inspect = () => ledger.settlement(node);
+  const select = () => selectContributionAnswer(store, ledger, { lens: 'trial', subject: node, result: node,
+    contract: bookAccountResults[2]!, parameters: {} });
+  const captured = select();
   const original = inspect();
   assert.equal(original.status, 'settled');
   if (branch === 'advice') {
@@ -280,7 +286,7 @@ for (const branch of ['logging', 'recovery', 'definition', 'direct', 'advice']) 
     publish(fresh, { key: 'work', qualification: caveat,
       items: [{ key: 'new', type: 'book-description', body: { name: 'Isolation', description: 'State private to a recovery unit.' } }],
       declarations: [{ key: 'replacement', operation: 'supersede', displaces: [definition], target, members: [member('new')], grounds }] });
-    assert.equal(inspect().local[0]!.kind, 'support-changed');
+    assert.deepEqual(inspect().local.map(value => value.kind), ['support-changed']);
     assert.equal(ledger.assessments(node).length, 1);
     assert.equal(ledger.standing(definition).state, 'displaced');
     return;
@@ -303,6 +309,15 @@ for (const branch of ['logging', 'recovery', 'definition', 'direct', 'advice']) 
   assert.deepEqual(after.citations.find(value => 'declaration' in value.target && value.target.declaration === 'definition'), citations[0]);
   assert.deepEqual(ledger.association(definition).declaration.grounds!.support, [citation]);
   assert.equal(after.support[0]!.assessment, ledger.assessment(author)!.id);
+  const latest = select();
+  const credit = (answer: typeof captured) => answer.support.uses.find(use =>
+    use.address.investigram === definition.investigram && use.address.declaration === definition.declaration)!.attribution!
+    .citations.find(citation => 'declaration' in citation.target)!.support;
+  assert.notEqual(latest.id, captured.id);
+  assert.deepEqual(credit(captured), [citation]);
+  assert.deepEqual(credit(latest), [replacement]);
+  assert.ok(latest.support.items.some(item => item.address.investigram === successor));
+  assert.ok(!captured.support.items.some(item => item.address.investigram === successor));
   assert.equal(ledger.standing(definition).state, 'standing');
   const reader = begin(node);
   assert.ok(reader.association(definition).assessment!.citations.some(value => value.support[0]?.investigram === successor));
@@ -352,6 +367,8 @@ test('interrupting a controlled survey preserves reports and independent registr
   assert.equal(ledger.advisoryHistory(brief.maintainer!, 'book').entries[0]!.advisory, notice.advisory);
   assert.deepEqual(before.entries, []);
   assert.deepEqual(ledger.reports('architecture').entries, []);
+  assert.throws(() => ledger.reportSource('architecture', relevance.id), InvalidAcquisition);
+  assert.deepEqual(ledger.reportSource('book', relevance.id), ledger.production(handle.id).deliveries[0]);
   assert.deepEqual(ledger.reports('book', { production: handle.id }).entries, [note, relevance, progress]);
   assert.deepEqual(ledger.reports('book', { inquiry: result.id, kind: 'book-survey', after: relevance.position }).entries, [progress]);
   assert.equal(ledger.production(handle.id).deliveries[0]!.purposes[0], 'guidance');
@@ -463,7 +480,19 @@ test('full review capacity across a growing tag family, accumulating objections 
     }
     return body;
   }
+  const observer = ledger.begin({ producer: agentic(), invocation: ledger.result(other).origin });
+  const families = { kind: 'tag-families' } as const, tags = { kind: 'family-tags', focus } as const;
+  assert.equal(observer.discoverScope(families).total, 0);
+  assert.equal(observer.discoverScope(tags).total, 0);
+  assert.equal(survey.discoverScope(tags).total, 0);
+  assert.deepEqual(survey.deliveries.at(-1)!.purposes, ['guidance']);
   grow(2);
+  assert.equal(ledger.status.inventoryChanges(observer).length, 3);
+  assert.deepEqual(observer.discoverScope(families).entries.map(entry => entry.identity), [focus]);
+  const preview = observer.discoverScope(tags, { limit: 1 });
+  assert.equal(preview.total, 2);
+  assert.throws(() => observer.forPurposes(['guidance'], () => observer.discoverScope(tags, { continuation: preview.next! })));
+  ledger.abandon(observer, 'Family membership checked');
   object(1);
   await examine('complete');
   object(10, 5);

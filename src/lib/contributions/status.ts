@@ -177,6 +177,23 @@ export class ContributionStatus {
           for (const event of ledger.registrations()) if (event.position > delivery.coverage.capturedAt && (delivery.domain === 'book' || event.domain === 'architecture') && ledger.discovery.matches(delivery.scope, event)) {
             add(event.address, { kind: 'discovery-scope', scope: delivery.scope, effect: 'addition' });
           }
+          if (delivery.scope.kind === 'family-tags') {
+            for (const tag of ledger.bookObjects()) {
+              if (tag.kind !== 'book-tag' || ledger.attribute(tag.id, 'description').maintainer !== delivery.scope.focus) continue;
+              const entries = ledger.associations({ kind: 'book-object', object: tag.id, role: 'description' }, 'all');
+              const starts = new Set(entries.map(entry => entry.owner.position));
+              const ends = new Set(entries.flatMap(entry => this.#changes(entry.address).map(value => value.position)));
+              for (const entry of entries) {
+                const start = entry.owner.position, end = this.#changes(entry.address)[0];
+                if (start > delivery.coverage.capturedAt && !ends.has(start)) {
+                  add(entry.address, { kind: 'discovery-scope', scope: delivery.scope, effect: 'addition' });
+                }
+                if (end && end.position > delivery.coverage.capturedAt && !starts.has(end.position)) {
+                  add(end.change, { kind: 'discovery-scope', scope: delivery.scope, effect: 'removal' });
+                }
+              }
+            }
+          }
           if (delivery.scope.kind === 'nodes-by-tag') {
             const tag = delivery.scope.tag;
             for (const object of ledger.bookObjects()) {

@@ -22,6 +22,7 @@ export interface AnswerOwner {
   readonly producing: readonly Cause[];
 }
 export interface AnswerUse {
+  readonly attribution?: NonNullable<ReturnType<ContributionLedger['attribution']>>;
   readonly address: AssociationAddress;
   readonly declaration: Exclude<Declaration, { operation: 'withdraw' }>;
   readonly question: OriginatingQuestion | null;
@@ -113,9 +114,14 @@ export function answerSupport(store: ProgramRecordStore, ledger: ContributionLed
       const definition = ledger.entryAttribute(address);
       establishments.set(addressKey({ informand: definition.informand, attribute: definition.key }), definition);
     }
-    uses.set(key, { address, declaration, status,
+    const attribution = ledger.attribution(address);
+    uses.set(key, { address, declaration, status, ...(attribution ? { attribution } : {}),
       question: declaration.target.kind === 'result' ? originatingQuestion(ledger, ledger.result(declaration.target.result).origin) : null });
     owner(address.investigram); qualification(declaration.qualification); grounds(declaration.grounds);
+    for (const citation of attribution?.citations ?? []) {
+      citation.evidence.forEach(id => evidence.add(id));
+      citation.support.forEach(item);
+    }
     declaration.members.forEach(member => member.kind === 'item' ? item(member.item) : use(member.association));
     status.standing.displacedBy.forEach(change); causes(status.membership); causes(status.producing);
     status.inconsistencies.forEach(address => meta(address));

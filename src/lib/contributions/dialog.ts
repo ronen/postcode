@@ -55,7 +55,7 @@ export type ContributionTool =
   | { readonly kind: 'establish-brief'; readonly description: string }
   | { readonly kind: 'assessment'; readonly target: import('./execution-journal.js').Advice['target'] }
   | { readonly kind: 'partial-items'; readonly production: Production['id']; readonly offset?: number }
-  | { readonly kind: 'discovery'; readonly scope: DiscoveryScope; readonly limit?: number; readonly continuation?: string }
+  | { readonly kind: 'discovery' | 'support-discovery'; readonly scope: DiscoveryScope; readonly limit?: number; readonly continuation?: string }
   | { readonly kind: 'register-inquiry'; readonly request: unknown }
   | { readonly kind: 'book-object'; readonly object: BookObjectId }
   | ({ readonly kind: 'attribute-catalogue' | 'support-catalogue'; readonly informand: Informand } & PageRequest)
@@ -74,7 +74,7 @@ export type ContributionTool =
   | { readonly kind: 'metadata'; readonly address: MetadataAddress }
   | { readonly kind: 'referents'; readonly entity: EntityId };
 export type DialogTool = EvidenceQuery | ContributionTool;
-const contributionTools = ['report-source', 'support-catalogue', 'execution-report', 'reports', 'advise', 'establish-brief', 'assessment', 'partial-items', 'discovery', 'register-inquiry', 'book-object', 'entity-context', 'attribute-catalogue', 'definition', 'inventory', 'review-inventory', 'entry', 'review-entry', 'review-member', 'examine-entry', 'examine-member', 'examine-item', 'examine-parts', 'examine-definition', 'examine-declaration', 'examine-metadata', 'declaration', 'item', 'member', 'contribution', 'designations', 'metadata', 'referents'];
+const contributionTools = ['report-source', 'support-catalogue', 'execution-report', 'reports', 'advise', 'establish-brief', 'assessment', 'partial-items', 'discovery', 'support-discovery', 'register-inquiry', 'book-object', 'entity-context', 'attribute-catalogue', 'definition', 'inventory', 'review-inventory', 'entry', 'review-entry', 'review-member', 'examine-entry', 'examine-member', 'examine-item', 'examine-parts', 'examine-definition', 'examine-declaration', 'examine-metadata', 'declaration', 'item', 'member', 'contribution', 'designations', 'metadata', 'referents'];
 const evidenceTools = ['orientation', 'modules', 'organization', 'group', 'inspect', 'exports', 'dependencies', 'dependents', 'membership', 'source'];
 
 type PartPage = ReturnType<ProductionHandle['parts']> & { readonly omitted?: string };
@@ -248,6 +248,7 @@ export async function conductDialog(options: DialogOptions): Promise<DialogExecu
   const attempt = recordId(ledger.session, 'production', [operation.method, randomUUID()]);
   const handle = ledger.begin({ producer: { mechanism: 'agentic', method: operation.method, agent: { ...identity } }, invocation: invocation.id, id: attempt });
   const instructions = ledger.maintained ? [operation.objective, operation.guidance,
+    'Use support-discovery for inventory evidence. Consult tag-families and family-tags (with focus) as guidance in surveys. A listing does not supply content.',
     'Browse catalogues as guidance. Use support-catalogue with informand for catalogue evidence. Use report-source with a source-relevance report id to inspect the earlier receipt as guidance. Acquire evidence afresh.',
     'To retain a reviewed value exactly, including its scope, grounds, limitations and membership (even empty), give { target, confirm: [all exact standing entries], reaffirm: explanation of why it still holds }. Review it completely first. Revise changed values explicitly.',
     'Confirmation reaffirms the reviewed items and citedItems on fresh evidence. assessment.citations may replace citations for a reviewed or reselected item or entry grounds with { target, support: [item address], evidence: [program record handle] }. Supply both lists, empty for removal. Omitted targets keep their reviewed citations. The assessment gives current attribution. Items and declarations retain original citations.',
@@ -428,7 +429,7 @@ export async function conductDialog(options: DialogOptions): Promise<DialogExecu
         : tool.kind === 'advise' ? ledger.advise(handle, tool.advice)
         : tool.kind === 'establish-brief' ? ledger.establishBrief(handle, tool.description)
         : tool.kind === 'assessment' ? ledger.acquireAssessment(handle, tool.target, purposes.includes('support') ? 'support' : 'guidance')
-        : tool.kind === 'discovery' ? handle.discoverScope(tool.scope, { ...(tool.limit === undefined ? {} : { limit: tool.limit }), ...(tool.continuation === undefined ? {} : { continuation: tool.continuation }) })
+        : tool.kind === 'discovery' || tool.kind === 'support-discovery' ? handle.discoverScope(tool.scope, { ...(tool.limit === undefined ? {} : { limit: tool.limit }), ...(tool.continuation === undefined ? {} : { continuation: tool.continuation }) })
         : tool.kind === 'register-inquiry' ? registerBookInquiry(ledger, handle, tool.request)
         : tool.kind === 'book-object' ? handle.bookObject(tool.object)
         : tool.kind === 'entity-context' ? handle.entityContext(tool.entity, tool, startupLimit)
@@ -448,6 +449,8 @@ export async function conductDialog(options: DialogOptions): Promise<DialogExecu
       return wrap(value);
     };
     const response = bounded(() => {
+      if (tool.kind === 'support-discovery' && ['book-survey', 'page-situation'].includes(operation.id)
+        && ['tag-families', 'family-tags'].includes(tool.scope.kind)) purposes = ['guidance'];
       if (tool.kind === 'assessment') purposes = [ledger.assessmentRole(handle, tool.target)];
       return handle.forPurposes(purposes, acquire);
     }, fixedWhole);
@@ -546,7 +549,7 @@ export async function conductDialog(options: DialogOptions): Promise<DialogExecu
       case 'establish-brief': valid = ledger.maintained && text(tool.description); break;
       case 'assessment': valid = ledger.maintained && !!tool.target && typeof tool.target === 'object'; break;
       case 'register-inquiry': valid = tool.request !== null && typeof tool.request === 'object'; break;
-      case 'discovery': valid = tool.scope !== null && typeof tool.scope === 'object'
+      case 'discovery': case 'support-discovery': valid = (kind === 'discovery' || ledger.maintained) && tool.scope !== null && typeof tool.scope === 'object'
         && (tool.limit === undefined || typeof tool.limit === 'number' && Number.isSafeInteger(tool.limit))
         && (tool.continuation === undefined || text(tool.continuation)); break;
       case 'book-object': valid = text(tool.object); break;

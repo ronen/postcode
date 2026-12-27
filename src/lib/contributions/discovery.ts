@@ -5,6 +5,8 @@ import { InvalidAcquisition } from './model.js';
 import type { AssociationAddress, BookNodeId, BookObjectId, BookTagId, InvestigationDomain, Invocation, ProductionId, QueryResultId } from './model.js';
 
 export type DiscoveryScope =
+  | { readonly kind: 'tag-families' }
+  | { readonly kind: 'family-tags'; readonly focus: QueryResultId }
   | { readonly kind: 'questions'; readonly investigation: string }
   | { readonly kind: 'book-objects'; readonly objectKind: 'nodes' | 'tags' }
   | { readonly kind: 'relationships'; readonly endpoint: BookNodeId; readonly other: BookNodeId | null }
@@ -36,7 +38,7 @@ export interface DiscoveryPage {
   readonly next: string | null;
   readonly complete: boolean;
 }
-interface Population { readonly scope: DiscoveryScope; readonly position: number; readonly entries: readonly DiscoveryEntry[]; readonly domain: InvestigationDomain; readonly withheld: number }
+interface Population { readonly role?: string; readonly scope: DiscoveryScope; readonly position: number; readonly entries: readonly DiscoveryEntry[]; readonly domain: InvestigationDomain; readonly withheld: number }
 
 /** Session-local immutable population capture. Continuations never reselect a changing map. */
 export class DiscoveryIndex {
@@ -51,6 +53,11 @@ export class DiscoveryIndex {
       return { kind: 'questions', investigation: scope.investigation };
     }
     if (domain !== 'book') throw new InvalidAcquisition('Book discovery is unavailable to architecture investigations');
+    if (this.ledger.maintained && scope.kind === 'tag-families') return { kind: 'tag-families' };
+    if (this.ledger.maintained && scope.kind === 'family-tags'
+      && this.ledger.questions('organizing-focus').some(question => question.result === scope.focus)) {
+      return { kind: 'family-tags', focus: scope.focus };
+    }
     if (scope.kind === 'book-objects' && ['nodes', 'tags'].includes(scope.objectKind)) return { kind: 'book-objects', objectKind: scope.objectKind };
     if (scope.kind === 'nodes-by-tag' && this.ledger.bookObject(scope.tag).kind === 'book-tag') return { kind: 'nodes-by-tag', tag: scope.tag };
     if (scope.kind === 'relationships') {
@@ -65,12 +72,28 @@ export class DiscoveryIndex {
     if (scope.kind === 'questions') return event.subject.kind === 'question' && event.subject.investigation === scope.investigation;
     if (event.subject.kind !== 'book-object' || scope.kind === 'nodes-by-tag') return false;
     const object = this.ledger.bookObject(event.subject.object);
+    if (scope.kind === 'family-tags') return false; // Membership follows standing definitions.
+    if (scope.kind === 'tag-families') {
+      if (object.kind !== 'book-tag') return false;
+      const focus = this.ledger.attribute(object.id, 'description').maintainer;
+      return this.ledger.bookObjects().find(value => value.kind === 'book-tag'
+        && this.ledger.attribute(value.id, 'description').maintainer === focus)?.id === object.id;
+    }
     if (scope.kind === 'book-objects') return scope.objectKind === 'tags' ? object.kind === 'book-tag' : object.kind === 'page-node' || object.kind === 'account-node';
     return object.kind === 'book-relationship' && object.endpoints.includes(scope.endpoint) && (scope.other === null || object.endpoints.includes(scope.other));
   }
   entries(scope: DiscoveryScope, domain: InvestigationDomain): readonly DiscoveryEntry[] {
     if (scope.kind === 'questions') return this.ledger.questions(scope.investigation).filter(question => domain === 'book' || question.domain === 'architecture')
       .map(question => ({ identity: question.result, question, assignments: [] }));
+    if (scope.kind === 'tag-families') {
+      const families = new Set(this.ledger.bookObjects().flatMap(value => value.kind === 'book-tag'
+        ? [this.ledger.attribute(value.id, 'description').maintainer!] : []));
+      return [...families].map(identity => ({ identity, question: this.ledger.invocation(this.ledger.result(identity).origin), assignments: [] }));
+    }
+    if (scope.kind === 'family-tags') return this.ledger.bookObjects().flatMap(value => value.kind === 'book-tag'
+      && this.ledger.attribute(value.id, 'description').maintainer === scope.focus
+      && this.ledger.associations({ kind: 'book-object', object: value.id, role: 'description' }, 'current').length
+      ? [{ identity: value.id, question: null, assignments: [] }] : []);
     if (scope.kind === 'nodes-by-tag') return this.ledger.bookObjects().flatMap(object => {
       if (object.kind !== 'page-node' && object.kind !== 'account-node') return [];
       const assignments = this.ledger.associations({ kind: 'book-object', object: object.id, role: 'tag-assignment' }, 'current')
@@ -79,7 +102,7 @@ export class DiscoveryIndex {
     });
     return this.ledger.registrations().filter(event => this.matches(scope, event)).map(event => ({ identity: (event.subject as { object: BookObjectId }).object, question: null, assignments: [] }));
   }
-  page(scope: DiscoveryScope, domain: InvestigationDomain, options: { readonly limit?: number; readonly continuation?: string } = {}): DiscoveryPage {
+  page(scope: DiscoveryScope, domain: InvestigationDomain, options: { readonly limit?: number; readonly continuation?: string } = {}, role?: string): DiscoveryPage {
     scope = this.scope(scope, domain);
     const limit = options.limit ?? 100;
     if (!Number.isSafeInteger(limit) || limit < 1 || limit > 1000) throw new InvalidAcquisition('Discovery page size must be an integer between 1 and 1000');
@@ -89,11 +112,11 @@ export class DiscoveryIndex {
       if (!match) throw new InvalidAcquisition('Invalid discovery continuation');
       population = match[1]!; offset = Number(match[2]);
       selected = this.#populations.get(population) ?? (() => { throw new InvalidAcquisition('Unknown captured discovery population'); })();
-      if (selected.domain !== domain || canonical(selected.scope) !== canonical(scope) || !Number.isSafeInteger(offset) || offset >= selected.entries.length) throw new InvalidAcquisition('Continuation does not match the requested captured scope');
+      if (selected.role !== role || selected.domain !== domain || canonical(selected.scope) !== canonical(scope) || !Number.isSafeInteger(offset) || offset >= selected.entries.length) throw new InvalidAcquisition('Continuation does not match the requested captured scope');
     } else {
       const entries = this.entries(scope, domain);
       const withheld = scope.kind === 'questions' && domain === 'architecture' ? this.ledger.questions(scope.investigation).length - entries.length : 0;
-      selected = this.ledger.capture({ scope, position: this.ledger.position, entries, domain, withheld });
+      selected = this.ledger.capture({ ...(role ? { role } : {}), scope, position: this.ledger.position, entries, domain, withheld });
       population = recordId(this.ledger.session, 'discovery-population', [selected]);
       this.#populations.set(population, selected);
     }

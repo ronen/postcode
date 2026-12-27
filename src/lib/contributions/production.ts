@@ -599,9 +599,14 @@ export class ProductionHandle {
     return { owner, value };
   }
 
-  discoverScope(scope: DiscoveryScope, options: { readonly limit?: number; readonly continuation?: string } = {}) {
+  discoverScope(scope: DiscoveryScope, options: { readonly limit?: number; readonly continuation?: string } = {}): import('./discovery.js').DiscoveryPage {
     this.#open();
-    const page = this.#ledger.discovery.page(scope, this.domain, options);
+    if (this.#ledger.maintained && (scope.kind === 'tag-families' || scope.kind === 'family-tags') && this.invocation
+      && ['book-survey', 'page-situation'].includes(this.#ledger.invocation(this.invocation).request.operation)
+      && this.#purposes.includes('support')) {
+      return this.forPurposes(['guidance'], () => this.discoverScope(scope, options));
+    }
+    const page = this.#ledger.discovery.page(scope, this.domain, options, this.#pageRole());
     const { population, scope: captured, domain, entries, withheld, ...coverage } = page;
     this.#record({ kind: 'discovery-scope', position: this.#ledger.position, scope: captured, domain, population, withheld, coverage: { population, ...coverage },
       listed: entries.map(entry => entry.identity), assignments: entries.flatMap(entry => entry.assignments), complete: page.complete });

@@ -221,7 +221,7 @@ export class ExecutionJournal {
 
   readonly #attributions = new WeakMap<Assessment, Map<string, Attribution>>();
 
-  #citations(assessment: Assessment, entry: AssociationAddress) {
+  citations(assessment: Assessment, entry: AssociationAddress) {
     let index = this.#attributions.get(assessment);
     if (!index) {
       index = new Map(assessment.citations.map(value => [attributionKey(value.target), value]));
@@ -255,7 +255,7 @@ export class ExecutionJournal {
       const blocked = this.#blocked(inquiry);
       const path = blocked.filter(id => visible(handle.domain, this.ledger.invocation(this.ledger.result(id).origin).domain));
       return { attribute, assessment: assessment?.id ?? null, value: field ?? null, entries,
-        ...(!support && assessment ? { citations: entries.flatMap(entry => this.#citations(assessment, entry.address)) } : {}),
+        ...(!support && assessment ? { citations: entries.flatMap(entry => this.citations(assessment, entry.address)) } : {}),
         path, restricted: path.length !== blocked.length };
     });
     const deliveries = handle.deliveries;
@@ -274,7 +274,7 @@ export class ExecutionJournal {
     }
     const { scope, grounds, limitations } = field;
     const assessment = this.ledger.assessment(inquiry)!;
-    return { id: assessment.id, scope, grounds, limitations, citations: this.#citations(assessment, entry) };
+    return { id: assessment.id, scope, grounds, limitations, citations: this.citations(assessment, entry) };
   }
 
   /** Re-resolve previously delivered selections before the next exchange.

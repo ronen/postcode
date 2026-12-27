@@ -208,6 +208,14 @@ export class ContributionLedger {
     if (this.maintained && handle.invocation) return this.#journal.checkEntry(handle, entry);
   }
 
+  attribution(entry: AssociationAddress) {
+    if (!this.maintained) return;
+    const inquiry = this.entryAttribute(entry).maintainer!;
+    const assessment = this.assessments(inquiry).findLast(value =>
+      value.values.some(field => field.entries.some(address => addressKey(entry) === addressKey(address))));
+    if (assessment) return { inquiry, assessment: assessment.id, citations: this.#journal.citations(assessment, entry) };
+  }
+
   assessments(inquiry: QueryResultId) { return this.#assessments.history(inquiry); }
   assessment(inquiry: QueryResultId) { return this.#assessments.current(inquiry); }
 

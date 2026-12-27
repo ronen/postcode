@@ -10,6 +10,7 @@ export function answerSupportIdentity(session: SessionId, support: AnswerSupport
   const address = <T extends { readonly investigram: InvestigramId }>(value: T) => ({ ...value, investigram: ref(value.investigram) });
   const standing = (value: Standing | null) => value && ({ ...value, displacedBy: value.displacedBy.map(address) });
   const scope = (value: import('./discovery.js').DiscoveryScope) => value.kind === 'relationships' ? { ...value, endpoint: ref(value.endpoint), other: value.other && ref(value.other) }
+    : value.kind === 'family-tags' ? { ...value, focus: ref(value.focus) }
     : value.kind === 'nodes-by-tag' ? { ...value, tag: ref(value.tag) } : value;
   const event = (value: import('./discovery.js').RegistrationEvent) => ({ ...value, address: { registration: ref(value.address.registration) }, production: value.production && ref(value.production),
     subject: value.subject.kind === 'question' ? { ...value.subject, result: ref(value.subject.result) } : { ...value.subject, object: ref(value.subject.object) } });
@@ -25,7 +26,8 @@ export function answerSupportIdentity(session: SessionId, support: AnswerSupport
     registrations: support.registrations.map(event),
     owners: support.owners.map(owner => ({ investigram: ref(owner.investigram), producing: owner.producing.map(cause) })),
     items: support.items.map(item => ({ address: address(item.address), identifyingNames: item.identifyingNames, inconsistencies: item.inconsistencies.map(address) })),
-    uses: support.uses.map(use => ({ address: address(use.address), status: { ...use.status, address: address(use.status.address),
+    uses: support.uses.map(use => ({ address: address(use.address),
+      ...(use.attribution ? { assessment: ref(use.attribution.assessment) } : {}), status: { ...use.status, address: address(use.status.address),
       standing: standing(use.status.standing), membership: use.status.membership.map(cause), producing: use.status.producing.map(cause),
       inconsistencies: use.status.inconsistencies.map(address) } })),
     changes: support.changes.map(change => ({ address: address(change.address), standing: standing(change.standing) })),
