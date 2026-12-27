@@ -254,3 +254,40 @@ guidance. The projection check followed N's selected placement through D
 to F's new citation. The earlier capture still resolved the earlier
 credit. A separate source-report check verified the original delivery
 index and refused access across the Domain boundary.
+
+<a id="review-update"></a>
+## Reassessment interrupted by a registration
+
+On 27 December 2026 I ran the [isolated client](../../../scripts/retained-judgments/chain.mjs)
+with `--review-update` at `e166d23b` after the [second review](../../reviews/retained-judgments/2026-12-27-status-and-renewal-round-2-claude-findings.md).
+This run exercised the revised dialog instructions and the explanation
+returned when a submission is set aside. It used the same four-module
+fixture, adapter, model and ChatGPT plan as the live chain. The estimate
+was five calls plus one for further acquisition or repair.
+
+| Request | Observed action |
+| --- | --- |
+| 43–44 | The project survey acquired the counter source and the inventory of registered architectural surveys together, then published its answer. |
+| 45–46 | A fresh execution acquired the source and proposed confirmation. The client registered another architectural survey on a different module before validation. The host set the proposal aside. |
+| 47 | The investigator received an explicit explanation and a new review. The only change in `review.changes` identified the earlier inventory acquisition, scope and registration event. There was no separate notice or refresh. The investigator requested the source again. |
+| 48 | The investigator explained why the registration did not affect its reading of the source and reaffirmed the answer. The ledger retained the original item, designation and citation. The inquiry settled with two assessments across the two executions. |
+
+The instructions distinguished earlier acquisition indices from current
+receipts and called for reconsideration and resubmission. No validation
+repair or failed call occurred. The investigator did not reacquire the
+inventory or inspect the new inquiry. The confirmation rests on the
+same source record. This checks recovery from an interrupted submission.
+It leaves open how well a live investigator can locate and assess a
+replacement judgment without supplied addresses.
+
+The six calls used 25,672 input and 1,296 output tokens. The shared
+authorization is exhausted at **48 of 48 requests**. Across both trials,
+47 calls reported 212,676 input and 20,757 output tokens. Request 7
+remains unmeasured.
+
+At the same source revision on Node 26.13.0, type checking and all 822
+offline tests passed with local listener access. The 90 focused tests
+include an inventory that gains a new maintainer during nested work.
+An unsettled addition withheld a pending response or stopped a caller
+that had already received the inventory, naming the new inquiry. A
+settled addition refreshed the inventory and entered the caller's basis.

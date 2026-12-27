@@ -91,16 +91,20 @@ Eligibility checks share the graph's immediate dependencies and settled
 results until the ledger position or active inquiries change. Review
 includes local changes even when the earlier assessment relied on an
 uncited empty value. It identifies the original input and current
-assessment or the affected inventory and change. If these causes change
-during review, the host supplies updated review material before accepting
-a submission. A large review can span exchanges. Publication requires
-complete receipt within the total budget.
+assessment or the affected inventory and change. The host updates
+the review if these causes change. If a submission is already pending,
+it tells the investigator that nothing was published and requests
+reconsideration and resubmission.
+A large review can span exchanges. Publication requires complete receipt
+within the total budget.
 
 Catalogue browsing, survey vocabulary previews and placement lookups
 by tag or relationship supply guidance. Explicit supporting inventories
-track the requested visible scope, including empty values. When a
-population changes, the host links the first page of the new population
-to the earlier pages and supplies a continuation where needed.
+track the requested visible scope, including empty values. A current
+inventory across all attributes also checks any maintainers added to
+that scope since acquisition. When a population changes, the host links the
+first page of the new population to the earlier pages and supplies a
+continuation where needed.
 
 The dialog checks dispatched support before each action, exchange and
 submission. Lost support stops the execution. A settled replacement
