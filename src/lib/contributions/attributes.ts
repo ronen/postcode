@@ -28,7 +28,7 @@ function item(key: string, label: string, meaning: string, type: Attribute['type
   return { key, label, meaning, type, data: { kind: 'item', type: content } };
 }
 
-export function bookSchema(object: BookObject): Schema[] {
+export function bookSchema(object: BookObject, maintained = false): Schema[] {
   if (object.kind === 'book') return [];
   const label: Schema = { key: 'label', label: 'Map label', meaning: 'Display wording on the map', type: 'concern', data: { kind: 'items' } };
   if (object.kind === 'book-relationship') return [label,
@@ -36,7 +36,8 @@ export function bookSchema(object: BookObject): Schema[] {
     item('relationship', 'Assertion', 'Operative relationship between the fixed endpoints', 'concern', 'book-relationship-assertion')];
   if (object.kind === 'book-tag') return [label, item('description', 'Definition', 'Name and meaning of the tag', 'concern', 'book-description')];
   return [label, item('description', 'Description', 'Organizing description of the node', 'concern', 'book-description'),
-    item('tag-assignment', 'Tag assignments', 'Independent assignments to the node', 'collection', 'book-tag-assignment')];
+    item('tag-assignment', 'Tag assignments', 'Independent assignments to the node', 'collection', 'book-tag-assignment'),
+    ...(maintained ? [item('relationship', 'Relationships', 'Whole links maintained by this endpoint', 'collection', 'book-relationship-assertion')] : [])];
 }
 
 export function answersSchema(contract: string | null, requirement?: 'required' | 'may-be-empty'): Schema[] {

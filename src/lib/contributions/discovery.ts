@@ -10,7 +10,7 @@ export type DiscoveryScope =
   | { readonly kind: 'family-tags'; readonly focus: QueryResultId }
   | { readonly kind: 'questions'; readonly investigation: string }
   | { readonly kind: 'book-objects'; readonly objectKind: 'nodes' | 'tags' }
-  | { readonly kind: 'relationships'; readonly endpoint: BookNodeId; readonly other: BookNodeId | null }
+  | { readonly kind: 'relationships'; readonly endpoint: BookNodeId; readonly other?: BookNodeId | null }
   | { readonly kind: 'nodes-by-tag'; readonly tag: BookTagId };
 export interface RegistrationAddress { readonly registration: RecordId }
 export interface RegistrationEvent {
@@ -26,6 +26,16 @@ export interface DiscoveryEntry {
   readonly question: Invocation | null;
   /** Exact qualified tag assignments establishing a match; their content is acquired separately. */
   readonly assignments: readonly AssociationAddress[];
+  /** The identity is the maintaining endpoint. Direction is independent of ownership. */
+  readonly relationship?: {
+    readonly address: AssociationAddress;
+    readonly broader: BookNodeId;
+    readonly narrower: BookNodeId;
+    readonly maintainer: QueryResultId;
+    readonly status: ReturnType<ContributionLedger['settlement']>['status'];
+    readonly qualification: import('./model.js').Qualification | null;
+    readonly production: ProductionId;
+  };
 }
 export interface DiscoveryPage {
   readonly population: RecordId;
@@ -40,6 +50,12 @@ export interface DiscoveryPage {
   readonly complete: boolean;
 }
 interface Population { readonly role?: string; readonly scope: DiscoveryScope; readonly position: number; readonly entries: readonly DiscoveryEntry[]; readonly domain: InvestigationDomain; readonly withheld: number }
+
+export function relationship(ledger: ContributionLedger, address: AssociationAddress) {
+  const member = ledger.association(address).declaration.members[0]!;
+  if (member.kind !== 'item') throw new Error('Expected whole relationship content');
+  return ledger.item(member.item).body as { broader: BookNodeId; narrower: BookNodeId; perspectives: readonly { tag: BookTagId }[] };
+}
 
 /** Session-local immutable population capture. Continuations never reselect a changing map. */
 export class DiscoveryIndex {
@@ -62,10 +78,11 @@ export class DiscoveryIndex {
     if (scope.kind === 'book-objects' && ['nodes', 'tags'].includes(scope.objectKind)) return { kind: 'book-objects', objectKind: scope.objectKind };
     if (scope.kind === 'nodes-by-tag' && this.ledger.bookObject(scope.tag).kind === 'book-tag') return { kind: 'nodes-by-tag', tag: scope.tag };
     if (scope.kind === 'relationships') {
-      for (const endpoint of [scope.endpoint, ...(scope.other === null ? [] : [scope.other])]) {
+      if (this.ledger.maintained && scope.other != null) throw new InvalidAcquisition('Inspect relationships by one endpoint');
+      for (const endpoint of [scope.endpoint, ...(scope.other == null ? [] : [scope.other])]) {
         if (!['page-node', 'account-node'].includes(this.ledger.bookObject(endpoint).kind)) throw new InvalidAcquisition('Relationship discovery requires node endpoints');
       }
-      return { kind: 'relationships', endpoint: scope.endpoint, other: scope.other };
+      return { kind: 'relationships', endpoint: scope.endpoint, other: scope.other ?? null };
     }
     throw new InvalidAcquisition('Invalid discovery scope');
   }
@@ -81,7 +98,7 @@ export class DiscoveryIndex {
         && this.ledger.attribute(value.id, 'description').maintainer === focus)?.id === object.id;
     }
     if (scope.kind === 'book-objects') return scope.objectKind === 'tags' ? object.kind === 'book-tag' : object.kind === 'page-node' || object.kind === 'account-node';
-    return object.kind === 'book-relationship' && object.endpoints.includes(scope.endpoint) && (scope.other === null || object.endpoints.includes(scope.other));
+    return object.kind === 'book-relationship' && object.endpoints.includes(scope.endpoint) && (scope.other == null || object.endpoints.includes(scope.other));
   }
   entries(scope: DiscoveryScope, domain: InvestigationDomain): readonly DiscoveryEntry[] {
     if (scope.kind === 'questions') return this.ledger.questions(scope.investigation).filter(question => domain === 'book' || question.domain === 'architecture')
@@ -95,6 +112,17 @@ export class DiscoveryIndex {
       && this.ledger.attribute(value.id, 'description').maintainer === scope.focus
       && this.ledger.associations({ kind: 'book-object', object: value.id, role: 'description' }, 'current').length
       ? [{ identity: value.id, question: null, assignments: [] }] : []);
+    if (this.ledger.maintained && scope.kind === 'relationships') return this.ledger.bookObjects().flatMap(node => {
+      if (node.kind !== 'page-node' && node.kind !== 'account-node') return [];
+      const maintainer = this.ledger.attribute(node.id, 'relationship').maintainer!;
+      return this.ledger.associations({ kind: 'book-object', object: node.id, role: 'relationship' }, 'current').flatMap(entry => {
+        const { broader, narrower } = relationship(this.ledger, entry.address);
+        if (broader !== scope.endpoint && narrower !== scope.endpoint) return [];
+        const { qualification, production } = this.ledger.investigram(entry.address.investigram);
+        return [{ identity: node.id, question: null, assignments: [], relationship: { address: entry.address,
+          broader, narrower, maintainer, status: this.ledger.settlement(maintainer).status, qualification, production } }];
+      });
+    });
     if (scope.kind === 'nodes-by-tag') return this.ledger.bookObjects().flatMap(object => {
       if (object.kind !== 'page-node' && object.kind !== 'account-node') return [];
       const assignments = this.ledger.associations({ kind: 'book-object', object: object.id, role: 'tag-assignment' }, 'current')

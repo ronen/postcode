@@ -19,6 +19,8 @@ export interface InvestigationContract {
     readonly answers: 'required' | 'may-be-empty';
     readonly dynamic: boolean;
   };
+  /** Controlled composition fixture only. No production operation opts in. */
+  readonly placementAdvice?: true;
   readonly firstAnswer?: 'required';
   /** Restricts this producer's additions and displacements of result designations. */
   readonly answerDesignationScope?: 'own-inquiry';
@@ -48,6 +50,8 @@ export function captureInvestigations(catalog: InvestigationCatalog): Investigat
       || entry.answerDesignationScope !== undefined && entry.answerDesignationScope !== 'own-inquiry'
       || entry.subjects.some(kind => !['entity', 'module', 'scope', 'content', 'designation', 'investigram', 'book-object', 'book-node'].includes(kind))
       || !entry.resultContracts.length) throw new Error('Invalid investigation contract');
+    if (entry.placementAdvice !== undefined && (!maintained || entry.placementAdvice !== true
+      || entry.audience !== 'human-facing' || entry.domain !== 'book')) throw new Error('Placement advice requires a maintained Book page');
     if (entry.authority && (entry.audience !== 'agent-facing' || !['book-organizer', 'book-account'].includes(entry.authority))) throw new Error('Invalid book investigation authority');
     if (entry.authority === 'book-organizer' && entry.domain !== 'book') throw new Error('Organizing authority requires a book-domain inquiry');
     if (entry.domain === 'architecture' && entry.subjects.some(kind => kind === 'book-object' || kind === 'book-node')) throw new Error('Architecture investigations cannot declare book-object subjects');

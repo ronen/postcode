@@ -18,6 +18,7 @@ export interface EvaluationTool {
   readonly kind: 'evaluate';
   readonly request: unknown;
   readonly fresh?: boolean;
+  readonly advice?: import('./execution-journal.js').Advice;
 }
 
 export type NestedReport =
@@ -81,7 +82,7 @@ export function nestedEvaluation(ledger: ContributionLedger, operations: Contrib
   run: (request: InvocationRequest, operation: ContributionOperation, fresh: boolean, parent: Parent) => Promise<ContributionEvaluated>) {
   const origin = chain.at(-1)!;
   const targets = operations[origin.request.operation]!.evaluations ?? [];
-  return async (caller: ProductionHandle, tool: EvaluationTool, sequence: number): Promise<NestedResponse> => {
+  return async (caller: ProductionHandle, tool: EvaluationTool, sequence: number, recipient?: QueryResultId): Promise<NestedResponse> => {
     if (caller.closed || caller.invocation !== origin.id) throw new Error('Nested work requires its active calling execution');
     const fresh = tool.fresh === true;
     const scope = work?.scope('Evaluate an optional inquiry for the waiting investigator.', caller.id, 'nested-evaluation',
@@ -120,6 +121,7 @@ export function nestedEvaluation(ledger: ContributionLedger, operations: Contrib
         return finish({ disposition: 'declined', reason: 'invalid-request' });
       }
       const { domain, request, existing } = resolved;
+      if (recipient && existing?.result !== recipient) return finish({ disposition: 'declined', reason: 'invalid-request' });
       const target = operations[request.operation]!;
       if (caller.domain === 'architecture' && domain !== 'architecture') return finish({ disposition: 'declined', reason: 'domain' });
       if (existing && chain.some(active => active.result === existing.result)) {

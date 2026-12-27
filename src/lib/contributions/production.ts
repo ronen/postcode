@@ -630,7 +630,9 @@ export class ProductionHandle {
     const page = this.#ledger.discovery.page(scope, this.domain, options, this.#pageRole());
     const { population, scope: captured, domain, entries, withheld, ...coverage } = page;
     this.#record({ kind: 'discovery-scope', position: this.#ledger.position, scope: captured, domain, population, withheld, coverage: { population, ...coverage },
-      listed: entries.map(entry => entry.identity), assignments: entries.flatMap(entry => entry.assignments), complete: page.complete });
+      listed: entries.map(entry => entry.identity), assignments: entries.flatMap(entry => entry.assignments),
+      ...(this.#ledger.maintained && captured.kind === 'relationships'
+        ? { relationships: entries.map(entry => entry.relationship!.address) } : {}), complete: page.complete });
     return page;
   }
 

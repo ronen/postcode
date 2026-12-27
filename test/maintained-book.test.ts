@@ -5,6 +5,7 @@ import path from 'node:path';
 import test from 'node:test';
 import { investigationBounds } from '../src/lib/investigation/bounds.js';
 import { selectContributionAnswer } from '../src/lib/contributions/answers.js';
+import { bookAccess } from '../src/lib/application/book.js';
 import { openApplication } from '../src/lib/application/index.js';
 import { surveyContract } from '../src/lib/contributions/book-organizing.js';
 import { bookAccountResults } from '../src/lib/contributions/book-accounts.js';
@@ -51,8 +52,8 @@ test('application survey recovers progress after interruption and repairs missin
             if (established?.tool !== 'contribution') return { kind: 'ended' };
             const focus = (established.value as Attribute).maintainer;
             return { kind: 'tools', requests: [
-              { kind: 'advise', advice: { target: binding(established.value as Attribute), grounds: 'Check lifetime as well as ownership.' } },
-              { kind: 'evaluate', request: { operation: 'organizing-focus', result: focus, subjects: [] } }] };
+              { kind: 'evaluate', advice: { target: binding(established.value as Attribute), grounds: 'Check lifetime as well as ownership.' },
+                request: { operation: 'organizing-focus', result: focus, subjects: [] } }] };
           }
           if (turn++) return { kind: 'ended' };
           const orientation = input.responses.find(value => value.tool === 'evidence');
@@ -135,7 +136,7 @@ test('application survey recovers progress after interruption and repairs missin
   } finally { await session.close(); }
 });
 
-for (const branch of ['logging', 'recovery', 'definition', 'direct', 'advice']) test('survey chain renews eligible selections after ' + branch, async () => {
+for (const branch of ['logging', 'recovery', 'definition', 'direct', 'advice', 'bundled-tag']) test('survey chain renews eligible selections after ' + branch, async () => {
   const { store, evaluation } = await discover(path.join(source, 'tsconfig.json'), [], (store, session) => sessionLedger(store, session, operations));
   const ledger = sessionLedger(store, evaluation.session);
   const entity = moduleEntity(store, evaluation.modules[0]!)!;
@@ -226,6 +227,37 @@ for (const branch of ['logging', 'recovery', 'definition', 'direct', 'advice']) 
   const captured = select();
   const original = inspect();
   assert.equal(original.status, 'settled');
+  if (branch === 'bundled-tag') {
+    const revision = begin(focus);
+    ledger.acquireAssessment(revision, a0, 'support');
+    const assignment = binding(ledger.attribute(page.id, 'tag-assignment'));
+    const tag: SubmittedInvestigram = { key: 'work', qualification: caveat, bookObjects: [{ key: 'shared', kind: 'book-tag' }],
+      items: [{ key: 'definition', type: 'book-description', body: { name: 'Sharing', description: 'State visible across components.' } }],
+      declarations: [{ key: 'definition', operation: 'add', target: { kind: 'book-object', object: { local: 'shared' }, role: 'description' },
+        members: [member('definition')], grounds }] };
+    const advice = [{ target: assignment, tag: { local: 'shared' }, grounds: 'Consider how visible state affects the isolation guide.' }];
+    const revise = (investigrams: SubmittedInvestigram[], incomplete = false) => {
+      const assessment = assess(revision, investigrams, grounds.text);
+      return ledger.accept([{ production: revision, contribution: { investigrams, advice,
+        assessment: incomplete ? { ...assessment, values: [] } : assessment } }]);
+    };
+    assert.throws(() => revise([tag]), /Acquire the advisory target/);
+    ledger.acquireAssessment(revision, assignment, 'guidance');
+    assert.throws(() => revise([tag], true));
+    assert.throws(() => revise([]), /Unknown local book-object/);
+    assert.equal(ledger.advisoryHistory(node, 'book').entries.length, 0);
+    assert.equal(ledger.bookObjects().filter(value => value.kind === 'book-tag').length, 1);
+    const result = revise([tag]).productions[0]!;
+    const history = ledger.advisoryHistory(node, 'book').entries;
+    assert.equal(history.length, 1);
+    assert.equal(history[0]!.advisory.tag, result.bookObjects.shared);
+    assert.equal(history[0]!.advisory.origin, 'publication');
+    assert.equal(history[0]!.advisory.production, revision.id);
+    assert.equal(history[0]!.advisory.inquiry, focus);
+    assert.deepEqual(inspect().local, [{ kind: 'advisory', advisory: history[0]!.advisory.id }]);
+    ledger.abandon(survey, 'Joint publication checked');
+    return;
+  }
   if (branch === 'advice') {
     const y = binding(brief);
     ledger.acquireAssessment(survey, y, 'guidance');
@@ -534,4 +566,90 @@ test('full review capacity across a growing tag family, accumulating objections 
   await examine('limit');
   assert.equal(ledger.assessment(focus)!.values.filter(v => v.target.attribute === 'description').length, 34);
   ledger.abandon(survey, 'End of capacity checks');
+});
+
+test('whole links project by owning endpoint and only accepted placement changes advise the controlled composers', async () => {
+  const composer = (id: string) => ({ ...operations.guide!, id, domain: 'book' as const, placementAdvice: true as const });
+  const contracts = { ...operations, storage: composer('storage'), cache: composer('cache') };
+  const { store, evaluation } = await discover(path.join(source, 'tsconfig.json'), [], (store, session) => sessionLedger(store, session, contracts));
+  const ledger = sessionLedger(store, evaluation.session), access = bookAccess(store, ledger);
+  const survey = ledger.begin({ producer: agentic(), invocation: ledger.invoke(request('book-survey')).invocation.id });
+  const storage = ledger.registerPage({ ...request('guide'), operation: 'storage' });
+  const cache = ledger.registerPage({ ...request('guide'), operation: 'cache' });
+  const architecture = ledger.registerPage(request('guide'));
+  const focus = ledger.establishBrief(survey, 'Where do we keep the counter?').maintainer!;
+  const account = ledger.establishAccountNode(survey, focus);
+  assert.equal(ledger.establishAccountNode(survey, focus).id, account.id);
+  assert.throws(() => ledger.establishAccountNode(survey, storage.result));
+  const owner = ledger.attribute(storage.id, 'relationship').maintainer!;
+  const start = () => ledger.begin({ producer: agentic(), invocation: ledger.result(owner).origin });
+  const inbound = { kind: 'relationships', endpoint: cache.id } as const;
+  assert.deepEqual(survey.discoverScope(inbound).entries, []);
+  assert.throws(() => access.discover({ ...inbound, other: storage.id }), InvalidAcquisition);
+  assert.ok(access.inspect(storage.id).maintenance!.every(value => value.inquiry === owner && value.assessment === null));
+  const history = (result: typeof owner) => ledger.advisoryHistory(result, 'book').entries;
+  const target = { kind: 'book-object', object: storage.id, role: 'relationship' } as const;
+  const link = (broader: typeof storage.id, narrower: typeof storage.id, label = 'Storage and caching') =>
+    ({ key: 'link', type: 'book-relationship-assertion', body: { type: 'broader-than', broader, narrower, perspectives: [],
+      grounds: 'Cache is one strategy for storage.', label, description: 'Storage includes caching.' } });
+  const original: SubmittedInvestigram = { key: 'work', qualification: caveat, items: [link(cache.id, storage.id),
+    { key: 'answer', type: 'node-characterization', body: { summary: 'Storage is related to caching.',
+      grounds: ['Counter example.'], uncertainties: ['Durability.'] } }],
+    declarations: [{ key: 'edge', operation: 'add', target, members: [member('link')], grounds },
+      { key: 'answer', operation: 'add', target: { kind: 'result', result: owner }, members: [member('answer')], grounds }] };
+  const publish = (production: typeof survey, work?: SubmittedInvestigram) => {
+    const investigrams = work ? [work] : [];
+    return ledger.accept([{ production, contribution: { investigrams, assessment: assess(production, investigrams, grounds.text) } }]);
+  };
+  const initial = start();
+  assert.throws(() => publish(initial, { ...original, items: [link(cache.id, architecture.id), original.items![1]!] }), /maintaining node/);
+  assert.equal(history(storage.result).length + history(cache.result).length, 0);
+  const address = (acceptance: ReturnType<typeof publish>) => ({ investigram: acceptance.productions[0]!.investigrams.work!, declaration: 'edge' });
+  const first = address(publish(initial, original));
+  const projection = access.map();
+  assert.equal(projection.relationships.length, 1);
+  assert.equal(projection.relationships[0]!.identity.id, storage.id);
+  assert.deepEqual(projection.relationships[0]!.associations[0]!.address, first);
+  const entry = survey.discoverScope(inbound).entries[0]!;
+  assert.equal(entry.identity, storage.id);
+  assert.equal(entry.relationship!.broader, cache.id);
+  assert.equal(entry.relationship!.maintainer, owner);
+  assert.equal(entry.relationship!.production, initial.id);
+  assert.deepEqual(entry.relationship!.address, first);
+  assert.deepEqual(ledger.status.inventoryChanges(survey), []);
+  publish(start());
+  for (const result of [storage.result, cache.result]) {
+    const notices = history(result);
+    assert.equal(notices.length, 1);
+    const { advisory, disposition } = notices[0]!;
+    assert.equal(disposition, null);
+    assert.equal(advisory.origin, 'host');
+    assert.equal(advisory.acquisition, null);
+    assert.deepEqual(advisory.event, { rule: 'placement', change: first });
+    assert.deepEqual(advisory.target, { informand: result, attribute: 'answers' });
+    assert.equal(advisory.production, initial.id);
+    assert.equal(advisory.assessment, null);
+  }
+  const move = (previous: typeof first, destination: typeof account) => address(publish(start(), {
+    key: 'work', qualification: caveat, items: [link(storage.id, destination.id)],
+    declarations: [{ key: 'edge', operation: 'supersede', target, members: [member('link')], displaces: [previous], grounds }] }));
+  const second = move(first, account);
+  for (const result of [storage.result, cache.result]) {
+    assert.deepEqual(history(result).map(notice => notice.advisory.event!.change), [first, second]);
+  }
+  assert.equal(history(focus).length, 0);
+  assert.equal(access.map().relationships.length, 0);
+  assert.equal(access.discover(inbound).total, 0);
+  assert.equal(access.discover({ ...inbound, endpoint: account.id }).total, 1);
+  const third = move(second, architecture);
+  assert.equal(history(architecture.result).length, 0);
+  assert.equal(access.map().relationships.length, 1);
+  const last = address(publish(start(), { key: 'work', qualification: caveat,
+    declarations: [{ key: 'edge', operation: 'withdraw', displaces: [third], grounds }] }));
+  assert.deepEqual(history(storage.result).map(notice => notice.advisory.event!.change), [first, second, third, last]);
+  assert.equal(access.map().relationships.length, 0);
+  assert.equal(access.exactMap(projection.id), projection);
+  assert.equal(access.inspect(storage.id, true).associations.length, 3);
+  assert.deepEqual(projection.relationships[0]!.associations[0]!.address, first);
+  ledger.abandon(survey, 'End of placement fixture');
 });

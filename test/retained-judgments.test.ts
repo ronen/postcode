@@ -1025,15 +1025,17 @@ function objectToEntry({ ledger, entry }: ReturnType<typeof populated>) {
 }
 
 test('lost dispatched support stops before the next evaluation in the same batch', async () => {
-  for (const mode of ['advice', 'nested']) {
+  for (const mode of ['advice', 'combined', 'nested']) {
     const state = populated();
     let launches = 0;
     const execution = await peerDialog(state, (_, turn) => {
       if (turn === 1) return { kind: 'tools', requests: [{ kind: 'assessment', target: state.entry }] };
-      return { kind: 'tools', requests: [mode === 'advice'
-        ? { kind: 'advise', advice: { target: state.entry, grounds: 'Question the coverage.' } } : evaluateSurvey, evaluateSurvey] };
+      const advice = { target: state.entry, grounds: 'Question the coverage.' };
+      return { kind: 'tools', requests: [mode === 'advice' ? { kind: 'advise', advice }
+        : mode === 'combined' ? { ...evaluateSurvey, advice } : evaluateSurvey, evaluateSurvey] };
     }, { evaluate: async () => { launches++; objectToEntry(state); return declined; } });
-    assert.equal(launches, mode === 'advice' ? 0 : 1);
+    assert.equal(launches, mode === 'nested' ? 1 : 0);
+    assert.equal(state.ledger.advisoryHistory(state.result, 'architecture').entries.length, 1);
     assert.equal(execution.outcome.kind, 'requires-reassessment-of-support');
     assert.equal(execution.production.deliveries[execution.outcome.acquisition]!.kind, 'item');
   }
@@ -1249,5 +1251,42 @@ test('a current inventory checks newly added maintainers before dispatch and res
         assert.deepEqual(ledger.assessment(peer)!.support, []);
       } else assert.ok(ledger.assessment(peer)!.support.some(value => value.inquiry === source.result));
     }
+  }
+});
+
+test('only a combined request makes advisory registration a prerequisite for evaluation', async () => {
+  for (const mode of ['separate', 'combined', 'limit', 'declined', 'oversize']) {
+    const state = setup();
+    const target = { informand: state.result, attribute: 'answers' };
+    const advice = { target, grounds: 'Review exclusions.' + (mode === 'oversize' ? 'x'.repeat(80_000) : '') };
+    let launches = 0;
+    const execution = await peerDialog(state, (input, turn) => {
+      if (turn === 1) return { kind: 'tools', requests: [{ kind: 'definition', ...target }] };
+      if (turn === 2) {
+        assert.equal(input.responses[0]!.tool, 'contribution');
+        if (mode === 'separate' || mode === 'combined') {
+          const producer = state.ledger.begin({ producer: agentic(), invocation: state.invocation });
+          state.ledger.accept([{ production: producer, contribution: { investigrams: [], assessment: assess(producer, [], grounds.text) } }]);
+        }
+        return { kind: 'tools', requests: mode === 'separate' ? [{ kind: 'advise', advice }, evaluateSurvey] : [{ ...evaluateSurvey, advice }] };
+      }
+      const [registration, evaluation] = input.responses;
+      assert.equal(registration!.tool, ['separate', 'combined'].includes(mode) ? 'unavailable' : 'contribution');
+      if (mode === 'combined') {
+        assert.equal(evaluation!.tool, 'unavailable');
+        assert.match(JSON.stringify(evaluation), /never started/);
+      } else assert.equal(evaluation!.tool, 'evaluation');
+      return emptyAnswer(input);
+    }, { bounds: { ...investigationBounds, toolCalls: mode === 'limit' ? 2 : 10 },
+      evaluate: async (_, tool, __, recipient) => {
+        assert.equal(recipient, mode === 'separate' ? undefined : state.result);
+        assert.equal(tool.advice, undefined);
+        launches++;
+        return declined;
+      } });
+    assert.equal(execution.outcome.kind, mode === 'limit' ? 'limit-stop' : 'accepted', mode);
+    assert.equal(launches, ['limit', 'combined'].includes(mode) ? 0 : 1, mode);
+    const history = state.ledger.advisoryHistory(state.result, 'architecture').entries;
+    assert.equal(history.length, ['separate', 'combined'].includes(mode) ? 0 : 1, mode);
   }
 });

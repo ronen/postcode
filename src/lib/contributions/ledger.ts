@@ -11,7 +11,7 @@ import type { Assessment } from './assessment.js';
 import { methodContract, methodOperation, StandingChanges } from './maintenance.js';
 import { permitsRevision } from './method-authority.js';
 import type { MaintenanceDelegation, MethodPass, MethodUse, RevisionPolicy } from './method-authority.js';
-import { assessedObject, canPlaceAccount, isFocusedInvestigation, isSubjectNode, organizerCoverage } from './book-assessment.js';
+import { placementRecipients, assessedObject, canPlaceAccount, isFocusedInvestigation, isSubjectNode, organizerCoverage } from './book-assessment.js';
 import { closedContent, SubmissionShortfall } from './partial-retention.js';
 import { SubmissionIdentities } from './submission-identities.js';
 import { unmetRequirements } from './outcomes.js';
@@ -196,6 +196,11 @@ export class ContributionLedger {
       if (this.assessmentRole(handle, target) !== 'support') throw new InvalidAcquisition('Inventory requires settled values');
       return [{ inquiry, target, assessment: this.assessment(inquiry)!.id }];
     });
+  }
+
+  pendingReview(handle: ProductionHandle) {
+    this.#owns(handle);
+    return this.#journal.unreviewed(handle, this.invocation(handle.invocation!).result);
   }
 
   needsRefresh(handle: ProductionHandle, dispatched: number) {
@@ -427,7 +432,24 @@ export class ContributionLedger {
     return this.#registerPage(request, producer, selected).node;
   }
 
+  establishAccountNode(producer: ProductionHandle, result: QueryResultId) {
+    this.#owns(producer);
+    const origin = producer.invocation && this.investigation(this.invocation(producer.invocation).request.operation);
+    const inquiry = this.invocation(this.result(result).origin);
+    if (!this.maintained || !origin || origin.authority !== 'book-organizer' || producer.domain !== 'book'
+      || this.investigation(inquiry.request.operation)?.authority !== 'book-account'
+      || inquiry.audience !== 'agent-facing' || !canPlaceAccount(inquiry.request.operation)
+      || !origin.registrations?.includes(inquiry.request.operation)) return deny('Expected a permitted account to place');
+    const node = this.#registerNode(inquiry.request, 'account-node', producer, result);
+    if (!this.#continuing.has(producer.id)) this.#continuing.set(producer.id, { handle: producer, submissions: [] });
+    return node.node;
+  }
+
   #registerPage(request: InvocationRequest, producer?: ProductionHandle, selected?: QueryResultId) {
+    return this.#registerNode(request, 'page-node', producer, selected);
+  }
+
+  #registerNode(request: InvocationRequest, kind: 'page-node' | 'account-node', producer?: ProductionHandle, selected?: QueryResultId) {
     const characterization = this.maintained ? this.investigation('node-characterization') : undefined;
     if (this.maintained) {
       if (!characterization || characterization.domain !== 'book' || characterization.cardinality !== 'one'
@@ -438,11 +460,11 @@ export class ContributionLedger {
     }
     if (producer) this.#owns(producer);
     const contract = this.investigation(request.operation);
-    if (!contract || contract.audience !== 'human-facing') throw new InvalidContribution('A PageNode requires a supported human-facing inquiry');
+    if (kind === 'page-node' && (!contract || contract.audience !== 'human-facing')) throw new InvalidContribution('A PageNode requires a supported human-facing inquiry');
     const registered = this.invoke(request, { ...(producer ? { producer } : {}), ...(selected === undefined ? {} : { result: selected }) });
     const { result } = registered, earlier = this.#nodes.get(result.id);
     if (earlier) return { ...registered, node: this.bookObject(earlier) as BookObject & { readonly kind: 'page-node' | 'account-node' } };
-    const node = this.capture({ kind: 'page-node' as const, id: recordId(this.session, 'book-node', [identityReference(this.session, result.id)]) as BookNodeId, result: result.id, position: this.#position + 1 });
+    const node = this.capture({ kind, id: recordId(this.session, 'book-node', [identityReference(this.session, result.id)]) as BookNodeId, result: result.id, position: this.#position + 1 });
     this.#position++; this.#nodes.set(result.id, node.id); this.#bookObjects.set(node.id, node);
     if (characterization) {
       const request: InvocationRequest = this.capture({ operation: characterization.id,
@@ -450,7 +472,7 @@ export class ContributionLedger {
         resultContract: characterization.resultContracts[0]! });
       const pending = this.#makeInvocation(request, 'book', this.#invocations.size, false);
       this.#publish(pending.invocation, pending.result, canonical(request), producer?.id ?? null);
-      this.#install(predefined(node.id, this.#position, producer?.id ?? null, 'book', bookSchema(node), this.#contributionMethod)
+      this.#install(predefined(node.id, this.#position, producer?.id ?? null, 'book', bookSchema(node, this.maintained), this.#contributionMethod)
         .map(definition => ({ ...definition, maintainer: pending.result.id })));
     }
     this.#registered({ kind: 'book-object', object: node.id }, 'book', producer?.id ?? null);
@@ -844,6 +866,7 @@ export class ContributionLedger {
     };
     const assessments = new Map<ProductionHandle, unknown>();
     const bundled: Advisory[] = [];
+    const proposedAdvice = new Map<ProductionHandle, readonly unknown[]>();
     const delegations = new Map<ProductionHandle, NonNullable<ReturnType<MaintenanceDelegation>>>();
     const handles = new Set<ProductionHandle>(), pool = new Map<string, Staged>(), reports = new Map<ProductionHandle, unknown>();
     for (const { production: handle, contribution } of submissions) {
@@ -856,9 +879,7 @@ export class ContributionLedger {
       const value = record(contribution, this.maintained ? ['investigrams', 'report', 'inquiries', 'assessment', 'advice'] : ['investigrams', 'report', 'inquiries'], 'contribution');
       if (this.maintained) {
         this.#journal.checkSupport(handle);
-        for (const advice of optional(value.advice, 'bundled advice')) {
-          bundled.push(this.#journal.prepare(handle, advice as Advice, 'publication', bundled.length));
-        }
+        proposedAdvice.set(handle, optional(value.advice, 'bundled advice'));
         const delegation = this.#delegation(handle);
         if (delegation) delegations.set(handle, delegation);
         if (handle.invocation || delegation) assessments.set(handle, value.assessment);
@@ -995,6 +1016,18 @@ export class ContributionLedger {
       });
     }
     identities.resolve();
+    for (const [production, proposals] of proposedAdvice) {
+      for (const advice of proposals) {
+        bundled.push(this.#journal.prepare(production, advice as Advice, 'publication', bundled.length, reference => {
+          const tag = bookRef(reference);
+          if (production.domain !== 'book' || tag.kind !== 'book-tag'
+            || createdBooks.has(tag.id) && createdBookProducers.get(tag.id) !== production.id) {
+            return deny('Expected a retained Book tag or a tag published by this investigator');
+          }
+          return tag.id;
+        }));
+      }
+    }
 
     const entityRef = (value: unknown): EntityId => {
       if (typeof value === 'string') return this.#entities.has(value as EntityId) ? value as EntityId : fail('Unknown Entity reference.');
@@ -1466,6 +1499,11 @@ export class ContributionLedger {
       }
       for (const declaration of owner.declarations) {
         standing?.check(declaration, inquiry?.result ?? delegations.get(production)?.inquiry ?? null);
+        if (this.maintained && inquiry?.request.operation === 'node-characterization') {
+          const recipients = placementRecipients(this, declaration, address => stagedItems.get(itemKey(address)) ?? this.item(address));
+          for (const recipient of recipients) bundled.push(this.#journal.placement(production, recipient,
+            { investigram: owner.id, declaration: declaration.key }, bundled.length));
+        }
         if (declaration.operation !== 'add' && declaration.displaces.some(address => this.association(address).declaration.domain !== declaration.domain)) deny('Displacement must be accepted under the domain of every displaced use');
         if (declaration.operation !== 'withdraw') checkEntityEntry(production, owner, declaration, false);
         if (declaration.operation !== 'add') for (const address of declaration.displaces) {
@@ -1543,12 +1581,13 @@ export class ContributionLedger {
         const items = declaration.members.map(member => member.kind === 'item' ? stagedItems.get(itemKey(member.item)) ?? this.item(member.item) : fail('Book attributes select content items'));
         if (object.kind === 'book') {
           if (items.length !== 1 || items[0]!.type !== 'prose') fail('A brief must select one framing of its concern');
-        } else if (!bookSchema(object).some(attribute => attribute.key === target.role)) fail('Attribute is not defined for this book object');
+        } else if (!bookSchema(object, this.maintained).some(attribute => attribute.key === target.role)) fail('Attribute is not defined for this book object');
         if (target.role === 'tag-assignment' && (!['page-node', 'account-node'].includes(object.kind) || items.length !== 1 || items[0]!.type !== 'book-tag-assignment')) fail('A node tag assignment is one independent tagged use');
         if (target.role === 'description' && (items.length !== 1 || items[0]!.type !== 'book-description')) fail('A book description requires a name and description');
         if (target.role === 'relationship') {
-          if (object.kind !== 'book-relationship' || items.length !== 1 || items[0]!.type !== 'book-relationship-assertion') fail('An operative relationship requires one complete assertion');
+          if ((!this.maintained && object.kind !== 'book-relationship') || items.length !== 1 || items[0]!.type !== 'book-relationship-assertion') fail('An operative relationship requires one complete assertion');
           const body = items[0]!.body as { broader: BookNodeId; narrower: BookNodeId };
+          if (this.maintained && body.broader !== object.id && body.narrower !== object.id) fail('A relationship must include its maintaining node');
           if (object.kind === 'book-relationship' && (!object.endpoints.includes(body.broader) || !object.endpoints.includes(body.narrower))) fail('An assertion must use the relationship object’s fixed endpoints');
         }
       }

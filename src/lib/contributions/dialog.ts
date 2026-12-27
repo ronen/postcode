@@ -51,7 +51,9 @@ export type ContributionTool =
   | { readonly kind: 'execution-report'; readonly report: import('./execution-journal.js').ReportContent }
   | { readonly kind: 'report-source'; readonly report: RecordId }
   | { readonly kind: 'reports'; readonly selection?: import('./execution-journal.js').ReportSelection }
+  | { readonly kind: 'advisory-history'; readonly inquiry: QueryResultId; readonly after?: number; readonly limit?: number }
   | { readonly kind: 'advise'; readonly advice: import('./execution-journal.js').Advice }
+  | { readonly kind: 'establish-account-node'; readonly result: QueryResultId }
   | { readonly kind: 'establish-brief'; readonly description: string }
   | { readonly kind: 'assessment'; readonly target: import('./execution-journal.js').Advice['target'] }
   | { readonly kind: 'partial-items'; readonly production: Production['id']; readonly offset?: number }
@@ -74,7 +76,7 @@ export type ContributionTool =
   | { readonly kind: 'metadata'; readonly address: MetadataAddress }
   | { readonly kind: 'referents'; readonly entity: EntityId };
 export type DialogTool = EvidenceQuery | ContributionTool;
-const contributionTools = ['report-source', 'support-catalogue', 'execution-report', 'reports', 'advise', 'establish-brief', 'assessment', 'partial-items', 'discovery', 'support-discovery', 'register-inquiry', 'book-object', 'entity-context', 'attribute-catalogue', 'definition', 'inventory', 'review-inventory', 'entry', 'review-entry', 'review-member', 'examine-entry', 'examine-member', 'examine-item', 'examine-parts', 'examine-definition', 'examine-declaration', 'examine-metadata', 'declaration', 'item', 'member', 'contribution', 'designations', 'metadata', 'referents'];
+const contributionTools = ['advisory-history', 'report-source', 'support-catalogue', 'execution-report', 'reports', 'advise', 'establish-account-node', 'establish-brief', 'assessment', 'partial-items', 'discovery', 'support-discovery', 'register-inquiry', 'book-object', 'entity-context', 'attribute-catalogue', 'definition', 'inventory', 'review-inventory', 'entry', 'review-entry', 'review-member', 'examine-entry', 'examine-member', 'examine-item', 'examine-parts', 'examine-definition', 'examine-declaration', 'examine-metadata', 'declaration', 'item', 'member', 'contribution', 'designations', 'metadata', 'referents'];
 const evidenceTools = ['orientation', 'modules', 'organization', 'group', 'inspect', 'exports', 'dependencies', 'dependents', 'membership', 'source'];
 
 type PartPage = ReturnType<ProductionHandle['parts']> & { readonly omitted?: string };
@@ -155,7 +157,7 @@ export interface DialogOptions {
   readonly signal?: AbortSignal;
   readonly bounds?: InvestigationBounds;
   readonly budget?: RequestBudget;
-  readonly evaluate?: (caller: ProductionHandle, tool: EvaluationTool, sequence: number) => Promise<NestedResponse>;
+  readonly evaluate?: (caller: ProductionHandle, tool: EvaluationTool, sequence: number, recipient?: QueryResultId) => Promise<NestedResponse>;
   readonly repairs?: number;
   /** Emitted on every terminal exit, including interruption and defects. */
   readonly work?: RequestWork;
@@ -290,13 +292,13 @@ export async function conductDialog(options: DialogOptions): Promise<DialogExecu
     }, Math.max(1, Math.ceil(delay)));
   };
   arm();
-  const suspend = async (tool: EvaluationTool) => {
+  const suspend = async (tool: EvaluationTool, recipient?: QueryResultId) => {
     alive();
     clearTimeout(timer);
     const before = performance.now();
     try {
       // Await the entire child (including finalization) even on abort. Do not race the parent timer.
-      const response = await options.evaluate!(handle, tool, toolCalls);
+      const response = await options.evaluate!(handle, tool, toolCalls, recipient);
       evaluations.push(response);
       return response.report;
     } finally {
@@ -389,7 +391,7 @@ export async function conductDialog(options: DialogOptions): Promise<DialogExecu
     startupLimit?: number): DialogResponse => {
     startupAcquisition();
     const work = options.work?.evidence({ kind: 'contribution', request: tool }, attempt), start = handle.checkpoint();
-    let purposes: readonly DeliveryPurpose[] = ledger.maintained && (['reports', 'execution-report', 'advise', 'establish-brief',
+    let purposes: readonly DeliveryPurpose[] = ledger.maintained && (['advisory-history', 'reports', 'execution-report', 'advise', 'establish-account-node', 'establish-brief',
       'register-inquiry', 'discovery', 'attribute-catalogue', 'entity-context', 'report-source', 'metadata'].includes(tool.kind) || startup && operation.id === 'book-survey') ? ['guidance']
       : tool.kind === 'review-inventory' || tool.kind === 'review-entry' || tool.kind === 'review-member' ? ['historical-review']
       : tool.kind.startsWith('examine-') ? ['fixed-examination'] : roles;
@@ -425,13 +427,21 @@ export async function conductDialog(options: DialogOptions): Promise<DialogExecu
         return wrap(page);
       }
       const fits = (value: unknown) => JSON.stringify(wrap(value)).length <= responseCharacters;
+      if (tool.kind === 'advise') {
+        const registered = ledger.advise(handle, tool.advice);
+        // Registration is independent. Never report a successful action as failed
+        // just because echoing the sender's own text would exceed the read bound.
+        const { id, recipient } = registered.advisory;
+        return wrap(fits(registered) ? registered : { advisory: { id, recipient }, disposition: registered.disposition });
+      }
       if (tool.kind === 'examine-parts') return partResponse(handle.parts(tool.investigram, tool), wrap);
       const selection = { ...(component ? { component } : {}),
         ...('excerptCharacters' in tool && tool.excerptCharacters !== undefined ? { excerptCharacters: tool.excerptCharacters } : {}) };
       const value = tool.kind === 'execution-report' ? ledger.report(handle, tool.report)
         : tool.kind === 'report-source' ? ledger.reportSource(handle.domain, tool.report)
         : tool.kind === 'reports' ? ledger.reports(handle.domain, tool.selection)
-        : tool.kind === 'advise' ? ledger.advise(handle, tool.advice)
+        : tool.kind === 'advisory-history' ? ledger.advisoryHistory(tool.inquiry, handle.domain, tool.after, tool.limit)
+        : tool.kind === 'establish-account-node' ? ledger.establishAccountNode(handle, tool.result)
         : tool.kind === 'establish-brief' ? ledger.establishBrief(handle, tool.description)
         : tool.kind === 'assessment' ? ledger.acquireAssessment(handle, tool.target, purposes.includes('support') ? 'support' : 'guidance')
         : tool.kind === 'discovery' || tool.kind === 'support-discovery' ? handle.discoverScope(tool.scope, { ...(tool.limit === undefined ? {} : { limit: tool.limit }), ...(tool.continuation === undefined ? {} : { continuation: tool.continuation }) })
@@ -553,7 +563,10 @@ export async function conductDialog(options: DialogOptions): Promise<DialogExecu
       case 'report-source': valid = ledger.maintained && text(tool.report); break;
       case 'support-catalogue': valid = ledger.maintained && text(tool.informand); break;
       case 'reports': valid = ledger.maintained && (tool.selection === undefined || !!tool.selection && typeof tool.selection === 'object'); break;
+      case 'advisory-history': valid = ledger.maintained && text(tool.inquiry)
+        && (tool.after === undefined || Number.isSafeInteger(tool.after)) && (tool.limit === undefined || Number.isSafeInteger(tool.limit)); break;
       case 'advise': valid = ledger.maintained && !!tool.advice && typeof tool.advice === 'object'; break;
+      case 'establish-account-node': valid = ledger.maintained && text(tool.result); break;
       case 'establish-brief': valid = ledger.maintained && text(tool.description); break;
       case 'assessment': valid = ledger.maintained && !!tool.target && typeof tool.target === 'object'; break;
       case 'register-inquiry': valid = tool.request !== null && typeof tool.request === 'object'; break;
@@ -861,7 +874,7 @@ export async function conductDialog(options: DialogOptions): Promise<DialogExecu
       if (reply.kind === 'submit') {
         // Submission before any stop enters ordinary validation; validation is not another agent turn.
         await wait(options.check);
-        if (ledger.maintained && ledger.needsRefresh(handle, undelivered.deliveries)) {
+        if (ledger.maintained && (ledger.needsRefresh(handle, undelivered.deliveries) || ledger.pendingReview(handle))) {
           responses = [{ tool: 'unavailable', limitations: ['Submission set aside because inputs changed. Nothing was published. Reconsider the updates and resubmit.'] }];
           continue;
         }
@@ -898,16 +911,36 @@ export async function conductDialog(options: DialogOptions): Promise<DialogExecu
           reviewOffset = candidate.continuation;
           continue;
         }
-        if (options.evaluate && candidate?.kind === 'evaluate') {
-          const report = await suspend(candidate);
-          alive();
-          responses.push({ tool: 'evaluation', report });
-          continue;
-        }
+        const combined = ledger.maintained && candidate?.kind === 'evaluate' && 'advice' in candidate;
         const tool = parse(candidate);
-        if (ledger.maintained && tool && ['execution-report', 'advise', 'establish-brief'].includes(tool.kind)
+        if (ledger.maintained && (combined || tool && ['execution-report', 'advise', 'establish-account-node', 'establish-brief'].includes(tool.kind))
           && (handle.deliveries.length !== undelivered.deliveries || handle.evidence.length !== undelivered.evidence.length)) {
           responses.push({ tool: 'unavailable', limitations: ['Wait for pending acquisitions to be delivered before this independent action.'] });
+          continue;
+        }
+        if (candidate?.kind === 'evaluate' && (options.evaluate || combined)) {
+          let evaluation = candidate, recipient: QueryResultId | undefined;
+          if (combined) {
+            const { advice, ...request } = candidate;
+            const registration = contribution({ kind: 'advise', advice });
+            responses.push(registration);
+            if (registration.tool !== 'contribution') {
+              responses.push({ tool: 'unavailable', limitations: ['Evaluation never started because advisory registration failed.'] });
+              continue;
+            }
+            recipient = (registration.value as ReturnType<ContributionLedger['advise']>).advisory.recipient;
+            evaluation = request;
+            await wait(options.check);
+            if (ledger.needsRefresh(handle, undelivered.deliveries)) {
+              responses.push({ tool: 'unavailable', limitations: ['Advice registered. Evaluation did not start because earlier inputs changed.'] });
+              break;
+            }
+            chargeTool();
+          }
+          const report: NestedReport = options.evaluate ? await suspend(evaluation, recipient)
+            : { disposition: 'declined', reason: 'outside-repertoire' };
+          alive();
+          responses.push({ tool: 'evaluation', report });
           continue;
         }
         responses.push(!tool ? { tool: 'unavailable', limitations: ['Malformed or unsupported tool request; required addresses and fields must have the stated shapes. Paths and arbitrary reads are not permitted.'] }

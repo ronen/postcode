@@ -4,7 +4,7 @@ import { list, record, text } from './catalog.js';
 import type { ContributionLedger } from './ledger.js';
 import type { ProductionHandle } from './production.js';
 import { addressKey, InvalidAcquisition, InvalidContribution, UnauthorizedContribution } from './model.js';
-import type { AssociationAddress, ProductionFailure, Delivery, EstablishmentAddress, InvestigationDomain, ProductionId, QueryResultId } from './model.js';
+import type { AssociationAddress, BookTagId, ProductionFailure, Delivery, EstablishmentAddress, InvestigationDomain, ProductionId, QueryResultId } from './model.js';
 import { equivalent, permitsSupport, replaced, settlement, SettlementGraph, type Obligation, type SupportInput } from './settlement.js';
 import { binding } from './assessment.js';
 import { attributionKey } from './assessment-evidence.js';
@@ -42,11 +42,16 @@ export interface Advice {
   readonly grounds: string;
   readonly proposal?: string;
 }
+export interface PublicationAdvice extends Advice {
+  readonly tag?: BookTagId | { readonly local: string };
+}
 export interface Advisory extends Authorship, Advice {
+  readonly tag?: BookTagId;
   readonly recipient: QueryResultId;
   readonly assessment: RecordId | null;
-  readonly acquisition: number;
-  readonly origin: 'independent' | 'publication';
+  readonly acquisition: number | null;
+  readonly origin: 'independent' | 'publication' | 'host';
+  readonly event?: { readonly rule: 'placement'; readonly change: import('./model.js').DeclarationAddress };
 }
 export interface Response {
   readonly advisory: RecordId;
@@ -222,6 +227,11 @@ export class ExecutionJournal {
   history(inquiry: QueryResultId, domain: InvestigationDomain, after = 0, limit?: number) {
     return bounded((this.#advice.get(inquiry) ?? []).filter(value => value.position > after && visible(domain, value.domain))
       .map(advisory => ({ advisory, disposition: this.#responses.get(advisory.id) ?? null })), limit);
+  }
+
+  unreviewed(handle: ProductionHandle, inquiry: QueryResultId) {
+    const seen = new Set(this.#reviewed.get(handle)?.map(value => value.id));
+    return this.outstanding(inquiry).some(value => !seen.has(value.id));
   }
 
   review(handle: ProductionHandle, inquiry: QueryResultId, changesOnly = false) {
@@ -453,9 +463,10 @@ export class ExecutionJournal {
     throw new InvalidAcquisition('Reacquire changed supporting inventory');
   }
 
-  prepare(handle: ProductionHandle, input: Advice, origin: Advisory['origin'], ordinal = 0): Advisory {
+  prepare(handle: ProductionHandle, input: PublicationAdvice, origin: 'independent' | 'publication', ordinal = 0, resolveTag?: (value: unknown) => BookTagId): Advisory {
     const author = this.#author(handle, 'advisory', ordinal);
-    record(input, ['target', 'grounds', 'proposal'], 'advice');
+    record(input, resolveTag ? ['target', 'grounds', 'proposal', 'tag'] : ['target', 'grounds', 'proposal'], 'advice');
+    const tag = input.tag === undefined ? undefined : resolveTag!(input.tag);
     const target = input.target;
     if (!target || typeof target !== 'object') throw new InvalidContribution('Expected advisory target');
     const exact = 'investigram' in target;
@@ -471,8 +482,14 @@ export class ExecutionJournal {
       || delivery.kind === 'attribute-catalogue' && delivery.informand === target.informand && delivery.listed.includes(target.attribute)
         && !delivery.compact.includes(target.attribute)) : -1);
     if (index < 0) throw new UnauthorizedContribution('Acquire the advisory target through its assessment or unassessed binding');
-    return this.ledger.capture({ ...author, target, recipient, origin, acquisition: index, assessment: receipt?.assessment ?? null,
+    return this.ledger.capture({ ...author, target, recipient, origin, ...(tag ? { tag } : {}), acquisition: index, assessment: receipt?.assessment ?? null,
       grounds: text(input.grounds, 'advisory grounds'), ...(input.proposal === undefined ? {} : { proposal: text(input.proposal, 'advisory proposal') }) });
+  }
+
+  placement(handle: ProductionHandle, recipient: QueryResultId, change: import('./model.js').DeclarationAddress, ordinal: number): Advisory {
+    return this.ledger.capture({ ...this.#author(handle, 'placement-advisory', ordinal), recipient,
+      origin: 'host', event: { rule: 'placement', change }, acquisition: null, assessment: this.ledger.assessment(recipient)?.id ?? null,
+      target: { informand: recipient, attribute: 'answers' }, grounds: 'The placement of this page changed. Review its treatment and navigation.' });
   }
 
   register(advisory: Advisory) {

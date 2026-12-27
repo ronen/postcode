@@ -25,15 +25,17 @@ export const bookContentContracts: readonly ContentTypeContract[] = [
     accept(body, resolve) {
       return { body: tagSelection(body, resolve), entities: [], content: [], components: [] };
     } },
-  { type: 'book-relationship-assertion', method: 'postcode/book-relationship-assertion@2', domain: 'book',
+  { type: 'book-relationship-assertion', method: 'postcode/book-relationship-assertion@3', domain: 'book',
     meaning: 'A complete broader-than assertion: direction, perspectives and grounds revised as one unit.',
     accept(body, resolve) {
-      const value = record(body, ['type', 'broader', 'narrower', 'perspectives', 'grounds'], 'relationship assertion');
+      const value = record(body, ['type', 'broader', 'narrower', 'perspectives', 'grounds', 'description', 'label'], 'relationship assertion');
       const broader = resolve.bookObject(value.broader), narrower = resolve.bookObject(value.narrower);
       if (value.type !== 'broader-than' || !['page-node', 'account-node'].includes(broader.kind) || !['page-node', 'account-node'].includes(narrower.kind) || broader.id === narrower.id) throw new InvalidContribution('A broader-than assertion requires two distinct nodes');
       const perspectives = list(value.perspectives, 'perspective').map(reference => tagSelection(reference, resolve));
       if (new Set(perspectives.map(entry => entry.tag)).size !== perspectives.length) throw new InvalidContribution('Duplicate relationship perspective');
       return { body: { type: 'broader-than', broader: broader.id, narrower: narrower.id, perspectives,
+        ...(value.description === undefined ? {} : { description: text(value.description, 'link description') }),
+        ...(value.label === undefined ? {} : { label: text(value.label, 'link label') }),
         grounds: text(value.grounds, 'relationship grounds') }, entities: [], content: [], components: [] };
     } },
 ];

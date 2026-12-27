@@ -294,7 +294,7 @@ export type DeliveryRecord =
       readonly listed: readonly string[]; readonly compact: readonly string[]; readonly coverage: Coverage }
   | { readonly kind: 'definition'; readonly informand: Informand; readonly attribute: string; readonly position: number; readonly domain: InvestigationDomain }
   | { readonly kind: 'restricted-concern-notice'; readonly position: number; readonly notice: RestrictedConcernNotice }
-  | { readonly kind: 'discovery-scope'; readonly position: number; readonly coverage: Coverage; readonly withheld: number; readonly scope: DiscoveryScope; readonly domain: InvestigationDomain; readonly population: RecordId; readonly listed: readonly (QueryResultId | BookObjectId)[]; readonly assignments: readonly AssociationAddress[]; readonly complete: boolean }
+  | { readonly kind: 'discovery-scope'; readonly position: number; readonly coverage: Coverage; readonly withheld: number; readonly scope: DiscoveryScope; readonly domain: InvestigationDomain; readonly population: RecordId; readonly listed: readonly (QueryResultId | BookObjectId)[]; readonly assignments: readonly AssociationAddress[]; readonly relationships?: readonly AssociationAddress[]; readonly complete: boolean }
   | (NoticeRoutes & { readonly kind: 'registration-notice'; readonly position: number; readonly change: RegistrationAddress })
   | { readonly kind: 'item'; readonly position: number; readonly item: ItemAddress;
     /** The exact association route when delivered as a particular use. */
@@ -460,7 +460,7 @@ export interface SubmittedReport {
 }
 export interface SubmittedContribution {
   readonly assessment?: import('./assessment.js').AssessmentProposal;
-  readonly advice?: readonly import('./execution-journal.js').Advice[];
+  readonly advice?: readonly import('./execution-journal.js').PublicationAdvice[];
   readonly inquiries?: readonly { readonly key: string; readonly request: {
     readonly operation: string; readonly subjects: readonly (SubjectRef | { readonly kind: 'book-object'; readonly object: { readonly local: string } })[]; readonly parameters?: Readonly<Record<string, unknown>>; readonly resultContract?: string | null;
   } }[];
