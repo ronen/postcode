@@ -122,6 +122,30 @@ brief. Characterization can use the exact tag definition in a placement.
 The [trial history and limits](../../records/validation/retained-judgments/advisory-and-assessment.md)
 distinguish the application call from the separate internal executions.
 
+The controlled characterization can resolve a Local Book Survey for
+a PageNode or AccountNode. Survey identity depends on the node alone.
+The survey can inspect placement and global coverage as guidance while
+the calling characterization and global survey are active. Both surveys
+start with their own `book-survey` progress reports, including reports
+from interrupted attempts. Other reports remain available on request.
+
+An evaluation request can include independent advice. The host registers
+it first and checks the sender's support and remaining allowance again
+before evaluating the recipient. The two outcomes are separate. A new
+objection reaching a waiting caller is part of its next review. A final
+publication can instead include advice referring to a tag established in
+that publication. Rejection leaves both proposals unapplied. History can
+resume after a particular advisory even when several share a position.
+
+A characterization maintains its own collection of whole relationships.
+Each entry includes its owning node as one endpoint. Either endpoint
+can be the broader one. Endpoint inspection includes inbound links.
+The page map captures standing links between PageNodes, keeping distinct
+uses and their exact owners. The [controlled placement rule](../plans/retained-judgments.md#placement-fixture)
+stages host advisories with a change to assignments or relationships.
+It selects each opted-in Book page once across both sides of the change.
+No supported production operation opts in.
+
 The ledger checks every proposed entry and displacement against the
 prior standing and the whole pool. Read-only selection captures bindings
 and exact historical uses. Reverse discovery follows explicit references
