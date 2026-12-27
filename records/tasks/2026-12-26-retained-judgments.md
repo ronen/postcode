@@ -10,6 +10,12 @@ Please implement the approved plan at docs/plans/retained-judgments.md as per de
 
 ## Follow-ups
 
+Agreed. Retain the partial-to-full replacement rule as a policy of the mechanical maintainer. Reject independent delegated revision authority in maintained Sessions.
+
+Carry the controlled revision changes into slice 2, including regression coverage that demonstrates that delegated production cannot bypass ordinary maintenance and assessment requirements. Preserve separate attribution of finding production and organizing policy.
+
+The slice 1 review gate is satisfied. Proceed to slice 2.
+
 ## Outcome
 
 ## Verification
