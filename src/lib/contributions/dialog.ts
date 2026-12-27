@@ -52,7 +52,7 @@ export type ContributionTool =
   | { readonly kind: 'execution-report'; readonly report: import('./execution-journal.js').ReportContent }
   | { readonly kind: 'report-source'; readonly report: RecordId }
   | { readonly kind: 'reports'; readonly selection?: import('./execution-journal.js').ReportSelection }
-  | { readonly kind: 'advisory-history'; readonly inquiry: QueryResultId; readonly after?: number; readonly limit?: number }
+  | { readonly kind: 'advisory-history'; readonly inquiry: QueryResultId; readonly after?: number | RecordId; readonly limit?: number }
   | { readonly kind: 'advise'; readonly advice: import('./execution-journal.js').Advice }
   | { readonly kind: 'establish-account-node'; readonly result: QueryResultId }
   | { readonly kind: 'establish-brief'; readonly description: string }
@@ -568,7 +568,7 @@ export async function conductDialog(options: DialogOptions): Promise<DialogExecu
       case 'support-catalogue': valid = ledger.maintained && text(tool.informand); break;
       case 'reports': valid = ledger.maintained && (tool.selection === undefined || !!tool.selection && typeof tool.selection === 'object'); break;
       case 'advisory-history': valid = ledger.maintained && text(tool.inquiry)
-        && (tool.after === undefined || Number.isSafeInteger(tool.after)) && (tool.limit === undefined || Number.isSafeInteger(tool.limit)); break;
+        && (tool.after === undefined || text(tool.after) || Number.isSafeInteger(tool.after)) && (tool.limit === undefined || Number.isSafeInteger(tool.limit)); break;
       case 'advise': valid = ledger.maintained && !!tool.advice && typeof tool.advice === 'object'; break;
       case 'establish-account-node': valid = ledger.maintained && text(tool.result); break;
       case 'establish-brief': valid = ledger.maintained && text(tool.description); break;

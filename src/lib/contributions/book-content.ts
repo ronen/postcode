@@ -13,7 +13,7 @@ function tagSelection(raw: unknown, resolve: ReferenceResolver) {
 }
 
 /** Atomic organizing values. Qualification and support remain in the common item/use contracts. */
-export const bookContentContracts: readonly ContentTypeContract[] = [
+const descriptionsAndAssignments: readonly ContentTypeContract[] = [
   { type: 'book-description', method: 'postcode/book-description@1', domain: 'book',
     meaning: 'Qualified name and meaning of a book object.',
     accept(body) {
@@ -25,10 +25,12 @@ export const bookContentContracts: readonly ContentTypeContract[] = [
     accept(body, resolve) {
       return { body: tagSelection(body, resolve), entities: [], content: [], components: [] };
     } },
-  { type: 'book-relationship-assertion', method: 'postcode/book-relationship-assertion@3', domain: 'book',
+];
+function linkContract(whole: boolean): ContentTypeContract {
+  return { type: 'book-relationship-assertion', method: whole ? 'postcode/book-relationship-assertion@3' : 'postcode/book-relationship-assertion@2', domain: 'book',
     meaning: 'A complete broader-than assertion: direction, perspectives and grounds revised as one unit.',
     accept(body, resolve) {
-      const value = record(body, ['type', 'broader', 'narrower', 'perspectives', 'grounds', 'description', 'label'], 'relationship assertion');
+      const value = record(body, ['type', 'broader', 'narrower', 'perspectives', 'grounds', ...(whole ? ['description', 'label'] : [])], 'relationship assertion');
       const broader = resolve.bookObject(value.broader), narrower = resolve.bookObject(value.narrower);
       if (value.type !== 'broader-than' || !['page-node', 'account-node'].includes(broader.kind) || !['page-node', 'account-node'].includes(narrower.kind) || broader.id === narrower.id) throw new InvalidContribution('A broader-than assertion requires two distinct nodes');
       const perspectives = list(value.perspectives, 'perspective').map(reference => tagSelection(reference, resolve));
@@ -37,5 +39,8 @@ export const bookContentContracts: readonly ContentTypeContract[] = [
         ...(value.description === undefined ? {} : { description: text(value.description, 'link description') }),
         ...(value.label === undefined ? {} : { label: text(value.label, 'link label') }),
         grounds: text(value.grounds, 'relationship grounds') }, entities: [], content: [], components: [] };
-    } },
-];
+    } };
+}
+
+export const bookContentContracts = [...descriptionsAndAssignments, linkContract(false)];
+export const maintainedBookContent = [...descriptionsAndAssignments, linkContract(true)];

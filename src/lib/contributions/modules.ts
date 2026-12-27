@@ -5,7 +5,7 @@ import { providerPublisher, validateFinding } from './method-authority.js';
 import type { AssociationEntry, LedgerOptions } from './ledger.js';
 import { operationContracts, resultContract } from './operations.js';
 import type { ContributionOperationCatalog } from './operations.js';
-import { bookContentContracts } from './book-content.js';
+import { bookContentContracts, maintainedBookContent } from './book-content.js';
 import { organizingContent } from './book-organizing.js';
 import { bookAccountContent } from './book-accounts.js';
 import { authorizesNativeIdentity, nativeIdentity, nativeRecordCandidate, nativeRecordEntity, programProviderIdentityAuthority } from './native-identity.js';
@@ -66,6 +66,8 @@ export function sessionLedger(store: ProgramRecordStore, session: SessionId, ope
   let entry = bySession.get(session);
   if (!entry) {
     const resolver = resolveContract ?? resultContract;
+    const bookContent = operations && Object.values(operations).some(operation => operation.maintenance)
+      ? maintainedBookContent : bookContentContracts;
     const ledger = new ContributionLedger({ session, methods: {
       schema: entity => entity.native && entity.modality === 'implemented'
         && nativeRecordCandidate(store, session, entity.native.key)?.kind === entity.entityKind ? providerSchema(entity) : [],
@@ -75,7 +77,7 @@ export function sessionLedger(store: ProgramRecordStore, session: SessionId, ope
       passes: handle => publisher.passes(handle) ?? nativePasses(handle) ?? [],
       ...(delegate ? { delegate } : {}),
       ...(revisions ? { revisions } : {}),
-    }, resultContract: resolver, investigations: operations ? operationContracts(operations) : {}, capture: value => store.capture(value), catalog: new ContentCatalog([proseContract, identificationContract, moduleIdentificationContract(store, session), moduleExportsContract(store, session), nativeFindingContract(store, session), stateModelContract, ...bookContentContracts, ...bookAccountContent, ...organizingContent]),
+    }, resultContract: resolver, investigations: operations ? operationContracts(operations) : {}, capture: value => store.capture(value), catalog: new ContentCatalog([proseContract, identificationContract, moduleIdentificationContract(store, session), moduleExportsContract(store, session), nativeFindingContract(store, session), stateModelContract, ...bookContent, ...bookAccountContent, ...organizingContent]),
       authorizesNativeIdentity: (authority, native) => authorizesNativeIdentity(store, session, authority, native),
       resolvesRecord: id => store.lookup(id)?.session === session,
       qualifiesContext: (id, producer) => { const context = store.lookup(id); return context?.kind === 'claim-context' && context.session === session && context.method === producer.method; } });

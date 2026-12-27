@@ -51,6 +51,8 @@ export interface Advisory extends Authorship, Advice {
   readonly recipient: QueryResultId;
   readonly assessment: RecordId | null;
   readonly acquisition: number | null;
+  /** Identify the entire delivered range in the sender's execution, including partial items. */
+  readonly receipt?: { readonly first: number; readonly last: number; readonly excerpts: readonly Extract<Delivery, { kind: 'item' }>[] };
   readonly origin: 'independent' | 'publication' | 'host';
   readonly event?: { readonly rule: 'placement'; readonly change: import('./model.js').DeclarationAddress };
 }
@@ -225,9 +227,22 @@ export class ExecutionJournal {
     return (this.#advice.get(inquiry) ?? []).filter(value => !this.#responses.has(value.id));
   }
 
-  history(inquiry: QueryResultId, domain: InvestigationDomain, after = 0, limit?: number) {
-    return bounded((this.#advice.get(inquiry) ?? []).filter(value => value.position > after && visible(domain, value.domain))
-      .map(advisory => ({ advisory, disposition: this.#responses.get(advisory.id) ?? null })), limit);
+  history(inquiry: QueryResultId, domain: InvestigationDomain, after: number | RecordId = 0, limit?: number) {
+    const visibleHistory = (this.#advice.get(inquiry) ?? []).filter(value => visible(domain, value.domain));
+    // Several affected entries can be published together. A position alone
+    // cannot resume inside such a publication.
+    const index = typeof after === 'number' ? -1 : visibleHistory.findIndex(value => value.id === after);
+    if (typeof after === 'number' ? !Number.isSafeInteger(after) || after < 0 : index < 0) {
+      throw new InvalidAcquisition('Invalid advisory history continuation');
+    }
+    const page = bounded(typeof after === 'number' ? visibleHistory.filter(value => value.position > after)
+      : visibleHistory.slice(index + 1), limit);
+    const entries = page.entries.map(advisory => {
+      const disposition = this.#responses.get(advisory.id) ?? null;
+      const assessment = disposition?.assessment && this.ledger.assessments(inquiry).find(value => value.id === disposition.assessment);
+      return { advisory, disposition, changes: assessment?.values.flatMap(field => field.changes) ?? [] };
+    });
+    return this.ledger.capture({ entries, remaining: page.remaining, next: page.remaining ? entries.at(-1)!.advisory.id : null });
   }
 
   unreviewed(handle: ProductionHandle, inquiry: QueryResultId) {
@@ -483,7 +498,10 @@ export class ExecutionJournal {
       || delivery.kind === 'attribute-catalogue' && delivery.informand === target.informand && delivery.listed.includes(target.attribute)
         && !delivery.compact.includes(target.attribute)) : -1);
     if (index < 0) throw new UnauthorizedContribution('Acquire the advisory target through its assessment or unassessed binding');
-    return this.ledger.capture({ ...author, target, recipient, origin, ...(tag ? { tag } : {}), acquisition: index, assessment: receipt?.assessment ?? null,
+    const first = receipt?.first ?? index;
+    const excerpts = deliveries.slice(first, index + 1).filter((value): value is Extract<Delivery, { kind: 'item' }> =>
+      value.kind === 'item' && value.coverage === 'excerpt');
+    return this.ledger.capture({ ...author, target, recipient, origin, receipt: { first, last: index, excerpts }, ...(tag ? { tag } : {}), acquisition: index, assessment: receipt?.assessment ?? null,
       grounds: text(input.grounds, 'advisory grounds'), ...(input.proposal === undefined ? {} : { proposal: text(input.proposal, 'advisory proposal') }) });
   }
 

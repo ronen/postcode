@@ -1290,3 +1290,56 @@ test('only a combined request makes advisory registration a prerequisite for eva
     assert.equal(history.length, ['separate', 'combined'].includes(mode) ? 0 : 1, mode);
   }
 });
+
+test('history can resume within one publication without acquiring support or fabricating a review', () => {
+  const { ledger, result, invocation } = setup();
+  const target = { informand: result, attribute: 'answers' };
+  const sender = ledger.begin({ producer: agentic(), invocation: ledger.invoke(request('peer')).invocation.id });
+  ledger.acquireAssessment(sender, target, 'guidance');
+  const advice = Array.from({ length: 23 }, (_, index) => ({ target, grounds: 'Review case ' + index }));
+  ledger.accept([{ production: sender, contribution: { investigrams: [], advice, assessment: assess(sender, [], grounds.text) } }]);
+  const first = ledger.advisoryHistory(result, 'architecture');
+  assert.equal(first.remaining, 3);
+  assert.throws(() => ledger.advisoryHistory(ledger.invoke(request('peer')).result.id, 'architecture', first.next!), InvalidAcquisition);
+  const rest = ledger.advisoryHistory(result, 'architecture', first.next!);
+  assert.equal(rest.next, null);
+  assert.deepEqual([...first.entries, ...rest.entries].map(entry => entry.advisory.grounds), advice.map(value => value.grounds));
+  const reader = ledger.begin({ producer: agentic(), invocation });
+  assert.equal(ledger.pendingReview(reader), true);
+  const assessment = assess(reader, [], grounds.text);
+  const responses = ledger.advisoryHistory(result, 'architecture', 0, 100).entries.map(entry =>
+    ({ advisory: entry.advisory.id, outcome: 'reject', reason: 'Outside the assessed scope.' }));
+  ledger.accept([{ production: reader, contribution: { investigrams: [], assessment: { ...assessment, responses } } }]);
+  assert.ok(first.entries.every(entry => entry.disposition === null));
+  const now = ledger.advisoryHistory(result, 'architecture', first.next!);
+  assert.ok(now.entries.every(entry => entry.disposition?.outcome === 'reject'));
+  assert.deepEqual(ledger.assessment(result)!.support, []);
+});
+
+test('advice arriving during submission is delivered before publication without consuming a repair', async () => {
+  const state = setup();
+  const { ledger } = state;
+  let exchanges = 0;
+  const execution = await peerDialog(state, (input, turn) => {
+    exchanges++;
+    const proposal = emptyAnswer(input);
+    if (turn === 1) {
+      const critic = ledger.begin({ producer: agentic(), invocation: state.invocation });
+      const target = { informand: input.request.result, attribute: 'answers' };
+      ledger.acquireAssessment(critic, target, 'guidance');
+      ledger.advise(critic, { target, grounds: 'Review the limits of this observation.' });
+      ledger.abandon(critic, 'Independent advice.');
+      return proposal;
+    }
+    assertSetAside(input);
+    assert.equal(ledger.assessment(input.request.result), undefined);
+    assert.equal(input.newAdvisories!.length, 1);
+    const advisory = input.newAdvisories![0]!;
+    return { kind: 'submit', contribution: { investigrams: [], assessment: { previous: null, acknowledged: true,
+      values: [{ target: advisory.target, scope: 'Recovery', grounds: grounds.text, limitations: ['Timing excluded.'], confirm: [] }],
+      responses: [{ advisory: advisory.id, outcome: 'accept', reason: 'Exclude timing.' }] } } };
+  });
+  assert.equal(exchanges, 2);
+  assert.equal(execution.outcome.kind, 'accepted');
+  assert.equal(execution.outcome.repairs, 0);
+});

@@ -135,8 +135,9 @@ test('application survey recovers progress after interruption and repairs missin
   } finally { await session.close(); }
 });
 
-for (const branch of ['logging', 'recovery', 'definition', 'direct', 'advice', 'bundled-tag']) test('survey chain renews eligible selections after ' + branch, async () => {
-  const { store, evaluation } = await discover(path.join(source, 'tsconfig.json'), [], (store, session) => sessionLedger(store, session, operations));
+for (const branch of ['logging', 'recovery', 'definition', 'direct', 'advice', 'bundled-tag', 'placement']) test('survey chain renews eligible selections after ' + branch, async () => {
+  const contracts = branch === 'placement' ? { ...operations, guide: { ...operations.guide!, domain: 'book' as const, placementAdvice: true as const } } : operations;
+  const { store, evaluation } = await discover(path.join(source, 'tsconfig.json'), [], (store, session) => sessionLedger(store, session, contracts));
   const ledger = sessionLedger(store, evaluation.session);
   const entity = moduleEntity(store, evaluation.modules[0]!)!;
   const survey = ledger.begin({ producer: agentic(), invocation: ledger.invoke(request('book-survey')).invocation.id });
@@ -210,11 +211,11 @@ for (const branch of ['logging', 'recovery', 'definition', 'direct', 'advice', '
   n.forPurposes(['guidance'], () => n.catalogue(entity));
   if (branch === 'definition') assert.equal(n.discoverScope({ kind: 'family-tags', focus }).total, 1);
   ledger.acquireAssessment(n, definition, 'support');
-  publish(n, { key: 'work', qualification: caveat, items: [
+  const firstPlacement = publish(n, { key: 'work', qualification: caveat, items: [
     { key: 'placement', type: 'book-tag-assignment', body: { tag: target.object, definitions: [definition] } },
     { key: 'answer', type: 'node-characterization', body: { summary: 'The page explains isolation.', grounds: ['Selected the isolation definition.'], uncertainties: ['Prospective page.'] } }],
     declarations: [{ key: 'place', operation: 'add', target: { kind: 'book-object', object: page.id, role: 'tag-assignment' },
-      members: [member('placement')], grounds }, { ...answer(node), members: [member('answer'),
+      members: [member('placement')], grounds }, branch === 'placement' ? answer(node) : { ...answer(node), members: [member('answer'),
         { kind: 'association', association: { investigram: { local: 'work' }, declaration: 'place' } }] }] });
   assert.equal(ledger.entries(entity, ledger.entryAttribute(a0).key).length, 1);
   assert.equal(ledger.associations({ kind: 'book-object', object: page.id, role: 'tag-assignment' }, 'current').length, 1);
@@ -226,6 +227,34 @@ for (const branch of ['logging', 'recovery', 'definition', 'direct', 'advice', '
   const captured = select();
   const original = inspect();
   assert.equal(original.status, 'settled');
+  if (branch === 'placement') {
+    const notices = () => ledger.advisoryHistory(page.result, 'book').entries;
+    const first = { investigram: firstPlacement, declaration: 'place' };
+    assert.deepEqual(notices().map(entry => entry.advisory.event!.change), [first]);
+    const composer = begin(page.result);
+    const reply: SubmittedInvestigram = { key: 'work', qualification: caveat, items: [
+      { key: 'answer', type: 'prose', body: { text: 'Explain the counter and its state.' } }], declarations: [answer(page.result)] };
+    const assessment = assess(composer, [reply], grounds.text);
+    ledger.accept([{ production: composer, contribution: { investigrams: [reply], assessment: { ...assessment,
+      responses: [{ advisory: notices()[0]!.advisory.id, outcome: 'accept', reason: 'Explain counter isolation.' }] } } }]);
+    const prior = ledger.assessment(page.result)!;
+    const repeat = begin(node);
+    ledger.acquireAssessment(repeat, definition, 'support');
+    const second = { investigram: publish(repeat, { key: 'work', qualification: caveat,
+      items: [{ key: 'placement', type: 'book-tag-assignment', body: { tag: target.object, definitions: [definition] } }],
+      declarations: [{ key: 'place', operation: 'supersede', target: { kind: 'book-object', object: page.id, role: 'tag-assignment' },
+        displaces: [first], members: [member('placement')], grounds: { text: 'Limit the assignment to counter initialization.' } }] }), declaration: 'place' };
+    const remove = begin(node);
+    const last = { investigram: publish(remove, { key: 'work', qualification: caveat,
+      declarations: [{ key: 'withdraw', operation: 'withdraw', displaces: [second], grounds }] }), declaration: 'withdraw' };
+    assert.deepEqual(notices().map(entry => entry.advisory.event!.change), [first, second, last]);
+    assert.deepEqual(notices().map(entry => entry.advisory.assessment), [null, prior.id, prior.id]);
+    assert.deepEqual(notices().map(entry => entry.disposition?.outcome ?? null), ['accept', null, null]);
+    assert.deepEqual(ledger.settlement(page.result).local, notices().slice(1).map(entry => ({ kind: 'advisory', advisory: entry.advisory.id })));
+    ledger.abandon(survey, 'Finished placement checks.');
+    return;
+  }
+  assert.equal(ledger.advisoryHistory(page.result, 'book').entries.length, 0);
   if (branch === 'bundled-tag') {
     const revision = begin(focus);
     ledger.acquireAssessment(revision, a0, 'support');
