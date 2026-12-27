@@ -16,6 +16,8 @@ Carry the controlled revision changes into slice 2, including regression coverag
 
 The slice 1 review gate is satisfied. Proceed to slice 2.
 
+The slice 2 review gate is satisfied. Proceed to slice 3.
+
 ## Outcome
 
 ## Verification
