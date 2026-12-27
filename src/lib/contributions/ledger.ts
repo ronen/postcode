@@ -198,6 +198,22 @@ export class ContributionLedger {
     });
   }
 
+  needsRefresh(handle: ProductionHandle, dispatched: number) {
+    this.#owns(handle);
+    return this.#journal.needsRefresh(handle, dispatched)
+      || this.#assessments.changesSinceReview(handle, this.invocation(handle.invocation!).result);
+  }
+
+  unavailableSupport(handle: ProductionHandle, since: number) {
+    this.#owns(handle);
+    return this.#journal.unavailable(handle, since);
+  }
+
+  withhold(handle: ProductionHandle, checkpoint: ReturnType<ProductionHandle['checkpoint']>, omitted: ReadonlySet<number>) {
+    this.#owns(handle);
+    return this.#journal.withhold(handle, checkpoint, omitted);
+  }
+
   refreshSupport(handle: ProductionHandle) {
     this.#owns(handle);
     return this.#journal.refresh(handle);

@@ -19,7 +19,7 @@ export type Obligation =
   | { readonly kind: 'missing-assessment' | 'active' }
   | { readonly kind: 'advisory'; readonly advisory: RecordId }
   | { readonly kind: 'inventory-changed'; readonly acquisition: number; readonly change: ChangeAddress }
-  | { readonly kind: 'support-changed' | 'ineligible'; readonly input: SupportInput };
+  | { readonly kind: 'support-changed' | 'ineligible'; readonly input: SupportInput; readonly current: RecordId | null };
 
 interface Node {
   readonly inquiry: QueryResultId;
@@ -79,42 +79,81 @@ export function permitsSupport(ledger: ContributionLedger, recipient: QueryResul
   }
 }
 
-/** Resolve current bases without modifying either original receipts or
- * assessment history. Each node retains all immediate routes. */
-export function settlement(ledger: ContributionLedger, root: QueryResultId,
-  obligations: (id: QueryResultId) => Obligation[]) {
-  const pending = new Set([root]), nodes = new Map<QueryResultId, Node>();
-  const parent = new Map<QueryResultId, QueryResultId>();
-  const graph = new Map<QueryResultId, { obligations: number; sources: QueryResultId[] }>();
-  const routes: { origin: QueryResultId; path: QueryResultId[] }[] = [];
-  for (const inquiry of pending) {
+/** One immutable ledger position and set of active inquiries. Reuse
+ * immediate routes across eligibility checks, reviews and full status. */
+export class SettlementGraph {
+  readonly #nodes = new Map<QueryResultId, Node>();
+  readonly #settled = new Set<QueryResultId>();
+  readonly position: number;
+
+  constructor(private readonly ledger: ContributionLedger, private readonly obligations: (id: QueryResultId) => Obligation[]) {
+    this.position = ledger.position;
+  }
+
+  node(inquiry: QueryResultId): Node {
+    const known = this.#nodes.get(inquiry);
+    if (known) return known;
+    const ledger = this.ledger;
     ledger.result(inquiry);
     const assessment = ledger.assessment(inquiry) ?? null;
-    const local = obligations(inquiry), sources: QueryResultId[] = [];
+    const local = this.obligations(inquiry);
     if (!assessment) local.push({ kind: 'missing-assessment' });
     else {
       const production = ledger.production(assessment.production);
       for (const event of ledger.status.inventoryChanges(production)) local.push({ kind: 'inventory-changed', ...event });
     }
     const inputs = (assessment?.support ?? []).map(input => {
-      let applicable: RecordId | null = null;
-      if (!permitsSupport(ledger, inquiry, input.inquiry)) local.push({ kind: 'ineligible', input });
-      else if (!equivalent(ledger, input)) local.push({ kind: 'support-changed', input });
-      else {
-        applicable = ledger.assessment(input.inquiry)!.id;
-        sources.push(input.inquiry);
-        if (!pending.has(input.inquiry)) parent.set(input.inquiry, inquiry);
-        pending.add(input.inquiry);
-      }
-      return { ...input, applicable };
+      const current = ledger.assessment(input.inquiry)?.id ?? null;
+      if (!permitsSupport(ledger, inquiry, input.inquiry)) local.push({ kind: 'ineligible', input, current });
+      else if (!equivalent(ledger, input)) local.push({ kind: 'support-changed', input, current });
+      else return { ...input, applicable: current };
+      return { ...input, applicable: null };
     });
-    if (local.length) {
-      const path = [inquiry];
-      for (let cursor = parent.get(inquiry); cursor; cursor = parent.get(cursor)) path.push(cursor);
-      routes.push({ origin: inquiry, path: path.reverse() });
+    const node = { inquiry, assessment, local, inputs };
+    this.#nodes.set(inquiry, node);
+    return node;
+  }
+
+  /** An eligibility check needs just one blocking path. When no origin
+   * exists, all visited inquiries (including cycles) are settled. */
+  blocked(root: QueryResultId) {
+    if (this.#settled.has(root)) return [];
+    const pending = new Set([root]), parent = new Map<QueryResultId, QueryResultId>();
+    for (const inquiry of pending) {
+      const node = this.node(inquiry);
+      if (node.local.length) return pathTo(inquiry, parent);
+      for (const input of node.inputs) {
+        if (pending.has(input.inquiry) || this.#settled.has(input.inquiry)) continue;
+        pending.add(input.inquiry);
+        parent.set(input.inquiry, inquiry);
+      }
     }
-    graph.set(inquiry, { obligations: local.length, sources });
-    nodes.set(inquiry, { inquiry, assessment, local, inputs });
+    for (const id of pending) this.#settled.add(id);
+    return [];
+  }
+}
+
+function pathTo(origin: QueryResultId, parent: Map<QueryResultId, QueryResultId>) {
+  const path = [origin];
+  for (let cursor = parent.get(origin); cursor; cursor = parent.get(cursor)) path.push(cursor);
+  return path.reverse();
+}
+
+export function settlement(view: SettlementGraph, root: QueryResultId) {
+  const pending = new Set([root]), nodes = new Map<QueryResultId, Node>();
+  const parent = new Map<QueryResultId, QueryResultId>();
+  const graph = new Map<QueryResultId, { obligations: number; sources: QueryResultId[] }>();
+  const routes: { origin: QueryResultId; path: QueryResultId[] }[] = [];
+  for (const inquiry of pending) {
+    const node = view.node(inquiry);
+    const sources = node.inputs.flatMap(input => input.applicable ? [input.inquiry] : []);
+    for (const source of sources) {
+      if (!pending.has(source)) parent.set(source, inquiry);
+      pending.add(source);
+    }
+    if (node.local.length) routes.push({ origin: inquiry, path: pathTo(inquiry, parent) });
+    graph.set(inquiry, { obligations: node.local.length, sources });
+    nodes.set(inquiry, node);
   }
   const blocked = unsettled(graph);
   const status = (id: QueryResultId) => blocked.has(id) ? 'unsettled' as const : 'settled' as const;

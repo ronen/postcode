@@ -87,14 +87,27 @@ The controlled application's inquiry inspection returns this capture
 alongside assessments, attempts and report and advisory history. Earlier
 captures keep their original status. No inquiry runs during inspection.
 
-Catalogue browsing and survey vocabulary previews supply guidance.
-Explicit supporting inventory acquisitions track the requested visible
-scope, including empty values. When a waiting dialog receives changed
-settled support, a refresh links the new acquisition to the earlier
-delivery. The investigator must reconsider the new material. An
-unsettled prerequisite still stops the execution. A large prior review
-can span exchanges. The investigator must receive all of it within the
-total budget to publish. See the [controlled observations](../../records/validation/retained-judgments/status-and-renewal.md).
+Eligibility checks share the graph's immediate dependencies and settled
+results until the ledger position or active inquiries change. Review
+includes local changes even when the earlier assessment relied on an
+uncited empty value. It identifies the original input and current
+assessment or the affected inventory and change. If these causes change
+during review, the host supplies updated review material before accepting
+a submission. A large review can span exchanges. Publication requires
+complete receipt within the total budget.
+
+Catalogue browsing, survey vocabulary previews and placement lookups
+by tag or relationship supply guidance. Explicit supporting inventories
+track the requested visible scope, including empty values. When a
+population changes, the host links the first page of the new population
+to the earlier pages and supplies a continuation where needed.
+
+The dialog checks dispatched support before each action, exchange and
+submission. Lost support stops the execution. A settled replacement
+interrupts the batch for delivery and reconsideration. When an optional
+read loses eligibility before dispatch, the host withholds its response
+and retains the work record. Other responses keep their original
+captures. See the [controlled observations](../../records/validation/retained-judgments/status-and-renewal.md).
 
 In the controlled Book trial the application accepts an explicitly
 assembled catalog. Global Book Survey can register an organizing brief

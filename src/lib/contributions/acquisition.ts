@@ -5,7 +5,7 @@ import type { AssociationAddress, DeclarationAddress, EntityId, InvestigationDom
 import { InvalidAcquisition } from './model.js';
 
 export const maximumPageEntries = 256;
-const pageCharacters = 48_000;
+export const pageCharacters = 48_000;
 const startupCatalogueCharacters = 96_000;
 
 export function catalogueDefinition(value: Attribute, length = JSON.stringify(value).length) {

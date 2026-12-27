@@ -13,7 +13,9 @@ import { conductDialog, type DialogInput, type DialogReply } from '../src/lib/co
 import { InvestigationUsage } from '../src/lib/investigation/usage.js';
 import { investigationBounds } from '../src/lib/investigation/bounds.js';
 import { SubmissionShortfall } from '../src/lib/contributions/partial-retention.js';
-import { attemptAnswers } from '../src/lib/contributions/outcomes.js';
+import { initiation, RequestWork } from '../src/lib/work-attribution.js';
+import { captureApplicationRequest } from '../src/lib/application/requests.js';
+import { attemptAnswers, isReusableOutcome } from '../src/lib/contributions/outcomes.js';
 import type { Referent } from '../src/lib/contributions/referents.js';
 import { MemoryProgramRecordStore } from '../src/lib/memory-store.js';
 import { assess } from './assessment-helpers.js';
@@ -880,6 +882,9 @@ test('catalogue continuations preserve purpose and registration evidence tracks 
   ledger.invoke(request('required'), { fresh: true });
   const current = ledger.settlement(invocation.result);
   assert.deepEqual(current.local.map(value => value.kind), ['inventory-changed']);
+  const review = ledger.begin({ producer: agentic(), invocation: invocation.id });
+  assert.deepEqual(ledger.review(review).changes, [{ ...current.local[0], scope: { kind: 'questions', investigation: 'required' } }]);
+  ledger.abandon(review, 'Reviewed registration.');
 });
 
 test('resumption links changed evidence to the earlier receipt and requires fresh consideration', async () => {
@@ -943,4 +948,235 @@ test('a delivery index in place of a program citation gives repair guidance and 
   assert.equal(ledger.assessment(result), undefined);
   ledger.accept([{ production: producer, contribution: { investigrams: [work], assessment: proposal } }]);
   assert.equal(ledger.settlement(result).status, 'settled');
+});
+
+function peerDialog({ ledger, store }: ReturnType<typeof setup>, respond: (input: DialogInput, turn: number) => DialogReply,
+  options: Partial<Pick<import('../src/lib/contributions/dialog.js').DialogOptions, 'evaluate' | 'work' | 'bounds'>> = {}) {
+  let turn = 0;
+  return conductDialog({ ledger, store, ...options, repairs: 0,
+    evidence: { lookup: id => store.lookup(id), query() { throw new Error('Unexpected program read'); } },
+    operation: { id: 'peer', method: 'test/peer@1', objective: 'Review recovery.' },
+    invocation: ledger.invoke(request('peer'), { fresh: true }).invocation.id, check: async () => {},
+    agent: { identity: { provider: 'test', model: 'controlled', origin: 'scripted', configuration: {} },
+      open: () => ({ close() {}, async exchange(input) { return respond(input, ++turn); } }) } });
+}
+
+function emptyAnswer(input: DialogInput, reconsidered?: number): DialogReply {
+  return { kind: 'submit', contribution: { investigrams: [], assessment: { previous: input.review?.assessment?.id ?? null,
+    acknowledged: true, ...(reconsidered === undefined ? {} : { reconsidered }), values: [{
+      target: { informand: input.request.result, attribute: 'answers' }, scope: 'Recovery', grounds: grounds.text, limitations: [], confirm: [],
+    }] } } };
+}
+
+test('review identifies changed uncited empty inputs and updates them again during submission', async () => {
+  const state = setup();
+  const { ledger, result, invocation } = state;
+  const revise = (reason: string) => {
+    const production = ledger.begin({ producer: agentic(), invocation });
+    ledger.accept([{ production, contribution: { investigrams: [], assessment: assess(production, [], reason) } }]);
+  };
+  revise('Full coverage.');
+  const peer = ledger.invoke(request('peer')).invocation, reader = ledger.invoke(request('guide')).invocation;
+  for (const [caller, source] of [[peer, result], [reader, peer.result]] as const) {
+    const production = ledger.begin({ producer: agentic(), invocation: caller.id });
+    ledger.acquireAssessment(production, { informand: source, attribute: 'answers' }, 'support');
+    ledger.accept([{ production, contribution: { investigrams: [], assessment: assess(production, [], grounds.text) } }]);
+  }
+  const prior = ledger.assessment(peer.result)!;
+  revise('Only partial coverage.');
+  assert.equal(ledger.settlement(reader.result).status, 'unsettled');
+  let seen = 0;
+  const execution = await peerDialog(state, input => {
+    assert.deepEqual(input.review!.changes, [{ kind: 'support-changed', input: prior.support[0], current: ledger.assessment(result)!.id }]);
+    assert.deepEqual(input.review!.entries, []);
+    assert.deepEqual(input.review!.advisories, []);
+    if (++seen === 1) revise('Recovery excluded.');
+    return { kind: 'submit', contribution: { investigrams: [], assessment: { previous: prior.id, acknowledged: true,
+      values: prior.values.map(value => ({ target: value.target, confirm: [], reaffirm: 'The independent observation still suffices.' })) } } };
+  });
+  assert.equal(seen, 2);
+  assert.equal(execution.outcome.kind, 'accepted');
+  assert.deepEqual(ledger.assessment(peer.result)!.support, []);
+  assert.equal(ledger.settlement(reader.result).status, 'settled');
+});
+
+const evaluateSurvey = { kind: 'evaluate', request: request('survey'), fresh: true };
+const declined = { report: { disposition: 'declined', reason: 'prerequisite' }, delivered() {} } as const;
+
+function objectToEntry({ ledger, entry }: ReturnType<typeof populated>) {
+  const critic = ledger.begin({ producer: agentic(), invocation: ledger.invoke(request('required')).invocation.id });
+  ledger.acquireAssessment(critic, entry, 'guidance');
+  ledger.advise(critic, { target: entry, grounds: 'Review the coverage.' });
+  ledger.abandon(critic, 'Advice registered.');
+}
+
+test('lost dispatched support stops before the next evaluation in the same batch', async () => {
+  for (const mode of ['advice', 'nested']) {
+    const state = populated();
+    let launches = 0;
+    const execution = await peerDialog(state, (_, turn) => {
+      if (turn === 1) return { kind: 'tools', requests: [{ kind: 'assessment', target: state.entry }] };
+      return { kind: 'tools', requests: [mode === 'advice'
+        ? { kind: 'advise', advice: { target: state.entry, grounds: 'Question the coverage.' } } : evaluateSurvey, evaluateSurvey] };
+    }, { evaluate: async () => { launches++; objectToEntry(state); return declined; } });
+    assert.equal(launches, mode === 'advice' ? 0 : 1);
+    assert.equal(execution.outcome.kind, 'requires-reassessment-of-support');
+    assert.equal(execution.production.deliveries[execution.outcome.acquisition]!.kind, 'item');
+  }
+});
+
+test('a settled revision ends the batch for refresh, including when the first read awaits dispatch', async () => {
+  for (const pending of [false, true]) {
+    const state = populated();
+    const { ledger, answer: entry, members, target, publish } = state;
+    let launches = 0;
+    const read = { kind: 'assessment', target: entry };
+    const execution = await peerDialog(state, (input, turn) => {
+      if (turn === 1) return { kind: 'tools', requests: pending ? [read, evaluateSurvey] : [read] };
+      if (!pending && turn === 2) return { kind: 'tools', requests: [evaluateSurvey, evaluateSurvey] };
+      assert.deepEqual(input.responses.map(value => value.tool), pending ? ['contribution', 'evaluation'] : ['evaluation', 'unavailable']);
+      const update = input.refreshes![0]!;
+      assert.equal((update.value as ReturnType<typeof ledger.acquireAssessment>).entries[0]!.address.declaration, 'new');
+      return emptyAnswer(input, update.acquisition);
+    }, { evaluate: async () => {
+      launches++;
+      publish([{ key: 'new', operation: 'supersede', target, displaces: [entry], members, grounds }]);
+      return declined;
+    } });
+    assert.equal(execution.outcome.kind, 'accepted');
+    assert.equal(launches, 1);
+    assert.deepEqual(execution.production.deliveries.flatMap(d => d.kind === 'association' ? d.association.declaration : []),
+      ['answer', 'answer', 'new']);
+  }
+});
+
+test('withholding pending support preserves its work, neighboring receipts and nested report', async () => {
+  const state = populated();
+  const { ledger, store, entry } = state;
+  const work = new RequestWork(initiation(captureApplicationRequest({ kind: 'lens', lens: 'modules',
+    designation: { kind: 'configured-project' } })), store);
+  const required = ledger.invoke(request('required')).invocation;
+  const target = { informand: required.result, attribute: 'answers' };
+  submit(ledger, agentic(), [{ key: 'work', qualification: caveat,
+    items: [{ key: 'account', type: 'prose', body: { text: 'An independent conclusion.' } }],
+    declarations: [{ key: 'other', operation: 'add', target: { kind: 'result', result: required.result }, members: [account], grounds }] }],
+  { invocation: required.id });
+  let delivered = false;
+  const execution = await peerDialog(state, (input, turn) => {
+    if (turn === 1) return { kind: 'tools', requests: [{ kind: 'assessment', target: entry },
+      { kind: 'assessment', target }, evaluateSurvey] };
+    assert.deepEqual(input.responses.map(r => r.tool), ['unavailable', 'contribution', 'evaluation']);
+    const sibling = input.responses[1]!;
+    assert.equal(sibling.tool, 'contribution');
+    assert.deepEqual(sibling.acquisitions, [{ kind: 'definition', index: 1 }, { kind: 'association', index: 2 }, { kind: 'item', index: 3 }]);
+    return emptyAnswer(input);
+  }, { work, evaluate: async () => { objectToEntry(state); return { ...declined, delivered() { delivered = true; } }; } });
+  assert.equal(delivered, true);
+  assert.equal(execution.outcome.kind, 'accepted');
+  assert.deepEqual(execution.production.deliveries.map(d => d.kind), ['definition', 'definition', 'association', 'item']);
+  assert.deepEqual(ledger.assessment(ledger.invoke(request('peer')).result.id)!.support, [
+    { target, acquisition: 3, inquiry: required.result, assessment: ledger.assessment(required.result)!.id },
+  ]);
+  const evidence = work.snapshot().evidence;
+  assert.deepEqual(evidence.map(value => value.delivery), ['withheld', 'delivered']);
+  assert.ok(evidence[0]!.outcome!.contributions!.some(value => value.kind === 'association'));
+});
+
+test('a catalogue change during submission refreshes all old pages together with current coverage and continuation', async () => {
+  for (const limited of [false, true]) {
+    const state = populated();
+    const { entity, ledger } = state;
+    const add = (start: number, count: number) => submit(ledger, agentic(), [{ key: 'extend', qualification: caveat,
+      attributes: Array.from({ length: count }, (_, index) => ({ entity, key: 'field' + (start + index),
+        type: 'concern' as const, label: 'Coverage', meaning: 'Recovery boundary ' + (start + index) })) }],
+    { invocation: ledger.invoke(request('survey'), { fresh: true }).invocation.id });
+    add(0, 38);
+    const catalogue = { kind: 'support-catalogue', informand: entity };
+    let marker = -1;
+    const execution = await peerDialog(state, (input, turn) => {
+      const page = () => {
+        const response = input.responses[0]!;
+        assert.equal(response.tool, 'contribution');
+        return response.value as { next: string | null; total: number };
+      };
+      if (turn === 1) return { kind: 'tools', requests: [catalogue] };
+      if (turn === 2) return { kind: 'tools', requests: [{ ...catalogue, continuation: page().next }] };
+      if (turn === 3) {
+        assert.equal(page().next, null);
+        add(38, 1);
+        return emptyAnswer(input);
+      }
+      if (turn === 4) {
+        assert.equal(input.refreshes!.length, 1);
+        const update = input.refreshes![0]!;
+        assert.equal(update.replaces.length, 2);
+        marker = update.acquisition;
+        const current = update.value as { total: number; next: string; complete: boolean };
+        assert.equal(current.total, 42);
+        assert.equal(current.complete, false);
+        assert.ok(current.next);
+        return { kind: 'tools', requests: [{ ...catalogue, continuation: current.next }] };
+      }
+      assert.equal(page().total, 42);
+      assert.equal(page().next, null);
+      return emptyAnswer(input, marker);
+    }, { bounds: { ...investigationBounds, calls: limited ? 3 : 6 } });
+    if (limited) {
+      assert.equal(execution.outcome.kind, 'limit-stop');
+      assert.equal(isReusableOutcome(execution.production.outcome), false);
+    } else {
+      assert.equal(execution.outcome.kind, 'accepted');
+      assert.equal(execution.outcome.repairs, 0);
+      assert.deepEqual(ledger.status.inventoryChanges(execution.production), []);
+    }
+  }
+});
+
+test('support checks share settlement at one position and invalidate it on active work and advice', t => {
+  const state = populated();
+  const { ledger, entry, result } = state;
+  const caller = ledger.begin({ producer: agentic(), invocation: ledger.invoke(request('peer')).invocation.id });
+  const checks = t.mock.method(ledger.status, 'inventoryChanges');
+  for (let i = 0; i < 10; i++) assert.equal(ledger.assessmentRole(caller, entry), 'support');
+  assert.equal(checks.mock.callCount(), 1);
+  const position = ledger.position;
+  const active = ledger.begin({ producer: agentic(), invocation: ledger.result(result).origin });
+  assert.equal(ledger.position, position);
+  assert.equal(ledger.assessmentRole(caller, entry), 'guidance');
+  ledger.abandon(active, 'No publication.');
+  assert.equal(ledger.assessmentRole(caller, entry), 'support');
+  ledger.acquireAssessment(caller, entry, 'support');
+  ledger.advise(caller, { target: entry, grounds: 'Question the scope.' });
+  assert.equal(ledger.assessmentRole(caller, entry), 'guidance');
+  ledger.abandon(caller, 'Question submitted.');
+});
+
+test('large supporting discovery refreshes with a bounded page and a usable continuation', async () => {
+  const state = setup();
+  const { ledger } = state;
+  const register = (i: number) => ledger.invoke({ ...request('required'), subjects: [
+    { role: 'area' + i, subject: { kind: 'scope', scope: 'configured-project' } }] });
+  for (let i = 0; i < 101; i++) register(i);
+  const discovery = { kind: 'support-discovery', scope: { kind: 'questions', investigation: 'required' } };
+  let marker = -1, offset = 0;
+  const execution = await peerDialog(state, (input, turn) => {
+    if (turn === 1) return { kind: 'tools', requests: [{ ...discovery, limit: 1 }] };
+    if (turn === 2) {
+      assert.equal(input.responses[0]!.tool, 'contribution');
+      register(101);
+      return emptyAnswer(input);
+    }
+    const update = input.refreshes?.[0];
+    const response = input.responses[0];
+    if (update) marker = update.acquisition;
+    const page = (update?.value ?? (response?.tool === 'contribution' && response.value)) as import('../src/lib/contributions/discovery.js').DiscoveryPage;
+    assert.equal(page.total, 102);
+    assert.equal(page.offset, offset);
+    offset += page.entries.length;
+    if (page.next) return { kind: 'tools', requests: [{ ...discovery, continuation: page.next }] };
+    return emptyAnswer(input, marker);
+  });
+  assert.equal(execution.outcome.kind, 'accepted');
+  assert.equal(offset, 102);
+  assert.ok(marker >= 0);
 });

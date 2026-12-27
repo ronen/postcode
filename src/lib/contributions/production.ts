@@ -269,6 +269,22 @@ export class ProductionHandle {
     checkpoint.evidence.forEach(id => this.#evidence.add(id));
   }
 
+  /** Remove whole optional responses before dispatch. Keep the original
+   * captures of the other responses, including their positions. */
+  withhold(checkpoint: ReturnType<ProductionHandle['checkpoint']>, omitted: ReadonlySet<number>) {
+    const pending = this.#deliveries.slice(checkpoint.deliveries);
+    this.discard(checkpoint);
+    const positions = new Map<number, number>();
+    for (const [offset, delivery] of pending.entries()) {
+      const index = checkpoint.deliveries + offset;
+      if (omitted.has(index)) continue;
+      positions.set(index, this.#deliveries.length);
+      this.#deliveries.push(delivery);
+      if (delivery.kind === 'program-evidence') this.supplied(delivery.records);
+    }
+    return positions;
+  }
+
   programEvidence(query: import('../evidence-access.js').EvidenceQuery, { records, ...response }: import('../evidence-access.js').EvidenceResponse) {
     const ids = records.map(record => record.id);
     this.supplied(ids);
@@ -599,11 +615,16 @@ export class ProductionHandle {
     return { owner, value };
   }
 
+  discoveryGuidance(scope: DiscoveryScope) {
+    if (!this.#ledger.maintained) return false;
+    if (scope.kind === 'nodes-by-tag' || scope.kind === 'relationships') return true;
+    return (scope.kind === 'tag-families' || scope.kind === 'family-tags') && !!this.invocation
+      && ['book-survey', 'page-situation'].includes(this.#ledger.invocation(this.invocation).request.operation);
+  }
+
   discoverScope(scope: DiscoveryScope, options: { readonly limit?: number; readonly continuation?: string } = {}): import('./discovery.js').DiscoveryPage {
     this.#open();
-    if (this.#ledger.maintained && (scope.kind === 'tag-families' || scope.kind === 'family-tags') && this.invocation
-      && ['book-survey', 'page-situation'].includes(this.#ledger.invocation(this.invocation).request.operation)
-      && this.#purposes.includes('support')) {
+    if (this.#purposes.includes('support') && this.discoveryGuidance(scope)) {
       return this.forPurposes(['guidance'], () => this.discoverScope(scope, options));
     }
     const page = this.#ledger.discovery.page(scope, this.domain, options, this.#pageRole());

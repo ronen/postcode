@@ -167,7 +167,7 @@ export interface DialogOptions {
 export type DialogOutcome =
   | { readonly kind: 'accepted'; readonly acceptance: Acceptance; readonly repairs: number; readonly fulfillment: Fulfillment | null; readonly reportedInability: string | null }
   | Extract<ProductionFailure, { kind: 'invalid-submission' | 'contract-shortfall' | 'requires-reassessment-of-support' }>
-  | { readonly kind: 'limit-stop' | 'shared-stop' | 'investigation-failure'; readonly reason: string }
+  | { readonly kind: 'limit-stop' | 'shared-stop' | 'investigation-failure'; readonly reason: string; readonly refresh?: true }
   | AgentFailure;
 export interface DialogExecution {
   readonly outcome: DialogOutcome;
@@ -347,6 +347,7 @@ export async function conductDialog(options: DialogOptions): Promise<DialogExecu
     return { tool: 'unavailable', limitations: [`Response omitted: ${size} serialized characters exceed the ${responseCharacters}-character bound. Nothing was delivered. Request a narrower item, an excerpt or a single entry.`] };
   };
   let deliveryWork: EvidenceWorkHandle[] = [];
+  const pendingWork = new Map<number, EvidenceWorkHandle>();
   let startup = true;
   let unguardedStartup = 0;
   const chargeTool = () => {
@@ -452,8 +453,7 @@ export async function conductDialog(options: DialogOptions): Promise<DialogExecu
       return wrap(value);
     };
     const response = bounded(() => {
-      if (tool.kind === 'support-discovery' && ['book-survey', 'page-situation'].includes(operation.id)
-        && ['tag-families', 'family-tags'].includes(tool.scope.kind)) purposes = ['guidance'];
+      if (tool.kind === 'support-discovery' && handle.discoveryGuidance(tool.scope)) purposes = ['guidance'];
       if (tool.kind === 'assessment') purposes = [ledger.assessmentRole(handle, tool.target)];
       return handle.forPurposes(purposes, acquire);
     }, fixedWhole);
@@ -470,7 +470,10 @@ export async function conductDialog(options: DialogOptions): Promise<DialogExecu
     const finish = (result: DialogResponse, first: number) => {
       work?.acquiredContributions(handle.deliveries.slice(first), result.tool === 'unavailable' ? result.limitations : [], result.tool !== 'unavailable', purposes);
       if (result.tool === 'unavailable') work?.withheld(result.limitations.join(' '));
-      if (work) deliveryWork.push(work);
+      if (work) {
+        deliveryWork.push(work);
+        if (result.tool === 'contribution' && result.acquisitions?.length) pendingWork.set(first, work);
+      }
       return result;
     };
     if (response.tool === 'contribution' && response.kind === 'establish-brief') {
@@ -495,6 +498,7 @@ export async function conductDialog(options: DialogOptions): Promise<DialogExecu
     if (work) deliveryWork.push(work);
     const subject = 'subject' in query && store.lookup(query.subject) ? nativeEntity(store, query.subject) : undefined;
     const start = handle.checkpoint();
+    if (work) pendingWork.set(start.deliveries, work);
     const page = bounded(() => {
       handle.programEvidence(query, response);
       const natives = [...new Set([...('subject' in query ? [query.subject] : []), ...response.selected, ...response.records.filter(record => ['module', 'symbol', 'group'].includes(record.kind)).map(record => record.id)])];
@@ -618,6 +622,23 @@ export async function conductDialog(options: DialogOptions): Promise<DialogExecu
   let nestedFailures: readonly import('../execution-errors.js').ShutdownFailure[] = [];
   let reviewOffset: number | undefined;
   let undelivered = handle.checkpoint();
+  let refreshing = false;
+  const checkPending = (responses: DialogResponse[]) => {
+    const unavailable = ledger.unavailableSupport(handle, undelivered.deliveries);
+    if (!unavailable.size) return responses;
+    const omitted = new Set<number>();
+    const reason = 'The requested support became unavailable before delivery. No evidence from this response was supplied.';
+    const remaining = responses.map((response): DialogResponse => {
+      if (!('acquisitions' in response) || !response.acquisitions?.some(({ index }) => unavailable.has(index))) return response;
+      for (const { index } of response.acquisitions) omitted.add(index);
+      pendingWork.get(response.acquisitions[0]!.index)?.withheld(reason);
+      return { tool: 'unavailable', limitations: [reason] };
+    });
+    const positions = ledger.withhold(handle, undelivered, omitted);
+    return remaining.map(response => 'acquisitions' in response && response.acquisitions
+      ? { ...response, acquisitions: response.acquisitions.map(({ index, kind }) => ({ index: positions.get(index)!, kind })) }
+      : response);
+  };
   try {
     await wait(options.check);
     const priorAnswers = ledger.designations(invocation.result, 'all');
@@ -767,6 +788,10 @@ export async function conductDialog(options: DialogOptions): Promise<DialogExecu
     conversation = options.agent.open();
     for (;;) {
       alive();
+      if (ledger.maintained) {
+        refreshing = ledger.needsRefresh(handle, undelivered.deliveries);
+        if (calls && handle.deliveries.length > undelivered.deliveries) responses = checkPending(responses);
+      }
       if (calls >= bounds.calls) {
         budget?.require('calls');
         throw new LimitStop('Provider call guard reached.');
@@ -786,7 +811,9 @@ export async function conductDialog(options: DialogOptions): Promise<DialogExecu
       });
       const restricted = handle.notifyRestricted();
       if (restricted) notices.push(restricted);
+      if (ledger.maintained) refreshing = true;
       const refreshes = ledger.maintained ? ledger.refreshSupport(handle) : [];
+      refreshing = refreshes.length > 0;
       if (refreshes.some(update => volume(update) > responseCharacters)) throw new LimitStop('Replacement support exceeds the delivery bound.');
       const input: DialogInput = freezeOwned(structuredClone({ attempt, domain: invocation.domain, instructions, responses, notices,
         ...(refreshes.length ? { refreshes } : {}),
@@ -809,6 +836,8 @@ export async function conductDialog(options: DialogOptions): Promise<DialogExecu
         characters += size;
         // Dispatch is delivery even if the participant never returns or throws afterwards.
         undelivered = handle.checkpoint();
+        refreshing = false;
+        pendingWork.clear();
         deliveryWork.forEach(work => work.delivered()); deliveryWork = [];
         for (const { report, delivered } of evaluations.splice(0)) {
           if (report.disposition !== 'declined') reportedProductions.add(report.production);
@@ -831,6 +860,10 @@ export async function conductDialog(options: DialogOptions): Promise<DialogExecu
       if (reply.kind === 'submit') {
         // Submission before any stop enters ordinary validation; validation is not another agent turn.
         await wait(options.check);
+        if (ledger.maintained && ledger.needsRefresh(handle, undelivered.deliveries)) {
+          responses = [];
+          continue;
+        }
         budget?.step();
         let acceptance: Acceptance;
         try { acceptance = ledger.accept([{ production: handle, contribution: reply.contribution }], { intermediate: reply.intermediate === true }); } catch (error) {
@@ -852,8 +885,13 @@ export async function conductDialog(options: DialogOptions): Promise<DialogExecu
       if (reply.kind !== 'tools' || !Array.isArray(reply.requests)) return await abandon({ kind: 'investigation-failure', reason: 'Malformed tool exchange.' });
       responses = [];
       for (const candidate of reply.requests) {
-        chargeTool();
+        if (!ledger.maintained) chargeTool();
         await wait(options.check);
+        if (ledger.maintained && ledger.needsRefresh(handle, undelivered.deliveries)) {
+          responses.push({ tool: 'unavailable', limitations: ['Remaining requests were not run because earlier inputs changed.'] });
+          break;
+        }
+        if (ledger.maintained) chargeTool();
         if (ledger.maintained && reply.requests.length === 1 && candidate?.kind === 'continue-review'
           && Number.isSafeInteger(candidate.continuation)) {
           reviewOffset = candidate.continuation;
@@ -890,9 +928,10 @@ export async function conductDialog(options: DialogOptions): Promise<DialogExecu
     // Acquisitions never dispatched to the agent were not delivered.
     if (!handle.closed) handle.discard(undelivered);
     if (error instanceof SupportLost) return await abandon(error.failure);
-    if (ledger.maintained && error instanceof InvalidAcquisition) return await abandon({ kind: 'investigation-failure', reason: error.message });
+    if (ledger.maintained && error instanceof InvalidAcquisition) return await abandon({ kind: 'investigation-failure',
+      reason: error.message, ...(refreshing ? { refresh: true } : {}) });
     if (error instanceof SharedStop) return await abandon({ kind: 'shared-stop', reason: error.message });
-    if (error instanceof LimitStop) return await abandon({ kind: 'limit-stop', reason: error.message });
+    if (error instanceof LimitStop) return await abandon({ kind: 'limit-stop', reason: error.message, ...(refreshing ? { refresh: true } : {}) });
     // Interruption, invalidation and defects end the execution; its production accepts nothing afterwards.
     termination = error instanceof CommandInterrupted ? 'interrupted' : error instanceof SessionInvalidated ? 'invalidated' : 'defect';
     handle.close(termination);

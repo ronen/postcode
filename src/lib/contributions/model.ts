@@ -351,7 +351,7 @@ export type ProductionFailure =
   | { readonly kind: 'requires-reassessment-of-support'; readonly reason: 'automatic-settlement-not-implemented' | 'assessment-changed' | 'selection-unavailable' | 'ineligible';
       readonly inquiry: QueryResultId; readonly acquisition: number; readonly assessment: RecordId }
   | { readonly kind: 'contract-shortfall'; readonly problems: readonly SubmissionProblem[] }
-  | { readonly kind: 'limit-stop' | 'shared-stop' | 'investigation-failure'; readonly reason: string }
+  | { readonly kind: 'limit-stop' | 'shared-stop' | 'investigation-failure'; readonly reason: string; readonly refresh?: true }
   | { readonly kind: 'invalid-submission'; readonly problems: readonly string[]; readonly category?: 'authority' }
   | { readonly kind: 'communication-failure' | 'configuration-unavailable'; readonly code: string; readonly diagnostic: string };
 

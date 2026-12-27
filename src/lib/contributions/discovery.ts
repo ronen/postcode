@@ -1,3 +1,4 @@
+import { pageCharacters } from './acquisition.js';
 import { canonical, recordId } from '../identity.js';
 import type { RecordId } from '../records.js';
 import type { ContributionLedger } from './ledger.js';
@@ -120,7 +121,16 @@ export class DiscoveryIndex {
       population = recordId(this.ledger.session, 'discovery-population', [selected]);
       this.#populations.set(population, selected);
     }
-    const end = Math.min(selected.entries.length, offset + limit);
+    let end = Math.min(selected.entries.length, offset + limit);
+    if (role === 'support') {
+      // A question includes its full request. Bound the first page and
+      // recaptures by size too, keeping the same population for continuation.
+      let size = 0;
+      for (let i = offset; i < end; i++) {
+        size += JSON.stringify(selected.entries[i]).length + 1;
+        if (size > pageCharacters && i > offset) { end = i; break; }
+      }
+    }
     return this.ledger.capture({ population: population as RecordId, scope, domain, withheld: selected.withheld, capturedAt: selected.position, entries: selected.entries.slice(offset, end),
       total: selected.entries.length, offset, next: end < selected.entries.length ? `${population}@${end}` : null, complete: end === selected.entries.length && offset === 0 });
   }

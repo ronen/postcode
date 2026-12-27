@@ -5,7 +5,7 @@ import type { ContributionLedger } from './ledger.js';
 import type { ProductionHandle } from './production.js';
 import { addressKey, InvalidAcquisition, InvalidContribution, UnauthorizedContribution } from './model.js';
 import type { AssociationAddress, ProductionFailure, Delivery, EstablishmentAddress, InvestigationDomain, ProductionId, QueryResultId } from './model.js';
-import { equivalent, permitsSupport, replaced, settlement, type Obligation, type SupportInput } from './settlement.js';
+import { equivalent, permitsSupport, replaced, settlement, SettlementGraph, type Obligation, type SupportInput } from './settlement.js';
 import { binding } from './assessment.js';
 import { attributionKey } from './assessment-evidence.js';
 import type { Assessment, Attribution } from './assessment.js';
@@ -87,8 +87,11 @@ function visible(reader: InvestigationDomain, source: InvestigationDomain) { ret
 export class ExecutionJournal {
   readonly #active = new Map<QueryResultId, Set<ProductionHandle>>();
 
+  #graph: SettlementGraph | undefined;
+
   start(handle: ProductionHandle, inquiry: QueryResultId) {
     const active = this.#active.get(inquiry) ?? new Set<ProductionHandle>();
+    this.#graph = undefined;
     active.add(handle);
     this.#active.set(inquiry, active);
   }
@@ -96,15 +99,15 @@ export class ExecutionJournal {
   finish(handle: ProductionHandle) {
     if (!handle.invocation) return;
     const inquiry = this.ledger.invocation(handle.invocation).result;
+    this.#graph = undefined;
     const active = this.#active.get(inquiry);
     if (active?.delete(handle) && !active.size) this.#active.delete(inquiry);
   }
 
   /** Follow actual receipts, including whole empty values and uncited
    * acquisitions. Historical review and discovery have no supporting edge. */
-  basis(handle: ProductionHandle): Assessment['support'] {
+  basis(handle: ProductionHandle, deliveries = handle.deliveries): Assessment['support'] {
     if (!handle.invocation) return [];
-    const deliveries = handle.deliveries;
     const earlier = replaced(deliveries), grouped = new Set<number>();
     const support: SupportInput[] = [];
     for (const receipt of this.#received.get(handle) ?? []) {
@@ -123,16 +126,38 @@ export class ExecutionJournal {
     return support;
   }
 
-  settlement(inquiry: QueryResultId) {
-    return settlement(this.ledger, inquiry, id => {
+  get #view() {
+    if (this.#graph?.position === this.ledger.position) return this.#graph;
+    this.#graph = new SettlementGraph(this.ledger, id => {
       const work: Obligation[] = this.outstanding(id).map(value => ({ kind: 'advisory', advisory: value.id }));
       if (this.#active.has(id)) work.push({ kind: 'active' });
       return work;
     });
+    return this.#graph;
+  }
+
+  settlement(inquiry: QueryResultId) {
+    return settlement(this.#view, inquiry);
+  }
+
+  changes(inquiry: QueryResultId) {
+    const node = this.#view.node(inquiry);
+    return node.local.filter(value => value.kind === 'inventory-changed' || 'input' in value)
+      .map(value => {
+        if (value.kind !== 'inventory-changed') {
+          const target = value.input.target;
+          return 'investigram' in target ? { ...value, binding: binding(this.ledger.entryAttribute(target)) } : value;
+        }
+        const delivery = this.ledger.production(node.assessment!.production).deliveries[value.acquisition]!;
+        if (delivery.kind === 'attribute-catalogue') return { ...value, informand: delivery.informand };
+        if (delivery.kind === 'discovery-scope') return { ...value, scope: delivery.scope };
+        if (delivery.kind === 'scope') return { ...value, scope: delivery.scope, inventory: delivery.inventory };
+        throw new Error('Expected an inventory acquisition');
+      });
   }
 
   #blocked(inquiry: QueryResultId) {
-    return this.settlement(inquiry).routes[0]?.path ?? [];
+    return this.#view.blocked(inquiry);
   }
 
   #eligible(handle: ProductionHandle, inquiry: QueryResultId) {
@@ -277,36 +302,104 @@ export class ExecutionJournal {
     return { id: assessment.id, scope, grounds, limitations, citations: this.citations(assessment, entry) };
   }
 
-  /** Re-resolve previously delivered selections before the next exchange.
-   * Keep the earlier receipts intact. Only the linked acquisitions can
-   * support a subsequent publication. The dialog owns dispatch rollback. */
-  refresh(handle: ProductionHandle) {
+  /** Only dispatched support is required. A pending response can still
+   * be withheld, without losing sibling responses or their work. */
+  unavailable(handle: ProductionHandle, since: number) {
+    const unavailable = new Set<number>();
+    for (const input of this.basis(handle)) {
+      if (input.acquisition < since) continue;
+      if (!this.#eligible(handle, input.inquiry)
+        || ('investigram' in input.target && !this.#successor(input.target))) unavailable.add(input.acquisition);
+    }
+    return unavailable;
+  }
+
+  withhold(handle: ProductionHandle, checkpoint: ReturnType<ProductionHandle['checkpoint']>, omitted: ReadonlySet<number>) {
+    const positions = handle.withhold(checkpoint, omitted);
     const deliveries = handle.deliveries;
-    const updates: { replaces: number[]; acquisition: number; context: unknown[]; value: unknown }[] = [];
-    const changed = new Set(this.ledger.status.inventoryChanges(handle).map(event => event.acquisition));
-    const basis = this.basis(handle);
+    const receipts = this.#received.get(handle) ?? [];
+    this.#received.set(handle, receipts.flatMap(receipt => {
+      if (receipt.acquisition < checkpoint.deliveries) return [receipt];
+      const acquisition = positions.get(receipt.acquisition);
+      if (acquisition === undefined || deliveries[acquisition] !== receipt.last) return [];
+      return [{ ...receipt, first: positions.get(receipt.first)!, acquisition }];
+    }));
+    return positions;
+  }
+
+  #changes(handle: ProductionHandle, deliveries: readonly Delivery[]) {
+    const inventory = this.ledger.status.inventoryChanges({ id: handle.id, deliveries });
+    const changed = new Set(inventory.map(event => event.acquisition));
+    const basis = this.basis(handle, deliveries);
     for (const input of basis) {
       if (!this.#eligible(handle, input.inquiry)) throw new SupportLost({ ...input, kind: 'requires-reassessment-of-support',
         reason: this.#blocked(input.inquiry).length ? 'automatic-settlement-not-implemented' : 'ineligible' });
       if (!equivalent(this.ledger, input)) changed.add(input.acquisition);
+    }
+    return { changed, basis };
+  }
+
+  needsRefresh(handle: ProductionHandle, dispatched: number) {
+    return this.#changes(handle, handle.deliveries.slice(0, dispatched)).changed.size > 0;
+  }
+
+  #successor(original: AssociationAddress, disclose?: (entry: AssociationAddress) => void) {
+    const key = addressKey(binding(this.ledger.entryAttribute(original)));
+    let entry = original;
+    while (this.ledger.standing(entry).state === 'displaced') {
+      disclose?.(entry);
+      const successors = this.ledger.displacements(entry).filter(({ change }) =>
+        this.ledger.declaration(change).operation === 'supersede'
+        && addressKey(binding(this.ledger.entryAttribute(change))) === key);
+      if (successors.length !== 1) return;
+      entry = successors[0]!.change;
+    }
+    return entry;
+  }
+
+  #replacement(handle: ProductionHandle, input: SupportInput, context: unknown[]) {
+    const disclose = (entry: AssociationAddress) => context.push(handle.forPurposes(['guidance'], () => handle.association(entry)));
+    const target = input.target;
+    if ('investigram' in target) {
+      const successor = this.#successor(target, disclose);
+      if (!successor) throw new SupportLost({ ...input, kind: 'requires-reassessment-of-support', reason: 'selection-unavailable' });
+      return this.acquire(handle, successor, true);
+    }
+    const prior = this.ledger.assessments(input.inquiry).find(a => a.id === input.assessment)!;
+    const field = prior.values.find(v => addressKey(v.target) === addressKey(target))!;
+    for (const original of field.entries) this.#successor(original, disclose);
+    return this.acquire(handle, target, true);
+  }
+
+  /** Keep earlier receipts intact. Only the linked acquisitions can
+   * support a subsequent publication. The dialog owns dispatch rollback. */
+  refresh(handle: ProductionHandle) {
+    const deliveries = handle.deliveries;
+    const { changed, basis } = this.#changes(handle, deliveries);
+    const updates: { replaces: number[]; acquisition: number; context: unknown[]; value: unknown }[] = [];
+    const populations = new Map<RecordId, number[]>();
+    for (const index of changed) {
+      const delivery = deliveries[index]!;
+      if (delivery.kind !== 'scope' && delivery.kind !== 'attribute-catalogue' && delivery.kind !== 'discovery-scope') continue;
+      const population = delivery.coverage?.population;
+      const replaces = population && populations.get(population);
+      if (replaces) replaces.push(index);
+      else if (population) populations.set(population, [index]);
     }
     for (const index of changed) {
       const delivery = deliveries[index]!;
       const first = handle.deliveries.length;
       let value: unknown;
       const context: unknown[] = [];
-      let start = index, end = index;
-      if (delivery.kind === 'scope') value = handle.inventory(delivery.scope, delivery.inventory);
-      else if (delivery.kind === 'attribute-catalogue') {
-        const page = handle.catalogue(delivery.informand);
-        if (!page.complete) throw new InvalidAcquisition('Updated catalogue exceeds a single refresh page');
-        value = page;
-      } else if (delivery.kind === 'discovery-scope') {
-        const page = handle.discoverScope(delivery.scope);
-        if (!page.complete) throw new InvalidAcquisition('Updated inventory exceeds a single refresh page');
-        value = page;
+      let replaces: number[];
+      if (delivery.kind === 'scope' || delivery.kind === 'attribute-catalogue' || delivery.kind === 'discovery-scope') {
+        replaces = delivery.coverage ? populations.get(delivery.coverage.population)! : [index];
+        if (replaces[0] !== index) continue;
+        value = delivery.kind === 'scope' ? handle.inventory(delivery.scope, delivery.inventory, {})
+          : delivery.kind === 'attribute-catalogue' ? handle.catalogue(delivery.informand) : handle.discoverScope(delivery.scope);
       } else {
         const input = basis.find(value => value.acquisition === index)!;
+        let start = index, end = index;
         const receipt = this.#received.get(handle)?.find(r => r.acquisition === index && r.last === delivery && r.support);
         if (receipt) start = receipt.first;
         else {
@@ -316,43 +409,20 @@ export class ExecutionJournal {
             end++;
           }
         }
-        const target = input.target;
-        let selection = target;
-        const exact = 'investigram' in target;
-        const definition = exact ? this.ledger.entryAttribute(target) : this.ledger.attribute(target.informand, target.attribute);
-        const field = this.ledger.assessments(input.inquiry).find(a => a.id === input.assessment)!.values
-          .find(v => addressKey(v.target) === addressKey(binding(definition)))!;
-        for (const original of exact ? [target] : field.entries) {
-          let entry = original;
-          while (this.ledger.standing(entry).state === 'displaced') {
-            const prior = handle.forPurposes(['guidance'], () => handle.association(entry));
-            context.push(prior);
-            const successors = prior.displacements.filter(change => change.declaration.operation === 'supersede'
-              && addressKey(binding(this.ledger.entryAttribute(change.change))) === addressKey(field.target));
-            if (successors.length !== 1) {
-              if (exact) throw new SupportLost({ ...input, kind: 'requires-reassessment-of-support', reason: 'selection-unavailable' });
-              break;
-            }
-            entry = successors[0]!.change;
-          }
-          if (exact) selection = entry;
-        }
-        value = this.acquire(handle, selection, true);
+        value = this.#replacement(handle, input, context);
+        replaces = Array.from({ length: end - start + 1 }, (_, i) => start + i);
       }
-      const replaces = Array.from({ length: end - start + 1 }, (_, i) => start + i);
       updates.push({ replaces, acquisition: handle.linkRefresh(replaces, first), context, value });
     }
     return updates;
   }
 
   checkSupport(handle: ProductionHandle) {
-    if (this.ledger.status.inventoryChanges(handle).length) throw new InvalidAcquisition('Reacquire changed supporting inventory');
-    for (const receipt of this.basis(handle)) {
-      if (!equivalent(this.ledger, receipt) || !this.#eligible(handle, receipt.inquiry)) {
-        throw new SupportLost({ ...receipt, kind: 'requires-reassessment-of-support',
-          reason: this.#blocked(receipt.inquiry).length ? 'automatic-settlement-not-implemented' : 'assessment-changed' });
-      }
-    }
+    const { changed, basis } = this.#changes(handle, handle.deliveries);
+    if (!changed.size) return;
+    const input = basis.find(receipt => changed.has(receipt.acquisition));
+    if (input) throw new SupportLost({ ...input, kind: 'requires-reassessment-of-support', reason: 'assessment-changed' });
+    throw new InvalidAcquisition('Reacquire changed supporting inventory');
   }
 
   prepare(handle: ProductionHandle, input: Advice, origin: Advisory['origin'], ordinal = 0): Advisory {

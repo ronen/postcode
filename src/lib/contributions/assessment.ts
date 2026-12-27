@@ -1,4 +1,4 @@
-import { identityReference, methods, recordId } from '../identity.js';
+import { canonical, identityReference, methods, recordId } from '../identity.js';
 import type { ExecutionJournal, Response } from './execution-journal.js';
 import type { RecordId } from '../records.js';
 import { list, record, text } from './catalog.js';
@@ -82,44 +82,58 @@ function exactBinding(value: unknown, locals: ReadonlyMap<string, Attribute>): E
   return { informand: text(ref.informand, 'informand') as EstablishmentAddress['informand'], attribute: text(ref.attribute, 'attribute') };
 }
 
+interface PendingReview {
+  previous: RecordId | null;
+  changes: string;
+  body: string;
+  offset: number;
+}
+
 /** One immutable publication per inquiry. Entry standing is derived by the ledger.
  * An assessment preserves the value at publication, including a justified empty value. */
 export class AssessmentHistory {
   readonly #history = new Map<QueryResultId, Assessment[]>();
-  readonly #reviews = new WeakMap<ProductionHandle, { inquiry: QueryResultId; previous: RecordId | null; last: Delivery; deliveries: number }>();
+  readonly #reviews = new WeakMap<ProductionHandle, { inquiry: QueryResultId; previous: RecordId | null; changes: string; last: Delivery; deliveries: number }>();
 
   constructor(private readonly ledger: ContributionLedger, private readonly journal: ExecutionJournal) {}
 
   history(inquiry: QueryResultId): readonly Assessment[] { return [...(this.#history.get(inquiry) ?? [])]; }
   current(inquiry: QueryResultId) { return this.#history.get(inquiry)?.at(-1); }
 
-  readonly #pending = new WeakMap<ProductionHandle, { previous: RecordId | null; body: string; offset: number }>();
+  readonly #pending = new WeakMap<ProductionHandle, PendingReview>();
+
+  changesSinceReview(handle: ProductionHandle, inquiry: QueryResultId) {
+    const review = this.#reviews.get(handle);
+    return !!review && review.changes !== canonical(this.journal.changes(inquiry));
+  }
 
   // Page the entire qualified review, including prior attributions. A partial
   // delivery records just the delivered excerpt and never grants confirmation.
   update(handle: ProductionHandle, inquiry: QueryResultId, continuation?: number) {
     const previous = this.current(inquiry)?.id ?? null;
     const pending = this.#pending.get(handle);
-    if (pending?.previous === previous) {
+    const changes = canonical(this.journal.changes(inquiry));
+    if (pending?.previous === previous && pending.changes === changes) {
       if (continuation !== pending.offset) return { reviewContinuation: pending.offset };
       return this.#page(handle, inquiry, pending);
     }
+    this.#pending.delete(handle);
     const review = this.#reviews.get(handle);
-    if (!review || review.previous !== (this.current(inquiry)?.id ?? null) || review.last !== handle.deliveries[review.deliveries - 1]) {
+    if (!review || review.previous !== previous || review.changes !== changes || review.last !== handle.deliveries[review.deliveries - 1]) {
       const start = handle.checkpoint();
       const { acquisitions, ...material } = this.review(handle, inquiry);
       const body = JSON.stringify(material);
       if (body.length <= 160_000) return { review: { ...material, acquisitions } };
       handle.discard(start);
       this.#reviews.delete(handle);
-      return this.#page(handle, inquiry, { body, previous, offset: 0 });
+      return this.#page(handle, inquiry, { body, previous, changes, offset: 0 });
     }
     const newAdvisories = this.journal.review(handle, inquiry, true);
     return newAdvisories.length ? { newAdvisories } : {};
   }
 
-  #page(handle: ProductionHandle, inquiry: QueryResultId, pending: { previous: RecordId | null; body: string; offset: number }) {
-    const { previous, body, offset } = pending;
+  #page(handle: ProductionHandle, inquiry: QueryResultId, pending: PendingReview) {
+    const { previous, changes, body, offset } = pending;
     const excerpt = body.slice(offset, offset + 100_000);
     const next = offset + excerpt.length < body.length ? offset + excerpt.length : null;
     const reviewPage = { offset, excerpt, next, total: body.length };
@@ -127,8 +141,8 @@ export class AssessmentHistory {
     if (next === null) {
       this.#pending.delete(handle);
       const deliveries = handle.deliveries;
-      this.#reviews.set(handle, { inquiry, previous, last: deliveries.at(-1)!, deliveries: deliveries.length });
-    } else this.#pending.set(handle, { previous, body, offset: next });
+      this.#reviews.set(handle, { inquiry, previous, changes, last: deliveries.at(-1)!, deliveries: deliveries.length });
+    } else this.#pending.set(handle, { previous, changes, body, offset: next });
     return { reviewPage };
   }
 
@@ -151,10 +165,11 @@ export class AssessmentHistory {
       const selected = new Set(entries.flatMap(entry => entry.content.map(item => itemKey(item.address))));
       const citedItems = assessment?.citations.flatMap(({ target }) =>
         'item' in target && !selected.has(itemKey(target)) ? [handle.item(target)] : []) ?? [];
-      return { inquiry, assessment, definitions, entries, citedItems, advisories: this.journal.review(handle, inquiry) };
+      return { inquiry, changes: this.journal.changes(inquiry), assessment, definitions, entries, citedItems, advisories: this.journal.review(handle, inquiry) };
     });
     const deliveries = handle.deliveries;
-    this.#reviews.set(handle, { inquiry, previous: assessment?.id ?? null, last: deliveries.at(-1)!, deliveries: deliveries.length });
+    this.#reviews.set(handle, { inquiry, previous: assessment?.id ?? null, changes: canonical(material.changes),
+      last: deliveries.at(-1)!, deliveries: deliveries.length });
     return this.ledger.capture({ ...material, acquisitions: handle.acquisitionsSince(start) });
   }
 
@@ -203,7 +218,8 @@ export class AssessmentHistory {
       }) };
     } else {
       const review = this.#reviews.get(handle);
-      if (!review || review.inquiry !== inquiry || review.previous !== previous || review.last !== handle.deliveries[review.deliveries - 1]) {
+      if (!review || review.inquiry !== inquiry || review.previous !== previous
+        || this.changesSinceReview(handle, inquiry) || review.last !== handle.deliveries[review.deliveries - 1]) {
         gap('Acquire complete review material for this inquiry before publication');
       }
     }

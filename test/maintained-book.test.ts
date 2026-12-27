@@ -183,6 +183,29 @@ for (const branch of ['logging', 'recovery', 'definition', 'direct', 'advice']) 
   assert.deepEqual(ledger.investigram(definition.investigram).referents, [{ kind: 'book-object', object: target.object }]);
   assert.equal(ledger.designations(focus)[0]!.declaration.members.length, 2);
   assert.throws(() => ledger.acquireAssessment(survey, definition, 'support'), InvalidAcquisition);
+  if (branch === 'advice') {
+    const prior = ledger.assessment(focus)!;
+    const lookup = await conductDialog({ ledger, store, invocation: ledger.result(focus).origin, check: async () => {},
+      operation: { ...operations['organizing-focus']!, contract: bookAccountResults[1]! },
+      evidence: { lookup: id => store.lookup(id), query() { throw new Error('Unexpected query'); } },
+      agent: { identity: { provider: 'test', model: 'controlled', origin: 'scripted', configuration: {} },
+        open: () => ({ close() {}, async exchange(input): Promise<DialogReply> {
+          if (input.review) return { kind: 'tools', requests: [
+            { kind: 'support-discovery', scope: { kind: 'nodes-by-tag', tag: target.object } },
+            { kind: 'support-discovery', scope: { kind: 'relationships', endpoint: page.id, other: null } },
+            { kind: 'assessment', target: a0 },
+          ] };
+          for (const response of input.responses.slice(0, 2)) {
+            assert.equal(response.tool, 'contribution');
+            assert.deepEqual(response.purposes, ['guidance']);
+          }
+          return { kind: 'submit', contribution: { investigrams: [], assessment: { previous: prior.id, acknowledged: true,
+            values: prior.values.map(value => ({ target: value.target, confirm: value.entries, reaffirm: grounds.text })) } } };
+        } }) } });
+    assert.equal(lookup.outcome.kind, 'accepted');
+    assert.deepEqual(lookup.production.deliveries.flatMap(value => value.kind === 'discovery-scope' ? value.purposes : []),
+      ['guidance', 'guidance']);
+  }
   const n = begin(node);
   n.forPurposes(['guidance'], () => n.catalogue(entity));
   if (branch === 'definition') assert.equal(n.discoverScope({ kind: 'family-tags', focus }).total, 1);
