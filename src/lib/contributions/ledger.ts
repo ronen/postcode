@@ -4,6 +4,7 @@ import { ReferenceIndex, retainedReferent } from './referents.js';
 import type { Referent } from './referents.js';
 import { ExecutionJournal } from './execution-journal.js';
 import type { Advisory, Advice, ReportContent, ReportSelection } from './execution-journal.js';
+import { permitsSupport } from './settlement.js';
 import { validateAssessmentEvidence } from './assessment-evidence.js';
 import { AssessmentHistory, targetBinding } from './assessment.js';
 import type { Assessment } from './assessment.js';
@@ -25,7 +26,7 @@ import { freezeOwned, ImmutableCapture } from '../immutable.js';
 import type { RecordId, SessionId } from '../records.js';
 import { ContentCatalog, list, record, text } from './catalog.js';
 import type { IdentifyingName } from './catalog.js';
-import { InvalidContribution, UnauthorizedContribution, UnknownReference, addressKey, inScope, itemKey, targetKey } from './model.js';
+import { InvalidAcquisition, InvalidContribution, UnauthorizedContribution, UnknownReference, addressKey, inScope, itemKey, targetKey } from './model.js';
 import type { AssociationAddress, AssociationDeclaration, AssociationDependency, AssociationTarget, ContentItem, Declaration, DeclarationAddress, Entity, EntityId,
   EpistemicStatus, FollowUpOption, Grounds, Illustration, InconsistencyReport, Investigram, InvestigramId, Invocation, InvocationId,
   InvocationRequest, ItemAddress, Member, MetadataAddress, NativeIdentity, Producer, ProducerReport, Production, ProductionFailure, ProductionId, Qualification,
@@ -155,6 +156,7 @@ export class ContributionLedger {
   }
 
   reports(domain: InvestigationDomain, selection?: ReportSelection) { return this.#journal.reports(domain, selection); }
+  reportSource(domain: InvestigationDomain, id: RecordId) { return this.#journal.source(domain, id); }
   advisoryHistory(inquiry: QueryResultId, domain: InvestigationDomain, after?: number, limit?: number) {
     return this.#journal.history(inquiry, domain, after, limit);
   }
@@ -174,6 +176,26 @@ export class ContributionLedger {
     const notice = this.#journal.prepare(handle, input, 'independent');
     this.#independent(handle);
     return this.#journal.register(notice);
+  }
+
+  settlement(inquiry: QueryResultId) {
+    if (!this.maintained) return deny('Settlement requires maintained inquiries');
+    return this.capture(this.#journal.settlement(inquiry));
+  }
+
+  inventoryBasis(handle: ProductionHandle, scope: SelectionScope, history: boolean) {
+    if (!this.maintained || !handle.invocation) return;
+    const definitions = scope.kind === 'result' ? [this.attribute(scope.result, 'answers')]
+      : scope.kind === 'entity' ? scope.role === 'any' ? this.attributes(scope.entity, handle.domain) : [this.attribute(scope.entity, scope.attribute)]
+      : scope.role === 'any' ? this.attributes(scope.object, handle.domain) : [this.attribute(scope.object, scope.role)];
+    return definitions.flatMap(definition => {
+      const inquiry = definition.maintainer!;
+      const target = { informand: definition.informand, attribute: definition.key };
+      if (!permitsSupport(this, this.invocation(handle.invocation!).result, inquiry)) throw new InvalidAcquisition('Inventory is guidance only');
+      if (history) return [];
+      if (this.assessmentRole(handle, target) !== 'support') throw new InvalidAcquisition('Inventory requires settled values');
+      return [{ inquiry, target, assessment: this.assessment(inquiry)!.id }];
+    });
   }
 
   checkSupport(handle: ProductionHandle) { this.#journal.checkSupport(handle); }

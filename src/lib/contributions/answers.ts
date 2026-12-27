@@ -56,6 +56,7 @@ export interface ContributionAnswer extends RecordContext {
   readonly parameters: Readonly<Record<string, string>>;
   /** The question this answers. The invocation that produced or reused it is reporting, not answer identity. */
   /** Null distinguishes a registered, unassessed answer from an assessed empty value. */
+  readonly settlement?: import('./settlement.js').Settlement;
   readonly assessment?: import('./assessment.js').Assessment | null;
   readonly question: { readonly result: QueryResultId; readonly request: InvocationRequest };
   readonly alternatives: readonly AnswerAlternative[];
@@ -111,7 +112,7 @@ export function selectContributionAnswer(store: ProgramRecordStore, ledger: Cont
     return displacedBy.length ? [{ designation: entry.address, displacedBy }] : [];
   });
   const payload: Omit<ContributionAnswer, 'id'> = store.capture({ kind: 'contribution-projection', method: ledger.maintained ? methods.maintenanceProjection : methods.contributionProjection, session, lens: selection.lens,
-    ...(ledger.maintained ? { assessment: ledger.assessment(result.id) ?? null } : {}),
+    ...(ledger.maintained ? { settlement: ledger.settlement(result.id), assessment: ledger.assessment(result.id) ?? null } : {}),
     subject: selection.subject, parameters: selection.parameters, question: { result: result.id, request }, alternatives, history, support: support.finish(), fulfillment: fulfillment?.status ?? null });
   // Exact immutable owners identify content, provenance and the question. Only selection and
   // captured derived status need value keys. Normalize reference positions, never literal text
@@ -119,7 +120,7 @@ export function selectContributionAnswer(store: ProgramRecordStore, ledger: Cont
   const ref = (id: RecordId) => identityReference(session, id);
   const address = <T extends { readonly investigram: InvestigramId }>(value: T) => ({ ...value, investigram: ref(value.investigram) });
   const identity = { kind: payload.kind, method: payload.method, lens: payload.lens, subject: ref(payload.subject), parameters: payload.parameters,
-    ...(ledger.maintained ? { assessment: payload.assessment ? ref(payload.assessment.id) : null } : {}),
+    ...(ledger.maintained ? { basis: payload.settlement!.basis.map(node => [ref(node.inquiry), node.assessment && ref(node.assessment.id), node.local]), assessment: payload.assessment ? ref(payload.assessment.id) : null } : {}),
     question: ref(payload.question.result), alternatives: payload.alternatives.map(alternative => ({ designation: address(alternative.designation),
       uses: alternative.uses.map(address), items: alternative.items.map(item => address(item.address)), options: alternative.options.map(option => address(option.address)), unmet: alternative.unmet })),
     history: payload.history.map(entry => ({ designation: address(entry.designation), displacedBy: entry.displacedBy.map(value => address(value.change)) })),

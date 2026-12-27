@@ -30,7 +30,15 @@ export interface BookMapProjection {
   readonly relationships: readonly BookObjectInspection[];
   readonly coverage: { readonly complete: true; readonly population: 'all-page-nodes'; readonly omitted: readonly string[] };
 }
+function inquiryHistory(ledger: ContributionLedger, inquiry: QueryResultId, after = 0) {
+  const attempts = ledger.productions().filter(value => value.invocation && ledger.invocation(value.invocation).result === inquiry);
+  return ledger.capture({ settlement: ledger.settlement(inquiry), assessments: ledger.assessments(inquiry),
+    executions: ledger.executionsOf(inquiry), attempts, reports: ledger.reports('book', { inquiry, after }),
+    advice: ledger.advisoryHistory(inquiry, 'book', after) });
+}
+
 export interface BookAccess {
+  inquiry(result: QueryResultId, after?: number): Promise<ReturnType<typeof inquiryHistory>>;
   /** Mechanical identity operations. Neither performs inference nor contributes an organizing assertion. */
   registerPage(request: InvocationRequest, selected?: QueryResultId): Promise<BookObject>;
   establishRelationship(endpoints: readonly [BookNodeId, BookNodeId]): Promise<BookObject>;
@@ -58,6 +66,7 @@ export function bookAccess(store: ProgramRecordStore, ledger: ContributionLedger
   return {
     registerPage: (request: InvocationRequest, selected?: QueryResultId) => ledger.registerPage(request, undefined, selected),
     establishRelationship: (endpoints: readonly [BookNodeId, BookNodeId]) => ledger.establishRelationship(endpoints),
+    inquiry: (result: QueryResultId, after?: number) => inquiryHistory(ledger, result, after),
     inspect,
     inventory: (scope: Extract<SelectionScope, { kind: 'book-object' }>, history = false) => {
       // Discovery validation checks existence and kind; inventories do not silently treat unknown identities as empty.

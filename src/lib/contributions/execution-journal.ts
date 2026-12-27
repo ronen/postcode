@@ -5,6 +5,7 @@ import type { ContributionLedger } from './ledger.js';
 import type { ProductionHandle } from './production.js';
 import { addressKey, InvalidAcquisition, InvalidContribution, UnauthorizedContribution } from './model.js';
 import type { AssociationAddress, ProductionFailure, Delivery, EstablishmentAddress, InvestigationDomain, ProductionId, QueryResultId } from './model.js';
+import { equivalent, permitsSupport, settlement, type Obligation, type SupportInput } from './settlement.js';
 import { binding } from './assessment.js';
 import { attributionKey } from './assessment-evidence.js';
 import type { Assessment, Attribution } from './assessment.js';
@@ -103,44 +104,37 @@ export class ExecutionJournal {
   basis(handle: ProductionHandle): Assessment['support'] {
     if (!handle.invocation) return [];
     const deliveries = handle.deliveries;
-    const support = new Map<RecordId, Assessment['support'][number]>();
+    const support = new Map<string, SupportInput>();
+    const add = (input: SupportInput) => support.set(input.assessment + ' ' + addressKey(input.target), input);
     for (const receipt of this.#received.get(handle) ?? []) {
       if (receipt.support && receipt.assessment && deliveries[receipt.acquisition] === receipt.last) {
-        support.set(receipt.assessment, { inquiry: receipt.inquiry, assessment: receipt.assessment, acquisition: receipt.acquisition });
+        add({ inquiry: receipt.inquiry, assessment: receipt.assessment, target: receipt.target, acquisition: receipt.acquisition });
       }
     }
-    for (const [index, delivery] of deliveries.entries()) {
+    for (const [acquisition, delivery] of deliveries.entries()) {
+      if (delivery.kind === 'scope') for (const input of delivery.assessments ?? []) add({ ...input, acquisition });
       if (delivery.kind !== 'association' || !delivery.assessment) continue;
       const inquiry = this.ledger.entryAttribute(delivery.association).maintainer!;
-      support.set(delivery.assessment, { inquiry, assessment: delivery.assessment, acquisition: index });
+      add({ inquiry, assessment: delivery.assessment, target: delivery.association, acquisition });
     }
     return [...support.values()];
   }
 
-  #blocked(inquiry: QueryResultId): QueryResultId[] {
-    const queue = [{ inquiry, path: [inquiry], expected: this.ledger.assessment(inquiry)?.id }];
-    const visited = new Set<QueryResultId>();
-    for (const current of queue) {
-      const value = this.ledger.assessment(current.inquiry);
-      if (this.#active.has(current.inquiry) || this.outstanding(current.inquiry).length || !value || value.id !== current.expected) {
-        return current.path;
-      }
-      if (visited.has(current.inquiry)) continue;
-      visited.add(current.inquiry);
-      for (const edge of value.support) queue.push({ inquiry: edge.inquiry, path: [...current.path, edge.inquiry], expected: edge.assessment });
-    }
-    return [];
+  settlement(inquiry: QueryResultId) {
+    return settlement(this.ledger, inquiry, id => {
+      const work: Obligation[] = this.outstanding(id).map(value => ({ kind: 'advisory', advisory: value.id }));
+      if (this.#active.has(id)) work.push({ kind: 'active' });
+      return work;
+    });
+  }
+
+  #blocked(inquiry: QueryResultId) {
+    return this.settlement(inquiry).routes[0]?.path ?? [];
   }
 
   #eligible(handle: ProductionHandle, inquiry: QueryResultId) {
-    if (this.#blocked(inquiry).length) return false;
-    const source = this.ledger.invocation(this.ledger.result(inquiry).origin);
-    if (source.domain === 'architecture') return true;
-    if (!handle.invocation || handle.domain !== 'book') return false;
-    const recipient = this.ledger.invocation(handle.invocation).request.operation;
-    if (recipient === 'book-survey' || recipient === 'page-situation') return false;
-    if (recipient === 'organizing-focus' || recipient === 'node-characterization') return source.request.operation === 'organizing-focus';
-    return ['book-survey', 'page-situation', 'organizing-focus', 'node-characterization'].includes(source.request.operation);
+    return !!handle.invocation && permitsSupport(this.ledger, this.ledger.invocation(handle.invocation).result, inquiry)
+      && !this.#blocked(inquiry).length;
   }
 
   readonly #reports: ExecutionReport[] = [];
@@ -185,6 +179,12 @@ export class ExecutionJournal {
     const { inquiry, production, kind, after = 0, through = this.ledger.position, limit } = selection;
     return bounded(this.#reports.filter(report => visible(domain, report.domain) && report.position > after && report.position <= through
       && (!inquiry || report.inquiry === inquiry) && (!production || report.production === production) && (!kind || report.kind === kind)), limit);
+  }
+
+  source(domain: InvestigationDomain, id: RecordId) {
+    const report = this.#reports.find(value => value.id === id && visible(domain, value.domain));
+    if (report?.kind !== 'source-relevance') throw new InvalidAcquisition('Source report unavailable');
+    return this.ledger.production(report.production).deliveries[report.acquisition]!;
   }
 
   outstanding(inquiry: QueryResultId) {
@@ -275,7 +275,7 @@ export class ExecutionJournal {
 
   checkSupport(handle: ProductionHandle) {
     for (const receipt of this.basis(handle)) {
-      if (this.ledger.assessment(receipt.inquiry)?.id !== receipt.assessment || !this.#eligible(handle, receipt.inquiry)) {
+      if (!equivalent(this.ledger, receipt) || !this.#eligible(handle, receipt.inquiry)) {
         throw new SupportLost({ ...receipt, kind: 'requires-reassessment-of-support',
           reason: this.#blocked(receipt.inquiry).length ? 'automatic-settlement-not-implemented' : 'assessment-changed' });
       }

@@ -210,7 +210,11 @@ export class ContributionStatus {
             const association = entry.address;
             const effect = (effect: 'addition' | 'removal') => ({ kind: 'scope' as const, scope, effect, association });
             if (delivery.inventory === 'current-only') this.#standing(edges, entry, capturedAt, { kind: 'value', scope, association }, effect);
-            else if (entry.owner.position > capturedAt) add(association, effect('addition'));
+            else {
+              if (entry.owner.position > capturedAt) add(association, effect('addition'));
+              const end = this.#changes(association)[0];
+              if (ledger.maintained && end && end.position > capturedAt) add(end.change, effect('removal'));
+            }
           }
           break;
         }
@@ -218,6 +222,17 @@ export class ContributionStatus {
         case 'notice': case 'registration-notice': case 'restricted-concern-notice': case 'references': case 'discovery': break;
       }
     }
+  }
+
+  /** Inventory changes are local. Never import historical causes of
+   * the listed owners into the current assessment's supporting basis. */
+  inventoryChanges(production: { readonly id: ProductionId; readonly deliveries: readonly Delivery[] }) {
+    const events: { acquisition: number; change: ChangeAddress }[] = [];
+    for (const [acquisition, delivery] of production.deliveries.entries()) {
+      if (delivery.kind !== 'scope' && delivery.kind !== 'attribute-catalogue' && delivery.kind !== 'discovery-scope') continue;
+      this.#inputs({ direct: change => events.push({ acquisition, change }), follow() {} }, production.id, [delivery]);
+    }
+    return events;
   }
 
   /** The evolving execution is never memoized. Only immutable published prefixes are shared. */

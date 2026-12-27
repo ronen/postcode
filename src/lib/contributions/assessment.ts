@@ -21,14 +21,19 @@ export interface AssessmentProposal {
   readonly previous: RecordId | null;
   readonly acknowledged: boolean;
   readonly responses?: readonly Response[];
-  readonly values: readonly {
-    readonly target: EstablishmentAddress | { readonly local: string };
-    readonly scope: string;
-    readonly grounds: string;
-    readonly limitations: readonly string[];
-    readonly confirm: readonly AssociationAddress[];
-  }[];
+  readonly values: readonly ValueProposal[];
 }
+
+interface Reasons {
+  readonly scope: string;
+  readonly grounds: string;
+  readonly limitations: readonly string[];
+}
+
+type ValueProposal = {
+  readonly target: EstablishmentAddress | { readonly local: string };
+  readonly confirm: readonly AssociationAddress[];
+} & (Reasons | { readonly reaffirm: string });
 
 export interface Assessment {
   readonly id: RecordId;
@@ -37,10 +42,12 @@ export interface Assessment {
   readonly inquiry: QueryResultId;
   readonly production: ProductionId;
   readonly previous: RecordId | null;
-  readonly support: readonly { readonly inquiry: QueryResultId; readonly assessment: RecordId; readonly acquisition: number }[];
+  readonly support: readonly import('./settlement.js').SupportInput[];
   readonly evaluation: RecordId | null;
   readonly responses: readonly Response[];
-  readonly values: readonly (AssessmentProposal['values'][number] & {
+  readonly values: readonly (Reasons & {
+    readonly confirm: readonly AssociationAddress[];
+    readonly reaffirm?: string;
     readonly target: EstablishmentAddress;
     readonly entries: readonly AssociationAddress[];
     readonly changes: readonly AssociationAddress[];
@@ -180,7 +187,7 @@ export class AssessmentHistory {
     if (raw.previous !== previous) gap('Assessment must address the current prior publication');
     if (raw.acknowledged !== true) gap('Acknowledge eligible evidence and guidance roles');
     const values = list(raw.values, 'assessed values').map(input => {
-      const value = record(input, ['target', 'scope', 'grounds', 'limitations', 'confirm'], 'attribute assessment');
+      const value = record(input, ['target', 'scope', 'grounds', 'limitations', 'confirm', 'reaffirm'], 'attribute assessment');
       const target = exactBinding(value.target, locals), key = addressKey(target);
       if (!byKey.delete(key)) throw new UnauthorizedContribution('Duplicate or unauthorized assessment binding');
       const confirm = list(value.confirm, 'entry confirmations').map(exactEntry);
@@ -189,6 +196,14 @@ export class AssessmentHistory {
         if (!expected.delete(addressKey(address))) throw new InvalidContribution('Only unchanged standing entries can be confirmed once');
       }
       if (expected.size) gap('Missing disposition for a standing entry on ' + target.attribute);
+      if (value.reaffirm !== undefined) {
+        const old = before.get(key);
+        if (!old || changes.has(key) || ['scope', 'grounds', 'limitations'].some(field => field in value)) {
+          throw new InvalidContribution('Reaffirm only a complete unchanged reviewed value without restating its reasons');
+        }
+        const { scope, grounds, limitations, entries } = old;
+        return { target, confirm, scope, grounds, limitations, entries, changes: [], reaffirm: text(value.reaffirm, 'reason to reaffirm') };
+      }
       return { target, confirm, scope: text(value.scope, 'assessment scope'), grounds: text(value.grounds, 'grounds for the resulting value'),
         limitations: list(value.limitations, 'limitations').map(reason => text(reason, 'limitation')),
         entries: [...remaining(key), ...added.get(key) ?? []], changes: changes.get(key) ?? [] };
