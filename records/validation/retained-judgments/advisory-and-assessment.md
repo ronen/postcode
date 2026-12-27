@@ -120,6 +120,24 @@ support for an item cited by both a finding and its grounds. With and
 without an assessment, partial retention excluded a claim supported
 only by guidance and the claim depending on it.
 
+## Additional controls after the second review
+
+The [reuse tests](../../../test/retained-judgments.test.ts) selected an
+earlier undesignated item, then selected it again after withdrawal of
+its designation. The new uses retained the original address and producer.
+The first required reacquiring the cited member. The second used replacement
+program evidence. A missing record made the entire submission structurally
+invalid. A known record awaiting delivery allowed repair. A separate
+fresh dialog read a partial item from its prior attempt and designated
+that exact item after acquiring its supporting member.
+
+The [application survey](../../../test/maintained-book.test.ts) established
+two briefs and appended reports in one batch. The investigator received
+separate definition receipts and could advise on the first brief. In a
+second run stopped before dispatch, both registrations and a work note
+survived. The host recorded neither definition as delivered and refused
+a report that guessed the next receipt.
+
 ## Limits
 
 These are isolated scripted contracts. The production inference instructions
@@ -143,3 +161,7 @@ passed 791 tests before the explicit interruption control was added.
 On 27 December 2026 at `ae995ce3`, the four focused suites passed
 all 65 tests. On Node 26.13.0, `npm run check` passed and `npm test`
 passed all 797 tests with local loopback available.
+
+At `6fe9bc93` on Node 26.13.0, all 69 focused tests passed.
+`npm run check` passed and `npm test` passed all 801 tests with
+local loopback available.

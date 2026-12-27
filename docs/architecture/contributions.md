@@ -45,6 +45,13 @@ item and each entry's grounds. A maintainer can replace either list
 during confirmation. The original publication remains inspectable.
 Later exchanges deliver new objections. A changed prior assessment
 requires a new review.
+
+An inquiry can select an item from its earlier work by its retained
+address, including after a shortfall or displacement. For an item outside
+the prior assessment, the ledger checks the original or explicitly
+replaced citations against fresh support. Reading the old item alone
+provides no independent corroboration.
+
 The ledger stages assessments with the proposed contributions and checks
 [eligible citations and current references](../../src/lib/contributions/assessment-evidence.ts)
 before committing. A successful empty answer has an assessment identity.
