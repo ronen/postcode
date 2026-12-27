@@ -968,6 +968,12 @@ function emptyAnswer(input: DialogInput, reconsidered?: number): DialogReply {
     }] } } };
 }
 
+function assertSetAside(input: DialogInput) {
+  const response = input.responses[0]!;
+  assert.equal(response.tool, 'unavailable');
+  assert.match(response.limitations.join(' '), /Submission set aside.*Nothing was published.*resubmit/);
+}
+
 test('review identifies changed uncited empty inputs and updates them again during submission', async () => {
   const state = setup();
   const { ledger, result, invocation } = state;
@@ -990,7 +996,15 @@ test('review identifies changed uncited empty inputs and updates them again duri
     assert.deepEqual(input.review!.changes, [{ kind: 'support-changed', input: prior.support[0], current: ledger.assessment(result)!.id }]);
     assert.deepEqual(input.review!.entries, []);
     assert.deepEqual(input.review!.advisories, []);
-    if (++seen === 1) revise('Recovery excluded.');
+    if (++seen === 1) {
+      assert.match(input.instructions, /review\.changes.*previous execution/);
+      revise('Recovery excluded.');
+    } else {
+      assert.equal(input.refreshes, undefined);
+      assert.deepEqual(input.notices, []);
+      assertSetAside(input);
+      assert.equal(ledger.assessment(peer.result), prior);
+    }
     return { kind: 'submit', contribution: { investigrams: [], assessment: { previous: prior.id, acknowledged: true,
       values: prior.values.map(value => ({ target: value.target, confirm: [], reaffirm: 'The independent observation still suffices.' })) } } };
   });
@@ -1107,6 +1121,7 @@ test('a catalogue change during submission refreshes all old pages together with
         return emptyAnswer(input);
       }
       if (turn === 4) {
+        assertSetAside(input);
         assert.equal(input.refreshes!.length, 1);
         const update = input.refreshes![0]!;
         assert.equal(update.replaces.length, 2);
@@ -1179,4 +1194,60 @@ test('large supporting discovery refreshes with a bounded page and a usable cont
   assert.equal(execution.outcome.kind, 'accepted');
   assert.equal(offset, 102);
   assert.ok(marker >= 0);
+});
+
+test('a current inventory checks newly added maintainers before dispatch and resumption', async () => {
+  for (const mode of ['pending', 'dispatched', 'settled']) {
+    const state = populated();
+    const { ledger, entity } = state;
+    const source = ledger.invoke({ ...request('survey'), subjects: [
+      { role: 'recovery', subject: { kind: 'scope', scope: 'configured-project' } }] }).invocation;
+    const read = { kind: 'inventory', scope: { kind: 'entity', entity, role: 'any' }, inventory: 'current-only' };
+    let evaluations = 0;
+    const execution = await peerDialog(state, (input, turn) => {
+      if (turn === 1) return { kind: 'tools', requests: mode === 'pending' ? [read, evaluateSurvey] : [read] };
+      if (mode === 'pending') {
+        assert.deepEqual(input.responses.map(response => response.tool), ['unavailable', 'evaluation']);
+        assert.equal(input.refreshes, undefined);
+        return emptyAnswer(input);
+      }
+      if (turn === 2) {
+        assert.equal(input.responses[0]!.tool, 'contribution');
+        return { kind: 'tools', requests: [evaluateSurvey, evaluateSurvey] };
+      }
+      assert.equal(mode, 'settled');
+      return emptyAnswer(input, input.refreshes![0]!.acquisition);
+    }, { evaluate: async () => {
+      evaluations++;
+      const publication = submit(ledger, agentic(), [{ key: 'work', qualification: caveat,
+        attributes: [{ key: 'policy', entity, type: 'concern', label: 'Policy', meaning: 'How does recovery work?' }] }],
+      { invocation: source.id });
+      if (mode !== 'settled') {
+        const critic = ledger.begin({ producer: agentic(), invocation: ledger.invoke(request('required')).invocation.id });
+        const target = { informand: entity, attribute: publication.acceptance.productions[0]!.attributes!.policy! };
+        ledger.acquireAssessment(critic, target, 'guidance');
+        ledger.advise(critic, { target, grounds: 'Check how timeouts are handled.' });
+        ledger.abandon(critic, 'Advice registered.');
+      }
+      return declined;
+    } });
+    assert.equal(evaluations, 1);
+    const { production, outcome } = execution;
+    const peer = ledger.invoke(request('peer')).result.id;
+    if (mode === 'dispatched') {
+      assert.equal(outcome.kind, 'requires-reassessment-of-support');
+      assert.equal(outcome.reason, 'automatic-settlement-not-implemented');
+      assert.equal(outcome.inquiry, source.result);
+      assert.equal(outcome.assessment, ledger.assessment(source.result)!.id);
+      assert.equal(production.deliveries[outcome.acquisition]!.kind, 'scope');
+      assert.equal(isReusableOutcome(production.outcome), false);
+      assert.equal(ledger.assessment(peer), undefined);
+    } else {
+      assert.equal(outcome.kind, 'accepted');
+      if (mode === 'pending') {
+        assert.equal(production.deliveries.some(value => value.kind === 'scope'), false);
+        assert.deepEqual(ledger.assessment(peer)!.support, []);
+      } else assert.ok(ledger.assessment(peer)!.support.some(value => value.inquiry === source.result));
+    }
+  }
 });

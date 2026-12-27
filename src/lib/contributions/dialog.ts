@@ -255,10 +255,11 @@ export async function conductDialog(options: DialogOptions): Promise<DialogExecu
     'Browse catalogues as guidance. Use support-catalogue with informand for catalogue evidence. Use report-source with a source-relevance report id to inspect the earlier receipt as guidance. Acquire evidence afresh.',
     'To retain a reviewed value exactly, including its scope, grounds, limitations and membership (even empty), give { target, confirm: [all exact standing entries], reaffirm: explanation of why it still holds }. Review it completely first. Revise changed values explicitly.',
     'Confirmation reaffirms the reviewed items and citedItems on fresh evidence. assessment.citations may replace citations for a reviewed or reselected item or entry grounds with { target, support: [item address], evidence: [program record handle] }. Supply both lists, empty for removal. Omitted targets keep their reviewed citations. The assessment gives current attribution. Items and declarations retain original citations.',
+    'Consider review.changes before confirming or revising your prior judgments. Check how each changed input or inventory affects them. Acquisition numbers in review.changes refer to the previous execution. Acquire any evidence you need in this execution.',
     'When refreshes arrive, reconsider your reasoning, references and citations against the new supporting values. Context describes displacement only. Set assessment.reconsidered to the last refresh acquisition index.',
     'For reviewPage concatenate JSON excerpts in order. Request {kind:"continue-review",continuation:next} alone until next is null. reviewContinuation identifies the missing offset. Partial review cannot authorize publication.',
     'Use the initial review and any subsequent review updates or newAdvisories. Delivery indices are numbers used only for reports and refresh acknowledgment. Never cite a number. Use evidence only for acquired program record handles. To credit a retained judgment use support with exact {investigram,item} addresses from the acquired entries. Omit evidence when you have no program records.',
-    'Review all bindings, prior entries and advisories. Supply an acknowledged assessment of every resulting value, including empty values and explicit confirmations. Use eligible evidence for judgments. Review, discovery, reports and advice are guidance. Publish once.'].filter(Boolean).join('\n')
+    'Review all bindings, prior entries and advisories. Supply an acknowledged assessment of every resulting value, including empty values and explicit confirmations. Use eligible evidence for judgments. Review, discovery, reports and advice are guidance. Publish once. If a submission was set aside, reconsider it using the updates and resubmit for publication.'].filter(Boolean).join('\n')
     : [dialogInstructions(operation, invocation.domain, options.operations), bookDialogGuidance(ledger, handle, options.operations)].filter(Boolean).join('\n');
   const start = performance.now(), controller = new AbortController(), budget = options.budget;
   let waiting = 0;
@@ -861,7 +862,7 @@ export async function conductDialog(options: DialogOptions): Promise<DialogExecu
         // Submission before any stop enters ordinary validation; validation is not another agent turn.
         await wait(options.check);
         if (ledger.maintained && ledger.needsRefresh(handle, undelivered.deliveries)) {
-          responses = [];
+          responses = [{ tool: 'unavailable', limitations: ['Submission set aside because inputs changed. Nothing was published. Reconsider the updates and resubmit.'] }];
           continue;
         }
         budget?.step();

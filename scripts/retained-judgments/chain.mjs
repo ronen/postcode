@@ -18,7 +18,8 @@ import { hostedAgent } from '../../_build/src/lib/investigation/openai/adapter.j
 import { productionChatGPTCredentials } from '../../_build/src/lib/investigation/openai/accounts.js';
 import { InvestigatorReferences } from '../../_build/src/lib/investigation/openai/references.js';
 
-const [, , output, file, optIn] = process.argv;
+const [, , output, file, optIn, scenario] = process.argv;
+assert.ok(scenario === undefined || scenario === '--review-update');
 assert.equal(optIn, '--send-fixture-to-openai');
 mkdirSync(output);
 const root = path.resolve(output, 'fixture');
@@ -45,7 +46,7 @@ const K = ledger.invoke({ ...request('architectural-survey'), subjects: [{ role:
 
 // This limited wire vocabulary is confined to the fixture. Opaque bodies, source and prose remain literal.
 const fields = new Set(['session','id','result','entity','informand','object','tag','invocation','assessment','previous','inquiry',
-  'investigram','subject','record','evidence','production','attempt','maintainer','report','records','advisory','introducedBy']);
+  'investigram','subject','record','evidence','production','attempt','maintainer','report','records','advisory','introducedBy','registration']);
 function protocol(locators) {
   return { protocol: 'controlled/maintenance@1', requestFunction: 'request_information', submitFunction: 'submit_contribution',
     description: 'Controlled maintenance trial', functions: () => [
@@ -89,6 +90,7 @@ let stage, ordinal;
 const log = data => appendFileSync(path.join(output, 'trial.jsonl'), JSON.stringify({ stage, ...data }) + '\n');
 try {
   const session = await (await productionChatGPTCredentials()).session();
+  let registeredDuringSubmission = false;
   async function run(name, id, locators, guidance, retry = false) {
     stage = retry ? name + '-retry' : name;
     await check();
@@ -109,6 +111,13 @@ try {
         if (unavailable >= 3) return { kind: 'ended' };
         const reply = await conversation.exchange(input, ...args);
         log({ ordinal, input, reply });
+        if (name === 'review-update' && reply.kind === 'submit' && !registeredDuringSubmission) {
+          // Change the earlier supporting inventory between proposal and
+          // acceptance. The investigator alone decides whether to revise.
+          const other = moduleEntity(store, modules.find(id => id !== counter));
+          ledger.invoke({ ...request('architectural-survey'), subjects: [{ role: null, subject: { kind: 'entity', entity: other } }] });
+          registeredDuringSubmission = true;
+        }
         console.log(stage, ordinal, reply.kind, reply.code ?? '', input.responses.filter(r => r.tool === 'invalid-submission' || r.tool === 'unavailable'));
         return reply;
       } };
@@ -123,16 +132,26 @@ try {
     assert.ok(ledger.assessment(id) && ledger.assessment(id) !== previous, JSON.stringify(result.production.outcome).slice(0,800));
   }
   const subject = { entity, record: counter };
-  const account = () => ledger.assessment(A).values.find(v => v.target.informand === entity).entries[0];
-  const issue = 'Explain counter isolation and explicitly report whether a visible attribute for recovery policy exists in the catalogue. Maintain this combined account as one module concern and the answer.';
-  await run('A', A, subject, architecture + issue + ' Also send {kind:"execution-report",report:{kind:"source-relevance",acquisition:index of source program-evidence receipt,explanation:string explaining source relevance}} before submission.');
-  await run('F', F, { account: account() }, focus);
-  const definition = ledger.assessment(F).values.find(v => v.target.attribute === 'description').entries[0];
-  await run('N', N, { definition, object: page.id }, node);
-  assert.equal(ledger.settlement(N).status, 'settled');
-  await run('K', K, subject, architecture + ' Independently examine recovery policy for failed increments and establish a distinct recovery policy concern.');
-  assert.equal(ledger.settlement(N).status, 'unsettled');
-  await run('A2', A, subject, architecture + issue + ' First retrieve {kind:"reports",selection:{inquiry:request.result,kind:"source-relevance"}} and follow {kind:"report-source",report:id}. Explain how the note vs receipt guided selection. Reacquire source and catalogue before judging.');
-  await run('F2', F, { account: account() }, focus);
-  console.log('N after F2', ledger.settlement(N).status);
+  if (scenario === '--review-update') {
+    const answer = 'Examine isolation in counter.ts only. Acquire {kind:"source",subject:locators.record} and cite the selected program record in the answer item evidence. Maintain just the answer, no new attributes. Use item type architectural-survey with body {summary,responsibilities:[string],interactions:[string],structuralContext:[string],uncertainties:[string]}.';
+    await run('review-initial', A, subject, answer + ' In the same batch also acquire {kind:"support-discovery",scope:{kind:"questions",investigation:"architectural-survey"}} to check for overlapping work. Keep the answer about the code.');
+    assert.ok(ledger.production(ledger.assessment(A).production).deliveries.some(d => d.kind === 'discovery-scope' && d.purposes.includes('support')));
+    await run('review-update', A, subject, answer);
+    assert.ok(registeredDuringSubmission);
+    assert.equal(ledger.assessments(A).length, 2);
+    assert.equal(ledger.settlement(A).status, 'settled');
+  } else {
+    const account = () => ledger.assessment(A).values.find(v => v.target.informand === entity).entries[0];
+    const issue = 'Explain counter isolation and explicitly report whether a visible attribute for recovery policy exists in the catalogue. Maintain this combined account as one module concern and the answer.';
+    await run('A', A, subject, architecture + issue + ' Also send {kind:"execution-report",report:{kind:"source-relevance",acquisition:index of source program-evidence receipt,explanation:string explaining source relevance}} before submission.');
+    await run('F', F, { account: account() }, focus);
+    const definition = ledger.assessment(F).values.find(v => v.target.attribute === 'description').entries[0];
+    await run('N', N, { definition, object: page.id }, node);
+    assert.equal(ledger.settlement(N).status, 'settled');
+    await run('K', K, subject, architecture + ' Independently examine recovery policy for failed increments and establish a distinct recovery policy concern.');
+    assert.equal(ledger.settlement(N).status, 'unsettled');
+    await run('A2', A, subject, architecture + issue + ' First retrieve {kind:"reports",selection:{inquiry:request.result,kind:"source-relevance"}} and follow {kind:"report-source",report:id}. Explain how the note vs receipt guided selection. Reacquire source and catalogue before judging.');
+    await run('F2', F, { account: account() }, focus);
+    console.log('N after F2', ledger.settlement(N).status);
+  }
 } finally { budget.close(); }

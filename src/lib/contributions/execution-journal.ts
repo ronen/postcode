@@ -302,11 +302,38 @@ export class ExecutionJournal {
     return { id: assessment.id, scope, grounds, limitations, citations: this.citations(assessment, entry) };
   }
 
+  /** An open-ended inventory can gain a maintainer absent from every
+   * receipt. Check the current population without treating an unseen value
+   * as acquired. Historical inventories do not depend on current judgments. */
+  *#inventoryBlockers(handle: ProductionHandle, deliveries: readonly Delivery[], since = 0) {
+    const earlier = replaced(deliveries);
+    for (let acquisition = since; acquisition < deliveries.length; acquisition++) {
+      const delivery = deliveries[acquisition]!;
+      if (delivery.kind !== 'scope' || !delivery.assessments || delivery.inventory !== 'current-only' || earlier.has(acquisition)) continue;
+      const { scope } = delivery;
+      if (scope.kind === 'result' || scope.role !== 'any') continue;
+      const informand = scope.kind === 'entity' ? scope.entity : scope.object;
+      const checked = new Set(delivery.assessments.map(input => input.inquiry));
+      for (const definition of this.ledger.attributes(informand, delivery.domain)) {
+        const inquiry = definition.maintainer!;
+        if (checked.has(inquiry)) continue;
+        checked.add(inquiry);
+        if (this.#eligible(handle, inquiry)) continue;
+        yield { kind: 'requires-reassessment-of-support', inquiry, acquisition,
+          assessment: this.ledger.assessment(inquiry)?.id ?? null,
+          reason: this.#blocked(inquiry).length ? 'automatic-settlement-not-implemented' : 'ineligible' } as const;
+        break;
+      }
+    }
+  }
+
   /** Only dispatched support is required. A pending response can still
    * be withheld, without losing sibling responses or their work. */
   unavailable(handle: ProductionHandle, since: number) {
+    const deliveries = handle.deliveries;
     const unavailable = new Set<number>();
-    for (const input of this.basis(handle)) {
+    for (const blocker of this.#inventoryBlockers(handle, deliveries, since)) unavailable.add(blocker.acquisition);
+    for (const input of this.basis(handle, deliveries)) {
       if (input.acquisition < since) continue;
       if (!this.#eligible(handle, input.inquiry)
         || ('investigram' in input.target && !this.#successor(input.target))) unavailable.add(input.acquisition);
@@ -336,6 +363,7 @@ export class ExecutionJournal {
         reason: this.#blocked(input.inquiry).length ? 'automatic-settlement-not-implemented' : 'ineligible' });
       if (!equivalent(this.ledger, input)) changed.add(input.acquisition);
     }
+    for (const blocker of this.#inventoryBlockers(handle, deliveries)) throw new SupportLost(blocker);
     return { changed, basis };
   }
 
