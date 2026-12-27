@@ -21,7 +21,10 @@ collection.
 
 A provider can retain a finding without changing a standing concern.
 A failed export evaluation leaves standing unchanged. A completed,
-qualified partial result can occupy an empty exports concern. A full
+qualified partial result can populate a previously unassessed exports
+concern. After withdrawal, a different result remains available separately.
+Re-adoption requires a new assessment by the maintainer whose policy
+addresses the withdrawal grounds. A full
 result from the same method that includes every earlier claim can
 supersede that partial use. The policy receives authority over that
 exact prior entry for the acceptance alone. Otherwise an occupied

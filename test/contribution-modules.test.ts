@@ -434,7 +434,7 @@ test('a runtime-registration account is discoverable alongside exports with inde
   assert.deepEqual(before, snapshot);
 });
 
-for (const [a, b] of [['partial', 'full'], ['full', 'partial'], ['failed', 'full'], ['full', 'failed'], ['partial', 'different'], ['reassessed', 'full']] as const) {
+for (const [a, b] of [['partial', 'full'], ['full', 'partial'], ['failed', 'full'], ['full', 'failed'], ['partial', 'different'], ['reassessed', 'full'], ['withdrawn', 'partial'], ['withdrawn', 'full']] as const) {
   test('maintained exports keep the exact finding and a single qualified use across ' + a + '-' + b, async () => {
     const { store, analysis, claims, evaluation } = await discover(fixture('exports'), [], maintainedHost);
     const ledger = sessionLedger(store, evaluation.session);
@@ -460,7 +460,7 @@ for (const [a, b] of [['partial', 'full'], ['full', 'partial'], ['failed', 'full
       assert.equal(resolveModuleExports(store, projection).complete, complete);
       return { projection, surface, basis };
     };
-    const before = run(a);
+    const before = run(a === 'withdrawn' ? (b === 'partial' ? 'full' : 'partial') : a);
     const first = ledger.entries(entity, 'exports');
     const inquiry = ledger.attribute(entity, 'exports').maintainer!;
     if (a === 'reassessed') {
@@ -487,6 +487,30 @@ for (const [a, b] of [['partial', 'full'], ['full', 'partial'], ['failed', 'full
       assert.notEqual(revised.production, ledger.investigram(before.surface.item.investigram).production);
       assert.equal(ledger.production(revised.production).producer.method, methods.moduleExportsPolicy);
       assert.equal(ledger.standing(original.address).state, 'displaced');
+    }
+    if (a === 'withdrawn') {
+      const old = first[0]!;
+      const withdraw = delegatedRevision(ledger, old.address);
+      const owners = [{ key: 'review', qualification: organizing, declarations: [{ key: 'withdraw', operation: 'withdraw' as const,
+        displaces: [old.address], grounds: { text: 'Check that the change of reporting scope was intentional.' } }] }];
+      ledger.accept([{ production: withdraw, contribution: { investigrams: owners, assessment: assess(withdraw, owners, 'Awaiting scope verification.') } }]);
+      const empty = ledger.assessment(inquiry)!;
+      const later = run(b);
+      assert.notDeepEqual(before.surface.item, later.surface.item);
+      assert.deepEqual(ledger.entries(entity, 'exports'), []);
+      assert.equal(ledger.assessment(inquiry), empty);
+      assert.deepEqual(run(b).surface.item, later.surface.item);
+      assert.deepEqual(ledger.entries(entity, 'exports'), []);
+      const readopt = delegatedRevision(ledger, old.address);
+      const uses = [{ key: 'policy', qualification: organizing, declarations: [{ key: 'restore', operation: 'add' as const,
+        target: old.declaration.target, members: old.declaration.members, grounds: { text: 'The original scope matches the requested module.' } }] }];
+      const restore = (assessment?: unknown) => ledger.accept([{ production: readopt, contribution: { investigrams: uses, assessment } }]);
+      assert.throws(() => restore(), /Missing whole-inquiry assessment/);
+      restore(assess(readopt, uses, 'The policy verified the scope of the original listing.'));
+      assert.equal(ledger.assessment(inquiry)!.previous, empty.id);
+      assert.equal(ledger.standing(old.address).state, 'displaced');
+      assert.deepEqual(ledger.entries(entity, 'exports')[0]!.declaration.members, old.declaration.members);
+      return;
     }
     const after = run(b);
     if (a === 'reassessed') {

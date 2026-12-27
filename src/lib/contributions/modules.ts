@@ -144,7 +144,12 @@ function organizingUse(ledger: ContributionLedger, finding: Finding): 'add' | As
     || outcome.applicability !== 'applicable' || outcome.materialization === 'none') return null;
   const entity = nativeRecordEntity(ledger, module);
   const current = entity && ledger.entries(entity, attribute)[0];
-  if (!current) return 'add';
+  if (!current) {
+    // An assessed empty concern is a judgment in its own right. A different
+    // evaluation alone cannot establish that withdrawal grounds were met.
+    const inquiry = entity && ledger.attribute(entity, attribute).maintainer;
+    return inquiry && ledger.assessment(inquiry) ? null : 'add';
+  }
   if (attribute !== 'exports' || outcome.materialization !== 'full') return null;
   const member = current.declaration.members[0];
   if (member?.kind !== 'item') return null;
