@@ -1,15 +1,41 @@
-import type { Assessment } from './assessment.js';
+import type { Attribution } from './assessment.js';
+import { list, record, text } from './catalog.js';
 import type { ProductionHandle } from './production.js';
+import type { RecordId } from '../records.js';
 import { addressKey, itemKey, InvalidContribution } from './model.js';
-import type { AssociationAddress, ContentItem, Declaration, Grounds, Investigram, SubmissionProblem } from './model.js';
+import type { AssociationAddress, ContentItem, Declaration, Investigram, ItemAddress, QueryResultId, SubmissionProblem } from './model.js';
 
-/** Recheck both new and confirmed judgments. Merely seeing a source during
- * review or receiving the text of a citation cannot substantiate a claim. */
-export function validateAssessmentEvidence(handle: ProductionHandle, assessment: Assessment, owners: readonly Investigram[],
-  declared: (address: AssociationAddress) => Declaration, survives: (entry: AssociationAddress) => boolean,
-  problems: SubmissionProblem[], withheld: Map<string, string>) {
+export function attributionKey(target: Attribution['target']) {
+  return 'item' in target ? itemKey(target) : 'grounds ' + addressKey(target);
+}
+
+/** A replacement changes only the attribution at a reviewed address. The
+ * immutable item or declaration still records its original citations. */
+function changes(input: unknown, itemRef: (value: unknown) => ItemAddress) {
+  const result = new Map<string, Attribution>();
+  if (input === undefined) return result;
+  for (const value of list(input, 'citation replacements')) {
+    const raw = record(value, ['target', 'support', 'evidence'], 'citation replacement');
+    const ref = record(raw.target, ['investigram', 'item', 'declaration'], 'citation target');
+    const investigram = text(ref.investigram, 'investigram') as ItemAddress['investigram'];
+    if (('item' in ref) === ('declaration' in ref)) throw new InvalidContribution('Expected an item or entry grounds');
+    const target = 'item' in ref ? { investigram, item: text(ref.item, 'item') } : { investigram, declaration: text(ref.declaration, 'entry') };
+    const support = list(raw.support, 'cited items').map(itemRef);
+    const evidence = list(raw.evidence, 'program evidence').map(id => text(id, 'record') as RecordId);
+    if (result.has(attributionKey(target))) throw new InvalidContribution('Duplicate citation replacement');
+    result.set(attributionKey(target), { target, support, evidence });
+  }
+  return result;
+}
+
+/** Check all new content, including partial retention candidates. Only the
+ * selected judgments and their local citation closure carry forward. */
+export function validateAssessmentEvidence(handle: ProductionHandle, inquiry: QueryResultId, selected: readonly AssociationAddress[],
+  owners: readonly Investigram[], replacements: unknown, itemRef: (value: unknown) => ItemAddress,
+  resolves: (id: RecordId) => boolean, declared: (address: AssociationAddress) => Declaration, survives: (entry: AssociationAddress) => boolean,
+  problems: SubmissionProblem[], withheld: Map<string, string>): Attribution[] {
   const ledger = handle.ledger;
-  const gap = (reason: string) => problems.push({ kind: 'coverage', result: assessment.inquiry, reason });
+  const gap = (reason: string) => problems.push({ kind: 'coverage', result: inquiry, reason });
   const evidence = new Set(handle.evidence);
   const entries = new Set<string>(), received = new Set<string>();
   for (const delivery of handle.deliveries) {
@@ -19,59 +45,78 @@ export function validateAssessmentEvidence(handle: ProductionHandle, assessment:
       received.add(itemKey(delivery.item));
     }
   }
-  const local = new Map<string, ContentItem>();
-  const sources = new Map<string, Grounds | Pick<ContentItem, 'support' | 'evidence'>>();
-  for (const owner of owners) {
-    for (const item of owner.items) local.set(itemKey({ investigram: owner.id, item: item.key }), item);
-    for (const change of owner.declarations) if (change.grounds) {
-      sources.set('grounds ' + addressKey({ investigram: owner.id, declaration: change.key }), change.grounds);
-    }
-  }
-  const selected = assessment.values.flatMap(value => value.entries);
   const own = new Set(selected.map(addressKey));
   const requireEntry = (address: AssociationAddress) => {
     if (!survives(address) || (!own.has(addressKey(address)) && !entries.has(addressKey(address)))) {
       gap('Current reference requires an eligible standing entry on the resulting assessment');
     }
   };
-  for (const address of selected) {
-    const declaration = declared(address);
-    if (declaration.operation === 'withdraw') throw new InvalidContribution('Cannot assess a withdrawal as standing');
-    if (declaration.grounds) sources.set('grounds ' + addressKey(address), declaration.grounds);
-    for (const member of declaration.members) {
-      if (member.kind === 'association') { requireEntry(member.association); continue; }
-      const key = itemKey(member.item);
-      if (local.has(key)) continue;
-      const producer = ledger.production(ledger.investigram(member.item.investigram).production);
-      if (producer.invocation && ledger.invocation(producer.invocation).result === assessment.inquiry) {
-        local.set(key, ledger.item(member.item));
-      } else if (!received.has(key)) gap('Acquire the selected external item as evidence');
+  const prior = new Map(ledger.assessment(inquiry)?.citations.map(value => [attributionKey(value.target), value]));
+  const edits = changes(replacements, itemRef);
+  const current = new Map<string, Attribution>(), submitted = new Map<string, Attribution>();
+  const include = (target: Attribution['target'], source: Pick<ContentItem, 'support' | 'evidence'>) => {
+    submitted.set(attributionKey(target), { target, evidence: source.evidence, support: source.support });
+  };
+  for (const owner of owners) {
+    for (const item of owner.items) {
+      include({ investigram: owner.id, item: item.key }, item);
+      for (const dependency of item.associationDependencies) requireEntry(dependency.association);
+    }
+    for (const change of owner.declarations) if (change.grounds) {
+      include({ investigram: owner.id, declaration: change.key }, change.grounds);
     }
   }
 
-  for (const [key, item] of local) {
-    sources.set(key, item);
-    for (const dependency of item.associationDependencies) requireEntry(dependency.association);
+  // Follow citations only into this submission or content the maintainer
+  // reviewed with the prior value. Prior authorship alone confers no receipt.
+  const reaffirm = (target: Attribution['target']) => {
+    const id = attributionKey(target);
+    if (current.has(id)) return;
+    const source = submitted.get(id) ?? prior.get(id);
+    if (!source) {
+      if (!received.has(id)) gap('Acquire the selected external item as evidence');
+      return;
+    }
+    const value = edits.get(id) ?? source;
+    if (prior.has(id)) {
+      edits.delete(id);
+      if ('item' in target) for (const dependency of ledger.item(target).associationDependencies) requireEntry(dependency.association);
+    }
+    current.set(id, value);
+    for (const citation of value.support) if (submitted.has(itemKey(citation)) || prior.has(itemKey(citation))) reaffirm(citation);
+  };
+  for (const address of selected) {
+    const declaration = declared(address);
+    if (declaration.operation === 'withdraw') throw new InvalidContribution('Cannot assess a withdrawal as standing');
+    if (declaration.grounds) reaffirm(address);
+    for (const member of declaration.members) {
+      if (member.kind === 'association') requireEntry(member.association);
+      else reaffirm(member.item);
+    }
   }
+  if (edits.size) throw new InvalidContribution('Replace citations only on reviewed, reaffirmed items or grounds');
+
   const checking = new Set<string>(), checked = new Set<string>();
-  const check = (key: string) => {
-    if (checked.has(key)) return;
-    if (checking.has(key)) throw new InvalidContribution('Circular local citations cannot supply evidence');
-    checking.add(key);
-    const source = sources.get(key)!;
+  const check = (id: string, source: Attribution) => {
+    if (checked.has(id)) return;
+    if (checking.has(id)) throw new InvalidContribution('Circular local citations cannot supply evidence');
+    checking.add(id);
     const missing = (reason: string) => {
-      // An unsupported citation cannot survive through partial retention.
-      if (local.has(key)) withheld.set(key, reason);
+      if ('item' in source.target) withheld.set(id, reason);
       gap(reason);
     };
-    for (const id of source.evidence) if (!evidence.has(id)) missing('Reacquire cited program evidence');
+    for (const record of source.evidence) if (!evidence.has(record) || !resolves(record)) missing('Reacquire cited program evidence');
     for (const citation of source.support) {
-      const ref = itemKey(citation);
-      if (local.has(ref)) check(ref);
-      else if (!received.has(ref)) missing('Acquire cited material as eligible evidence in this execution');
+      const ref = itemKey(citation), local = current.get(ref) ?? submitted.get(ref);
+      if (local) {
+        check(ref, local);
+        if (prior.has(ref)) withheld.set(id, 'Requires an unpublished reaffirmation');
+      } else if (!received.has(ref)) missing('Acquire cited material as eligible evidence in this execution');
     }
-    checking.delete(key);
-    checked.add(key);
+    checking.delete(id);
+    checked.add(id);
   };
-  for (const key of sources.keys()) check(key);
+  for (const [id, value] of current) check(id, value);
+  for (const [id, value] of submitted) check(id, value);
+  return [...current.values()];
 }

@@ -106,7 +106,8 @@ interface MemberInconsistencies {
 }
 export interface DeliveredAssociation {
   readonly maintainer?: QueryResultId;
-  readonly assessment?: { readonly id: RecordId; readonly scope: string; readonly grounds: string; readonly limitations: readonly string[] };
+  readonly assessment?: { readonly id: RecordId; readonly citations: readonly import('./assessment.js').Attribution[];
+    readonly scope: string; readonly grounds: string; readonly limitations: readonly string[] };
   readonly address: AssociationAddress;
   readonly declaration: AssociationDeclaration;
   /** The exact question designated by this use, which may differ from its producer’s question. */
@@ -180,6 +181,9 @@ export class ProductionHandle {
   get ledger(): ContributionLedger { return this.#ledger; }
   get closed(): boolean { return this.#closed; }
   get deliveries(): readonly Delivery[] { return [...this.#deliveries]; }
+  acquisitionsSince(start: number) {
+    return this.#deliveries.slice(start).map(({ kind }, offset) => ({ index: start + offset, kind }));
+  }
   get evidence(): readonly RecordId[] { return [...this.#evidence]; }
   /** Ends acquisition. Called when the ledger accepts or abandons this production; later deliveries are refused. */
   close(termination: ProductionTermination = 'defect'): void {

@@ -6,7 +6,8 @@ import type { ProductionHandle } from './production.js';
 import { addressKey, InvalidAcquisition, InvalidContribution, UnauthorizedContribution } from './model.js';
 import type { AssociationAddress, ProductionFailure, Delivery, EstablishmentAddress, InvestigationDomain, ProductionId, QueryResultId } from './model.js';
 import { binding } from './assessment.js';
-import type { Assessment } from './assessment.js';
+import { attributionKey } from './assessment-evidence.js';
+import type { Assessment, Attribution } from './assessment.js';
 
 export class SupportLost extends InvalidAcquisition {
   constructor(readonly failure: Extract<ProductionFailure, { kind: 'requires-reassessment-of-support' }>) {
@@ -215,6 +216,19 @@ export class ExecutionJournal {
     return 'support';
   }
 
+  readonly #attributions = new WeakMap<Assessment, Map<string, Attribution>>();
+
+  #citations(assessment: Assessment, entry: AssociationAddress) {
+    let index = this.#attributions.get(assessment);
+    if (!index) {
+      index = new Map(assessment.citations.map(value => [attributionKey(value.target), value]));
+      this.#attributions.set(assessment, index);
+    }
+    const members = this.ledger.association(entry).declaration.members;
+    const targets = [entry, ...members.flatMap(member => member.kind === 'item' ? [member.item] : [])];
+    return targets.flatMap(target => index.get(attributionKey(target)) ?? []);
+  }
+
   #field(inquiry: QueryResultId, entry: AssociationAddress) {
     return this.ledger.assessment(inquiry)?.values.find(value => value.entries.some(address => addressKey(entry) === addressKey(address)));
   }
@@ -237,6 +251,7 @@ export class ExecutionJournal {
       const blocked = this.#blocked(inquiry);
       const path = blocked.filter(id => visible(handle.domain, this.ledger.invocation(this.ledger.result(id).origin).domain));
       return { attribute, assessment: assessment?.id ?? null, value: field ?? null, entries,
+        ...(!support && assessment ? { citations: entries.flatMap(entry => this.#citations(assessment, entry.address)) } : {}),
         path, restricted: path.length !== blocked.length };
     });
     const deliveries = handle.deliveries;
@@ -254,7 +269,8 @@ export class ExecutionJournal {
       throw new InvalidAcquisition('An eligible current assessment is required for supporting access');
     }
     const { scope, grounds, limitations } = field;
-    return { id: this.ledger.assessment(inquiry)!.id, scope, grounds, limitations };
+    const assessment = this.ledger.assessment(inquiry)!;
+    return { id: assessment.id, scope, grounds, limitations, citations: this.#citations(assessment, entry) };
   }
 
   checkSupport(handle: ProductionHandle) {

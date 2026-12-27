@@ -9,9 +9,10 @@ import { ContributionLedger } from '../src/lib/contributions/ledger.js';
 import { InvalidAcquisition, InvalidContribution, UnauthorizedContribution } from '../src/lib/contributions/model.js';
 import type { InvocationRequest, SubmittedDeclaration, SubmittedInvestigram } from '../src/lib/contributions/model.js';
 import { contributionEvaluation } from '../src/lib/contributions/evaluation.js';
-import type { DialogInput, DialogReply } from '../src/lib/contributions/dialog.js';
+import { conductDialog, type DialogInput, type DialogReply } from '../src/lib/contributions/dialog.js';
 import { InvestigationUsage } from '../src/lib/investigation/usage.js';
 import { investigationBounds } from '../src/lib/investigation/bounds.js';
+import { SubmissionShortfall } from '../src/lib/contributions/partial-retention.js';
 import { attemptAnswers } from '../src/lib/contributions/outcomes.js';
 import type { Referent } from '../src/lib/contributions/referents.js';
 import { MemoryProgramRecordStore } from '../src/lib/memory-store.js';
@@ -581,4 +582,99 @@ test('pending program reads cannot authorize independent actions or strand a sto
     ledger.acquireAssessment(reader, { informand: retry.result, attribute: 'answers' }, 'support');
     ledger.abandon(reader, 'Done');
   }
+});
+
+test('confirmation reviews and reaffirms local citations on fresh support with precise attribution', () => {
+  const { ledger, entry, item } = populated();
+  const peer = ledger.invoke(request('peer')).invocation;
+  const opened = ledger.begin({ producer: agentic(), invocation: peer.id });
+  ledger.acquireAssessment(opened, entry, 'support');
+  const local = { investigram: { local: 'work' }, item: 'detail' };
+  const work: SubmittedInvestigram = { key: 'work', qualification: caveat,
+    items: [{ key: 'account', type: 'prose', body: { text: 'Recovery is discussed.' }, support: [local] },
+      { key: 'detail', type: 'prose', body: { text: 'The account mentions timeouts.' }, support: [item] }],
+    declarations: [{ key: 'answer', operation: 'add', target: { kind: 'result', result: peer.result },
+      members: [account], grounds: { ...grounds, support: [local] } }] };
+  const proposal = assess(opened, [work], grounds.text);
+  const owner = ledger.accept([{ production: opened, contribution: { investigrams: [work], assessment: proposal } }])
+    .productions[0]!.investigrams.work!;
+  const initial = ledger.assessment(peer.result)!;
+  const fresh = ledger.begin({ producer: agentic(), invocation: ledger.invoke(request('peer'), { fresh: true }).invocation.id });
+  const review = ledger.review(fresh);
+  assert.deepEqual(review.citedItems.map(value => value.address), [{ investigram: owner, item: 'detail' }]);
+  assert.equal(review.assessment!.citations.filter(value => value.support[0]?.item === 'detail').length, 2);
+  const retry = assess(fresh, [], grounds.text);
+  const confirm = (citations: unknown[]) => ledger.accept([{ production: fresh,
+    contribution: { investigrams: [], assessment: { ...retry, citations } } }]);
+  assert.throws(() => confirm([]), /Acquire cited material/);
+  const claim = { investigram: owner, item: 'account' };
+  assert.throws(() => confirm([{ target: claim, evidence: [], support: [claim] }]), /Circular/);
+  assert.throws(() => confirm([{ target: item, evidence: [], support: [] }]), /reviewed/);
+  ledger.acquireAssessment(fresh, entry, 'support');
+  confirm([]);
+  assert.deepEqual(ledger.assessment(peer.result)!.citations, initial.citations);
+  const next = ledger.begin({ producer: agentic(), invocation: ledger.invoke(request('peer'), { fresh: true }).invocation.id });
+  ledger.acquireAssessment(next, entry, 'support');
+  const remove = { target: claim, evidence: [], support: [] };
+  ledger.accept([{ production: next, contribution: { investigrams: [], assessment: {
+    ...assess(next, [], grounds.text), citations: [remove] } } }]);
+  const latest = ledger.assessment(peer.result)!;
+  assert.deepEqual(latest.citations.find(value => 'item' in value.target && value.target.item === 'account'), remove);
+  assert.equal(latest.support.length, 1);
+  assert.equal(initial.citations.filter(value => value.support[0]?.item === 'detail').length, 2);
+});
+
+test('with or without an assessment, fallback excludes guidance citations and their dependents', () => {
+  for (const include of [true, false]) {
+    const { ledger, entry, item } = populated();
+    const peer = ledger.invoke(request('peer')).invocation;
+    const handle = ledger.begin({ producer: agentic(), invocation: peer.id });
+    ledger.acquireAssessment(handle, entry, 'guidance');
+    const work: SubmittedInvestigram = { key: 'work', qualification: caveat, items: [
+      { key: 'claim', type: 'prose', body: { text: 'Unsupported' }, support: [item] },
+      { key: 'dependent', type: 'prose', body: { text: 'Depends on the claim' }, support: [{ investigram: { local: 'work' }, item: 'claim' }] },
+      { key: 'independent', type: 'prose', body: { text: 'Independent' } },
+    ] };
+    const contribution = { investigrams: [work], ...(include ? { assessment: assess(handle, [work], grounds.text) } : {}) };
+    assert.throws(() => ledger.accept([{ production: handle, contribution }]), (error: unknown) => {
+      assert.ok(error instanceof SubmissionShortfall);
+      const retained = error.retain(1, { kind: 'contract-shortfall', problems: error.problems })[0]!;
+      assert.deepEqual(retained.partial!.retained.map(value => value.item), ['independent']);
+      assert.deepEqual(retained.partial!.excluded.map(value => value.address.item), ['claim', 'dependent']);
+      return true;
+    });
+    assert.equal(ledger.assessment(peer.result), undefined);
+  }
+});
+
+test('a long dialog receives one full review and only the new advisory on a later exchange', async () => {
+  const { ledger, store, invocation, result, target } = setup();
+  const items = Array.from({ length: 50 }, (_, i) => ({ key: String(i), type: 'prose', body: { text: 'a'.repeat(300) } }));
+  const members = items.map(({ key }) => ({ kind: 'item' as const, item: { investigram: { local: 'work' }, item: key } }));
+  submit(ledger, agentic(), [{ key: 'work', qualification: caveat, items,
+    declarations: [{ key: 'answer', operation: 'add', target, members, grounds }] }], { invocation });
+  const inputs: DialogInput[] = [];
+  const execution = await conductDialog({ ledger, store, evidence: { lookup: id => store.lookup(id), query() { throw new Error('Unexpected query'); } },
+    operation: { id: 'survey', method: 'test/survey@1', objective: 'Review recovery.' },
+    invocation: ledger.invoke(request('survey'), { fresh: true }).invocation.id, check: async () => {},
+    agent: { identity: { provider: 'test', model: 'controlled', origin: 'scripted', configuration: {} },
+      open: () => ({ close() {}, async exchange(input): Promise<DialogReply> {
+        inputs.push(input);
+        if (inputs.length === 10) {
+          const sender = ledger.begin({ producer: agentic(), invocation: ledger.invoke(request('peer')).invocation.id });
+          const answers = { informand: result, attribute: 'answers' };
+          ledger.acquireAssessment(sender, answers, 'guidance');
+          ledger.advise(sender, { target: answers, grounds: 'Verify the recovery scope.' });
+          ledger.abandon(sender, 'Sent advice');
+        }
+        return inputs.length < 20 ? { kind: 'tools', requests: [] } : { kind: 'ended' };
+      } }) } });
+  assert.equal(inputs.length, 20);
+  assert.equal(inputs.filter(input => input.review).length, 1);
+  assert.equal(inputs[0]!.review!.entries[0]!.content.length, 50);
+  assert.equal(inputs[10]!.newAdvisories![0]!.grounds, 'Verify the recovery scope.');
+  assert.equal(inputs.filter(input => input.newAdvisories).length, 1);
+  const deliveries = execution.production.deliveries;
+  assert.equal(deliveries.filter(value => value.kind === 'item').length, 50);
+  assert.deepEqual(inputs[0]!.review!.acquisitions, deliveries.map(({ kind }, index) => ({ kind, index })));
 });

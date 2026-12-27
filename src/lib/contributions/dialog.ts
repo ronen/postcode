@@ -244,6 +244,7 @@ export async function conductDialog(options: DialogOptions): Promise<DialogExecu
   const attempt = recordId(ledger.session, 'production', [operation.method, randomUUID()]);
   const handle = ledger.begin({ producer: { mechanism: 'agentic', method: operation.method, agent: { ...identity } }, invocation: invocation.id, id: attempt });
   const instructions = ledger.maintained ? [operation.objective, operation.guidance,
+    'Confirmation reaffirms the reviewed items and citedItems on fresh evidence. assessment.citations may replace citations for a reviewed item or entry grounds with { target, support: [item address], evidence: [program record handle] }. Supply both lists, empty for removal. Omitted targets keep their reviewed citations. The assessment gives current attribution. Items and declarations retain original citations.',
     'Use the initial review and any subsequent review updates or newAdvisories. For reports, use the index in the relevant response’s acquisitions list. Each index identifies a delivery in this execution.',
     'Review all bindings, prior entries and advisories. Supply an acknowledged assessment of every resulting value, including empty values and explicit confirmations. Use eligible evidence for judgments. Review, discovery, reports and advice are guidance. Publish once.'].filter(Boolean).join('\n')
     : [dialogInstructions(operation, invocation.domain, options.operations), bookDialogGuidance(ledger, handle, options.operations)].filter(Boolean).join('\n');
@@ -366,7 +367,7 @@ export async function conductDialog(options: DialogOptions): Promise<DialogExecu
   const reviewCursors = new Set<string>();
   const receipts = (start: number): ReceiptList => {
     if (!ledger.maintained) return {};
-    const acquisitions = handle.deliveries.slice(start).map(({ kind }, offset) => ({ index: start + offset, kind }));
+    const acquisitions = handle.acquisitionsSince(start);
     return acquisitions.length ? { acquisitions } : {};
   };
   const brief = (description: string) => {

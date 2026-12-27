@@ -1559,11 +1559,20 @@ export class ContributionLedger {
         const pending = pendingById.get(result);
         const definitions = pending ? [this.#answers(pending, position, handle.id)] : this.responsibilities(result);
         const assessment = this.#assessments.prepare(handle, result, [...definitions, ...added.get(result) ?? []],
-          attributes.locals, owners, assessments.get(handle), problems, pass);
-        if (!assessment) return;
-        if (handle.invocation) validateAssessmentEvidence(handle, assessment, owners, declared,
-          address => standing!.preserves(address) && !this.displacements(address).length, problems, withheld);
-        prepared.push(assessment);
+          attributes.locals, owners, assessments.get(handle), problems, (entries, replacements) => {
+            if (!handle.invocation) {
+              if (replacements !== undefined) deny('Method citations belong to the validated finding');
+              return [];
+            }
+            const citation = (input: unknown) => {
+              const address = itemRef(input);
+              if (handle.domain === 'architecture' && !architecturalSupport([address])) deny('Architecture cannot cite Book content');
+              return address;
+            };
+            return validateAssessmentEvidence(handle, result, entries, owners, replacements, citation, this.#resolvesRecord, declared,
+              address => standing!.preserves(address) && !this.displacements(address).length, problems, withheld);
+          }, pass);
+        if (assessment) prepared.push(assessment);
       };
       const byProducer = new Map<ProductionId, Investigram[]>();
       for (const owner of retained) {

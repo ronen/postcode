@@ -209,6 +209,37 @@ test('one survey registers independent architectural, focus and characterization
   assert.equal(ledger.assessment(focus)!.support[0]!.inquiry, author);
   ledger.abandon(survey, 'Independent work survives.');
 
+  // Revise A's account. F keeps the tag definition and its grounds and
+  // replaces only the attribution. Renewal of N is a separate status test.
+  const before = ledger.assessment(focus)!;
+  const revised = begin(author);
+  revised.catalogue(entity);
+  const successor = publish(revised, { key: 'work', qualification: caveat,
+    items: [{ key: 'answer', type: 'architectural-survey', body: { summary: 'Recovery policy remains unknown despite an explicit concern.',
+      responsibilities: ['Counter state'], interactions: ['Increment'], structuralContext: ['Project modules'], uncertainties: ['Runtime recovery'] } }],
+    declarations: [{ key: 'a1', operation: 'supersede', target: { kind: 'entity', entity, attribute: ledger.entryAttribute(a0).key },
+      displaces: [a0], members: [member('answer')], grounds }] });
+  const fresh = begin(focus);
+  const proposal = assess(fresh, [], grounds.text);
+  const replacement = { investigram: successor, item: 'answer' };
+  const citations = [{ target: definition, support: [replacement], evidence: [] }];
+  const confirm = (changes: typeof citations) => ledger.accept([{ production: fresh,
+    contribution: { investigrams: [], assessment: { ...proposal, citations: changes } } }]);
+  assert.throws(() => confirm(citations), /Acquire cited material/);
+  ledger.acquireAssessment(fresh, { investigram: successor, declaration: 'a1' }, 'support');
+  assert.throws(() => confirm([]), /Acquire cited material/);
+  assert.equal(ledger.assessment(focus), before);
+  confirm(citations);
+  const after = ledger.assessment(focus)!;
+  assert.deepEqual(before.citations.find(value => 'declaration' in value.target && value.target.declaration === 'definition')!.support, [citation]);
+  assert.deepEqual(after.citations.find(value => 'declaration' in value.target && value.target.declaration === 'definition'), citations[0]);
+  assert.deepEqual(ledger.association(definition).declaration.grounds!.support, [citation]);
+  assert.equal(after.support[0]!.assessment, ledger.assessment(author)!.id);
+  assert.equal(ledger.standing(definition).state, 'standing');
+  const reader = begin(node);
+  assert.ok(reader.association(definition).assessment!.citations.some(value => value.support[0]?.investigram === successor));
+  ledger.abandon(reader, 'Checked attribution');
+
   const inputs: DialogInput[] = [];
   const result = await conductDialog({ ledger, store, evidence: { lookup: id => store.lookup(id),
     query: () => ({ status: 'available', selected: [], records: [], limitations: [] }) },

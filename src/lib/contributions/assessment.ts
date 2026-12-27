@@ -4,11 +4,20 @@ import type { RecordId } from '../records.js';
 import { list, record, text } from './catalog.js';
 import type { Attribute } from './attributes.js';
 import type { ContributionLedger } from './ledger.js';
-import { addressKey, InvalidContribution, UnauthorizedContribution } from './model.js';
-import type { AssociationAddress, AssociationTarget, Delivery, EstablishmentAddress, Investigram, ProductionId, QueryResultId, SubmissionProblem } from './model.js';
+import { addressKey, itemKey, InvalidContribution, UnauthorizedContribution } from './model.js';
+import type { AssociationAddress, AssociationTarget, Delivery, EstablishmentAddress, Investigram, ItemAddress, ProductionId, QueryResultId, SubmissionProblem } from './model.js';
 import type { ProductionHandle } from './production.js';
 
+export interface Attribution {
+  /** An item or the grounds of an entry, identified independently of its sources. */
+  readonly target: ItemAddress | AssociationAddress;
+  readonly evidence: readonly RecordId[];
+  readonly support: readonly ItemAddress[];
+}
+
 export interface AssessmentProposal {
+  /** Complete replacement lists for individual reviewed findings or grounds. */
+  readonly citations?: readonly Attribution[];
   readonly previous: RecordId | null;
   readonly acknowledged: boolean;
   readonly responses?: readonly Response[];
@@ -23,6 +32,7 @@ export interface AssessmentProposal {
 
 export interface Assessment {
   readonly id: RecordId;
+  readonly citations: readonly Attribution[];
   readonly position: number;
   readonly inquiry: QueryResultId;
   readonly production: ProductionId;
@@ -87,6 +97,7 @@ export class AssessmentHistory {
   review(handle: ProductionHandle, inquiry: QueryResultId) {
     const assessment = this.current(inquiry) ?? null;
     const responsibilities = this.ledger.responsibilities(inquiry);
+    const start = handle.checkpoint().deliveries;
     const material = handle.forPurposes(['historical-review'], () => {
       const definitions = responsibilities.map(value => handle.definition(value.informand, value.key));
       const pending = assessment?.values.flatMap(value => value.entries) ?? [];
@@ -99,15 +110,20 @@ export class AssessmentHistory {
         entries.push(entry);
         pending.push(...entry.undeliveredMembers);
       }
-      return { inquiry, assessment, definitions, entries, advisories: this.journal.review(handle, inquiry) };
+      const selected = new Set(entries.flatMap(entry => entry.content.map(item => itemKey(item.address))));
+      const citedItems = assessment?.citations.flatMap(({ target }) =>
+        'item' in target && !selected.has(itemKey(target)) ? [handle.item(target)] : []) ?? [];
+      return { inquiry, assessment, definitions, entries, citedItems, advisories: this.journal.review(handle, inquiry) };
     });
     const deliveries = handle.deliveries;
     this.#reviews.set(handle, { inquiry, previous: assessment?.id ?? null, last: deliveries.at(-1)!, deliveries: deliveries.length });
-    return this.ledger.capture(material);
+    return this.ledger.capture({ ...material, acquisitions: handle.acquisitionsSince(start) });
   }
 
   prepare(handle: ProductionHandle, inquiry: QueryResultId, definitions: readonly Attribute[], locals: ReadonlyMap<string, Attribute>,
-    owners: readonly Investigram[], proposal: unknown, problems: SubmissionProblem[], policy?: { evaluation: RecordId; scope: string; limitations: readonly string[] }): Assessment | undefined {
+    owners: readonly Investigram[], proposal: unknown, problems: SubmissionProblem[],
+    attributeCitations: (entries: readonly AssociationAddress[], replacements: unknown) => readonly Attribution[],
+    policy?: { evaluation: RecordId; scope: string; limitations: readonly string[] }): Assessment | undefined {
     const prior = this.current(inquiry);
     const previous = prior?.id ?? null;
     const gap = (reason: string) => { problems.push({ kind: 'coverage', result: inquiry, reason }); };
@@ -153,8 +169,13 @@ export class AssessmentHistory {
         gap('Acquire complete review material for this inquiry before publication');
       }
     }
-    if (proposal === undefined) { gap('Missing whole-inquiry assessment'); return; }
-    const raw = record(proposal, ['previous', 'acknowledged', 'values', 'responses'], 'assessment');
+    if (proposal === undefined) {
+      gap('Missing whole-inquiry assessment');
+      // A shortfall can still retain independent items. Check their citations too.
+      attributeCitations([], undefined);
+      return;
+    }
+    const raw = record(proposal, ['previous', 'acknowledged', 'values', 'responses', 'citations'], 'assessment');
     const responses = this.journal.responses(handle, inquiry, raw.responses, gap);
     if (raw.previous !== previous) gap('Assessment must address the current prior publication');
     if (raw.acknowledged !== true) gap('Acknowledge eligible evidence and guidance roles');
@@ -173,9 +194,10 @@ export class AssessmentHistory {
         entries: [...remaining(key), ...added.get(key) ?? []], changes: changes.get(key) ?? [] };
     });
     for (const definition of byKey.values()) gap('Missing assessment of ' + definition.key);
+    const citations = attributeCitations(values.flatMap(value => value.entries), raw.citations);
     const { session, position } = this.ledger;
     return this.ledger.capture({ id: recordId(session, 'assessment', [methods.maintainedContributions, identityReference(session, inquiry),
-      identityReference(session, handle.id)]), position: position + 1, inquiry, production: handle.id, previous, responses, support: this.journal.basis(handle),
+      identityReference(session, handle.id)]), position: position + 1, inquiry, production: handle.id, previous, responses, citations, support: this.journal.basis(handle),
       evaluation: policy?.evaluation ?? (handle.producer.mechanism === 'mechanical' ? prior?.evaluation ?? null : null), values });
   }
 
