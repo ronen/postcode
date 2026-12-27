@@ -4,6 +4,7 @@ import { ReferenceIndex, retainedReferent } from './referents.js';
 import type { Referent } from './referents.js';
 import { ExecutionJournal } from './execution-journal.js';
 import type { Advisory, Advice, ReportContent, ReportSelection } from './execution-journal.js';
+import { validateAssessmentEvidence } from './assessment-evidence.js';
 import { AssessmentHistory, targetBinding } from './assessment.js';
 import type { Assessment } from './assessment.js';
 import { methodContract, methodOperation, StandingChanges } from './maintenance.js';
@@ -171,6 +172,9 @@ export class ContributionLedger {
   }
 
   checkSupport(handle: ProductionHandle) { this.#journal.checkSupport(handle); }
+  checkDelivery(handle: ProductionHandle, entry: AssociationAddress) {
+    if (this.maintained && handle.invocation) this.#journal.checkEntry(handle, entry);
+  }
 
   assessments(inquiry: QueryResultId) { return this.#assessments.history(inquiry); }
   assessment(inquiry: QueryResultId) { return this.#assessments.current(inquiry); }
@@ -208,6 +212,7 @@ export class ContributionLedger {
   readonly #resolvesRecord: (id: RecordId) => boolean;
   readonly #qualifiesContext: (id: RecordId, producer: Producer) => boolean;
   readonly #authorizesNativeIdentity: (authority: unknown, native: NativeIdentity) => boolean;
+  readonly #opened = new WeakSet<ProductionHandle>();
   readonly #nativeAuthorities = new WeakMap<ProductionHandle, unknown>();
   #position = 0;
   #sequence = 0;
@@ -681,6 +686,7 @@ export class ContributionLedger {
     if (this.#productions.has(id)) throw new Error('Production identity already concluded');
     if (this.#continuing.has(id)) throw new Error('Production identity already continuing');
     const handle = new ProductionHandle(this, { id, producer: this.capture(init.producer), invocation: init.invocation ?? null });
+    this.#opened.add(handle);
     if (this.maintained && handle.invocation) this.#journal.start(handle, this.invocation(handle.invocation).result);
     if (init.nativeIdentityAuthority !== undefined) this.#nativeAuthorities.set(handle, init.nativeIdentityAuthority);
     return handle;
@@ -692,7 +698,7 @@ export class ContributionLedger {
     return this.#conclude(handle, { kind: 'no-contribution', reason, failure }, null, []);
   }
   #owns(handle: ProductionHandle): void {
-    if (handle.ledger !== this || handle.closed || this.#productions.has(handle.id)
+    if (!this.#opened.has(handle) || handle.ledger !== this || handle.closed || this.#productions.has(handle.id)
       || this.#continuing.has(handle.id) && this.#continuing.get(handle.id)!.handle !== handle) throw new Error('Production is not open in this ledger');
   }
   #conclude(handle: ProductionHandle, outcome: Production['outcome'], report: ProducerReport | null, investigrams: readonly InvestigramId[], partial?: PartialRetention): Production {
@@ -928,8 +934,14 @@ export class ContributionLedger {
       return localEntities.get(text(record(value, ['local'], 'entity reference').local, 'local entity key')) ?? fail('Unknown local Entity key.');
     };
     const referents = (value: unknown, domain: InvestigationDomain, implicit: readonly EntityId[] = []) => {
-      const refs = optional(value, 'referent').map(raw => this.maintained && raw && typeof raw === 'object' && 'kind' in raw
-        ? retainedReferent(this, raw, domain) : entityRef(raw));
+      const refs = optional(value, 'referent').map(raw => {
+        if (!this.maintained || !raw || typeof raw !== 'object' || !('kind' in raw)) return entityRef(raw);
+        if (raw.kind === 'book-object' && 'object' in raw && typeof raw.object !== 'string') {
+          if (domain !== 'book') return deny('Restricted referent');
+          return { kind: 'book-object' as const, object: bookRef(record(raw, ['kind', 'object'], 'referent').object).id };
+        }
+        return retainedReferent(this, raw, domain);
+      });
       if (!this.maintained) return [...new Set([...refs, ...implicit])];
       return [...new Map([...refs, ...implicit].map(ref => [canonical(ref), ref])).values()];
     };
@@ -1537,7 +1549,10 @@ export class ContributionLedger {
         const definitions = pending ? [this.#answers(pending, position, handle.id)] : this.responsibilities(result);
         const assessment = this.#assessments.prepare(handle, result, [...definitions, ...added.get(result) ?? []],
           attributes.locals, owners, assessments.get(handle), problems, pass);
-        if (assessment) prepared.push(assessment);
+        if (!assessment) return;
+        if (handle.invocation) validateAssessmentEvidence(handle, assessment, owners, declared,
+          address => standing!.preserves(address) && !this.displacements(address).length, problems, withheld);
+        prepared.push(assessment);
       };
       const byProducer = new Map<ProductionId, Investigram[]>();
       for (const owner of retained) {
@@ -1586,7 +1601,8 @@ export class ContributionLedger {
         const next = this.#position + 1;
         const closed = closedContent(retained, (owner, item) => {
           if (this.#investigrams.has(owner.id)) return 'Owner identity was already retained during repair';
-          if (owner.referents.some(id => typeof id === 'string' && created.has(id)) || item.referents.some(id => typeof id === 'string' && created.has(id))) return 'Requires a withheld Entity';
+          if ([...owner.referents, ...item.referents].some(id => typeof id === 'string' ? created.has(id)
+            : id.kind === 'book-object' && createdBooks.has(id.object))) return 'Requires a withheld Entity or book object';
           if ([...item.evidence, ...(item.qualification?.contexts ?? []), ...(owner.qualification?.contexts ?? [])].some(id => !this.#resolvesRecord(id))) return 'Qualification or evidence is unavailable';
           return withheld.get(itemKey({ investigram: owner.id, item: item.key }));
         }, contentReferences);

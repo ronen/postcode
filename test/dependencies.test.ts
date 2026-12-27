@@ -565,6 +565,16 @@ test('one dependency pass binds separate subjects, distinguishing empty collecti
     const before = ledger.assessment(inquiry)!;
     assert.equal(before.evaluation, evaluation.id);
     assert.equal(ledger.assessment(binding), undefined);
+    const sender = ledger.begin({ producer: agentic(), invocation: invocation.id });
+    for (const target of [{ informand: binding, attribute: 'answers' }, entry]) {
+      ledger.acquireAssessment(sender, target, 'guidance');
+      const { advisory, disposition } = ledger.advise(sender, { target, grounds: 'Is the external owner covered?' });
+      assert.equal(disposition!.outcome, 'reject');
+      assert.equal(disposition!.position, advisory.position);
+      assert.equal(disposition!.production, null);
+    }
+    ledger.abandon(sender, 'The fixed policy cannot adjudicate the objection.');
+    assert.equal(ledger.assessment(binding), undefined);
     assert.deepEqual(ledger.assessment(empty[0]!.maintainer)!.values.map(value => value.entries), [[], [], []]);
     const delegate = delegatedRevision(ledger, entry);
     assert.throws(() => ledger.accept([{ production: delegate, contribution }]), /Missing whole-inquiry assessment/);

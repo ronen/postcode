@@ -124,8 +124,9 @@ export function contributionEvaluation(store: ProgramRecordStore, ledger: Contri
       (child, target, fresh, parent) => {
         const contract = resultContract(child.resultContract);
         if (contract === undefined) throw new Error('Unknown nested result contract');
-        const subject = child.subjects[0]!.subject;
-        return run(child, target, contract, { fresh, subject: subject.kind === 'scope' ? ledger.session : subjectOwner(subject),
+        const subject = child.subjects[0]?.subject;
+        return run(child, target, contract, { fresh, ...(parent.selected ? { result: parent.selected } : {}),
+          subject: !subject ? parent.selected! : subject.kind === 'scope' ? ledger.session : subjectOwner(subject),
           ...(options.work ? { work: options.work } : {}) }, budget, parent);
       }) : undefined;
     const execution = await conductDialog({ ledger, store, evidence, operation: { ...operation, method, contract }, invocation: invocation.id, fresh, agent, ...(options.work ? { work: options.work } : {}), ...(dependencies.operations ? { operations: dependencies.operations } : {}), usage, check, signal,

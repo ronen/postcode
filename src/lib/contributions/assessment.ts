@@ -27,6 +27,7 @@ export interface Assessment {
   readonly inquiry: QueryResultId;
   readonly production: ProductionId;
   readonly previous: RecordId | null;
+  readonly support: readonly { readonly inquiry: QueryResultId; readonly assessment: RecordId; readonly acquisition: number }[];
   readonly evaluation: RecordId | null;
   readonly responses: readonly Response[];
   readonly values: readonly (AssessmentProposal['values'][number] & {
@@ -165,7 +166,7 @@ export class AssessmentHistory {
     for (const definition of byKey.values()) gap('Missing assessment of ' + definition.key);
     const { session, position } = this.ledger;
     return this.ledger.capture({ id: recordId(session, 'assessment', [methods.maintainedContributions, identityReference(session, inquiry),
-      identityReference(session, handle.id)]), position: position + 1, inquiry, production: handle.id, previous, responses,
+      identityReference(session, handle.id)]), position: position + 1, inquiry, production: handle.id, previous, responses, support: this.journal.basis(handle),
       evaluation: policy?.evaluation ?? (handle.producer.mechanism === 'mechanical' ? prior?.evaluation ?? null : null), values });
   }
 

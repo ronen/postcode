@@ -408,6 +408,7 @@ export type SubmittedSubject =
   | { readonly kind: 'content'; readonly item: SubmittedItemRef; readonly component?: string | null }
   | { readonly kind: 'designation'; readonly association: SubmittedDeclarationRef }
   | { readonly kind: 'scope'; readonly scope: string };
+export type SubmittedReferent = EntityRef | Referent | { readonly kind: 'book-object'; readonly object: { readonly local: string } };
 export interface SubmittedInvestigram {
   readonly key: string;
   readonly providerKey?: string | null;
@@ -422,9 +423,9 @@ export interface SubmittedInvestigram {
     | { readonly key: string; readonly kind: 'page-node' | 'account-node'; readonly result: QueryResultId | { readonly local: string } }
     | { readonly key: string; readonly kind: 'book-relationship'; readonly endpoints: readonly [BookObjectId | { readonly local: string }, BookObjectId | { readonly local: string }] }
   )[];
-  readonly referents?: readonly (EntityRef | Referent)[];
+  readonly referents?: readonly SubmittedReferent[];
   readonly items?: readonly {
-    readonly key: string; readonly type: string; readonly body: unknown; readonly acceptanceContract?: string; readonly referents?: readonly (EntityRef | Referent)[];
+    readonly key: string; readonly type: string; readonly body: unknown; readonly acceptanceContract?: string; readonly referents?: readonly SubmittedReferent[];
     readonly evidence?: readonly RecordId[]; readonly support?: readonly SubmittedItemRef[]; readonly qualification?: SubmittedQualification | null;
   }[];
   readonly declarations?: readonly SubmittedDeclaration[];

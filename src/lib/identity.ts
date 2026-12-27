@@ -19,7 +19,7 @@ export const methods = {
   handles: 'postcode/module-handles@5',
   organization: 'postcode/organization@3',
   contributions: 'postcode/contributions@28',
-  maintenanceProjection: 'postcode/maintenance-projection@1',
+  maintenanceProjection: 'postcode/maintenance-projection@2',
   maintenanceInspection: 'postcode/maintenance-inspection@1',
   maintainedContributions: 'postcode/maintained-contributions@2',
   contributionStatus: 'postcode/contribution-status@9',

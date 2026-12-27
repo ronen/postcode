@@ -226,6 +226,7 @@ export class ProductionHandle {
   /** The record is an owned immutable capture of what arrived; later changes to a caller's objects cannot rewrite it. */
   #record(delivery: DeliveryRecord): void {
     if (this.#closed) throw new Error('Production has concluded');
+    if (delivery.kind === 'association' && this.#purposes.includes('support')) this.#ledger.checkDelivery(this, delivery.association);
     this.#deliveries.push(this.#ledger.capture({ ...delivery, purposes: this.#purposes }));
   }
 

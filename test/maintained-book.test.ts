@@ -6,6 +6,7 @@ import test from 'node:test';
 import { openApplication } from '../src/lib/application/index.js';
 import { surveyContract } from '../src/lib/contributions/book-organizing.js';
 import { bookAccountResults } from '../src/lib/contributions/book-accounts.js';
+import type { Attribute } from '../src/lib/contributions/attributes.js';
 import { binding } from '../src/lib/contributions/assessment.js';
 import type { DialogAgent, DialogInput, DialogReply } from '../src/lib/contributions/dialog.js';
 import type { ContributionOperationCatalog } from '../src/lib/contributions/operations.js';
@@ -51,7 +52,19 @@ test('application survey recovers progress after interruption and repairs missin
       let turn = 0;
       return { close() {}, async exchange(input): Promise<DialogReply> {
         inputs.push(input);
+        if (input.request.operation === 'organizing-focus') {
+          if (!turn++) return { kind: 'tools', requests: [{ kind: 'evaluate', fresh: true,
+            request: { operation: 'organizing-focus', result: input.request.result, subjects: [] } }] };
+          return { kind: 'ended' };
+        }
         if (attempt === 1) {
+          if (turn === 1) {
+            turn++;
+            const established = input.responses.find(response => response.tool === 'contribution' && response.kind === 'establish-brief');
+            if (established?.tool !== 'contribution') return { kind: 'ended' };
+            const focus = (established.value as Attribute).maintainer;
+            return { kind: 'tools', requests: [{ kind: 'evaluate', request: { operation: 'organizing-focus', result: focus, subjects: [] } }] };
+          }
           if (turn++) return { kind: 'ended' };
           return { kind: 'tools', requests: [
             { kind: 'execution-report', report: { kind: 'work-note', text: 'Start with the counter.' } },
@@ -72,25 +85,34 @@ test('application survey recovers progress after interruption and repairs missin
       } };
     } };
   const opened = await openApplication({ configPath: path.join(root, 'tsconfig.json') }, { investigation: { agent } },
-    { lenses: {}, operations, repertoire: [{ operation: 'guide', implementation: 'dialog' }] });
+    { lenses: {}, operations, evaluationRepertoires: { 'book-survey': ['organizing-focus'], 'organizing-focus': ['organizing-focus'] },
+      repertoire: [{ operation: 'guide', implementation: 'dialog' }] });
   assert.equal(opened.status, 'opened');
   const { session } = opened;
   try {
     await session.execute({ kind: 'book-survey' });
-    assert.equal(inputs.length, 2);
+    assert.ok(inputs.length >= 2);
     const registered = inputs[1]!.responses;
     assert.deepEqual(registered.map(entry => entry.tool === 'contribution' ? entry.kind : entry.tool),
       ['execution-report', 'execution-report', 'execution-report', 'establish-brief', 'register-inquiry']);
+    const nested = inputs.filter(input => input.request.operation === 'organizing-focus');
+    assert.equal(nested.length, 2, JSON.stringify(inputs.at(-1)?.responses).slice(0, 600));
+    assert.equal(nested[0]!.review!.definitions.length, 2);
+    const refusal = nested[1]!.responses[0]!;
+    assert.equal(refusal.tool, 'evaluation');
+    assert.equal(refusal.report.disposition, 'declined');
+    assert.equal(refusal.report.reason, 'active-chain');
+    const start = inputs.length;
     const result = await session.execute({ kind: 'book-survey', fresh: true });
-    const startup = inputs[2]!;
+    const startup = inputs[start]!;
     assert.equal(startup.review!.assessment, null);
     const reports = startup.responses.find(value => value.tool === 'contribution' && value.kind === 'reports');
     assert.ok(reports?.tool === 'contribution');
     assert.deepEqual((reports.value as { entries: { kind: string }[] }).entries.map(report => report.kind),
       ['work-note', 'source-relevance', 'book-survey']);
-    assert.equal(inputs[3]!.responses[0]!.tool, 'invalid-submission');
+    assert.equal(inputs[start + 1]!.responses[0]!.tool, 'invalid-submission');
     assert.equal(result.kind, 'answer');
-    assert.equal(run, 2);
+    assert.equal(run, 3);
   } finally { await session.close(); }
 });
 
@@ -127,6 +149,7 @@ test('one survey registers independent architectural, focus and characterization
   const acquired = ledger.acquireAssessment(f, a0, 'support');
   const citation = acquired.entries[0]!.content[0]!.address;
   const family: SubmittedInvestigram = { key: 'work', qualification: caveat, bookObjects: [{ key: 'isolation', kind: 'book-tag' }],
+    referents: [{ kind: 'book-object', object: { local: 'isolation' } }],
     items: [{ key: 'brief', type: 'prose', body: { text: 'Group accounts of isolated state.' } },
       { key: 'answer', type: 'organizing-focus', body: { title: 'Isolation', brief: 'Group accounts of isolated state.', summary: 'Guide readers to state boundaries.',
         decisions: ['Identify isolation'], grounds: ['The project separates state.'], alternatives: ['Group by file.'], uncertainties: ['Runtime isolation'] } },
@@ -137,6 +160,7 @@ test('one survey registers independent architectural, focus and characterization
   const definition = { investigram: publish(f, family), declaration: 'definition' };
   const target = ledger.association(definition).declaration.target;
   assert.equal(target.kind, 'book-object');
+  assert.deepEqual(ledger.investigram(definition.investigram).referents, [{ kind: 'book-object', object: target.object }]);
   assert.equal(ledger.designations(focus)[0]!.declaration.members.length, 2);
   assert.throws(() => ledger.acquireAssessment(survey, definition, 'support'), InvalidAcquisition);
   const n = begin(node);
@@ -150,5 +174,51 @@ test('one survey registers independent architectural, focus and characterization
   assert.equal(ledger.associations({ kind: 'book-object', object: page.id, role: 'tag-assignment' }, 'current').length, 1);
   assert.equal(ledger.designations(page.result).length, 0);
   assert.equal(new Set([author, focus, node].map(id => ledger.assessment(id)!.production)).size, 3);
+  const producer = ledger.invoke({ ...request('architectural-survey'),
+    subjects: [{ role: null, subject: { kind: 'entity', entity } }] }).result.id;
+  assert.notEqual(producer, author);
+  const independent = begin(producer);
+  independent.catalogue(entity);
+  assert.throws(() => publish(independent, account), UnauthorizedContribution);
+  const k = publish(independent, { key: 'work', qualification: caveat,
+    declarations: [{ key: 'policy', operation: 'add', target: { kind: 'entity', entity, attribute: { local: 'account' } },
+      members: [member('answer')], grounds }, answer(producer)],
+    items: [{ key: 'answer', type: 'architectural-survey', body: { summary: 'Counter recovery remains unspecified.',
+      responsibilities: ['State restoration'], interactions: ['Failed increment'], structuralContext: ['Counter module'],
+      uncertainties: ['Whether a retry resets state'] } }], attributes: [{ key: 'account', entity, type: 'concern',
+    label: 'Recovery policy', meaning: 'Which state is restored after a failed increment?' }] });
+  assert.ok(ledger.definedBy(k).some(value => value.maintainer === producer));
+  assert.ok(ledger.production(a.id).deliveries.some(value => value.kind === 'attribute-catalogue'
+    && value.purposes.includes('support') && !value.listed.includes(ledger.definedBy(k)[0]!.key)));
+  assert.equal(ledger.assessment(node)!.support[0]!.inquiry, focus);
+  assert.equal(ledger.assessment(focus)!.support[0]!.inquiry, author);
   ledger.abandon(survey, 'Independent work survives.');
+});
+
+test('interrupting a controlled survey preserves reports and independent registration without an assessment', async () => {
+  const { store, evaluation } = await discover(path.join(source, 'tsconfig.json'), [], (store, session) => sessionLedger(store, session, operations));
+  const ledger = sessionLedger(store, evaluation.session);
+  const { invocation, result } = ledger.invoke(request('book-survey'));
+  const handle = ledger.begin({ producer: agentic(), invocation: invocation.id });
+  const brief = ledger.establishBrief(handle, 'Which state is shared?');
+  ledger.acquireAssessment(handle, binding(brief), 'guidance');
+  const before = ledger.reports('book', { inquiry: result.id });
+  const note = ledger.report(handle, { kind: 'work-note', text: 'Resolve the scope of the focus.' });
+  const relevance = ledger.report(handle, { kind: 'source-relevance', acquisition: 0, explanation: 'The brief has no assessment yet.' });
+  const progress = ledger.report(handle, { kind: 'book-survey', territory: 'Project vocabulary', perspectives: ['State sharing'],
+    limitations: ['No definitions inspected.'], acquisitions: [0] });
+  const notice = ledger.advise(handle, { target: binding(brief), grounds: 'Consider storage lifetime as well as ownership.' });
+  handle.close('interrupted');
+  const outcome = ledger.production(handle.id).outcome;
+  assert.equal(outcome.kind, 'terminated');
+  assert.equal(outcome.termination, 'interrupted');
+  assert.equal(ledger.assessment(result.id), undefined);
+  assert.equal(ledger.assessment(brief.maintainer!), undefined);
+  assert.equal(ledger.advisoryHistory(brief.maintainer!, 'book').entries[0]!.advisory, notice.advisory);
+  assert.deepEqual(before.entries, []);
+  assert.deepEqual(ledger.reports('architecture').entries, []);
+  assert.deepEqual(ledger.reports('book', { production: handle.id }).entries, [note, relevance, progress]);
+  assert.deepEqual(ledger.reports('book', { inquiry: result.id, kind: 'book-survey', after: relevance.position }).entries, [progress]);
+  assert.equal(ledger.production(handle.id).deliveries[0]!.purposes[0], 'guidance');
+  assert.throws(() => ledger.report(handle, { kind: 'work-note', text: 'Too late' }), /not open/);
 });

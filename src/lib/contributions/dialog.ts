@@ -361,7 +361,9 @@ export async function conductDialog(options: DialogOptions): Promise<DialogExecu
     startupLimit?: number): DialogResponse => {
     startupAcquisition();
     const work = options.work?.evidence({ kind: 'contribution', request: tool }, attempt), start = handle.checkpoint();
-    const purposes: readonly DeliveryPurpose[] = tool.kind === 'review-inventory' || tool.kind === 'review-entry' || tool.kind === 'review-member' ? ['historical-review']
+    const purposes: readonly DeliveryPurpose[] = ledger.maintained && (['reports', 'execution-report', 'advise', 'establish-brief',
+      'register-inquiry', 'discovery'].includes(tool.kind) || startup && operation.id === 'book-survey') ? ['guidance']
+      : tool.kind === 'review-inventory' || tool.kind === 'review-entry' || tool.kind === 'review-member' ? ['historical-review']
       : tool.kind.startsWith('examine-') ? ['fixed-examination'] : roles;
     const fixedWhole = tool.kind === 'contribution' && purposes.includes('fixed-examination') ? tool.investigram : undefined;
     const response = bounded(() => handle.forPurposes(purposes, (): DialogResponse => {
@@ -798,13 +800,13 @@ export async function conductDialog(options: DialogOptions): Promise<DialogExecu
       for (const candidate of reply.requests) {
         chargeTool();
         await wait(options.check);
+        if (ledger.maintained) ledger.checkSupport(handle);
         if (options.evaluate && candidate?.kind === 'evaluate') {
           const report = await suspend(candidate);
           alive();
           responses.push({ tool: 'evaluation', report });
           continue;
         }
-        if (ledger.maintained) ledger.checkSupport(handle);
         const tool = parse(candidate);
         if (ledger.maintained && tool && ['execution-report', 'advise', 'establish-brief'].includes(tool.kind)
           && handle.deliveries.length !== undelivered.deliveries) {

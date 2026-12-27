@@ -3,6 +3,7 @@ import type { RecordId } from '../records.js';
 import { SharedStop, type RequestBudget } from '../investigation/request-budget.js';
 import type { WorkScope, RequestWork } from '../work-attribution.js';
 import { hasQualifyingSurvey } from './book-organizing.js';
+import { canonical } from '../identity.js';
 import { record } from './catalog.js';
 import { dialogInstructions } from './dialog.js';
 import type { ContributionEvaluated } from './evaluation.js';
@@ -48,6 +49,7 @@ export interface NestedStop extends Readonly<NestedProgress> {
 }
 
 export interface Parent {
+  readonly selected?: QueryResultId;
   readonly progress: NestedProgress;
   readonly caller: ProductionHandle;
   readonly reusable: Production | undefined;
@@ -99,9 +101,20 @@ export function nestedEvaluation(ledger: ContributionLedger, operations: Contrib
       try {
         record(tool, ['kind', 'request', 'fresh'], 'evaluation');
         if (tool.fresh !== undefined && typeof tool.fresh !== 'boolean') throw new InvalidContribution('Expected boolean fresh');
-        const input = record(tool.request, ['operation', 'subjects', 'parameters', 'resultContract'], 'evaluation request');
+        const input = record(tool.request, ledger.maintained ? ['operation', 'subjects', 'parameters', 'resultContract', 'result']
+          : ['operation', 'subjects', 'parameters', 'resultContract'], 'evaluation request');
         if (typeof input.operation !== 'string' || !targets.includes(input.operation)) return finish({ disposition: 'declined', reason: 'outside-repertoire' });
-        resolved = ledger.resolveInquiry(parseInquiry(ledger, input));
+        const { result, ...request } = input;
+        if (ledger.maintained && operations[input.operation]?.identity === 'explicit') {
+          if (typeof result !== 'string') throw new InvalidContribution('Select the established inquiry');
+          const existing = ledger.invocation(ledger.result(result as QueryResultId).origin);
+          const selected = ledger.resolveInquiry(parseInquiry(ledger, request));
+          if (canonical(existing.request) !== canonical(selected.request)) throw new InvalidContribution('Inquiry selection mismatch');
+          resolved = { ...selected, existing };
+        } else {
+          if (result !== undefined) throw new InvalidContribution('Unexpected explicit selection');
+          resolved = ledger.resolveInquiry(parseInquiry(ledger, request));
+        }
       } catch (error) {
         if (!(error instanceof InvalidContribution || error instanceof UnknownReference)) throw error;
         return finish({ disposition: 'declined', reason: 'invalid-request' });
@@ -127,7 +140,7 @@ export function nestedEvaluation(ledger: ContributionLedger, operations: Contrib
           return finish({ disposition: 'declined', reason: 'mandatory-input', ...(existing ? { result: existing.result } : {}) });
         }
       }
-      const evaluated = await run(request, target, fresh, { caller, chain, progress, reusable: selected, ...(scope ? { scope } : {}) });
+      const evaluated = await run(request, target, fresh, { caller, chain, progress, ...(ledger.maintained && existing ? { selected: existing.result } : {}), reusable: selected, ...(scope ? { scope } : {}) });
       return finish(operationalReport(evaluated, caller));
     } catch (error) {
       const cause = error instanceof TerminalFinalizationError ? error.terminal : error;

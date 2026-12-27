@@ -55,6 +55,8 @@ export interface ContributionAnswer extends RecordContext {
   readonly subject: RecordId;
   readonly parameters: Readonly<Record<string, string>>;
   /** The question this answers. The invocation that produced or reused it is reporting, not answer identity. */
+  /** Null distinguishes a registered, unassessed answer from an assessed empty value. */
+  readonly assessment?: import('./assessment.js').Assessment | null;
   readonly question: { readonly result: QueryResultId; readonly request: InvocationRequest };
   readonly alternatives: readonly AnswerAlternative[];
   readonly support: AnswerSupport;
@@ -75,6 +77,7 @@ export function selectContributionAnswer(store: ProgramRecordStore, ledger: Cont
   const fulfillment = selection.contract ? assessFulfillment(ledger, selection.contract, result.id) : null;
   const producer = (address: { readonly investigram: ItemAddress['investigram'] }) => ledger.production(ledger.investigram(address.investigram).production).producer;
   const support = answerSupport(store, ledger);
+  if (ledger.maintained) support.binding(ledger.attribute(result.id, 'answers'));
   if (request.option) support.metadata({ ...request.option, metadata: 'option' });
   const alternatives = ledger.designations(result.id).map((entry): AnswerAlternative => {
     const status = ledger.status.association(entry.address), items = designatedItems(ledger, entry.address);
@@ -108,6 +111,7 @@ export function selectContributionAnswer(store: ProgramRecordStore, ledger: Cont
     return displacedBy.length ? [{ designation: entry.address, displacedBy }] : [];
   });
   const payload: Omit<ContributionAnswer, 'id'> = store.capture({ kind: 'contribution-projection', method: ledger.maintained ? methods.maintenanceProjection : methods.contributionProjection, session, lens: selection.lens,
+    ...(ledger.maintained ? { assessment: ledger.assessment(result.id) ?? null } : {}),
     subject: selection.subject, parameters: selection.parameters, question: { result: result.id, request }, alternatives, history, support: support.finish(), fulfillment: fulfillment?.status ?? null });
   // Exact immutable owners identify content, provenance and the question. Only selection and
   // captured derived status need value keys. Normalize reference positions, never literal text
@@ -115,6 +119,7 @@ export function selectContributionAnswer(store: ProgramRecordStore, ledger: Cont
   const ref = (id: RecordId) => identityReference(session, id);
   const address = <T extends { readonly investigram: InvestigramId }>(value: T) => ({ ...value, investigram: ref(value.investigram) });
   const identity = { kind: payload.kind, method: payload.method, lens: payload.lens, subject: ref(payload.subject), parameters: payload.parameters,
+    ...(ledger.maintained ? { assessment: payload.assessment ? ref(payload.assessment.id) : null } : {}),
     question: ref(payload.question.result), alternatives: payload.alternatives.map(alternative => ({ designation: address(alternative.designation),
       uses: alternative.uses.map(address), items: alternative.items.map(item => address(item.address)), options: alternative.options.map(option => address(option.address)), unmet: alternative.unmet })),
     history: payload.history.map(entry => ({ designation: address(entry.designation), displacedBy: entry.displacedBy.map(value => address(value.change)) })),

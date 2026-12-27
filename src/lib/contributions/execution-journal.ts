@@ -52,6 +52,7 @@ interface Disposition extends Response {
 }
 interface Receipt {
   readonly assessment: RecordId | null;
+  readonly inquiry: QueryResultId;
   readonly last: Delivery;
   readonly acquisition: number;
   readonly target: AssociationAddress | EstablishmentAddress;
@@ -90,8 +91,46 @@ export class ExecutionJournal {
     if (active?.delete(handle) && !active.size) this.#active.delete(inquiry);
   }
 
+  /** Follow actual receipts, including whole empty values and uncited
+   * acquisitions. Historical review and discovery have no supporting edge. */
+  basis(handle: ProductionHandle): Assessment['support'] {
+    if (!handle.invocation) return [];
+    const deliveries = handle.deliveries;
+    const support = new Map<RecordId, Assessment['support'][number]>();
+    const add = (value: Assessment, acquisition: number) => support.set(value.id, {
+      inquiry: value.inquiry, assessment: value.id, acquisition,
+    });
+    for (const receipt of this.#received.get(handle) ?? []) {
+      if (receipt.support && receipt.assessment && deliveries[receipt.acquisition] === receipt.last) {
+        support.set(receipt.assessment, { inquiry: receipt.inquiry, assessment: receipt.assessment, acquisition: receipt.acquisition });
+      }
+    }
+    for (const [index, delivery] of deliveries.entries()) {
+      if (delivery.kind !== 'association' || !delivery.purposes.includes('support')) continue;
+      const maintainer = this.ledger.entryAttribute(delivery.association).maintainer!;
+      const atDelivery = this.ledger.assessments(maintainer).findLast(value => value.position <= delivery.position);
+      if (atDelivery) add(atDelivery, index);
+    }
+    return [...support.values()];
+  }
+
+  #blocked(inquiry: QueryResultId): QueryResultId[] {
+    const queue = [{ inquiry, path: [inquiry], expected: this.ledger.assessment(inquiry)?.id }];
+    const visited = new Set<QueryResultId>();
+    for (const current of queue) {
+      const value = this.ledger.assessment(current.inquiry);
+      if (this.#active.has(current.inquiry) || this.outstanding(current.inquiry).length || !value || value.id !== current.expected) {
+        return current.path;
+      }
+      if (visited.has(current.inquiry)) continue;
+      visited.add(current.inquiry);
+      for (const edge of value.support) queue.push({ inquiry: edge.inquiry, path: [...current.path, edge.inquiry], expected: edge.assessment });
+    }
+    return [];
+  }
+
   #eligible(handle: ProductionHandle, inquiry: QueryResultId) {
-    if (this.#active.has(inquiry) || this.outstanding(inquiry).length) return false;
+    if (this.#blocked(inquiry).length) return false;
     const source = this.ledger.invocation(this.ledger.result(inquiry).origin);
     if (source.domain === 'architecture') return true;
     if (!handle.invocation || handle.domain !== 'book') return false;
@@ -175,18 +214,32 @@ export class ExecutionJournal {
     const material = handle.forPurposes([support ? 'support' : 'guidance'], () => {
       const attribute = handle.definition(definition.informand, definition.key);
       const entries = (exact ? [target] : field?.entries ?? []).map(address => handle.association(address, { content: true }));
-      return { attribute, assessment: assessment?.id ?? null, value: field ?? null, entries };
+      const blocked = this.#blocked(inquiry);
+      const path = blocked.filter(id => visible(handle.domain, this.ledger.invocation(this.ledger.result(id).origin).domain));
+      return { attribute, assessment: assessment?.id ?? null, value: field ?? null, entries,
+        path, restricted: path.length !== blocked.length };
     });
     const deliveries = handle.deliveries;
     const receipts = this.#received.get(handle) ?? [];
-    receipts.push({ target: this.ledger.capture(target), assessment: material.assessment, support,
+    receipts.push({ inquiry, target: this.ledger.capture(target), assessment: material.assessment, support,
       acquisition: deliveries.length - 1, last: deliveries.at(-1)! });
     this.#received.set(handle, receipts);
     return this.ledger.capture(material);
   }
 
+  checkEntry(handle: ProductionHandle, entry: AssociationAddress) {
+    const inquiry = this.ledger.entryAttribute(entry).maintainer;
+    if (!inquiry || !this.#eligible(handle, inquiry)
+      || !this.ledger.assessment(inquiry)?.values.some(value => value.entries.some(address => addressKey(entry) === addressKey(address)))) {
+      throw new InvalidAcquisition('An eligible current assessment is required for supporting access');
+    }
+  }
+
   checkSupport(handle: ProductionHandle) {
     const deliveries = handle.deliveries;
+    if (handle.invocation) for (const delivery of deliveries) {
+      if (delivery.kind === 'association' && delivery.purposes.includes('support')) this.checkEntry(handle, delivery.association);
+    }
     for (const receipt of this.#received.get(handle) ?? []) {
       if (!receipt.support || deliveries[receipt.acquisition] !== receipt.last) continue;
       const target = receipt.target;
@@ -198,8 +251,8 @@ export class ExecutionJournal {
     }
   }
 
-  prepare(handle: ProductionHandle, input: Advice, origin: Advisory['origin'], index = 0): Advisory {
-    const author = this.#author(handle, 'advisory', index);
+  prepare(handle: ProductionHandle, input: Advice, origin: Advisory['origin'], ordinal = 0): Advisory {
+    const author = this.#author(handle, 'advisory', ordinal);
     record(input, ['target', 'grounds', 'proposal'], 'advice');
     const target = input.target;
     if (!target || typeof target !== 'object') throw new InvalidContribution('Expected advisory target');
@@ -211,8 +264,12 @@ export class ExecutionJournal {
     const deliveries = handle.deliveries;
     const receipt = this.#received.get(handle)?.findLast(value => addressKey(value.target) === addressKey(target)
       && deliveries[value.acquisition] === value.last && (exact || value.assessment !== null || !this.ledger.assessment(recipient)));
-    if (!receipt) throw new UnauthorizedContribution('Acquire the advisory target through its assessment or unassessed binding');
-    return this.ledger.capture({ ...author, target, recipient, origin, acquisition: receipt.acquisition, assessment: receipt.assessment,
+    const index = receipt?.acquisition ?? (!exact && !this.ledger.assessment(recipient) ? deliveries.findLastIndex(delivery =>
+      delivery.kind === 'definition' && delivery.informand === target.informand && delivery.attribute === target.attribute
+      || delivery.kind === 'attribute-catalogue' && delivery.informand === target.informand && delivery.listed.includes(target.attribute)
+        && !delivery.compact.includes(target.attribute)) : -1);
+    if (index < 0) throw new UnauthorizedContribution('Acquire the advisory target through its assessment or unassessed binding');
+    return this.ledger.capture({ ...author, target, recipient, origin, acquisition: index, assessment: receipt?.assessment ?? null,
       grounds: text(input.grounds, 'advisory grounds'), ...(input.proposal === undefined ? {} : { proposal: text(input.proposal, 'advisory proposal') }) });
   }
 

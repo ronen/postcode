@@ -121,6 +121,9 @@ export function answerSupport(store: ProgramRecordStore, ledger: ContributionLed
     status.inconsistencies.forEach(address => meta(address));
   }
   return { owner, use, item, change, metadata: meta,
+    binding(definition: Attribute) {
+      establishments.set(addressKey({ informand: definition.informand, attribute: definition.key }), definition);
+    },
     finish(): AnswerSupport {
       // Shared evidence traversal preserves record-specific support. Capture inputs and repository
       // bodies too: this is internal resolved support, not the agent's bounded evidence page.
