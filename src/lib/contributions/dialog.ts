@@ -248,13 +248,16 @@ export async function conductDialog(options: DialogOptions): Promise<DialogExecu
   const attempt = recordId(ledger.session, 'production', [operation.method, randomUUID()]);
   const handle = ledger.begin({ producer: { mechanism: 'agentic', method: operation.method, agent: { ...identity } }, invocation: invocation.id, id: attempt });
   const instructions = ledger.maintained ? [operation.objective, operation.guidance,
-    'Use support-discovery for inventory evidence. Consult tag-families and family-tags (with focus) as guidance in surveys. A listing does not supply content.',
+    ['book-survey', 'page-situation'].includes(operation.id)
+      ? 'Optional vocabulary previews are guidance. Request {kind:"discovery",scope:{kind:"tag-families"}} or {kind:"discovery",scope:{kind:"family-tags",focus}}. A listing supplies no content.'
+      : undefined,
+    'Only request additional inventories when needed. For registered inquiry counts use {kind:"support-discovery",scope:{kind:"questions",investigation:operationName}}. For a module’s visible attributes use support-catalogue alone.',
     'Browse catalogues as guidance. Use support-catalogue with informand for catalogue evidence. Use report-source with a source-relevance report id to inspect the earlier receipt as guidance. Acquire evidence afresh.',
     'To retain a reviewed value exactly, including its scope, grounds, limitations and membership (even empty), give { target, confirm: [all exact standing entries], reaffirm: explanation of why it still holds }. Review it completely first. Revise changed values explicitly.',
     'Confirmation reaffirms the reviewed items and citedItems on fresh evidence. assessment.citations may replace citations for a reviewed or reselected item or entry grounds with { target, support: [item address], evidence: [program record handle] }. Supply both lists, empty for removal. Omitted targets keep their reviewed citations. The assessment gives current attribution. Items and declarations retain original citations.',
     'When refreshes arrive, reconsider your reasoning, references and citations against the new supporting values. Context describes displacement only. Set assessment.reconsidered to the last refresh acquisition index.',
     'For reviewPage concatenate JSON excerpts in order. Request {kind:"continue-review",continuation:next} alone until next is null. reviewContinuation identifies the missing offset. Partial review cannot authorize publication.',
-    'Use the initial review and any subsequent review updates or newAdvisories. For reports, use the index in the relevant response’s acquisitions list. Each index identifies a delivery in this execution.',
+    'Use the initial review and any subsequent review updates or newAdvisories. Delivery indices are numbers used only for reports and refresh acknowledgment. Never cite a number. Use evidence only for acquired program record handles. To credit a retained judgment use support with exact {investigram,item} addresses from the acquired entries. Omit evidence when you have no program records.',
     'Review all bindings, prior entries and advisories. Supply an acknowledged assessment of every resulting value, including empty values and explicit confirmations. Use eligible evidence for judgments. Review, discovery, reports and advice are guidance. Publish once.'].filter(Boolean).join('\n')
     : [dialogInstructions(operation, invocation.domain, options.operations), bookDialogGuidance(ledger, handle, options.operations)].filter(Boolean).join('\n');
   const start = performance.now(), controller = new AbortController(), budget = options.budget;

@@ -52,7 +52,13 @@ function protocol(locators) {
       { type: 'function', name: 'request_information', strict: false, description: 'Request evidence or reports using the provided request kinds.',
         parameters: { type: 'object', properties: { requests: { type: 'array', items: { type: 'object' } } }, required: ['requests'] } },
       { type: 'function', name: 'submit_contribution', strict: false, description: 'Publish the complete assessment and any proposed investigrams.',
-        parameters: { type: 'object', properties: { investigrams: { type: 'array', items: { type: 'object' } }, assessment: { type: 'object' } }, required: ['investigrams','assessment'] } }],
+        parameters: { type: 'object', properties: { investigrams: { type: 'array', items: { type: 'object' } }, assessment: {
+          type: 'object', required: ['previous','acknowledged','values'], properties: {
+            previous: { type: ['string','null'] }, acknowledged: { type: 'boolean' },
+            values: { type: 'array', items: { type: 'object', required: ['target','confirm'], properties: {
+              target: { type: 'object' }, confirm: { type: 'array', items: { type: 'object' } },
+              scope: { type: 'string' }, grounds: { type: 'string' }, limitations: { type: 'array', items: { type: 'string' } },
+              reaffirm: { type: 'string' } } } }, citations: { type: 'array', items: { type: 'object' } } } } }, required: ['investigrams','assessment'] } }],
     codec() {
       const refs = new InvestigatorReferences();
       function visit(value, key, at, encode) {
@@ -71,32 +77,36 @@ function protocol(locators) {
         submission: args => ({ kind: 'submit', contribution: visit(args, '', '$', false) }) };
     } };
 }
-const common = `locators supplies addresses only. Request tools as {requests:[{kind:...},...]}. Publish {investigrams:[...],assessment:{previous:review.assessment.id or null,acknowledged:true,values:[...]}}.
-One assessed value per review definition with target:{informand,attribute:definition.key}, plus one per new attribute with target:{local:key}. Each value has scope,grounds,limitations:[string],confirm:[exact {investigram,declaration} for every retained entry of that field, initially []], or confirm and reaffirm per instructions. No new declarations needed on confirmation. Empty investigrams array allowed.
-An investigram is {key:"work",qualification:{limitations:[string]},items:[{key,type,body,evidence?:[acquired program record id]}],declarations:[{key,operation:"add",target,members:[{kind:"item",item:{investigram:{local:"work"},item:itemKey}}],grounds:{text,support?:[{investigram,item}]}}]}. Include an answer declaration targeting {kind:"result",result:request.result} using the required answer item. For replacement use operation:"supersede",displaces:[old entry address] and the original target. Different declarations may use the same item. On reassessment keep all still accurate judgments verbatim by reaffirming, supersede obsolete judgments. Cite fresh evidence. Do not put handles in prose.`;
-const architecture = `Request {kind:"source",subject:locators.record} for counter.ts, and {kind:"support-catalogue",informand:locators.entity} for its visible definitions. Cite source selected record in the answer item evidence. Answer item type architectural-survey body {summary,responsibilities:[string],interactions:[string],structuralContext:[string],uncertainties:[string]}. Also declare this item on that module attribute with target {kind:"entity",entity,attribute:{local:"issue"}} on initial publication only, supplying investigram attributes:[{key:"issue",entity,label,meaning,type:"concern"}]. On revision use existing string attribute key.`;
-const focus = `Acquire {kind:"assessment",target:locators.account} as support. Maintain the organizing brief, answer and exactly one useful tag for the prospective guide. Cite that account's item in definition declaration grounds.support. Answer item type organizing-focus body {title,brief,summary,decisions:[string],grounds:[string],alternatives:[string],uncertainties:[string]}. Initial publication also needs a prose item body {text:brief} declared at {kind:"book-object",object:brief definition informand,role:brief definition key}, and investigram bookObjects:[{kind:"book-tag",key:"topic"}] with a book-description item body {name,description} declared at {kind:"book-object",object:{local:"topic"},role:"description"}. Assess both new {local:"topic/description"} and empty {local:"topic/label"}. On reassessment check the exact credit for the definition against the current account and update assessment.citations as needed.`;
-const node = `Acquire {kind:"assessment",target:locators.definition}. Consider the prospective guide to counter isolation. Supply an answer item type node-characterization body {summary,grounds:[string],uncertainties:[string]}. For a relevant tag also declare a book-tag-assignment item body {tag:definition object handle,definitions:[locators.definition]} at {kind:"book-object",object:locators.object,role:"tag-assignment"}.`;
+const common = `Use only tools relevant to this operation. Once you have the requested evidence, submit promptly. Avoid repeating failed requests. All tool and submission arguments use JSON. locators supplies addresses only. Request tools as {requests:[{kind:...},...]}. Publish {investigrams:[...],assessment:{previous:review.assessment.id or null,acknowledged:true,values:[...]}}.
+One assessed value per review definition with target:{informand,attribute:definition.key}, plus one per new attribute with target:{local:key}. Each NEW or REVISED assessment value has scope:string, grounds:string (plain text here, never an object), limitations:[string], confirm:[exact {investigram,declaration} for every retained entry of that field, initially []], or for unchanged values ONLY {target,confirm,reaffirm:string}. An entry added or superseded in this submission is NEVER listed in confirm. No new declarations needed on confirmation. Empty investigrams array allowed.
+An investigram is {key:"work",qualification:{limitations:[string]},items:[{key,type,body,evidence?:[acquired program record id]}],declarations:[{key,operation:"add",target,members:[{kind:"item",item:{investigram:{local:"work"},item:itemKey}}],grounds:{text,support?:[{investigram,item}]}}]}. Use {local:"work"} for local investigram references, never the bare string "work". Declaration grounds are objects with a text string, unlike the plain string in assessment values. Include an answer declaration targeting {kind:"result",result:request.result} using the required answer item. For replacement use operation:"supersede",displaces:[old entry address] and the original target. Different declarations may use the same item. On reassessment keep all still accurate judgments verbatim by reaffirming, supersede obsolete judgments. Cite fresh evidence. Do not put handles in prose.`;
+const architecture = `This architectural investigation needs no Book or registration inventories. Request {kind:"source",subject:locators.record} for counter.ts, and {kind:"support-catalogue",informand:locators.entity} for its visible definitions. Cite the source selected record handle in the answer item evidence. Use just {text:string} for all declaration grounds, omit support here. Answer item type architectural-survey body {summary,responsibilities:[string],interactions:[string],structuralContext:[string],uncertainties:[string]}. Also declare this item on that module attribute with target {kind:"entity",entity,attribute:{local:"issue"}} on initial publication only, supplying investigram attributes:[{key:"issue",entity,label,meaning,type:"concern"}]. On revision use existing string attribute key.`;
+const book = `This controlled Book inquiry uses one supplied locator. Acquire just that assessment, then submit. No need to discover other sources or inventory counts. Omit evidence fields on Book items and grounds. Use support for credits. For assessment.citations replacements supply evidence:[] and support:[{investigram,item}]. `;
+const focus = book + `Acquire {kind:"assessment",target:locators.account} as support. Maintain the organizing brief, answer and exactly one useful tag for the prospective guide. Cite that account's item in definition declaration grounds.support. Answer item type organizing-focus body {title,brief,summary,decisions:[string],grounds:[string],alternatives:[string],uncertainties:[string]}. Initial publication also needs a prose item body {text:brief} declared at {kind:"book-object",object:brief definition informand,role:brief definition key}, and investigram bookObjects:[{kind:"book-tag",key:"topic"}] with a book-description item body {name,description} declared at {kind:"book-object",object:{local:"topic"},role:"description"}. Assess both new {local:"topic/description"} and empty {local:"topic/label"}. On reassessment check the exact credit for the definition against the current account and update assessment.citations for EVERY retained item and declaration that cites a superseded source. Address each credit at its original target. Do not redeclare unchanged values.`;
+const node = book + `Acquire {kind:"assessment",target:locators.definition}. Consider the prospective guide to counter isolation. The guide has no contents yet. Limit the decision to placement and the answer. Assess other node values as well, explaining any empty selections. Supply an answer item type node-characterization body {summary,grounds:[string],uncertainties:[string]}. For a relevant tag also declare a book-tag-assignment item body {tag:definition object handle,definitions:[locators.definition]} at {kind:"book-object",object:locators.object,role:"tag-assignment"}.`;
 const budget = requestBudget(file);
 let stage, ordinal;
 const log = data => appendFileSync(path.join(output, 'trial.jsonl'), JSON.stringify({ stage, ...data }) + '\n');
 try {
   const session = await (await productionChatGPTCredentials()).session();
-  async function run(name, id, locators, guidance) {
-    stage = name;
+  async function run(name, id, locators, guidance, retry = false) {
+    stage = retry ? name + '-retry' : name;
     await check();
     const previous = ledger.assessment(id);
     const original = ledger.invocation(ledger.result(id).origin);
-    const invocation = previous ? ledger.invoke(original.request, { result: id, fresh: true }).invocation : original;
+    const invocation = previous || retry ? ledger.invoke(original.request, { result: id, fresh: true }).invocation : original;
     const operation = operations[original.request.operation];
     const hosted = hostedAgent({ session }, protocol(locators), { fetch: async (...args) => {
       ordinal = budget.reserve(stage);
       if (!ordinal) throw new Error('Request limit reached');
       return fetch(...args);
-    }, onExchange: e => { if (ordinal) budget.record(ordinal, { status: e.failure?.code ?? 'response', usage: e.response?.usage ?? null }); } });
+    }, onExchange: e => { if (ordinal) budget.record(ordinal, { status: e.failure?.code ?? 'response', model: e.response?.model, usage: e.response?.usage ?? null }); } });
     const agent = { identity: hosted.identity, open() {
       const conversation = hosted.open();
+      let unavailable = 0;
       return { close: () => conversation.close(), async exchange(input, ...args) {
+        unavailable = input.responses.length && input.responses.every(r => r.tool === 'unavailable') ? unavailable + 1 : 0;
+        if (unavailable >= 3) return { kind: 'ended' };
         const reply = await conversation.exchange(input, ...args);
         log({ ordinal, input, reply });
         console.log(stage, ordinal, reply.kind, reply.code ?? '', input.responses.filter(r => r.tool === 'invalid-submission' || r.tool === 'unavailable'));
@@ -106,7 +116,10 @@ try {
     const result = await conductDialog({ ledger, store, agent, evidence, invocation: invocation.id, operations, check,
       operation: { ...operation, contract: bookAccountResults.find(c => c.id === original.request.resultContract), guidance: common + '\n' + guidance } });
     await check();
-    log({ outcome: result.production.outcome, assessment: ledger.assessment(id), status: ledger.settlement(N) });
+    log({ deliveries: result.production.deliveries, outcome: result.production.outcome, assessment: ledger.assessment(id), status: ledger.settlement(N) });
+    if (!retry && result.outcome.kind === 'invalid-submission' && !ledger.assessment(id)) {
+      return run(name, id, locators, guidance, true);
+    }
     assert.ok(ledger.assessment(id) && ledger.assessment(id) !== previous, JSON.stringify(result.production.outcome).slice(0,800));
   }
   const subject = { entity, record: counter };

@@ -932,3 +932,15 @@ test('resumption links changed evidence to the earlier receipt and requires fres
     }
   }
 });
+
+test('a delivery index in place of a program citation gives repair guidance and publishes nothing', () => {
+  const { ledger, invocation, result, work } = setup();
+  const producer = ledger.begin({ producer: agentic(), invocation });
+  const proposal = assess(producer, [work], grounds.text);
+  const items = work.items!.map(item => ({ ...item, evidence: [0] }));
+  assert.throws(() => ledger.accept([{ production: producer, contribution: {
+    investigrams: [{ ...work, items }], assessment: proposal } }]), /A delivery index cannot be cited/);
+  assert.equal(ledger.assessment(result), undefined);
+  ledger.accept([{ production: producer, contribution: { investigrams: [work], assessment: proposal } }]);
+  assert.equal(ledger.settlement(result).status, 'settled');
+});

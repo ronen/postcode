@@ -1103,6 +1103,9 @@ export class ContributionLedger {
       const domain = invocation?.domain ?? 'architecture';
       const acceptance = (value: unknown) => classify(handle, value);
       const evidence = (value: unknown): RecordId[] => optional(value, 'evidence').map(entry => {
+        if (this.maintained && typeof entry === 'number') {
+          throw new InvalidContribution('A delivery index cannot be cited. Use acquired program record handles in evidence or exact acquired item addresses in support.');
+        }
         const id = text(entry, 'evidence reference') as RecordId;
         // Evidence must identify program material actually supplied to this production; a bare reference is not delivery.
         if (!supplied.has(id) || !this.#resolvesRecord(id)) fail('Evidence must identify program material supplied to this production in this Session.');
