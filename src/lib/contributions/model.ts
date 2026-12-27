@@ -444,6 +444,7 @@ export interface SubmittedReport {
   readonly statement?: string | null;
 }
 export interface SubmittedContribution {
+  readonly assessment?: import('./assessment.js').AssessmentProposal;
   readonly inquiries?: readonly { readonly key: string; readonly request: {
     readonly operation: string; readonly subjects: readonly (SubjectRef | { readonly kind: 'book-object'; readonly object: { readonly local: string } })[]; readonly parameters?: Readonly<Record<string, unknown>>; readonly resultContract?: string | null;
   } }[];

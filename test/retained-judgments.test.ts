@@ -11,7 +11,16 @@ import type { InvocationRequest, SubmittedDeclaration, SubmittedInvestigram } fr
 import { attemptAnswers } from '../src/lib/contributions/outcomes.js';
 import type { Referent } from '../src/lib/contributions/referents.js';
 import { MemoryProgramRecordStore } from '../src/lib/memory-store.js';
-import { agentic, caveat, createLedger, session, submit, tableContract } from './contribution-helpers.js';
+import { assess } from './assessment-helpers.js';
+import { agentic, caveat, createLedger, session, submit as unassessed, submitted, tableContract } from './contribution-helpers.js';
+
+function submit(...[ledger, producer, items, options]: Parameters<typeof unassessed>) {
+  if (!ledger.maintained) return unassessed(ledger, producer, items, options);
+  const handle = ledger.begin({ producer, invocation: options!.invocation! });
+  const investigrams = typeof items === 'function' ? items(handle) : items;
+  const assessment = assess(handle, investigrams, 'These entries cover the controlled recovery example. No further findings are warranted.');
+  return submitted(ledger.accept([{ production: handle, contribution: { investigrams, assessment, report: options?.report ?? null } }]), handle);
+}
 
 const survey = { id: 'survey', audience: 'agent-facing', domain: 'architecture', subjects: ['scope'], cardinality: 'one',
   parameters: {}, resultContracts: [null], maintenance: { answers: 'may-be-empty', dynamic: true } } as const;
@@ -158,7 +167,7 @@ test('bounded reverse discovery follows exact historical membership only and rec
     submit(ledger, agentic(), [{ key: 'comparison', qualification: caveat, referents: owner,
       items: [{ key: 'text', type: 'prose', body: { text: 'Comparison' }, referents: refs }] }], { invocation: id });
   const first = describe(peer, [selected], [component]);
-  assert.deepEqual(first.handle.deliveries, []);
+  assert.ok(first.handle.deliveries.every(value => value.purposes.includes('historical-review')));
   const second = describe(peer, [selected]);
   describe(guide.id, [selected], [component]);
   assert.throws(() => describe(peer, [object]), UnauthorizedContribution);
@@ -250,19 +259,20 @@ test('a comparison examines two exact designations and retains them independentl
   const reader = ledger.begin({ invocation, producer: agentic() });
   for (const ref of context) assert.equal(reader.references(ref).matches[0]!.investigram, selected.investigram);
   assert.deepEqual(ledger.status.investigram(selected.investigram).producing, []);
-  assert.ok(comparison.handle.deliveries.every(delivery => delivery.purposes.includes('fixed-examination')));
+  assert.ok(comparison.handle.deliveries.every(delivery => delivery.purposes.includes('fixed-examination') || delivery.purposes.includes('historical-review')));
 });
 
 test('replaying a naming judgment preserves one binding and exact, separately discoverable names', () => {
   const { ledger, entity, invocation, publish } = populated();
   const production = ledger.begin({ producer: agentic(), invocation });
   const names = ['Circuit Breaker', 'Recovery Controller'];
-  const contribution = { investigrams: [{ key: 'names', qualification: caveat,
+  const contribution: { investigrams: SubmittedInvestigram[] } = { investigrams: [{ key: 'names', qualification: caveat,
     attributes: [{ key: 'name', entity, type: 'concern', label: 'name', meaning: 'Architectural naming alternatives' }],
     items: names.map(name => ({ key: name, type: 'identification', body: { name, designation: name, nameOrigin: 'assigned' } })),
     declarations: [{ key: 'both', operation: 'add', target: { kind: 'entity', entity, attribute: { local: 'name' } }, grounds,
       members: names.map(item => ({ kind: 'item', item: { investigram: { local: 'names' }, item } })) }] }] };
-  const submitNames = () => ledger.accept([{ production, contribution }], { submissionKey: 'naming' });
+  const assessment = assess(production, contribution.investigrams, 'The two alternative names identify this recovery mechanism.');
+  const submitNames = () => ledger.accept([{ production, contribution: { ...contribution, assessment } }], { submissionKey: 'naming' });
   const accepted = submitNames();
   const entry = { investigram: accepted.productions[0]!.investigrams.names!, declaration: 'both' };
   for (const name of names) {

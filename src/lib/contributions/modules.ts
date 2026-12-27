@@ -1,6 +1,6 @@
 import { providerSchema } from './attributes.js';
-import { ownsNativeFinding } from './native.js';
-import type { RevisionPolicy } from './method-authority.js';
+import { nativePasses, ownsNativeFinding } from './native.js';
+import type { MaintenanceDelegation, MethodPass, RevisionPolicy } from './method-authority.js';
 import { providerPublisher, validateFinding } from './method-authority.js';
 import type { AssociationEntry, LedgerOptions } from './ledger.js';
 import { operationContracts, resultContract } from './operations.js';
@@ -60,7 +60,7 @@ const ledgers = new WeakMap<ProgramRecordStore, Map<SessionId, { ledger: Contrib
  * The contribution ledger of a Session, paired with its program record store. Both are
  * released together when the Session's retained state is released; neither outlives the other.
  */
-export function sessionLedger(store: ProgramRecordStore, session: SessionId, operations?: ContributionOperationCatalog, resolveContract?: ResolveContract, revisions?: RevisionPolicy): ContributionLedger {
+export function sessionLedger(store: ProgramRecordStore, session: SessionId, operations?: ContributionOperationCatalog, resolveContract?: ResolveContract, revisions?: RevisionPolicy, delegate?: MaintenanceDelegation): ContributionLedger {
   let bySession = ledgers.get(store);
   if (!bySession) { bySession = new Map(); ledgers.set(store, bySession); }
   let entry = bySession.get(session);
@@ -72,6 +72,8 @@ export function sessionLedger(store: ProgramRecordStore, session: SessionId, ope
       validate: use => validateFinding(store, use),
       owns: (handle, raw) => publisher.owns(handle, raw) || ownsNativeFinding(handle, raw),
       mayDisplace: publisher.mayDisplace,
+      passes: handle => publisher.passes(handle) ?? nativePasses(handle) ?? [],
+      ...(delegate ? { delegate } : {}),
       ...(revisions ? { revisions } : {}),
     }, resultContract: resolver, investigations: operations ? operationContracts(operations) : {}, capture: value => store.capture(value), catalog: new ContentCatalog([proseContract, identificationContract, moduleIdentificationContract(store, session), moduleExportsContract(store, session), nativeFindingContract(store, session), stateModelContract, ...bookContentContracts, ...bookAccountContent, ...organizingContent]),
       authorizesNativeIdentity: (authority, native) => authorizesNativeIdentity(store, session, authority, native),
@@ -123,7 +125,7 @@ interface Finding {
   readonly policyKey: string;
   readonly policyMethod: string;
   readonly policyStatement: string;
-  readonly outcome?: EvaluationRecord;
+  readonly outcome: EvaluationRecord;
   readonly attribute: 'name' | 'exports';
   readonly item: { readonly key: string; readonly type: string; readonly body: unknown; readonly evidence: readonly RecordId[];
     readonly qualification: { readonly status: 'mechanically-derived'; readonly scope: string | null; readonly guarantee: string | null; readonly limitations: readonly string[]; readonly contexts: readonly RecordId[] } };
@@ -138,12 +140,12 @@ interface Finding {
 function organizingUse(ledger: ContributionLedger, finding: Finding): 'add' | AssociationEntry | null {
   if (!ledger.maintained) return 'add';
   const { outcome, module, attribute } = finding;
-  if (outcome && (outcome.execution !== 'completed' || outcome.availability !== 'available'
-    || outcome.applicability !== 'applicable' || outcome.materialization === 'none')) return null;
+  if (outcome.execution !== 'completed' || outcome.availability !== 'available'
+    || outcome.applicability !== 'applicable' || outcome.materialization === 'none') return null;
   const entity = nativeRecordEntity(ledger, module);
   const current = entity && ledger.entries(entity, attribute)[0];
   if (!current) return 'add';
-  if (outcome?.materialization !== 'full') return null;
+  if (attribute !== 'exports' || outcome.materialization !== 'full') return null;
   const member = current.declaration.members[0];
   if (member?.kind !== 'item') return null;
   const prior = ledger.item(member.item);
@@ -170,10 +172,13 @@ function contribute(store: ProgramRecordStore, session: SessionId, purpose: stri
     const finder = ledger.begin({ nativeIdentityAuthority: programProviderIdentityAuthority, producer: { mechanism: 'mechanical', method, agent: null }, id: production(method) });
     finder.supplied(items.flatMap(item => [...item.item.evidence, ...item.item.qualification.contexts]));
     const entity = (module: ModuleRecord) => `module ${reference(module.id)}`;
-    const replaces: AssociationDeclaration[] = [], uses: SubmittedInvestigram[] = [];
+    const assessments: MethodPass[] = [], replaces: AssociationDeclaration[] = [], uses: SubmittedInvestigram[] = [];
     for (const item of items) {
       const use = organizingUse(ledger, item);
       if (!use) continue;
+      if (ledger.maintained) assessments.push({ subject: { owner: item.policyKey }, evaluation: item.outcome.id,
+        scope: item.attribute === 'exports' ? 'Effective exports of this module on the selected expansion' : 'Identification of this module on the discovery pass',
+        limitations: item.item.qualification.limitations });
       if (use !== 'add') replaces.push(use.declaration);
       const change = use === 'add' ? { operation: 'add' as const } : { operation: 'supersede' as const,
         displaces: [use.address], grounds: { text: 'The completed export surface includes every claim of the partial finding.' } };
@@ -187,7 +192,7 @@ function contribute(store: ProgramRecordStore, session: SessionId, purpose: stri
       { production: finder, contribution: { investigrams: items.map((item): SubmittedInvestigram => ({ key: item.providerKey, providerKey: item.providerKey,
         entities: [{ key: entity(item.module), entityKind: 'module', native: moduleNativeIdentity(item.module) }],
         items: [{ ...item.item, referents: [{ local: entity(item.module) }] }] })) } },
-      ...(policy ? [{ production: policy, replaces, contribution: { investigrams: uses } }] : []),
+      ...(policy ? [{ production: policy, replaces, assessments, contribution: { investigrams: uses } }] : []),
     ]);
   }
 }
@@ -227,7 +232,7 @@ export function contributeModuleFindings(store: ProgramRecordStore, submitted: E
   const moduleRecord = (id: RecordId) => { const module = store.get(id); if (module.kind !== 'module') throw new Error('Expected module record'); return module; };
   contribute(store, session, 'module-identification', evaluation.modules.map((id): Finding => {
     const module = moduleRecord(id), claim = store.get(module.claim) as ModuleClaim, context = store.get(claim.context) as ClaimContextRecord;
-    return { module, method: module.method, providerKey: `module-identification ${reference(claim.id)}`, policyKey: `module-identification-policy ${reference(claim.id)}`,
+    return { module, outcome: evaluation, method: module.method, providerKey: `module-identification ${reference(claim.id)}`, policyKey: `module-identification-policy ${reference(claim.id)}`,
       policyMethod: methods.moduleIdentificationPolicy, attribute: 'name',
       policyStatement: 'Deterministic wrapper policy: a module discovery finding is used as the identification of the module it was discovered as. This is an organizing use, not a further finding about the module.',
       item: { key: 'identification', type: identificationType, evidence: [claim.id],

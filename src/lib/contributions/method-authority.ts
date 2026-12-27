@@ -1,34 +1,53 @@
 import { canonical } from '../identity.js';
-import type { ProgramRecordStore } from '../records.js';
+import type { ProgramRecordStore, RecordId } from '../records.js';
 import { nativeRecordCandidate } from './native-identity.js';
 import { UnauthorizedContribution } from './model.js';
-import type { AssociationDeclaration, ContentItem, Entity, Investigram, Producer, SubmittedInvestigram } from './model.js';
+import type { QueryResultId, AssociationDeclaration, ContentItem, Entity, Investigram, Producer, SubmittedInvestigram } from './model.js';
 import type { Attribute } from './attributes.js';
 import type { ContributionLedger } from './ledger.js';
 import type { ProductionHandle } from './production.js';
+
+/** A shared pass covers only these subjects. An owner key identifies a new
+ * local subject through its validated declaration. Empty results use the binding. */
+export interface MethodPass {
+  readonly subject: { readonly owner: string } | { readonly inquiry: QueryResultId };
+  readonly evaluation: RecordId;
+  readonly scope: string;
+  readonly limitations: readonly string[];
+}
+
+/** A controlled policy can act for one existing maintainer on an exact
+ * selection. This delegates no authority to publish outside its assessment. */
+export type MaintenanceDelegation = (handle: ProductionHandle) =>
+  { readonly inquiry: QueryResultId; readonly entries: readonly AssociationDeclaration[] } | undefined;
 
 /** Only host adapters construct batches. Bind the actual submitted objects to their
  * own handles for this synchronous acceptance, without putting a credential on the wire. */
 export function providerPublisher() {
   const batches = new WeakMap<ProductionHandle, Set<object>>();
+  const passes = new WeakMap<ProductionHandle, readonly MethodPass[]>();
   const replacements = new WeakMap<ProductionHandle, ReadonlySet<AssociationDeclaration>>();
   return {
     publish(ledger: ContributionLedger, submissions: readonly {
       production: ProductionHandle; contribution: { investigrams: readonly SubmittedInvestigram[] };
+      assessments?: readonly MethodPass[];
       replaces?: readonly AssociationDeclaration[];
     }[]) {
-      for (const { production, contribution, replaces } of submissions) {
+      for (const { production, contribution, replaces, assessments } of submissions) {
         batches.set(production, new Set(contribution.investigrams));
+        if (assessments) passes.set(production, assessments);
         if (replaces) replacements.set(production, new Set(replaces));
       }
       try { return ledger.accept(submissions); }
       finally {
         for (const { production } of submissions) {
           batches.delete(production);
+          passes.delete(production);
           replacements.delete(production);
         }
       }
     },
+    passes(handle: ProductionHandle) { return passes.get(handle); },
     mayDisplace(handle: ProductionHandle, entry: AssociationDeclaration) {
       return handle.producer.mechanism === 'mechanical' && replacements.get(handle)?.has(entry) === true;
     },

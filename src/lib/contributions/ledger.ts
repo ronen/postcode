@@ -2,9 +2,11 @@ import { answersSchema, attributeTarget, AttributePool, bookSchema, compatibleAt
 import type { Attribute, Informand, MethodSchema } from './attributes.js';
 import { ReferenceIndex, retainedReferent } from './referents.js';
 import type { Referent } from './referents.js';
+import { AssessmentHistory, targetBinding } from './assessment.js';
+import type { Assessment } from './assessment.js';
 import { methodContract, methodOperation, StandingChanges } from './maintenance.js';
 import { permitsRevision } from './method-authority.js';
-import type { MethodUse, RevisionPolicy } from './method-authority.js';
+import type { MaintenanceDelegation, MethodPass, MethodUse, RevisionPolicy } from './method-authority.js';
 import { assessedObject, canPlaceAccount, isFocusedInvestigation, isSubjectNode, organizerCoverage } from './book-assessment.js';
 import { closedContent, SubmissionShortfall } from './partial-retention.js';
 import { SubmissionIdentities } from './submission-identities.js';
@@ -76,6 +78,8 @@ export interface NameMatch extends IndexedName {
 export interface LedgerOptions {
   readonly methods?: {
     readonly revisions?: RevisionPolicy;
+    readonly delegate?: MaintenanceDelegation;
+    passes?(handle: ProductionHandle): readonly MethodPass[];
     mayDisplace?(handle: ProductionHandle, entry: AssociationDeclaration): boolean;
     owns(handle: ProductionHandle, raw: object): boolean;
     schema(entity: Entity): readonly MethodSchema[];
@@ -131,6 +135,30 @@ export class ContributionLedger {
   readonly investigations: InvestigationCatalog;
   readonly #maintained: boolean;
   get maintained() { return this.#maintained; }
+  readonly #assessments = new AssessmentHistory(this);
+  assessments(inquiry: QueryResultId) { return this.#assessments.history(inquiry); }
+  assessment(inquiry: QueryResultId) { return this.#assessments.current(inquiry); }
+
+  #delegation(handle: ProductionHandle) {
+    if (!this.maintained || handle.invocation || handle.producer.mechanism !== 'mechanical') return;
+    const grant = this.#methods?.delegate?.(handle);
+    if (!grant) return;
+    const operation = this.invocation(this.result(grant.inquiry).origin).request.operation;
+    const definitions = this.responsibilities(grant.inquiry).filter(value => value.data.kind !== 'answer');
+    if (!this.#methodContracts.has(operation) || !this.assessment(grant.inquiry) || !definitions.length
+      || definitions.some(value => value.origin.kind !== 'predefined' || value.origin.policy !== handle.producer.method)) {
+      return deny('Revision requires the designated policy of an assessed mechanical inquiry');
+    }
+    return grant;
+  }
+
+  review(handle: ProductionHandle) {
+    this.#owns(handle);
+    const inquiry = handle.invocation ? this.invocation(handle.invocation).result : this.#delegation(handle)?.inquiry;
+    if (!this.maintained || !inquiry) return deny('Review requires a maintaining inquiry');
+    return this.#assessments.review(handle, inquiry);
+  }
+
   readonly #methodContracts = new Map<string, InvestigationContract>();
   readonly discovery: DiscoveryIndex;
   readonly #registrations: RegistrationEvent[] = [];
@@ -658,6 +686,8 @@ export class ContributionLedger {
       const key = text(record(value, ['local'], 'local inquiry reference').local, 'local inquiry key');
       return localResults.get(key) ?? fail('Unknown local inquiry reference.');
     };
+    const assessments = new Map<ProductionHandle, unknown>();
+    const delegations = new Map<ProductionHandle, NonNullable<ReturnType<MaintenanceDelegation>>>();
     const handles = new Set<ProductionHandle>(), pool = new Map<string, Staged>(), reports = new Map<ProductionHandle, unknown>();
     for (const { production: handle, contribution } of submissions) {
       this.#owns(handle);
@@ -666,8 +696,12 @@ export class ContributionLedger {
       // Distinct handles can carry the same caller-supplied identity; one would overwrite the other's history.
       if (handles.has(handle) || [...handles].some(other => other.id === handle.id)) throw new Error('Production submitted twice');
       handles.add(handle);
-      const value = record(contribution, ['investigrams', 'report', 'inquiries'], 'contribution');
+      const value = record(contribution, this.maintained ? ['investigrams', 'report', 'inquiries', 'assessment'] : ['investigrams', 'report', 'inquiries'], 'contribution');
       if (this.maintained) {
+        const delegation = this.#delegation(handle);
+        if (delegation) delegations.set(handle, delegation);
+        if (handle.invocation || delegation) assessments.set(handle, value.assessment);
+        else if (value.assessment !== undefined) deny('Independent production cannot supply an assessment');
         if (handle.invocation) {
           const operation = this.invocation(handle.invocation).request.operation;
           if (handle.producer.mechanism !== 'agentic' || !this.investigations[operation]?.maintenance) deny('Missing investigation authority');
@@ -693,10 +727,14 @@ export class ContributionLedger {
         });
       }
       const investigrams = list(value.investigrams, 'investigram');
-      if (!investigrams.length && !proposals.size && (value.report === undefined || value.report === null)) fail('A contribution without investigrams requires a producer report.');
+      if (!investigrams.length && !proposals.size && value.assessment === undefined && !this.#methods?.passes?.(handle).length && (value.report === undefined || value.report === null)) fail('A contribution without investigrams requires a producer report.');
       reports.set(handle, value.report ?? null);
       for (const entry of investigrams) {
         const raw = record(entry, ['key', 'providerKey', 'qualification', 'entities', 'attributes', 'bookObjects', 'referents', 'items', 'declarations', 'options', 'illustrations', 'inconsistencies'], 'investigram');
+        if (delegations.has(handle) && Object.keys(raw).some(key => !['key', 'qualification', 'declarations'].includes(key))) {
+          deny('A delegated revision may only organize its selected findings');
+        }
+        if (this.maintained && raw.inconsistencies !== undefined) deny('Use reassessment advice under maintenance');
         const key = text(raw.key, 'investigram key');
         if (pool.has(key)) fail(`Duplicate investigram key: ${key}.`);
         if (this.#investigrams.has(recordId(session, 'investigram', [identityReference(session, handle.id), key]) as InvestigramId)) fail('An accepted investigram key cannot be reused within this execution');
@@ -1108,7 +1146,7 @@ export class ContributionLedger {
     const concluded = new Map<ProductionHandle, ProducerReport | null>();
     for (const [handle, value] of reports) {
       if (value === null) { concluded.set(handle, null); continue; }
-      const raw = record(value, ['inability', 'answer', 'statement'], 'producer report');
+      const raw = record(value, this.maintained ? ['inability', 'answer'] : ['inability', 'answer', 'statement'], 'producer report');
       const answer = distinct(optional(raw.answer, 'answer reference').map(entry => associationRef(entry, false)), addressKey, 'answer reference');
       if (answer.some(address => !isDesignation(address))) fail('A reported answer identifies exact result designations.');
       // An attempt answers its own invocation's question; a designation of another Query result is not its answer.
@@ -1167,8 +1205,12 @@ export class ContributionLedger {
       const data = attribute.data;
       if (data.kind === 'item' && entry.members.length !== 1) fail('Entry must supply one item of the attribute data type');
       const policy = attribute.origin.kind === 'predefined' ? attribute.origin.policy : null;
+      const grant = delegations.get(handle);
+      // Legacy grants authorize a selection alone. Under maintenance only
+      // the bound policy's assessment may reuse that selection.
+      const revision = this.maintained ? grant && (() => grant.entries) : this.#methods?.revisions;
       const verifyFinding = policy !== null && !(displacement && this.maintained && this.#methods?.mayDisplace?.(handle, entry))
-        && !permitsRevision(this.#methods?.revisions, handle, entry, displacement);
+        && !permitsRevision(revision, handle, entry, displacement);
       // A maintained provider may publish a new finding as a successor. Every
       // displaced use still needs its own exact grant, checked independently.
       if (verifyFinding && (displacement || (!this.maintained && entry.operation !== 'add')
@@ -1208,7 +1250,7 @@ export class ContributionLedger {
         }
       }
       for (const declaration of owner.declarations) {
-        standing?.check(declaration, inquiry?.result ?? null);
+        standing?.check(declaration, inquiry?.result ?? delegations.get(production)?.inquiry ?? null);
         if (declaration.operation !== 'add' && declaration.displaces.some(address => this.association(address).declaration.domain !== declaration.domain)) deny('Displacement must be accepted under the domain of every displaced use');
         if (declaration.operation !== 'withdraw') checkEntityEntry(production, owner, declaration, false);
         if (declaration.operation !== 'add') for (const address of declaration.displaces) {
@@ -1326,6 +1368,7 @@ export class ContributionLedger {
         && !answered.has(inquiry.result) && !this.designations(inquiry.result).some(entry => standing?.preserves(entry.address))) {
         problems.push({ kind: 'coverage', result: inquiry.result, reason: 'This operation requires a standing answer designation' });
       }
+      if (this.maintained) continue;
       if (inquiry.request.operation === 'book-survey' || inquiry.request.operation === 'page-situation') {
         const owners = retained.filter(owner => owner.production === handle.id);
         problems.push(...organizerCoverage(owners, inquiry, result => {
@@ -1342,6 +1385,57 @@ export class ContributionLedger {
       }
     }
     for (const gap of this.#coverage?.(retained, invocations) ?? []) problems.push({ ...gap, kind: 'coverage' });
+    const prepared: Assessment[] = [];
+    if (this.maintained) {
+      const added = new Map<QueryResultId, Attribute[]>();
+      for (const definitions of attributes.events.values()) for (const definition of definitions.values()) {
+        const inquiry = definition.maintainer!;
+        const values = added.get(inquiry) ?? [];
+        values.push(definition);
+        added.set(inquiry, values);
+      }
+      const checked = new Set<QueryResultId>();
+      const prepare = (handle: ProductionHandle, result: QueryResultId, owners: readonly Investigram[], pass?: MethodPass) => {
+        if (checked.has(result)) fail('One assessment per inquiry in a publication');
+        checked.add(result);
+        const pending = pendingById.get(result);
+        const definitions = pending ? [this.#answers(pending, position, handle.id)] : this.responsibilities(result);
+        const assessment = this.#assessments.prepare(handle, result, [...definitions, ...added.get(result) ?? []],
+          attributes.locals, owners, assessments.get(handle), problems, pass);
+        if (assessment) prepared.push(assessment);
+      };
+      const byProducer = new Map<ProductionId, Investigram[]>();
+      for (const owner of retained) {
+        const values = byProducer.get(owner.production) ?? [];
+        values.push(owner);
+        byProducer.set(owner.production, values);
+      }
+      for (const handle of handles) {
+        const owners = byProducer.get(handle.id) ?? [];
+        const result = handle.invocation ? this.invocation(handle.invocation).result : delegations.get(handle)?.inquiry;
+        if (result) { prepare(handle, result, owners); continue; }
+        const subjects = new Map<QueryResultId, Investigram[]>();
+        const local = new Map<string, QueryResultId>();
+        for (const owner of owners) for (const change of owner.declarations) {
+          if (change.operation === 'withdraw' || change.target.kind !== 'entity' || owner.declarations.length !== 1) {
+            return deny('Method batch requires one validated organizing use per owner');
+          }
+          const target = targetBinding(change.target);
+          const subject = attributes.resolve(change.target.entity, target.attribute).maintainer!;
+          const uses = subjects.get(subject) ?? [];
+          uses.push(owner);
+          subjects.set(subject, uses);
+          local.set(owner.providerKey!, subject);
+        }
+        for (const pass of this.#methods?.passes?.(handle) ?? []) {
+          const subject = 'owner' in pass.subject ? local.get(pass.subject.owner) : pass.subject.inquiry;
+          if (!subject || !this.#resolvesRecord(pass.evaluation)) return deny('Unknown method assessment basis');
+          prepare(handle, subject, subjects.get(subject) ?? [], pass);
+          subjects.delete(subject);
+        }
+        if (subjects.size) return deny('Method use requires its subject assessment');
+      }
+    }
     // A partial provider contribution belongs to its execution. Resolve local references on
     // that basis before repair, so an eventual complete provider result can still be established.
     if (problems.length && providerKeys.size && !partialProviderOwners) return this.#accept(submissions, options, true);
@@ -1380,6 +1474,7 @@ export class ContributionLedger {
 
     // Commit. Nothing above has changed retained state, and nothing below can fail.
     this.#position = position;
+    this.#assessments.publish(prepared);
     for (const [id, contract] of methodContracts) this.#methodContracts.set(id, contract);
     for (const entry of stagedQuestions) this.#publish(entry.invocation, entry.result, entry.key, entry.producer);
     for (const [id, object] of createdBooks) { this.#bookObjects.set(id, this.capture(object)); this.#registered({ kind: 'book-object', object: id }, 'book', createdBookProducers.get(id)!); if (object.kind === 'page-node' || object.kind === 'account-node') this.#nodes.set(object.result, object.id); }

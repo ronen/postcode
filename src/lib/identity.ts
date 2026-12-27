@@ -21,7 +21,7 @@ export const methods = {
   contributions: 'postcode/contributions@28',
   maintenanceProjection: 'postcode/maintenance-projection@1',
   maintenanceInspection: 'postcode/maintenance-inspection@1',
-  maintainedContributions: 'postcode/maintained-contributions@1',
+  maintainedContributions: 'postcode/maintained-contributions@2',
   contributionStatus: 'postcode/contribution-status@9',
   moduleIdentificationPolicy: 'postcode/module-identification-policy@2',
   nativeFindingPolicy: 'postcode/native-finding-policy@2',
