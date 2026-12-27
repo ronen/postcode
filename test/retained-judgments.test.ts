@@ -881,3 +881,54 @@ test('catalogue continuations preserve purpose and registration evidence tracks 
   const current = ledger.settlement(invocation.result);
   assert.deepEqual(current.local.map(value => value.kind), ['inventory-changed']);
 });
+
+test('resumption links changed evidence to the earlier receipt and requires fresh consideration', async () => {
+  for (const mode of ['renew', 'supersede', 'withdraw', 'withdraw-member']) {
+    const { ledger, store, result, publish, members, target: answers, answer: entry } = populated();
+    const peer = ledger.invoke(request('peer')).invocation;
+    const exact = mode !== 'withdraw';
+    const target = exact ? entry : { informand: result, attribute: 'answers' };
+    const initial = ledger.assessment(result)!;
+    const inputs: DialogInput[] = [];
+    const execution = await conductDialog({ ledger, store, evidence: { lookup: id => store.lookup(id), query() { throw new Error('No program reads'); } },
+      operation: { id: 'peer', method: 'test/peer@1', objective: 'Examine recovery.' },
+      invocation: peer.id, check: async () => {},
+      agent: { identity: { provider: 'test', model: 'controlled', origin: 'scripted', configuration: {} },
+        open: () => ({ close() {}, async exchange(input): Promise<DialogReply> {
+          inputs.push(input);
+          if (inputs.length === 1) return { kind: 'tools', requests: [{ kind: 'assessment', target }] };
+          if (inputs.length === 2) {
+            if (mode === 'renew') submit(ledger, agentic(), [], { invocation: ledger.invoke(request('survey'), { fresh: true }).invocation.id });
+            else publish([mode === 'supersede' ? { key: 'next', operation: 'supersede', target: answers, members, displaces: [entry], grounds }
+              : { key: 'withdraw', operation: 'withdraw', displaces: [entry], grounds }]);
+            return { kind: 'tools', requests: [] };
+          }
+          const refresh = inputs[2]!.refreshes?.[0];
+          return { kind: 'submit', contribution: { investigrams: [], assessment: { previous: null, acknowledged: true,
+            ...(inputs.length > 3 ? { reconsidered: refresh!.acquisition } : {}),
+            values: [{ target: { informand: peer.result, attribute: 'answers' }, scope: 'Recovery', grounds: grounds.text, limitations: [], confirm: [] }] } } };
+        } }) } });
+    if (mode === 'withdraw-member') {
+      assert.equal(execution.outcome.kind, 'requires-reassessment-of-support');
+      assert.equal(execution.outcome.reason, 'selection-unavailable');
+      assert.equal(inputs.length, 2);
+      continue;
+    }
+    assert.equal(execution.outcome.kind, 'accepted');
+    const basis = ledger.assessment(peer.result)!.support;
+    assert.equal(basis.length, 1);
+    assert.equal(basis[0]!.assessment, mode === 'renew' ? initial.id : ledger.assessment(result)!.id);
+    if (mode === 'renew') {
+      assert.equal(inputs[2]!.refreshes, undefined);
+      assert.equal(ledger.settlement(peer.result).basis[0]!.inputs[0]!.applicable, ledger.assessment(result)!.id);
+    } else {
+      assert.equal(execution.outcome.repairs, 1);
+      assert.equal(inputs[3]!.responses[0]!.tool, 'invalid-submission');
+      const update = inputs[2]!.refreshes![0]!;
+      assert.equal(update.context.length, 1);
+      assert.equal((update.value as ReturnType<typeof ledger.acquireAssessment>).entries.length, exact ? 1 : 0);
+      assert.equal(execution.production.deliveries[update.acquisition]!.kind, 'refresh');
+      assert.ok(update.replaces.some(index => execution.production.deliveries[index]!.kind === 'association'));
+    }
+  }
+});

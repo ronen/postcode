@@ -181,6 +181,10 @@ export class ProductionHandle {
   get ledger(): ContributionLedger { return this.#ledger; }
   get closed(): boolean { return this.#closed; }
   get deliveries(): readonly Delivery[] { return [...this.#deliveries]; }
+  linkRefresh(replaces: readonly number[], first: number) {
+    this.forPurposes(['guidance'], () => this.#record({ kind: 'refresh', replaces, first, position: this.#ledger.position }));
+    return this.#deliveries.length - 1;
+  }
   reviewPage(page: import('./model.js').ReviewPage) {
     this.forPurposes(['historical-review'], () => this.#record({ kind: 'review-page', page, position: this.#ledger.position }));
   }

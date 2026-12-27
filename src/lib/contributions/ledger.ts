@@ -198,6 +198,11 @@ export class ContributionLedger {
     });
   }
 
+  refreshSupport(handle: ProductionHandle) {
+    this.#owns(handle);
+    return this.#journal.refresh(handle);
+  }
+
   checkSupport(handle: ProductionHandle) { this.#journal.checkSupport(handle); }
   checkDelivery(handle: ProductionHandle, entry: AssociationAddress) {
     if (this.maintained && handle.invocation) return this.#journal.checkEntry(handle, entry);

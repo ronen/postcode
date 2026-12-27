@@ -107,6 +107,7 @@ export type ChangeNotice = (ReturnType<ProductionHandle['notifyEstablishment']> 
   readonly establishes: AssociationAddress | null;
 } | { readonly change: import('./discovery.js').RegistrationAddress; readonly operation: 'register'; readonly event: import('./discovery.js').RegistrationEvent }) & NoticeRoutes | import('./model.js').RestrictedConcernNotice;
 export interface DialogInput {
+  readonly refreshes?: ReturnType<ContributionLedger['refreshSupport']>;
   readonly reviewPage?: import('./model.js').ReviewPage;
   readonly reviewContinuation?: number;
   readonly newAdvisories?: readonly import('./execution-journal.js').Advisory[];
@@ -250,6 +251,7 @@ export async function conductDialog(options: DialogOptions): Promise<DialogExecu
     'Browse catalogues as guidance. Use support-catalogue with informand for catalogue evidence. Use report-source with a source-relevance report id to inspect the earlier receipt as guidance. Acquire evidence afresh.',
     'To retain a reviewed value exactly, including its scope, grounds, limitations and membership (even empty), give { target, confirm: [all exact standing entries], reaffirm: explanation of why it still holds }. Review it completely first. Revise changed values explicitly.',
     'Confirmation reaffirms the reviewed items and citedItems on fresh evidence. assessment.citations may replace citations for a reviewed or reselected item or entry grounds with { target, support: [item address], evidence: [program record handle] }. Supply both lists, empty for removal. Omitted targets keep their reviewed citations. The assessment gives current attribution. Items and declarations retain original citations.',
+    'When refreshes arrive, reconsider your reasoning, references and citations against the new supporting values. Context describes displacement only. Set assessment.reconsidered to the last refresh acquisition index.',
     'For reviewPage concatenate JSON excerpts in order. Request {kind:"continue-review",continuation:next} alone until next is null. reviewContinuation identifies the missing offset. Partial review cannot authorize publication.',
     'Use the initial review and any subsequent review updates or newAdvisories. For reports, use the index in the relevant response’s acquisitions list. Each index identifies a delivery in this execution.',
     'Review all bindings, prior entries and advisories. Supply an acknowledged assessment of every resulting value, including empty values and explicit confirmations. Use eligible evidence for judgments. Review, discovery, reports and advice are guidance. Publish once.'].filter(Boolean).join('\n')
@@ -778,8 +780,10 @@ export async function conductDialog(options: DialogOptions): Promise<DialogExecu
       });
       const restricted = handle.notifyRestricted();
       if (restricted) notices.push(restricted);
-      if (ledger.maintained) ledger.checkSupport(handle);
+      const refreshes = ledger.maintained ? ledger.refreshSupport(handle) : [];
+      if (refreshes.some(update => volume(update) > responseCharacters)) throw new LimitStop('Replacement support exceeds the delivery bound.');
       const input: DialogInput = freezeOwned(structuredClone({ attempt, domain: invocation.domain, instructions, responses, notices,
+        ...(refreshes.length ? { refreshes } : {}),
         ...(ledger.maintained ? ledger.reviewUpdate(handle, reviewOffset) : {}),
         request: { invocation: invocation.id, result: invocation.result, operation: operation.id, fresh, subjects, context: invocation.request.context,
           parameters: invocation.request.parameters, resultContract: invocation.request.resultContract,
@@ -844,7 +848,6 @@ export async function conductDialog(options: DialogOptions): Promise<DialogExecu
       for (const candidate of reply.requests) {
         chargeTool();
         await wait(options.check);
-        if (ledger.maintained) ledger.checkSupport(handle);
         if (ledger.maintained && reply.requests.length === 1 && candidate?.kind === 'continue-review'
           && Number.isSafeInteger(candidate.continuation)) {
           reviewOffset = candidate.continuation;

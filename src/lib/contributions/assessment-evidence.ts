@@ -1,3 +1,4 @@
+import { replaced } from './settlement.js';
 import type { Attribution } from './assessment.js';
 import { list, record, text } from './catalog.js';
 import type { ProductionHandle } from './production.js';
@@ -42,8 +43,9 @@ export function validateAssessmentEvidence(handle: ProductionHandle, inquiry: Qu
   const gap = (reason: string) => problems.push({ kind: 'coverage', result: inquiry, reason });
   const evidence = new Set(handle.evidence);
   const entries = new Set<string>(), received = new Set<string>();
-  for (const delivery of handle.deliveries) {
-    if (!delivery.purposes.includes('support')) continue;
+  const deliveries = handle.deliveries, earlier = replaced(deliveries);
+  for (const [index, delivery] of deliveries.entries()) {
+    if (earlier.has(index) || !delivery.purposes.includes('support')) continue;
     if (delivery.kind === 'association') entries.add(addressKey(delivery.association));
     if (delivery.kind === 'item' && delivery.route && delivery.coverage === 'complete' && !delivery.component) {
       received.add(itemKey(delivery.item));

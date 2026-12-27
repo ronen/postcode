@@ -134,7 +134,7 @@ test('application survey recovers progress after interruption and repairs missin
   } finally { await session.close(); }
 });
 
-for (const branch of ['logging', 'recovery', 'definition']) test('survey chain renews eligible selections after ' + branch, async () => {
+for (const branch of ['logging', 'recovery', 'definition', 'direct', 'advice']) test('survey chain renews eligible selections after ' + branch, async () => {
   const { store, evaluation } = await discover(path.join(source, 'tsconfig.json'), [], (store, session) => sessionLedger(store, session, operations));
   const ledger = sessionLedger(store, evaluation.session);
   const entity = moduleEntity(store, evaluation.modules[0]!)!;
@@ -164,6 +164,7 @@ for (const branch of ['logging', 'recovery', 'definition']) test('survey chain r
     investigrams: [work], assessment: assess(production, [work], grounds.text) } }]).productions[0]!.investigrams.work!;
   const a0 = { investigram: publish(a, account), declaration: 'a0' };
   const f = begin(focus);
+  f.forPurposes([branch === 'direct' ? 'support' : 'guidance'], () => f.catalogue(entity));
   const acquired = ledger.acquireAssessment(f, a0, 'support');
   const citation = acquired.entries[0]!.content[0]!.address;
   const family: SubmittedInvestigram = { key: 'work', qualification: caveat, bookObjects: [{ key: 'isolation', kind: 'book-tag' }],
@@ -182,6 +183,7 @@ for (const branch of ['logging', 'recovery', 'definition']) test('survey chain r
   assert.equal(ledger.designations(focus)[0]!.declaration.members.length, 2);
   assert.throws(() => ledger.acquireAssessment(survey, definition, 'support'), InvalidAcquisition);
   const n = begin(node);
+  n.forPurposes(['guidance'], () => n.catalogue(entity));
   ledger.acquireAssessment(n, definition, 'support');
   publish(n, { key: 'work', qualification: caveat, items: [
     { key: 'placement', type: 'book-tag-assignment', body: { tag: target.object, definitions: [definition] } },
@@ -195,6 +197,25 @@ for (const branch of ['logging', 'recovery', 'definition']) test('survey chain r
   const inspect = () => ledger.settlement(node);
   const original = inspect();
   assert.equal(original.status, 'settled');
+  if (branch === 'advice') {
+    const y = binding(brief);
+    ledger.acquireAssessment(survey, y, 'guidance');
+    const objection = ledger.advise(survey, { target: y, grounds: 'Does the brief include recovery?' }).advisory;
+    assert.deepEqual(inspect().routes, [{ origin: focus, path: [node, focus] }]);
+    const placement = binding(ledger.attribute(page.id, 'tag-assignment'));
+    ledger.acquireAssessment(survey, placement, 'guidance');
+    const other = ledger.advise(survey, { target: placement, grounds: 'Check whether the guide covers lifetime.' }).advisory;
+    const next = begin(focus);
+    ledger.acquireAssessment(next, a0, 'support');
+    const responses = [{ advisory: objection.id, outcome: 'reject', reason: 'The brief covers isolation alone.' }];
+    ledger.accept([{ production: next, contribution: { investigrams: [], assessment: { ...assess(next, [], grounds.text), responses } } }]);
+    assert.equal(ledger.settlement(focus).status, 'settled');
+    assert.deepEqual(inspect().local, [{ kind: 'advisory', advisory: other.id }]);
+    assert.deepEqual(inspect().routes, [{ origin: node, path: [node] }]);
+    assert.equal(inspect().basis[0]!.inputs[0]!.applicable, ledger.assessment(focus)!.id);
+    ledger.abandon(survey, 'Disclosed both concerns');
+    return;
+  }
   const producer = ledger.invoke({ ...request('architectural-survey'),
     subjects: [{ role: null, subject: { kind: 'entity', entity } }] }).result.id;
   assert.notEqual(producer, author);
@@ -207,7 +228,7 @@ for (const branch of ['logging', 'recovery', 'definition']) test('survey chain r
     items: [{ key: 'answer', type: 'architectural-survey', body: { summary: 'Counter recovery remains unspecified.',
       responsibilities: ['State restoration'], interactions: ['Failed increment'], structuralContext: ['Counter module'],
       uncertainties: ['Whether a retry resets state'] } }], attributes: [{ key: 'account', entity, type: 'concern',
-    ...(branch === 'logging' ? { label: 'Logging', meaning: 'What activity is logged?' }
+    ...(branch === 'logging' || branch === 'direct' ? { label: 'Logging', meaning: 'What activity is logged?' }
       : { label: 'Recovery policy', meaning: 'Which state is restored after a failed increment?' }) }] });
   assert.ok(ledger.definedBy(k).some(value => value.maintainer === producer));
   assert.ok(ledger.production(a.id).deliveries.some(value => value.kind === 'attribute-catalogue'
@@ -217,7 +238,8 @@ for (const branch of ['logging', 'recovery', 'definition']) test('survey chain r
   ledger.abandon(survey, 'Independent work survives.');
 
   const warning = inspect();
-  assert.deepEqual(warning.routes, [{ origin: author, path: [node, focus, author] }]);
+  assert.deepEqual(warning.routes, [...(branch === 'direct' ? [{ origin: focus, path: [node, focus] }] : []),
+    { origin: author, path: [node, focus, author] }]);
   assert.deepEqual(warning.local, []);
   assert.equal(warning.basis.at(-1)!.local[0]!.kind, 'inventory-changed');
   assert.equal(original.status, 'settled');
@@ -230,14 +252,15 @@ for (const branch of ['logging', 'recovery', 'definition']) test('survey chain r
   const before = ledger.assessment(focus)!;
   const revised = begin(author);
   revised.catalogue(entity);
-  if (branch === 'logging') {
+  if (branch === 'logging' || branch === 'direct') {
     const previous = ledger.review(revised).assessment!;
     const values = previous.values.map(({ target, entries }) => ({ target, confirm: entries,
       reaffirm: 'Logging is outside the recovery concern. The updated catalogue still contains no recovery policy.' }));
     ledger.accept([{ production: revised, contribution: { investigrams: [], assessment: {
       previous: previous.id, acknowledged: true, values } } }]);
     const current = inspect();
-    assert.equal(current.status, 'settled');
+    assert.equal(current.status, branch === 'direct' ? 'unsettled' : 'settled');
+    if (branch === 'direct') assert.deepEqual(current.routes, [{ origin: focus, path: [node, focus] }]);
     assert.equal(current.basis[1]!.inputs[0]!.assessment, previous.id);
     assert.equal(current.basis[1]!.inputs[0]!.applicable, ledger.assessment(author)!.id);
     assert.equal(ledger.assessment(focus), before);

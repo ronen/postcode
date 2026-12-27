@@ -20,6 +20,7 @@ export interface AssessmentProposal {
   readonly citations?: readonly Attribution[];
   readonly previous: RecordId | null;
   readonly acknowledged: boolean;
+  readonly reconsidered?: number;
   readonly responses?: readonly Response[];
   readonly values: readonly ValueProposal[];
 }
@@ -212,7 +213,9 @@ export class AssessmentHistory {
       attributeCitations([], undefined);
       return;
     }
-    const raw = record(proposal, ['previous', 'acknowledged', 'values', 'responses', 'citations'], 'assessment');
+    const raw = record(proposal, ['previous', 'acknowledged', 'values', 'responses', 'citations', 'reconsidered'], 'assessment');
+    const refresh = handle.deliveries.findLastIndex(value => value.kind === 'refresh');
+    if (refresh >= 0 && raw.reconsidered !== refresh) gap('Reconsider all refreshed evidence through acquisition ' + refresh);
     const responses = this.journal.responses(handle, inquiry, raw.responses, gap);
     if (raw.previous !== previous) gap('Assessment must address the current prior publication');
     if (raw.acknowledged !== true) gap('Acknowledge eligible evidence and guidance roles');

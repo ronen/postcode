@@ -5,6 +5,10 @@ import type { ContributionLedger } from './ledger.js';
 import { addressKey } from './model.js';
 import type { AssociationAddress, ChangeAddress, EstablishmentAddress, QueryResultId } from './model.js';
 
+export function replaced(deliveries: readonly import('./model.js').Delivery[]) {
+  return new Set(deliveries.flatMap(d => d.kind === 'refresh' ? d.replaces : []));
+}
+
 export interface SupportInput {
   readonly inquiry: QueryResultId;
   readonly assessment: RecordId;

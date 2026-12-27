@@ -284,6 +284,7 @@ export interface ReviewPage {
   readonly total: number;
 }
 export type DeliveryRecord =
+  | { readonly kind: 'refresh'; readonly position: number; readonly replaces: readonly number[]; readonly first: number }
   | { readonly kind: 'review-page'; readonly position: number; readonly page: ReviewPage }
   | { readonly kind: 'program-evidence'; readonly position: number; readonly query: import('../evidence-access.js').EvidenceQuery;
       readonly records: readonly RecordId[]; readonly response: Omit<import('../evidence-access.js').EvidenceResponse, 'records'> }
@@ -347,7 +348,7 @@ export interface PartialRetention {
 
 /** A retained terminal failure, independent of an evaluator's disposable reporting cache. */
 export type ProductionFailure =
-  | { readonly kind: 'requires-reassessment-of-support'; readonly reason: 'automatic-settlement-not-implemented' | 'assessment-changed';
+  | { readonly kind: 'requires-reassessment-of-support'; readonly reason: 'automatic-settlement-not-implemented' | 'assessment-changed' | 'selection-unavailable' | 'ineligible';
       readonly inquiry: QueryResultId; readonly acquisition: number; readonly assessment: RecordId }
   | { readonly kind: 'contract-shortfall'; readonly problems: readonly SubmissionProblem[] }
   | { readonly kind: 'limit-stop' | 'shared-stop' | 'investigation-failure'; readonly reason: string }

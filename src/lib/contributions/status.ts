@@ -1,3 +1,4 @@
+import { replaced } from './settlement.js';
 import type { Informand } from './attributes.js';
 import type { EstablishmentAddress } from './model.js';
 import { AssociationCauses } from './association-causes.js';
@@ -229,7 +230,9 @@ export class ContributionStatus {
   inventoryChanges(production: { readonly id: ProductionId; readonly deliveries: readonly Delivery[] }) {
     if (this.#graph?.position !== this.#ledger.position) this.#displacements.clear();
     const events: { acquisition: number; change: ChangeAddress }[] = [];
+    const earlier = replaced(production.deliveries);
     for (const [acquisition, delivery] of production.deliveries.entries()) {
+      if (earlier.has(acquisition)) continue;
       if (delivery.kind !== 'scope' && delivery.kind !== 'attribute-catalogue' && delivery.kind !== 'discovery-scope') continue;
       this.#inputs({ direct: change => events.push({ acquisition, change }), follow() {} }, production.id, [delivery]);
     }
