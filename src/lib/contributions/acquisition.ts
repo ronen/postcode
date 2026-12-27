@@ -94,7 +94,7 @@ export class AcquisitionPages<K extends keyof Populations> {
   clear(): void { this.#pages.clear(); }
 
   page(scope: Populations[K]['scope'], domain: InvestigationDomain, position: number,
-    options: PageRequest, select: () => readonly Populations[K]['entry'][], startupLimit?: number) {
+    options: PageRequest, select: () => readonly Populations[K]['entry'][], startupLimit?: number, role?: string) {
     const requested = options.limit ?? 32;
     if (!Number.isSafeInteger(requested) || requested < 1 || requested > maximumPageEntries) throw new InvalidAcquisition(`Page size must be an integer between 1 and ${maximumPageEntries}`);
     // Only the host can defer the entire first page. A continuation
@@ -103,7 +103,7 @@ export class AcquisitionPages<K extends keyof Populations> {
       throw new InvalidAcquisition('Invalid startup page limit');
     }
     const limit = Math.min(requested, startupLimit ?? requested);
-    const request = canonical([scope, domain]);
+    const request = canonical(role ? [scope, domain, role] : [scope, domain]);
     // Identical visible populations share an identity. Only the continuation
     // belongs to this open production.
     let key: string, offset = 0, page;

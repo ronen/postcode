@@ -776,3 +776,108 @@ test('a fresh dialog can select a partial item by its original address with reac
   assert.deepEqual(ledger.designations(fresh.result)[0]!.declaration.members, [{ kind: 'item', item: retained }]);
   assert.equal(ledger.investigram(retained.investigram).production, first.id);
 });
+
+test('settlement of a cyclic support graph clears once the last origin clears', async () => {
+  const { unsettled } = await import('../src/lib/contributions/settlement.js');
+  const a = { obligations: 0, sources: ['B'] };
+  const graph = new Map([['A', a], ['B', { obligations: 0, sources: ['A'] }], ['N', { obligations: 0, sources: ['B'] }]]);
+  assert.deepEqual([...unsettled(graph)], []);
+  a.obligations++;
+  assert.deepEqual([...unsettled(graph)], ['A', 'B', 'N']);
+  a.obligations--;
+  assert.deepEqual([...unsettled(graph)], []);
+});
+
+test('whole-value and history reads remember intervening membership changes, exact members renew separately', () => {
+  for (const mode of ['current-only', 'all-history', 'empty', 'member'] as const) {
+    const { ledger, store, attribute, members, publish, result } = populated();
+    const target = attribute('notes');
+    const add = (key: string) => publish([{ key, target, operation: 'add', members, grounds }]).use('revision', key);
+    const member = mode === 'member' ? add('first') : undefined;
+    const invocation = ledger.invoke(request('peer')).invocation;
+    const peer = ledger.begin({ invocation: invocation.id, producer: agentic() });
+    if (mode === 'empty' || mode === 'member') {
+      ledger.acquireAssessment(peer, member ?? { informand: target.entity, attribute: target.attribute }, 'support');
+    } else peer.inventory(target, mode);
+    const proposal = assess(peer, [], 'Review of a selected note inventory.');
+    ledger.accept([{ production: peer, contribution: { investigrams: [], assessment: proposal } }]);
+    const select = () => selectContributionAnswer(store, ledger, { lens: 'trial', subject: invocation.result,
+      parameters: {}, result: invocation.result, contract: null });
+    const earlier = select();
+    assert.equal(earlier.settlement!.status, 'settled');
+    const original = ledger.assessment(result)!;
+    submit(ledger, agentic(), [], { invocation: ledger.invoke(request('survey'), { fresh: true }).invocation.id });
+    const renewed = select();
+    assert.equal(renewed.settlement!.status, 'settled');
+    if (mode !== 'all-history') {
+      assert.notEqual(renewed.id, earlier.id);
+      assert.equal(renewed.settlement!.basis[0]!.inputs[0]!.assessment, original.id);
+      assert.equal(renewed.settlement!.basis[0]!.inputs[0]!.applicable, ledger.assessment(result)!.id);
+    } else assert.equal(renewed.id, earlier.id);
+    const later = add('extra');
+    publish([{ key: 'withdraw', operation: 'withdraw', displaces: [later], grounds }]);
+    const current = select();
+    assert.equal(current.settlement!.status, mode === 'member' ? 'settled' : 'unsettled');
+    assert.equal(resolveContributionAnswer(store, earlier).projection.settlement!.status, 'settled');
+    assert.equal(ledger.assessments(invocation.result).length, 1);
+  }
+});
+
+test('metadata guidance stays independent when the same account switches its exploratory support', () => {
+  for (const mode of ['option', 'illustration', 'whole', 'neither', 'direct', 'renewed']) {
+    const extra = { ...survey, id: 'second' };
+    const ledger = new ContributionLedger({ session, investigations: { ...investigations, second: extra },
+      catalog: new ContentCatalog([proseContract]) });
+    const begin = (operation: string) => ledger.begin({ producer: agentic(),
+      invocation: ledger.invoke(request(operation), { fresh: true }).invocation.id });
+    const answer = (operation: string) => ({ informand: ledger.invoke(request(operation)).result.id, attribute: 'answers' });
+    const publish = (handle: ReturnType<typeof begin>, reason: string, investigrams: SubmittedInvestigram[] = []) =>
+      ledger.accept([{ production: handle, contribution: { investigrams, assessment: assess(handle, investigrams, reason) } }]);
+    const x = answer('peer'), y = answer('second'), a = answer('survey'), b = answer('guide');
+    publish(begin('peer'), 'No data for X.');
+    publish(begin('second'), 'No data for Y.');
+    const initial = begin('survey');
+    ledger.acquireAssessment(initial, x, 'support');
+    const result = publish(initial, 'No stronger conclusion.', [
+      { key: 'work', qualification: caveat, items: [{ key: 'account', type: 'prose', body: { text: 'Recovery remains unspecified.' } }],
+        declarations: [{ key: 'entry', operation: 'add', target: { kind: 'result', result: a.informand }, grounds, members: [account] }] },
+      { key: 'context', qualification: caveat,
+        options: [{ key: 'option', meaning: 'Inspect recovery.', request: request('survey') }],
+        illustrations: [{ key: 'illustration', diagramType: 'test', inputs: [account.item] }] },
+    ]);
+    const investigram = result.productions[0]!.investigrams.context!;
+    const reader = begin('guide');
+    if (mode === 'whole') reader.investigram(investigram);
+    else if (mode === 'option' || mode === 'illustration') reader.metadata({ investigram, metadata: mode, key: mode });
+    assert.ok(reader.deliveries.every(value => value.purposes.includes('guidance')));
+    if (mode === 'direct') ledger.acquireAssessment(reader, x, 'support');
+    if (mode === 'renewed') ledger.acquireAssessment(reader, a, 'support');
+    publish(reader, 'No entry needed.');
+    const fresh = begin('survey');
+    ledger.acquireAssessment(fresh, y, 'support');
+    publish(fresh, 'No stronger conclusion.');
+    publish(begin('peer'), 'The evidence for X changed.');
+    const status = () => ledger.settlement(b.informand).status;
+    assert.equal(status(), mode === 'direct' ? 'unsettled' : 'settled', mode);
+    publish(begin('second'), 'The evidence for Y changed.');
+    assert.equal(status(), mode === 'direct' || mode === 'renewed' ? 'unsettled' : 'settled', mode);
+  }
+});
+
+test('catalogue continuations preserve purpose and registration evidence tracks the first match', () => {
+  const { ledger, entity } = populated();
+  const invocation = ledger.invoke(request('peer')).invocation;
+  const peer = ledger.begin({ invocation: invocation.id, producer: agentic() });
+  const browse = () => peer.catalogue(entity, { limit: 1 });
+  const page = peer.forPurposes(['guidance'], browse);
+  assert.ok(page.next);
+  assert.throws(() => peer.catalogue(entity, { continuation: page.next! }), InvalidAcquisition);
+  peer.forPurposes(['guidance'], () => peer.catalogue(entity, { continuation: page.next! }));
+  assert.equal(peer.discoverScope({ kind: 'questions', investigation: 'required' }).entries.length, 0);
+  ledger.accept([{ production: peer, contribution: { investigrams: [], assessment: assess(peer, [], 'No registered requirement yet.') } }]);
+  assert.equal(ledger.settlement(invocation.result).status, 'settled');
+  ledger.invoke(request('required'));
+  ledger.invoke(request('required'), { fresh: true });
+  const current = ledger.settlement(invocation.result);
+  assert.deepEqual(current.local.map(value => value.kind), ['inventory-changed']);
+});

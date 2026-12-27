@@ -6,6 +6,7 @@ import test from 'node:test';
 import { investigationBounds } from '../src/lib/investigation/bounds.js';
 import { openApplication } from '../src/lib/application/index.js';
 import { surveyContract } from '../src/lib/contributions/book-organizing.js';
+import { bookAccountResults } from '../src/lib/contributions/book-accounts.js';
 import type { Attribute } from '../src/lib/contributions/attributes.js';
 import { binding } from '../src/lib/contributions/assessment.js';
 import { conductDialog } from '../src/lib/contributions/dialog.js';
@@ -358,4 +359,104 @@ test('a stopped survey keeps the registrations and note without exposing undispa
   assert.equal(keys.length, 2);
   assert.ok(!execution.production.deliveries.some(value => value.kind === 'definition' && keys.includes(value.attribute)));
   assert.deepEqual(ledger.reports('book', { production: execution.production.id }).entries.map(report => report.kind), ['work-note']);
+});
+
+test('full review capacity across a growing tag family, accumulating objections and a late qualification', async t => {
+  const { store, evaluation } = await discover(path.join(source, 'tsconfig.json'), [], (store, session) => sessionLedger(store, session, operations));
+  const ledger = sessionLedger(store, evaluation.session);
+  const survey = ledger.begin({ producer: agentic(), invocation: ledger.invoke(request('book-survey')).invocation.id });
+  const brief = ledger.establishBrief(survey, 'Which counter states are private?');
+  const focus = brief.maintainer!;
+  const other = ledger.establishBrief(survey, 'Check lifecycle boundaries.').maintainer!;
+  const start = () => ledger.invoke(ledger.invocation(ledger.result(focus).origin).request, { result: focus, fresh: true }).invocation.id;
+  const reason = 'This tag describes a boundary, without promising persistence.';
+  const decisive = 'Exclude state shared across restarts.';
+  let count = 0;
+  function grow(size: number, padding = 0) {
+    const handle = ledger.begin({ producer: agentic(), invocation: start() });
+    const tags = Array.from({ length: size - count }, (_, i) => 'tag' + (i + count));
+    const work: SubmittedInvestigram = { key: 'work', qualification: caveat,
+      bookObjects: tags.map(key => ({ kind: 'book-tag', key })),
+      items: [{ key: 'answer', type: 'organizing-focus', body: { title: 'Isolation', brief: 'Counter state',
+        summary: 'Find private state.', decisions: ['Separate lifetimes'], grounds: [reason], alternatives: ['Group by file'], uncertainties: ['Restarts'] } },
+        { key: 'brief', type: 'prose', body: { text: 'Counter state' } },
+        ...tags.map(key => ({ key, type: 'book-description', body: { name: key, description: 'Lifetime of ' + key + '. ' + 'x'.repeat(padding) + decisive } }))],
+      declarations: [
+        ...(!count ? [{ key: 'brief', operation: 'add' as const, target: { kind: 'book-object' as const, object: brief.informand as import('../src/lib/contributions/model.js').BookObjectId,
+          role: brief.key as BookRole }, members: [member('brief')], grounds }] : []),
+        ...tags.map(key => ({ key, operation: 'add' as const, target: { kind: 'book-object' as const, object: { local: key }, role: 'description' as const },
+          members: [member(key)], grounds: { text: reason.repeat(10), support: [{ investigram: { local: 'work' }, item: 'answer' }] } })),
+        { key: 'answer', ...(count ? { operation: 'supersede' as const, displaces: ledger.designations(focus).map(value => value.address) } : { operation: 'add' as const }),
+          target: { kind: 'result', result: focus }, members: [member('answer')], grounds }] };
+    const assessment = assess(handle, [work], reason);
+    ledger.accept([{ production: handle, contribution: { investigrams: [work], assessment } }]);
+    count = size;
+  }
+  function object(times: number, width = 0) {
+    const target = ledger.assessment(focus)!.values.findLast(v => v.target.attribute === 'description')!.entries[0]!;
+    for (const author of [survey, ledger.begin({ producer: agentic(), invocation: ledger.result(other).origin })]) {
+      ledger.acquireAssessment(author, target, 'guidance');
+      for (let i = 0; i < times; i++) ledger.advise(author, { target, grounds: 'Check lifetime ' + i + '. ' + reason.repeat(width) });
+      if (author !== survey) ledger.abandon(author, 'Independent advice');
+    }
+  }
+  async function examine(mode: 'complete' | 'omit' | 'limit', characters = investigationBounds.characters) {
+    const prior = ledger.assessment(focus)!;
+    let body = '', calls = 0, delivery = 0, submission = 0;
+    const result = await conductDialog({ ledger, store, evidence: { lookup: id => store.lookup(id), query() { throw new Error('Unexpected query'); } },
+      operation: { ...operations['organizing-focus']!, contract: bookAccountResults[1]! },
+      bounds: { ...investigationBounds, characters }, repairs: 0, invocation: start(), check: async () => {},
+      agent: { identity: { provider: 'test', model: 'controlled', origin: 'scripted', configuration: {} },
+        open: () => ({ close() {}, async exchange(input): Promise<DialogReply> {
+          calls++;
+          delivery += JSON.stringify(input).length;
+          if (input.reviewPage) {
+            assert.equal(input.reviewPage.offset, body.length);
+            body += input.reviewPage.excerpt;
+            if (input.reviewPage.next !== null && mode !== 'omit') return { kind: 'tools',
+              requests: [{ kind: 'continue-review', continuation: input.reviewPage.next }] };
+          }
+          // Attempt a blind confirmation with the correct addresses in the negative control.
+          const review: NonNullable<DialogInput['review']> = input.review ?? (mode === 'omit'
+            ? { assessment: prior, advisories: ledger.advisoryHistory(focus, 'book', 0, 100).entries.filter(v => !v.disposition).map(v => v.advisory) }
+            : JSON.parse(body));
+          const assessment = review.assessment!;
+          const reply = { kind: 'submit' as const, contribution: { investigrams: [], assessment: {
+            previous: assessment.id, acknowledged: true, values: assessment.values.map(value => ({
+              target: value.target, confirm: value.entries, reaffirm: reason })),
+            responses: review.advisories.map(advisory => ({ advisory: advisory.id, outcome: 'reject', reason: decisive })) } } };
+          submission = JSON.stringify(reply).length;
+          return reply;
+        } }) } });
+    t.diagnostic(JSON.stringify({ count, mode, characters, calls, delivery, submission, outcome: result.outcome.kind }));
+    if (mode === 'complete') {
+      assert.equal(result.outcome.kind, 'accepted', JSON.stringify(result.outcome).slice(0, 500));
+      assert.equal(ledger.settlement(focus).status, 'settled');
+    } else {
+      assert.equal(ledger.assessment(focus), prior);
+      assert.equal(ledger.settlement(focus).status, 'unsettled');
+      if (mode === 'limit') assert.equal(result.outcome.kind, 'limit-stop');
+      else assert.match(JSON.stringify(result.outcome), /complete review/);
+    }
+    return body;
+  }
+  grow(2);
+  object(1);
+  await examine('complete');
+  object(10, 5);
+  await examine('limit', 10_000);
+  object(10, 5);
+  await examine('complete');
+  for (const size of [8, 32]) { grow(size); object(1); await examine('complete'); }
+  grow(33, 240_000);
+  object(1);
+  const first = await examine('omit');
+  assert.ok(first.length && !first.includes('x'.repeat(50) + decisive));
+  await examine('limit', 155_000);
+  assert.ok((await examine('complete')).includes('x'.repeat(50) + decisive));
+  grow(34, 1_600_000);
+  object(1);
+  await examine('limit');
+  assert.equal(ledger.assessment(focus)!.values.filter(v => v.target.attribute === 'description').length, 34);
+  ledger.abandon(survey, 'End of capacity checks');
 });

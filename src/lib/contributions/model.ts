@@ -277,7 +277,14 @@ export interface NoticeRoutes {
   readonly omittedRoutes: number;
   readonly withheldRoutes?: number;
 }
+export interface ReviewPage {
+  readonly offset: number;
+  readonly excerpt: string;
+  readonly next: number | null;
+  readonly total: number;
+}
 export type DeliveryRecord =
+  | { readonly kind: 'review-page'; readonly position: number; readonly page: ReviewPage }
   | { readonly kind: 'program-evidence'; readonly position: number; readonly query: import('../evidence-access.js').EvidenceQuery;
       readonly records: readonly RecordId[]; readonly response: Omit<import('../evidence-access.js').EvidenceResponse, 'records'> }
   | { readonly kind: 'references'; readonly position: number; readonly page: ReferencePage }

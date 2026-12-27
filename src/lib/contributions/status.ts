@@ -227,6 +227,7 @@ export class ContributionStatus {
   /** Inventory changes are local. Never import historical causes of
    * the listed owners into the current assessment's supporting basis. */
   inventoryChanges(production: { readonly id: ProductionId; readonly deliveries: readonly Delivery[] }) {
+    if (this.#graph?.position !== this.#ledger.position) this.#displacements.clear();
     const events: { acquisition: number; change: ChangeAddress }[] = [];
     for (const [acquisition, delivery] of production.deliveries.entries()) {
       if (delivery.kind !== 'scope' && delivery.kind !== 'attribute-catalogue' && delivery.kind !== 'discovery-scope') continue;

@@ -92,13 +92,43 @@ export class AssessmentHistory {
   history(inquiry: QueryResultId): readonly Assessment[] { return [...(this.#history.get(inquiry) ?? [])]; }
   current(inquiry: QueryResultId) { return this.#history.get(inquiry)?.at(-1); }
 
-  update(handle: ProductionHandle, inquiry: QueryResultId) {
+  readonly #pending = new WeakMap<ProductionHandle, { previous: RecordId | null; body: string; offset: number }>();
+
+  // Page the entire qualified review, including prior attributions. A partial
+  // delivery records just the delivered excerpt and never grants confirmation.
+  update(handle: ProductionHandle, inquiry: QueryResultId, continuation?: number) {
+    const previous = this.current(inquiry)?.id ?? null;
+    const pending = this.#pending.get(handle);
+    if (pending?.previous === previous) {
+      if (continuation !== pending.offset) return { reviewContinuation: pending.offset };
+      return this.#page(handle, inquiry, pending);
+    }
     const review = this.#reviews.get(handle);
     if (!review || review.previous !== (this.current(inquiry)?.id ?? null) || review.last !== handle.deliveries[review.deliveries - 1]) {
-      return { review: this.review(handle, inquiry) };
+      const start = handle.checkpoint();
+      const { acquisitions, ...material } = this.review(handle, inquiry);
+      const body = JSON.stringify(material);
+      if (body.length <= 160_000) return { review: { ...material, acquisitions } };
+      handle.discard(start);
+      this.#reviews.delete(handle);
+      return this.#page(handle, inquiry, { body, previous, offset: 0 });
     }
     const newAdvisories = this.journal.review(handle, inquiry, true);
     return newAdvisories.length ? { newAdvisories } : {};
+  }
+
+  #page(handle: ProductionHandle, inquiry: QueryResultId, pending: { previous: RecordId | null; body: string; offset: number }) {
+    const { previous, body, offset } = pending;
+    const excerpt = body.slice(offset, offset + 100_000);
+    const next = offset + excerpt.length < body.length ? offset + excerpt.length : null;
+    const reviewPage = { offset, excerpt, next, total: body.length };
+    handle.reviewPage(reviewPage);
+    if (next === null) {
+      this.#pending.delete(handle);
+      const deliveries = handle.deliveries;
+      this.#reviews.set(handle, { inquiry, previous, last: deliveries.at(-1)!, deliveries: deliveries.length });
+    } else this.#pending.set(handle, { previous, body, offset: next });
+    return { reviewPage };
   }
 
   review(handle: ProductionHandle, inquiry: QueryResultId) {

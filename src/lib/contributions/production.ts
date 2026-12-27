@@ -181,6 +181,9 @@ export class ProductionHandle {
   get ledger(): ContributionLedger { return this.#ledger; }
   get closed(): boolean { return this.#closed; }
   get deliveries(): readonly Delivery[] { return [...this.#deliveries]; }
+  reviewPage(page: import('./model.js').ReviewPage) {
+    this.forPurposes(['historical-review'], () => this.#record({ kind: 'review-page', page, position: this.#ledger.position }));
+  }
   acquisitionsSince(start: number) {
     return this.#deliveries.slice(start).map(({ kind }, offset) => ({ index: start + offset, kind }));
   }
@@ -468,10 +471,14 @@ export class ProductionHandle {
     this.#record({ kind: 'definition', informand, attribute, position: this.#ledger.position, domain: this.domain });
     return value;
   }
+  #pageRole() {
+    return this.#ledger.maintained ? this.#purposes.join(',') : undefined;
+  }
+
   catalogue(informand: Informand, options: PageRequest = {}, startupLimit?: number) {
     this.#informand(informand);
     const { entries, ...coverage } = this.#catalogues.page(informand, this.domain, this.#ledger.position,
-      options, () => this.#ledger.attributes(informand, this.domain), startupLimit);
+      options, () => this.#ledger.attributes(informand, this.domain), startupLimit, this.#pageRole());
     const compact: string[] = [];
     const definitions = entries.map(value => {
       const definition = catalogueDefinition(value);
@@ -497,7 +504,7 @@ export class ProductionHandle {
     if (page) {
       const { entries: listed, ...coverage } = this.#inventories.page({ scope, inventory }, this.domain, this.#ledger.position, page,
         () => this.#ledger.associations(scope, inventory === 'current-only' ? 'current' : 'all')
-          .filter(entry => this.#allowed(entry.declaration.domain)).map(entry => entry.address));
+          .filter(entry => this.#allowed(entry.declaration.domain)).map(entry => entry.address), undefined, this.#pageRole());
       let delivery: DeliveredInventory = { scope, domain: this.domain, inventory, listed, complete: coverage.complete, coverage };
       // Paging isolates an oversized locator. Preserve its population and next
       // offset while recording the requested scope and only delivered addresses.
