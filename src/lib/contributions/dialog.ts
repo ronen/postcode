@@ -244,7 +244,7 @@ export async function conductDialog(options: DialogOptions): Promise<DialogExecu
   const attempt = recordId(ledger.session, 'production', [operation.method, randomUUID()]);
   const handle = ledger.begin({ producer: { mechanism: 'agentic', method: operation.method, agent: { ...identity } }, invocation: invocation.id, id: attempt });
   const instructions = ledger.maintained ? [operation.objective, operation.guidance,
-    'Confirmation reaffirms the reviewed items and citedItems on fresh evidence. assessment.citations may replace citations for a reviewed item or entry grounds with { target, support: [item address], evidence: [program record handle] }. Supply both lists, empty for removal. Omitted targets keep their reviewed citations. The assessment gives current attribution. Items and declarations retain original citations.',
+    'Confirmation reaffirms the reviewed items and citedItems on fresh evidence. assessment.citations may replace citations for a reviewed or reselected item or entry grounds with { target, support: [item address], evidence: [program record handle] }. Supply both lists, empty for removal. Omitted targets keep their reviewed citations. The assessment gives current attribution. Items and declarations retain original citations.',
     'Use the initial review and any subsequent review updates or newAdvisories. For reports, use the index in the relevant response’s acquisitions list. Each index identifies a delivery in this execution.',
     'Review all bindings, prior entries and advisories. Supply an acknowledged assessment of every resulting value, including empty values and explicit confirmations. Use eligible evidence for judgments. Review, discovery, reports and advice are guidance. Publish once.'].filter(Boolean).join('\n')
     : [dialogInstructions(operation, invocation.domain, options.operations), bookDialogGuidance(ledger, handle, options.operations)].filter(Boolean).join('\n');
@@ -370,10 +370,7 @@ export async function conductDialog(options: DialogOptions): Promise<DialogExecu
     const acquisitions = handle.acquisitionsSince(start);
     return acquisitions.length ? { acquisitions } : {};
   };
-  const brief = (description: string) => {
-    const definition = ledger.establishBrief(handle, description);
-    return handle.definition(definition.informand, definition.key);
-  };
+  const briefDeliveries = new Map<DialogResponse, () => DialogResponse>();
   const contribution = (tool: ContributionTool, roles: readonly DeliveryPurpose[] = ['support'], component?: string,
     startupLimit?: number): DialogResponse => {
     startupAcquisition();
@@ -420,7 +417,7 @@ export async function conductDialog(options: DialogOptions): Promise<DialogExecu
       const value = tool.kind === 'execution-report' ? ledger.report(handle, tool.report)
         : tool.kind === 'reports' ? ledger.reports(handle.domain, tool.selection)
         : tool.kind === 'advise' ? ledger.advise(handle, tool.advice)
-        : tool.kind === 'establish-brief' ? brief(tool.description)
+        : tool.kind === 'establish-brief' ? ledger.establishBrief(handle, tool.description)
         : tool.kind === 'assessment' ? ledger.acquireAssessment(handle, tool.target, purposes.includes('support') ? 'support' : 'guidance')
         : tool.kind === 'discovery' ? handle.discoverScope(tool.scope, { ...(tool.limit === undefined ? {} : { limit: tool.limit }), ...(tool.continuation === undefined ? {} : { continuation: tool.continuation }) })
         : tool.kind === 'register-inquiry' ? registerBookInquiry(ledger, handle, tool.request)
@@ -455,10 +452,25 @@ export async function conductDialog(options: DialogOptions): Promise<DialogExecu
       const next = (response.value as import('./production.js').DeliveredInventory).coverage?.next;
       if (next) reviewCursors.add(next);
     }
-    work?.acquiredContributions(handle.deliveries.slice(start.deliveries), response.tool === 'unavailable' ? response.limitations : [], response.tool !== 'unavailable', purposes);
-    if (response.tool === 'unavailable') work?.withheld(response.limitations.join(' '));
-    if (work) deliveryWork.push(work);
-    return response;
+    const finish = (result: DialogResponse, first: number) => {
+      work?.acquiredContributions(handle.deliveries.slice(first), result.tool === 'unavailable' ? result.limitations : [], result.tool !== 'unavailable', purposes);
+      if (result.tool === 'unavailable') work?.withheld(result.limitations.join(' '));
+      if (work) deliveryWork.push(work);
+      return result;
+    };
+    if (response.tool === 'contribution' && response.kind === 'establish-brief') {
+      // Registration takes effect in order. Stage the returned definition only
+      // after the batch so no subsequent action can use or retain it early.
+      const definition = response.value as ReturnType<ContributionLedger['establishBrief']>;
+      briefDeliveries.set(response, () => {
+        const first = handle.checkpoint().deliveries;
+        return finish(bounded(() => handle.forPurposes(purposes, () => ({
+          ...response, value: handle.definition(definition.informand, definition.key), ...receipts(first),
+        }))), first);
+      });
+      return response;
+    }
+    return finish(response, start.deliveries);
   };
   const evidence = async (query: EvidenceQuery): Promise<DialogResponse> => {
     startupAcquisition();
@@ -836,6 +848,10 @@ export async function conductDialog(options: DialogOptions): Promise<DialogExecu
         }
         responses.push(!tool ? { tool: 'unavailable', limitations: ['Malformed or unsupported tool request; required addresses and fields must have the stated shapes. Paths and arbitrary reads are not permitted.'] }
           : contributionTools.includes(tool.kind) ? contribution(tool as ContributionTool) : await wait(() => evidence(tool as EvidenceQuery)));
+      }
+      if (briefDeliveries.size) {
+        responses = responses.map(response => briefDeliveries.get(response)?.() ?? response);
+        briefDeliveries.clear();
       }
     }
   } catch (error) {

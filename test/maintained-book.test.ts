@@ -3,6 +3,7 @@ import { execFileSync } from 'node:child_process';
 import { cpSync } from 'node:fs';
 import path from 'node:path';
 import test from 'node:test';
+import { investigationBounds } from '../src/lib/investigation/bounds.js';
 import { openApplication } from '../src/lib/application/index.js';
 import { surveyContract } from '../src/lib/contributions/book-organizing.js';
 import { bookAccountResults } from '../src/lib/contributions/book-accounts.js';
@@ -75,11 +76,12 @@ test('application survey recovers progress after interruption and repairs missin
           const acquisition = orientation?.acquisitions?.find(value => value.kind === 'program-evidence')?.index;
           assert.ok(acquisition !== undefined);
           return { kind: 'tools', requests: [
+            { kind: 'establish-brief', description: 'Isolation of mutable state in the counter' },
+            { kind: 'establish-brief', description: 'Ownership of counter initialization' },
             { kind: 'execution-report', report: { kind: 'work-note', text: 'Start with the counter.' } },
             { kind: 'execution-report', report: { kind: 'source-relevance', acquisition, explanation: 'Project orientation identifies candidate modules.' } },
             { kind: 'execution-report', report: { kind: 'book-survey', territory: 'Project modules', perspectives: ['Isolation'],
               limitations: ['No runtime traces.'], acquisitions: [acquisition] } },
-            { kind: 'establish-brief', description: 'Isolation of mutable state in the counter' },
             { kind: 'register-inquiry', request: { operation: 'guide', subjects: [project] } },
           ] };
         }
@@ -102,7 +104,14 @@ test('application survey recovers progress after interruption and repairs missin
     assert.ok(inputs.length >= 2);
     const registered = inputs[1]!.responses;
     assert.deepEqual(registered.map(entry => entry.tool === 'contribution' ? entry.kind : entry.tool),
-      ['execution-report', 'execution-report', 'execution-report', 'establish-brief', 'register-inquiry']);
+      ['establish-brief', 'establish-brief', 'execution-report', 'execution-report', 'execution-report', 'register-inquiry']);
+    const briefs = registered.slice(0, 2).map(response => {
+      assert.equal(response.tool, 'contribution');
+      assert.equal(response.acquisitions![0]!.kind, 'definition');
+      return { inquiry: (response.value as Attribute).maintainer, index: response.acquisitions![0]!.index };
+    });
+    assert.notEqual(briefs[0]!.inquiry, briefs[1]!.inquiry);
+    assert.notEqual(briefs[0]!.index, briefs[1]!.index);
     const nested = inputs.filter(input => input.request.operation === 'organizing-focus');
     assert.equal(nested.length, 2, JSON.stringify(inputs.at(-1)?.responses).slice(0, 600));
     assert.equal(nested[0]!.review!.definitions.length, 2);
@@ -287,4 +296,30 @@ test('interrupting a controlled survey preserves reports and independent registr
   assert.deepEqual(ledger.reports('book', { inquiry: result.id, kind: 'book-survey', after: relevance.position }).entries, [progress]);
   assert.equal(ledger.production(handle.id).deliveries[0]!.purposes[0], 'guidance');
   assert.throws(() => ledger.report(handle, { kind: 'work-note', text: 'Too late' }), /not open/);
+});
+
+test('a stopped survey keeps the registrations and note without exposing undispatched brief definitions', async () => {
+  const { store, evaluation } = await discover(path.join(source, 'tsconfig.json'), [], (store, session) => sessionLedger(store, session, operations));
+  const ledger = sessionLedger(store, evaluation.session);
+  const { invocation } = ledger.invoke(request('book-survey'));
+  const execution = await conductDialog({ ledger, store, invocation: invocation.id, check: async () => {},
+    bounds: { ...investigationBounds, calls: 1 }, operation: { ...operations['book-survey']!, contract: surveyContract },
+    evidence: { lookup: id => store.lookup(id), query: () => ({ status: 'available', selected: [], records: [], limitations: [] }) },
+    agent: { identity: { provider: 'test', model: 'controlled', configuration: {}, origin: 'scripted' },
+      open: () => ({ close() {}, async exchange(input): Promise<DialogReply> {
+        const next = input.review!.acquisitions.at(-1)!.index + 1;
+        return { kind: 'tools', requests: [
+          { kind: 'establish-brief', description: 'Examine mutable state.' },
+          { kind: 'establish-brief', description: 'Examine initialization.' },
+          { kind: 'execution-report', report: { kind: 'source-relevance', acquisition: next, explanation: 'Guessed the next receipt.' } },
+          { kind: 'execution-report', report: { kind: 'work-note', text: 'Requested two briefs.' } },
+        ] };
+      } }) } });
+  assert.equal(execution.outcome.kind, 'limit-stop');
+  const focuses = ledger.questions('organizing-focus');
+  assert.equal(focuses.length, 2);
+  const keys = focuses.flatMap(focus => ledger.responsibilities(focus.result).map(value => value.key)).filter(key => key.startsWith('brief-'));
+  assert.equal(keys.length, 2);
+  assert.ok(!execution.production.deliveries.some(value => value.kind === 'definition' && keys.includes(value.attribute)));
+  assert.deepEqual(ledger.reports('book', { production: execution.production.id }).entries.map(report => report.kind), ['work-note']);
 });
