@@ -88,6 +88,38 @@ assessed empty collections. Immediate mechanical rejections shared the
 registration position. Withdrawal required review and assessment of the
 whole resulting value, including answers. Reuse left it withdrawn.
 
+## Additional controls after the first review
+
+The application survey used the program evidence index returned with
+orientation for both source relevance and survey progress. The nested
+focus received advice based on the delivered brief definition. In a
+separate dialog the survey acquired an assessed brief as guidance and
+advised its maintainer without losing support.
+
+The [dialog controls](../../../test/retained-judgments.test.ts) exercised
+a program read followed by a report or advice in the same batch. The
+host refused the action while delivery was pending. A tool limit left
+no receipt for an undispatched page. Advice after delivery stopped the
+sender with `automatic-settlement-not-implemented`. After the recipient
+disposed of the objection, an ordinary request ran successfully.
+Entry, member and designation reads each prevented publication when
+the source issued a new assessment with the same entries.
+
+In a scripted 20-exchange dialog, one review delivered 50 selected
+items of 300 characters each. Advice registered during exchange 10
+arrived on exchange 11. The production recorded 50 item deliveries
+across the entire dialog. This checks duplication only.
+
+The [Book trial](../../../test/maintained-book.test.ts) continued through
+the architectural account revision. The focus could confirm the standing
+tag definition after acquiring the successor account and replacing the
+citation on the definition's grounds. Its earlier assessment and the
+declaration retained the original attribution. The new assessment
+identified the successor. A separate local citation trial required fresh
+support for an item cited by both a finding and its grounds. With and
+without an assessment, partial retention excluded a claim supported
+only by guidance and the claim depending on it.
+
 ## Limits
 
 These are isolated scripted contracts. The production inference instructions
@@ -107,3 +139,7 @@ transition. Individual incidental findings remain available separately.
 On Node 26.13.0 at `c3c858f7`, `npm run check` passed and `npm test`
 passed all 792 tests with local loopback available. The earlier full run
 passed 791 tests before the explicit interruption control was added.
+
+On 27 December 2026 at `ae995ce3`, the four focused suites passed
+all 65 tests. On Node 26.13.0, `npm run check` passed and `npm test`
+passed all 797 tests with local loopback available.

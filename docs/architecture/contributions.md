@@ -38,6 +38,13 @@ identifies the separate finding producer on its evaluation basis.
 [Assessment history](../../src/lib/contributions/assessment.ts) retains
 the previous assessment identity, scope, grounds, limitations, changes,
 confirmations, selected entries and supporting assessment receipts.
+In controlled dialogs, review supplies the local items cited by the
+selected judgments alongside the entries and their original citations.
+The assessment records the applicable sources for each reaffirmed
+item and each entry's grounds. A maintainer can replace either list
+during confirmation. The original publication remains inspectable.
+Later exchanges deliver new objections. A changed prior assessment
+requires a new review.
 The ledger stages assessments with the proposed contributions and checks
 [eligible citations and current references](../../src/lib/contributions/assessment-evidence.ts)
 before committing. A successful empty answer has an assessment identity.
@@ -47,6 +54,11 @@ binding and an explicit unassessed state.
 The [execution journal](../../src/lib/contributions/execution-journal.ts)
 retains reports and advisories. Independent actions survive interruption.
 Bundled advice and recipient dispositions commit with the assessment.
+The production and delivery index identify each reported acquisition,
+including the query, selected records and limits of a program evidence
+page. Supporting entry deliveries identify the assessment in force and
+supply its scope, grounds, limitations and applicable citations. Losing
+that basis stops the execution and leaves a later request free to retry.
 Pending objections and active review can block supporting access even
 through an uncited acquisition of an empty value. Equivalent renewal,
 complete inventory propagation and refresh are later steps.
