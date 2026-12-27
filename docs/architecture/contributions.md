@@ -27,8 +27,38 @@ supersede that partial use. The policy receives authority over that
 exact prior entry for the acceptance alone. Otherwise an occupied
 concern keeps its use. A partial dependency pass contributes individual
 records but cannot establish the ordered recognition coverage for a
-module. These rules govern organizing uses during the trial. Complete
-assessments remain part of the next slice.
+module. The [mechanical maintainer](../decisions/retained-attribute-maintenance.md#mechanical)
+owns this completion policy. A separate organizer cannot independently
+reinstate a partial use. The controlled revision host binds the designated
+policy to the already assessed inquiry and the exact selected uses.
+The ledger checks the resulting values for every binding including answers.
+The production identifies the actual organizer. The member item still
+identifies the separate finding producer on its evaluation basis.
+
+[Assessment history](../../src/lib/contributions/assessment.ts) retains
+the previous assessment identity, scope, grounds, limitations, changes,
+confirmations, selected entries and supporting assessment receipts.
+The ledger stages assessments with the proposed contributions and checks
+[eligible citations and current references](../../src/lib/contributions/assessment-evidence.ts)
+before committing. A successful empty answer has an assessment identity.
+Capturing an unanswered inquiry before assessment includes the answers
+binding and an explicit unassessed state.
+
+The [execution journal](../../src/lib/contributions/execution-journal.ts)
+retains reports and advisories. Independent actions survive interruption.
+Bundled advice and recipient dispositions commit with the assessment.
+Pending objections and active review can block supporting access even
+through an uncited acquisition of an empty value. Equivalent renewal,
+complete inventory propagation and refresh are later steps.
+
+In the controlled Book trial the application accepts an explicitly
+assembled catalog. Global Book Survey can register an organizing brief
+on the Session book and a prospective page. Registration binds the
+focus and characterization respectively. The focus publishes its brief
+and can establish tags. The host links the focus answer to the resulting
+brief. Characterization can use the exact tag definition in a placement.
+The [trial history and limits](../../records/validation/retained-judgments/advisory-and-assessment.md)
+distinguish the application call from the separate internal executions.
 
 The ledger checks every proposed entry and displacement against the
 prior standing and the whole pool. Read-only selection captures bindings
