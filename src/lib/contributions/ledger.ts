@@ -159,6 +159,11 @@ export class ContributionLedger {
     return this.#journal.history(inquiry, domain, after, limit);
   }
 
+  assessmentRole(handle: ProductionHandle, target: Advice['target']) {
+    this.#owns(handle);
+    return this.#journal.role(handle, target);
+  }
+
   acquireAssessment(handle: ProductionHandle, target: Advice['target'], role: 'guidance' | 'support') {
     this.#owns(handle);
     return this.#journal.acquire(handle, target, role === 'support');
@@ -173,7 +178,7 @@ export class ContributionLedger {
 
   checkSupport(handle: ProductionHandle) { this.#journal.checkSupport(handle); }
   checkDelivery(handle: ProductionHandle, entry: AssociationAddress) {
-    if (this.maintained && handle.invocation) this.#journal.checkEntry(handle, entry);
+    if (this.maintained && handle.invocation) return this.#journal.checkEntry(handle, entry);
   }
 
   assessments(inquiry: QueryResultId) { return this.#assessments.history(inquiry); }
@@ -197,6 +202,12 @@ export class ContributionLedger {
     const inquiry = handle.invocation ? this.invocation(handle.invocation).result : this.#delegation(handle)?.inquiry;
     if (!this.maintained || !inquiry) return deny('Review requires a maintaining inquiry');
     return this.#assessments.review(handle, inquiry);
+  }
+
+  reviewUpdate(handle: ProductionHandle) {
+    this.#owns(handle);
+    if (!this.maintained || !handle.invocation) return deny('Review requires a maintaining inquiry');
+    return this.#assessments.update(handle, this.invocation(handle.invocation).result);
   }
 
   readonly #methodContracts = new Map<string, InvestigationContract>();

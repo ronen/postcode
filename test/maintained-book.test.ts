@@ -8,6 +8,7 @@ import { surveyContract } from '../src/lib/contributions/book-organizing.js';
 import { bookAccountResults } from '../src/lib/contributions/book-accounts.js';
 import type { Attribute } from '../src/lib/contributions/attributes.js';
 import { binding } from '../src/lib/contributions/assessment.js';
+import { conductDialog } from '../src/lib/contributions/dialog.js';
 import type { DialogAgent, DialogInput, DialogReply } from '../src/lib/contributions/dialog.js';
 import type { ContributionOperationCatalog } from '../src/lib/contributions/operations.js';
 import type { InvocationRequest, SubmittedInvestigram, BookRole } from '../src/lib/contributions/model.js';
@@ -50,8 +51,10 @@ test('application survey recovers progress after interruption and repairs missin
     open() {
       const attempt = ++run;
       let turn = 0;
+      let definitions: readonly Attribute[] = [];
       return { close() {}, async exchange(input): Promise<DialogReply> {
         inputs.push(input);
+        if (input.review) definitions = input.review.definitions;
         if (input.request.operation === 'organizing-focus') {
           if (!turn++) return { kind: 'tools', requests: [{ kind: 'evaluate', fresh: true,
             request: { operation: 'organizing-focus', result: input.request.result, subjects: [] } }] };
@@ -63,19 +66,24 @@ test('application survey recovers progress after interruption and repairs missin
             const established = input.responses.find(response => response.tool === 'contribution' && response.kind === 'establish-brief');
             if (established?.tool !== 'contribution') return { kind: 'ended' };
             const focus = (established.value as Attribute).maintainer;
-            return { kind: 'tools', requests: [{ kind: 'evaluate', request: { operation: 'organizing-focus', result: focus, subjects: [] } }] };
+            return { kind: 'tools', requests: [
+              { kind: 'advise', advice: { target: binding(established.value as Attribute), grounds: 'Check lifetime as well as ownership.' } },
+              { kind: 'evaluate', request: { operation: 'organizing-focus', result: focus, subjects: [] } }] };
           }
           if (turn++) return { kind: 'ended' };
+          const orientation = input.responses.find(value => value.tool === 'evidence');
+          const acquisition = orientation?.acquisitions?.find(value => value.kind === 'program-evidence')?.index;
+          assert.ok(acquisition !== undefined);
           return { kind: 'tools', requests: [
             { kind: 'execution-report', report: { kind: 'work-note', text: 'Start with the counter.' } },
-            { kind: 'execution-report', report: { kind: 'source-relevance', acquisition: 0, explanation: 'Project orientation identifies candidate modules.' } },
+            { kind: 'execution-report', report: { kind: 'source-relevance', acquisition, explanation: 'Project orientation identifies candidate modules.' } },
             { kind: 'execution-report', report: { kind: 'book-survey', territory: 'Project modules', perspectives: ['Isolation'],
-              limitations: ['No runtime traces.'], acquisitions: [0] } },
+              limitations: ['No runtime traces.'], acquisitions: [acquisition] } },
             { kind: 'establish-brief', description: 'Isolation of mutable state in the counter' },
             { kind: 'register-inquiry', request: { operation: 'guide', subjects: [project] } },
           ] };
         }
-        const assessment = { previous: null, acknowledged: true, values: turn++ ? input.review!.definitions.map(definition => ({
+        const assessment = { previous: null, acknowledged: true, values: turn++ ? definitions.map(definition => ({
           target: binding(definition), scope: 'Project', grounds: 'Only the module inventory was examined.', limitations: ['No runtime traces.'], confirm: [],
         })) : [] };
         return { kind: 'submit', contribution: { assessment, investigrams: [{ key: 'work', qualification: caveat,
@@ -98,6 +106,8 @@ test('application survey recovers progress after interruption and repairs missin
     const nested = inputs.filter(input => input.request.operation === 'organizing-focus');
     assert.equal(nested.length, 2, JSON.stringify(inputs.at(-1)?.responses).slice(0, 600));
     assert.equal(nested[0]!.review!.definitions.length, 2);
+    assert.equal(nested[0]!.review!.advisories[0]!.grounds, 'Check lifetime as well as ownership.');
+    assert.equal(nested[1]!.review, undefined);
     const refusal = nested[1]!.responses[0]!;
     assert.equal(refusal.tool, 'evaluation');
     assert.equal(refusal.report.disposition, 'declined');
@@ -110,6 +120,11 @@ test('application survey recovers progress after interruption and repairs missin
     assert.ok(reports?.tool === 'contribution');
     assert.deepEqual((reports.value as { entries: { kind: string }[] }).entries.map(report => report.kind),
       ['work-note', 'source-relevance', 'book-survey']);
+    const orientation = inputs[0]!.responses.find(value => value.tool === 'evidence')!.acquisitions![0]!;
+    const history = (reports.value as { entries: { acquisition?: number; acquisitions?: number[] }[] }).entries;
+    assert.equal(history[1]!.acquisition, orientation.index);
+    assert.deepEqual(history[2]!.acquisitions, [orientation.index]);
+    assert.equal(inputs[start + 1]!.review, undefined);
     assert.equal(inputs[start + 1]!.responses[0]!.tool, 'invalid-submission');
     assert.equal(result.kind, 'answer');
     assert.equal(run, 3);
@@ -193,6 +208,26 @@ test('one survey registers independent architectural, focus and characterization
   assert.equal(ledger.assessment(node)!.support[0]!.inquiry, focus);
   assert.equal(ledger.assessment(focus)!.support[0]!.inquiry, author);
   ledger.abandon(survey, 'Independent work survives.');
+
+  const inputs: DialogInput[] = [];
+  const result = await conductDialog({ ledger, store, evidence: { lookup: id => store.lookup(id),
+    query: () => ({ status: 'available', selected: [], records: [], limitations: [] }) },
+    operation: { ...operations['book-survey']!, contract: surveyContract },
+    invocation: ledger.invoke(request('book-survey'), { fresh: true }).invocation.id, check: async () => {},
+    agent: { identity: { provider: 'test', model: 'controlled', configuration: {}, origin: 'scripted' },
+      open: () => ({ close() {}, async exchange(input): Promise<DialogReply> {
+        inputs.push(input);
+        if (inputs.length === 1) return { kind: 'tools', requests: [{ kind: 'assessment', target: binding(brief) }] };
+        if (inputs.length === 2) return { kind: 'tools', requests: [{ kind: 'advise',
+          advice: { target: binding(brief), grounds: 'Explain the limits of isolation.' } }] };
+        return { kind: 'ended' };
+      } }) } });
+  const read = inputs[1]!.responses[0]!;
+  assert.equal(read.tool, 'contribution');
+  assert.deepEqual(read.purposes, ['guidance']);
+  assert.equal(ledger.advisoryHistory(focus, 'book').entries[0]!.advisory.assessment, ledger.assessment(focus)!.id);
+  assert.equal(inputs.length, 3);
+  assert.ok(result.production.deliveries.some(value => value.kind === 'program-evidence' && value.query.kind === 'orientation'));
 });
 
 test('interrupting a controlled survey preserves reports and independent registration without an assessment', async () => {

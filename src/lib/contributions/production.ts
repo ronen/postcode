@@ -106,6 +106,7 @@ interface MemberInconsistencies {
 }
 export interface DeliveredAssociation {
   readonly maintainer?: QueryResultId;
+  readonly assessment?: { readonly id: RecordId; readonly scope: string; readonly grounds: string; readonly limitations: readonly string[] };
   readonly address: AssociationAddress;
   readonly declaration: AssociationDeclaration;
   /** The exact question designated by this use, which may differ from its producer’s question. */
@@ -226,7 +227,6 @@ export class ProductionHandle {
   /** The record is an owned immutable capture of what arrived; later changes to a caller's objects cannot rewrite it. */
   #record(delivery: DeliveryRecord): void {
     if (this.#closed) throw new Error('Production has concluded');
-    if (delivery.kind === 'association' && this.#purposes.includes('support')) this.#ledger.checkDelivery(this, delivery.association);
     this.#deliveries.push(this.#ledger.capture({ ...delivery, purposes: this.#purposes }));
   }
 
@@ -252,6 +252,12 @@ export class ProductionHandle {
     this.#deliveries.length = Math.min(this.#deliveries.length, checkpoint.deliveries);
     this.#evidence.clear();
     checkpoint.evidence.forEach(id => this.#evidence.add(id));
+  }
+
+  programEvidence(query: import('../evidence-access.js').EvidenceQuery, { records, ...response }: import('../evidence-access.js').EvidenceResponse) {
+    const ids = records.map(record => record.id);
+    this.supplied(ids);
+    if (this.#ledger.maintained) this.#record({ kind: 'program-evidence', position: this.#ledger.position, query, records: ids, response });
   }
 
   /** Register program evidence actually supplied to, or acquired as the source basis of, this production. */
@@ -420,11 +426,13 @@ export class ProductionHandle {
     const disclosed = status.standing.displacedBy.filter(change => this.#allowed(this.#ledger.declaration(change).domain));
     const withheldCount = original.membership.length - status.membership.length + original.producing.length - status.producing.length
       + status.standing.displacedBy.length - disclosed.length;
+    const assessment = this.#purposes.includes('support') ? this.#ledger.checkDelivery(this, address) : undefined;
     this.#record({ kind: 'association', position: this.#ledger.position, association: address, disclosed,
+      ...(assessment ? { assessment: assessment.id } : {}),
       causes: changes([...status.membership, ...status.producing]) });
     const displacements = disclosed.map(change => this.#change(change));
     const content = options.content ? declaration.members.flatMap(member => member.kind === 'item' ? [this.#item(member.item, address, undefined)] : []) : [];
-    return { address, declaration, ...(this.#ledger.maintained ? { maintainer: this.#ledger.entryAttribute(address).maintainer! } : {}),
+    return { address, declaration, ...(assessment ? { assessment } : {}), ...(this.#ledger.maintained ? { maintainer: this.#ledger.entryAttribute(address).maintainer! } : {}),
       question: declaration.target.kind === 'result' ? originatingQuestion(this.#ledger, this.#ledger.result(declaration.target.result).origin) : null, owner, status, displacements, content, memberInconsistencies,
       withheld: [...(withheldCount ? [`${withheldCount} book-domain change or cause details withheld.`] : []),
         ...(metadataWithheld ? [withheldMetadata] : [])],

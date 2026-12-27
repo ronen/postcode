@@ -278,6 +278,8 @@ export interface NoticeRoutes {
   readonly withheldRoutes?: number;
 }
 export type DeliveryRecord =
+  | { readonly kind: 'program-evidence'; readonly position: number; readonly query: import('../evidence-access.js').EvidenceQuery;
+      readonly records: readonly RecordId[]; readonly response: Omit<import('../evidence-access.js').EvidenceResponse, 'records'> }
   | { readonly kind: 'references'; readonly position: number; readonly page: ReferencePage }
   | (NoticeRoutes & { readonly kind: 'establishment-notice'; readonly position: number; readonly change: EstablishmentAddress })
   | { readonly kind: 'attribute-catalogue'; readonly informand: Informand; readonly position: number; readonly domain: InvestigationDomain;
@@ -295,7 +297,7 @@ export type DeliveryRecord =
      */
     readonly excerpt: { readonly deliveredCharacters: number; readonly omittedCharacters: number } | null;
     readonly causes: readonly ChangeAddress[] }
-  | { readonly kind: 'association'; readonly position: number; readonly association: AssociationAddress;
+  | { readonly kind: 'association'; readonly position: number; readonly association: AssociationAddress; readonly assessment?: RecordId;
     /** Displacements already accepted and disclosed with this delivery. */
     readonly disclosed: readonly DeclarationAddress[]; readonly causes: readonly ChangeAddress[] }
   | { readonly kind: 'declaration'; readonly position: number; readonly declaration: DeclarationAddress; readonly causes: readonly ChangeAddress[] }
@@ -337,6 +339,8 @@ export interface PartialRetention {
 
 /** A retained terminal failure, independent of an evaluator's disposable reporting cache. */
 export type ProductionFailure =
+  | { readonly kind: 'requires-reassessment-of-support'; readonly reason: 'automatic-settlement-not-implemented' | 'assessment-changed';
+      readonly inquiry: QueryResultId; readonly acquisition: number; readonly assessment: RecordId }
   | { readonly kind: 'contract-shortfall'; readonly problems: readonly SubmissionProblem[] }
   | { readonly kind: 'limit-stop' | 'shared-stop' | 'investigation-failure'; readonly reason: string }
   | { readonly kind: 'invalid-submission'; readonly problems: readonly string[]; readonly category?: 'authority' }

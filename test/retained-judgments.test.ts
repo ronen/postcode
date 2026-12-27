@@ -8,6 +8,10 @@ import { captureInvestigations } from '../src/lib/contributions/investigations.j
 import { ContributionLedger } from '../src/lib/contributions/ledger.js';
 import { InvalidAcquisition, InvalidContribution, UnauthorizedContribution } from '../src/lib/contributions/model.js';
 import type { InvocationRequest, SubmittedDeclaration, SubmittedInvestigram } from '../src/lib/contributions/model.js';
+import { contributionEvaluation } from '../src/lib/contributions/evaluation.js';
+import type { DialogInput, DialogReply } from '../src/lib/contributions/dialog.js';
+import { InvestigationUsage } from '../src/lib/investigation/usage.js';
+import { investigationBounds } from '../src/lib/investigation/bounds.js';
 import { attemptAnswers } from '../src/lib/contributions/outcomes.js';
 import type { Referent } from '../src/lib/contributions/referents.js';
 import { MemoryProgramRecordStore } from '../src/lib/memory-store.js';
@@ -436,7 +440,10 @@ test('unassessed bindings receive independent advice, bundled advice commits onc
   const responses = [{ advisory: history.entries[0]!.advisory.id, outcome: 'accept', reason: 'Considered the requested issue.' }];
   const finish = () => ledger.accept([{ production: reader, contribution: { investigrams: [], assessment: { ...proposal, responses } } }]);
   assert.throws(finish, /Review newly received/);
-  ledger.review(reader);
+  const count = reader.deliveries.length;
+  assert.deepEqual(ledger.reviewUpdate(reader), { newAdvisories: [history.entries[0]!.advisory] });
+  assert.deepEqual(ledger.reviewUpdate(reader), {});
+  assert.equal(reader.deliveries.length, count);
   finish();
   assert.equal(ledger.assessments(result).length, 1);
   const book = ledger.begin({ producer: agentic(), invocation: ledger.invoke(request('guide')).invocation.id });
@@ -465,6 +472,7 @@ test('uncited acquisition of an assessed empty value prevents downstream corrobo
   const fresh = ledger.begin({ producer: agentic(), invocation: ledger.invoke(request('survey'), { fresh: true }).invocation.id });
   const downstream = { informand: child.result, attribute: 'answers' };
   assert.throws(() => ledger.acquireAssessment(fresh, downstream, 'support'), InvalidAcquisition);
+  assert.equal(ledger.assessmentRole(fresh, downstream), 'guidance');
   assert.deepEqual(ledger.acquireAssessment(fresh, downstream, 'guidance').path, [child.result, result]);
   ledger.abandon(fresh, 'No evidence for a change');
   assert.equal(capture().id, empty.id);
@@ -490,4 +498,87 @@ test('a guidance citation, an incomplete receipt and circular local citations ca
   ledger.acquireAssessment(handle, entry, 'support');
   publish();
   assert.ok(ledger.assessment(peer.result));
+});
+
+test('every supporting entry route checks the assessment delivered even when membership still stands', () => {
+  for (const route of ['entry', 'member', 'designations']) {
+    const { ledger, result, entry, item } = populated();
+    const peer = ledger.begin({ producer: agentic(), invocation: ledger.invoke(request('peer')).invocation.id });
+    const original = ledger.assessment(result)!;
+    const received = route === 'entry' ? peer.association(entry) : route === 'member' ? peer.member(entry, item).association
+      : peer.designations(result)[0]!;
+    assert.equal(received.assessment!.id, original.id);
+    assert.equal(received.assessment!.grounds, original.values[0]!.grounds);
+    assert.deepEqual(received.assessment!.limitations, ['Fixture only']);
+    const proposal = assess(peer, [], 'The delivered grounds suffice.');
+    const fresh = ledger.begin({ producer: agentic(), invocation: ledger.invoke(request('survey'), { fresh: true }).invocation.id });
+    const change = assess(fresh, [], 'The recovery account excludes concurrent changes.');
+    ledger.accept([{ production: fresh, contribution: { investigrams: [], assessment: change } }]);
+    assert.equal(ledger.standing(received.address).state, 'standing');
+    assert.throws(() => ledger.accept([{ production: peer, contribution: { investigrams: [], assessment: proposal } }]),
+      /Previously delivered support needs reassessment/);
+    ledger.abandon(peer, 'Support changed');
+  }
+});
+
+test('pending program reads cannot authorize independent actions or strand a stopped execution', async () => {
+  for (const stop of ['limit', 'advice']) {
+    const { ledger, store, entry, result } = populated();
+    const inputs: DialogInput[] = [];
+    const advice = { kind: 'advise', advice: { target: entry, grounds: 'Check the recovery scope.' } };
+    const note = { kind: 'execution-report', report: { kind: 'work-note', text: 'Undelivered read' } };
+    let runs = 0;
+    const evaluator = contributionEvaluation(store, ledger, { lookup: id => store.lookup(id),
+      query: () => ({ status: 'available', records: [store.get(session)], selected: [session], limitations: [] }) },
+    new InvestigationUsage(), { bounds: { ...investigationBounds, toolCalls: stop === 'limit' ? 3 : 10 },
+      agent: { identity: { provider: 'test', model: 'controlled', origin: 'scripted', configuration: {} },
+        open() {
+          runs++;
+          return { close() {}, async exchange(input): Promise<DialogReply> {
+            inputs.push(input);
+            if (runs > 1) return { kind: 'submit', contribution: { investigrams: [], assessment: {
+              previous: null, acknowledged: true, values: [{ target: { informand: input.request.result, attribute: 'answers' },
+                confirm: [], scope: 'Fixture', limitations: [], grounds: 'No further conclusion.' }] } } };
+            if (inputs.length === 1) return { kind: 'tools', requests: [{ kind: 'assessment', target: entry }] };
+            if (inputs.length === 2) return { kind: 'tools', requests: [{ kind: 'modules' }, stop === 'limit' ? note : advice,
+              ...(stop === 'limit' ? [note] : [])] };
+            return { kind: 'tools', requests: [advice] };
+          } };
+        } } }, async () => {}, new AbortController().signal);
+    const evaluate = () => evaluator.evaluate(request('peer'), { ...investigations.peer, subject: 'project',
+      method: 'test/peer@1', objective: 'Review recovery.' }, null, { subject: session });
+    const first = await evaluate();
+    const stopped = first.execution!;
+    assert.ok(stopped.production.concluded !== null);
+    assert.equal(inputs[1]!.review, undefined);
+    assert.deepEqual(ledger.reports('architecture').entries, []);
+    if (stop === 'limit') {
+      assert.equal(stopped.outcome.kind, 'limit-stop');
+      assert.deepEqual(stopped.production.evidence, []);
+      assert.ok(!stopped.production.deliveries.some(value => value.kind === 'program-evidence'));
+      assert.equal(ledger.advisoryHistory(result, 'architecture').entries.length, 0);
+      continue;
+    }
+    assert.equal(inputs[2]!.responses[1]!.tool, 'unavailable');
+    const page = inputs[2]!.responses[0]!;
+    assert.equal(page.tool, 'evidence');
+    const receipt = stopped.production.deliveries[page.acquisitions![0]!.index]!;
+    assert.equal(receipt.kind, 'program-evidence');
+    assert.equal(receipt.query.kind, 'modules');
+    assert.deepEqual(receipt.records, [session]);
+    assert.equal(stopped.outcome.kind, 'requires-reassessment-of-support');
+    assert.equal(stopped.outcome.reason, 'automatic-settlement-not-implemented');
+    assert.equal(stopped.outcome.inquiry, result);
+    const fresh = ledger.begin({ producer: agentic(), invocation: ledger.invoke(request('survey'), { fresh: true }).invocation.id });
+    const proposal = assess(fresh, [], 'The qualification suffices.');
+    const responses = ledger.review(fresh).advisories.map(value => ({ advisory: value.id, outcome: 'reject', reason: 'Already qualified.' }));
+    assert.equal(responses.length, 1);
+    ledger.accept([{ production: fresh, contribution: { investigrams: [], assessment: { ...proposal, responses } } }]);
+    const retry = await evaluate();
+    assert.equal(retry.reused, false);
+    assert.equal(retry.execution!.outcome.kind, 'accepted');
+    const reader = ledger.begin({ producer: agentic(), invocation: ledger.invoke(request('required')).invocation.id });
+    ledger.acquireAssessment(reader, { informand: retry.result, attribute: 'answers' }, 'support');
+    ledger.abandon(reader, 'Done');
+  }
 });

@@ -75,6 +75,15 @@ export class AssessmentHistory {
   history(inquiry: QueryResultId): readonly Assessment[] { return [...(this.#history.get(inquiry) ?? [])]; }
   current(inquiry: QueryResultId) { return this.#history.get(inquiry)?.at(-1); }
 
+  update(handle: ProductionHandle, inquiry: QueryResultId) {
+    const review = this.#reviews.get(handle);
+    if (!review || review.previous !== (this.current(inquiry)?.id ?? null) || review.last !== handle.deliveries[review.deliveries - 1]) {
+      return { review: this.review(handle, inquiry) };
+    }
+    const newAdvisories = this.journal.review(handle, inquiry, true);
+    return newAdvisories.length ? { newAdvisories } : {};
+  }
+
   review(handle: ProductionHandle, inquiry: QueryResultId) {
     const assessment = this.current(inquiry) ?? null;
     const responsibilities = this.ledger.responsibilities(inquiry);
