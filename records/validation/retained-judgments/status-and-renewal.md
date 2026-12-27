@@ -115,3 +115,21 @@ The real-agent comparison of confirmations, changed referents, citation
 choices, repairs, source-relevance notes and acquisition costs remains
 open. The controlled runs do not establish live instruction adequacy.
 No production switch or review-gate conclusion is implied.
+
+## Offline verification
+
+On Node 26.13.0 at `61a27c87`, `npm run check` passed and `npm test`
+passed all 813 tests with local listener access. The focused selection
+passed 81 tests. After building, reproduce it with the following command.
+
+```sh
+node --test _build/test/retained-judgments.test.js _build/test/maintained-book.test.js _build/test/dependencies.test.js _build/test/contribution-modules.test.js
+```
+
+The family inventory check started empty. Two new tags caused one
+family registration and two membership changes. A replacement definition
+kept its tag in the family. The survey received family membership as
+guidance. The projection check followed N's selected placement through D
+to F's new citation. The earlier capture still resolved the earlier
+credit. A separate source-report check verified the original delivery
+index and refused access across the Domain boundary.
