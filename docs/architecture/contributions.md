@@ -128,6 +128,16 @@ The survey can inspect placement and global coverage as guidance while
 the calling characterization and global survey are active. Both surveys
 start with their own `book-survey` progress reports, including reports
 from interrupted attempts. Other reports remain available on request.
+Both surveys use the same default time and tool allowances.
+
+An investigator can advise on a particular entry received through an
+assessment, including in a whole value preview or an assessed member
+excerpt. The receipt identifies the delivered range, any excerpts and
+the members whose content was omitted. An entry alone cannot establish
+receipt of the collection assessment. When a report or registration
+succeeds but the full reply exceeds the delivery bound, the investigator
+receives a compact acknowledgment. An omitted definition supplies no
+acquisition.
 
 An evaluation request can include independent advice. The host registers
 it first and checks the sender's support and remaining allowance again
@@ -135,11 +145,17 @@ before evaluating the recipient. The two outcomes are separate. A new
 objection reaching a waiting caller is part of its next review. A final
 publication can instead include advice referring to a tag established in
 that publication. Rejection leaves both proposals unapplied. History can
-resume after a particular advisory even when several share a position.
+resume after a particular advisory even when several share a position. History
+distinguishes the outcome for each objection from the changes made in
+the assessment that disposed of it.
 
 A characterization maintains its own collection of whole relationships.
 Each entry includes its owning node as one endpoint. Either endpoint
 can be the broader one. Endpoint inspection includes inbound links.
+Inspection by endpoint or tag identifies the responsible investigator,
+qualifications and status of each match. It pages unassessed nodes
+alongside matches from the same capture. The match count can be zero
+while assessment coverage is incomplete.
 The page map captures standing links between PageNodes, keeping distinct
 uses and their exact owners. The [controlled placement rule](../plans/retained-judgments.md#placement-fixture)
 stages host advisories with a change to assignments or relationships.
