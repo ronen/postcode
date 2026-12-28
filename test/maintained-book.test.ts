@@ -3,7 +3,7 @@ import { execFileSync } from 'node:child_process';
 import { cpSync } from 'node:fs';
 import path from 'node:path';
 import test from 'node:test';
-import { investigationBounds } from '../src/lib/investigation/bounds.js';
+import { investigationBounds, operationBounds, organizingBounds } from '../src/lib/investigation/bounds.js';
 import { selectContributionAnswer } from '../src/lib/contributions/answers.js';
 import { bookAccess } from '../src/lib/application/book.js';
 import { openApplication } from '../src/lib/application/index.js';
@@ -749,6 +749,14 @@ test('whole links project by owning endpoint and only accepted placement changes
   ledger.abandon(survey, 'End of placement fixture');
 });
 
+test('local and global exploration have the same default limits and honor supplied limits', () => {
+  for (const operation of ['book-survey', 'local-book-survey']) {
+    assert.deepEqual(operationBounds(operation), organizingBounds);
+    assert.equal(operationBounds(operation, investigationBounds), investigationBounds);
+  }
+  assert.equal(operationBounds('node-characterization'), investigationBounds);
+});
+
 test('a local survey can advise a suspended characterization before any page or global answer exists', async t => {
   const root = temporaryDirectory(t, 'postcode-local-');
   cpSync(source, root, { recursive: true });
@@ -815,6 +823,8 @@ test('a local survey can advise a suspended characterization before any page or 
     const local = calls.filter(input => input.request.operation === 'local-book-survey');
     const caller = calls.filter(input => input.request.operation === 'node-characterization');
     assert.equal(local.length, 2, JSON.stringify(calls.at(-1)?.responses).slice(0, 500));
+    assert.ok(local[0]!.remaining.toolCalls > investigationBounds.toolCalls);
+    assert.ok(local[0]!.remaining.milliseconds > investigationBounds.milliseconds);
     assert.equal(local[0]!.review!.advisories[0]!.grounds, 'Check recovery context for the prospective page.');
     assert.ok(local[0]!.responses.filter(r => r.tool === 'contribution' && r.kind === 'assessment')
       .every(r => r.tool === 'contribution' && r.purposes?.[0] === 'guidance'));
