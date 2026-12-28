@@ -162,6 +162,20 @@ export class ProductionHandle {
   readonly #evidence = new Set<RecordId>();
   #acceptedInputs: { readonly deliveries: number; readonly evidence: readonly RecordId[] } = { deliveries: 0, evidence: [] };
   #closed = false;
+  // Track the exact end of each assessed use, including its selected member
+  // and any accompanying disclosures. Withholding can renumber both ends.
+  readonly #entryEnds = new WeakMap<Delivery, Delivery>();
+
+  assessedEntry(address: AssociationAddress) {
+    const first = this.#deliveries.findLastIndex(value => value.kind === 'association' && value.assessment
+      && addressKey(value.association) === addressKey(address));
+    const entry = this.#deliveries[first];
+    if (entry?.kind !== 'association' || !entry.assessment) return;
+    const last = this.#entryEnds.get(entry);
+    const acquisition = last && this.#deliveries.indexOf(last, first);
+    if (acquisition === undefined || acquisition < 0) return;
+    return { first, acquisition, assessment: entry.assessment };
+  }
   #purposes: readonly DeliveryPurpose[] = ['support'];
 
   /** Only host orchestration assigns purposes. Nested deliveries inherit the same contract. */
@@ -414,10 +428,13 @@ export class ProductionHandle {
       && member.item.investigram === address.investigram && member.item.item === address.item)) throw new InvalidAcquisition('Item is not a member of the stated entry.');
     this.#access(this.#ledger.item(address).domain);
     // A failed item selection must also discard the entry and any displacement grounds.
-    return this.#atomic(() => ({
-      association: this.association(route),
-      item: this.#item(address, { investigram: route.investigram, declaration: route.declaration }, options.excerptCharacters, options.component),
-    }));
+    return this.#atomic(() => {
+      const first = this.#deliveries.length;
+      const association = this.association(route);
+      const item = this.#item(address, { investigram: route.investigram, declaration: route.declaration }, options.excerptCharacters, options.component);
+      if (association.assessment) this.#entryEnds.set(this.#deliveries[first]!, this.#deliveries.at(-1)!);
+      return { association, item };
+    });
   }
 
   #change(change: DeclarationAddress): DeliveredChange {
@@ -458,12 +475,16 @@ export class ProductionHandle {
     const disclosed = status.standing.displacedBy.filter(change => this.#allowed(this.#ledger.declaration(change).domain));
     const withheldCount = original.membership.length - status.membership.length + original.producing.length - status.producing.length
       + status.standing.displacedBy.length - disclosed.length;
-    const assessment = this.#purposes.includes('support') ? this.#ledger.checkDelivery(this, address) : undefined;
+    const first = this.#deliveries.length;
+    const support = this.#purposes.includes('support');
+    const assessment = support || this.#purposes.includes('fixed-examination')
+      ? this.#ledger.checkDelivery(this, address, support) : undefined;
     this.#record({ kind: 'association', position: this.#ledger.position, association: address, disclosed,
       ...(assessment ? { assessment: assessment.id } : {}),
       causes: changes([...status.membership, ...status.producing]) });
     const displacements = disclosed.map(change => this.#change(change));
     const content = options.content ? declaration.members.flatMap(member => member.kind === 'item' ? [this.#item(member.item, address, undefined)] : []) : [];
+    if (assessment) this.#entryEnds.set(this.#deliveries[first]!, this.#deliveries.at(-1)!);
     return { address, declaration, ...(assessment ? { assessment } : {}), ...(this.#ledger.maintained ? { maintainer: this.#ledger.entryAttribute(address).maintainer! } : {}),
       question: declaration.target.kind === 'result' ? originatingQuestion(this.#ledger, this.#ledger.result(declaration.target.result).origin) : null, owner, status, displacements, content, memberInconsistencies,
       withheld: [...(withheldCount ? [`${withheldCount} book-domain change or cause details withheld.`] : []),

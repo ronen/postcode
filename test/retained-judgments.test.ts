@@ -1343,3 +1343,68 @@ test('advice arriving during submission is delivered before publication without 
   assert.equal(execution.outcome.kind, 'accepted');
   assert.equal(execution.outcome.repairs, 0);
 });
+
+test('an assessed cancellation excerpt identifies the exact use and discloses unread material after an oversized read fails', async () => {
+  const state = setup();
+  const { ledger, work, target, result } = state;
+  const body = { text: 'Cancellation always prevents publication. ' + 'x'.repeat(71_600) + 'Exception after finalization.' };
+  const first = submit(ledger, agentic(), [{ ...work, items: [{ key: 'account', type: 'prose', body },
+    { key: 'detail', type: 'prose', body: { text: 'An exception applies.' } }],
+    declarations: [{ key: 'answer', operation: 'add', target, grounds, members: [account,
+      { kind: 'item', item: { investigram: { local: 'work' }, item: 'detail' } }] }] }], { invocation: state.invocation });
+  const entry = first.use('work', 'answer'), item = first.item('work', 'account');
+  const advice = { kind: 'advise', advice: { target: entry, grounds: 'The opening guarantee needs a qualification.' } };
+  const execution = await peerDialog(state, (input, turn) => {
+    if (turn === 1) return { kind: 'tools', requests: [{ kind: 'assessment', target: entry }] };
+    if (turn === 2) {
+      assert.equal(input.responses[0]!.tool, 'unavailable');
+      return { kind: 'tools', requests: [advice, { kind: 'item', item, excerptCharacters: 3500 }] };
+    }
+    if (turn === 3) {
+      assert.deepEqual(input.responses.map(r => r.tool), ['unavailable', 'contribution']);
+      return { kind: 'tools', requests: [advice, { kind: 'member', entry, item, excerptCharacters: 3500 }] };
+    }
+    assert.equal(turn, 4);
+    assert.deepEqual(input.responses.map(r => r.tool), ['unavailable', 'contribution']);
+    return { kind: 'tools', requests: [advice] };
+  });
+  assert.equal(execution.outcome.kind, 'requires-reassessment-of-support');
+  const reader = ledger.begin({ producer: agentic(), invocation: state.invocation });
+  const review = ledger.review(reader);
+  assert.equal(review.advisories.length, 1);
+  const objection = review.advisories[0]!;
+  assert.deepEqual(objection.target, entry);
+  assert.equal(objection.assessment, ledger.assessment(result)!.id);
+  const { first: start, last, excerpts, omittedMembers } = objection.receipt!;
+  assert.deepEqual(execution.production.deliveries.slice(start, last + 1).map(d => d.kind), ['association', 'item']);
+  assert.equal(excerpts.length, 1);
+  assert.equal(excerpts[0]!.text, JSON.stringify(body).slice(0, 3500));
+  assert.deepEqual(excerpts[0]!.excerpt, { deliveredCharacters: 3500, omittedCharacters: JSON.stringify(body).length - 3500 });
+  assert.deepEqual(omittedMembers, [{ entry, member: { kind: 'item', item: first.item('work', 'detail') } }]);
+  ledger.abandon(reader, 'Review receipt checked');
+});
+
+test('assessment delivery permits exact entry advice without promoting an excerpt to collection coverage', () => {
+  const { ledger, attribute, members, item, publish, answer, entry, result } = populated();
+  const notes = attribute('notes');
+  const note = publish([{ key: 'note', operation: 'add', target: notes, members, grounds }]).use('revision', 'note');
+  const collection = { informand: notes.entity, attribute: notes.attribute };
+  const reader = ledger.begin({ producer: agentic(), invocation: ledger.invoke(request('peer')).invocation.id });
+  const advise = (target: typeof note | typeof collection) => ledger.advise(reader, { target, grounds: grounds.text }).advisory;
+  const checkpoint = reader.checkpoint();
+  reader.member(note, item, { excerptCharacters: 5 });
+  reader.discard(checkpoint);
+  reader.item(item);
+  assert.throws(() => advise(note), UnauthorizedContribution);
+  reader.forPurposes(['fixed-examination'], () => reader.member(note, item, { excerptCharacters: 5 }));
+  assert.throws(() => advise(collection), UnauthorizedContribution);
+  assert.equal(advise(note).receipt!.excerpts.length, 1);
+  ledger.acquireAssessment(reader, { informand: result, attribute: 'answers' }, 'guidance');
+  assert.throws(() => advise(entry), UnauthorizedContribution);
+  assert.deepEqual(advise(answer).receipt!.omittedMembers, [{ entry: answer, member: { kind: 'association', association: entry } }]);
+  ledger.acquireAssessment(reader, collection, 'guidance');
+  assert.equal(advise(note).receipt!.excerpts.length, 0);
+  assert.equal(advise(collection).assessment, ledger.assessment(result)!.id);
+  ledger.checkSupport(reader);
+  ledger.abandon(reader, 'Exact and whole targets checked');
+});

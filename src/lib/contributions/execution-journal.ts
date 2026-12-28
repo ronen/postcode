@@ -4,8 +4,8 @@ import type { RecordId } from '../records.js';
 import { list, record, text } from './catalog.js';
 import type { ContributionLedger } from './ledger.js';
 import type { ProductionHandle } from './production.js';
-import { addressKey, InvalidAcquisition, InvalidContribution, UnauthorizedContribution } from './model.js';
-import type { AssociationAddress, BookTagId, ProductionFailure, Delivery, EstablishmentAddress, InvestigationDomain, ProductionId, QueryResultId } from './model.js';
+import { addressKey, itemKey, InvalidAcquisition, InvalidContribution, UnauthorizedContribution } from './model.js';
+import type { AssociationAddress, BookTagId, Member, ProductionFailure, Delivery, EstablishmentAddress, InvestigationDomain, ProductionId, QueryResultId } from './model.js';
 import { equivalent, permitsSupport, replaced, settlement, SettlementGraph, type Obligation, type SupportInput } from './settlement.js';
 import { binding } from './assessment.js';
 import { attributionKey } from './assessment-evidence.js';
@@ -52,7 +52,12 @@ export interface Advisory extends Authorship, Advice {
   readonly assessment: RecordId | null;
   readonly acquisition: number | null;
   /** Identify the entire delivered range in the sender's execution, including partial items. */
-  readonly receipt?: { readonly first: number; readonly last: number; readonly excerpts: readonly Extract<Delivery, { kind: 'item' }>[] };
+  readonly receipt?: {
+    readonly first: number;
+    readonly last: number;
+    readonly excerpts: readonly (Extract<Delivery, { kind: 'item' }> & { readonly text: string })[];
+    readonly omittedMembers: readonly { readonly entry: AssociationAddress; readonly member: Member }[];
+  };
   readonly origin: 'independent' | 'publication' | 'host';
   readonly event?: { readonly rule: 'placement'; readonly change: import('./model.js').DeclarationAddress };
 }
@@ -127,7 +132,7 @@ export class ExecutionJournal {
     for (const [acquisition, delivery] of deliveries.entries()) {
       if (earlier.has(acquisition) || grouped.has(acquisition)) continue;
       if (delivery.kind === 'scope') for (const input of delivery.assessments ?? []) support.push({ ...input, acquisition });
-      if (delivery.kind !== 'association' || !delivery.assessment) continue;
+      if (delivery.kind !== 'association' || !delivery.assessment || !delivery.purposes.includes('support')) continue;
       const inquiry = this.ledger.entryAttribute(delivery.association).maintainer!;
       support.push({ inquiry, assessment: delivery.assessment, target: delivery.association, acquisition });
     }
@@ -266,7 +271,7 @@ export class ExecutionJournal {
     const definition = exact ? this.ledger.entryAttribute(target) : this.ledger.attribute(target.informand, target.attribute);
     const inquiry = definition.maintainer;
     if (!inquiry || !visible(handle.domain, definition.domain) || !this.#eligible(handle, inquiry)) return 'guidance';
-    if (exact && !this.#field(inquiry, target)) return 'guidance';
+    if (exact && !this.#field(this.ledger.assessment(inquiry), target)) return 'guidance';
     return 'support';
   }
 
@@ -283,8 +288,12 @@ export class ExecutionJournal {
     return targets.flatMap(target => index.get(attributionKey(target)) ?? []);
   }
 
-  #field(inquiry: QueryResultId, entry: AssociationAddress) {
-    return this.ledger.assessment(inquiry)?.values.find(value => value.entries.some(address => addressKey(entry) === addressKey(address)));
+  #field(assessment: Assessment | undefined, entry: AssociationAddress) {
+    return assessment?.values.find(value => value.entries.some(address => addressKey(entry) === addressKey(address)));
+  }
+
+  #lastAssessment(inquiry: QueryResultId, entry: AssociationAddress) {
+    return this.ledger.assessments(inquiry).findLast(value => this.#field(value, entry));
   }
 
   acquire(handle: ProductionHandle, target: Advice['target'], support: boolean) {
@@ -292,8 +301,7 @@ export class ExecutionJournal {
     const definition = exact ? this.ledger.entryAttribute(target) : this.ledger.attribute(target.informand, target.attribute);
     if (!definition.maintainer || !visible(handle.domain, definition.domain)) throw new InvalidAcquisition('Assessment unavailable');
     const inquiry = definition.maintainer;
-    const assessment = exact ? this.ledger.assessments(inquiry).findLast(value =>
-      value.values.some(field => field.entries.some(entry => addressKey(entry) === addressKey(target)))) : this.ledger.assessment(inquiry);
+    const assessment = exact ? this.#lastAssessment(inquiry, target) : this.ledger.assessment(inquiry);
     if (exact && !assessment) throw new InvalidAcquisition('Entry unavailable through an assessment');
     if (support && (!assessment || this.ledger.assessment(inquiry) !== assessment || !this.#eligible(handle, inquiry))) {
       throw new InvalidAcquisition('Assessment unavailable for current support');
@@ -317,14 +325,14 @@ export class ExecutionJournal {
     return this.ledger.capture(material);
   }
 
-  checkEntry(handle: ProductionHandle, entry: AssociationAddress) {
+  checkEntry(handle: ProductionHandle, entry: AssociationAddress, support: boolean) {
     const inquiry = this.ledger.entryAttribute(entry).maintainer;
-    const field = inquiry && this.#field(inquiry, entry);
-    if (!inquiry || !field || !this.#eligible(handle, inquiry)) {
+    const assessment = inquiry && (support ? this.ledger.assessment(inquiry) : this.#lastAssessment(inquiry, entry));
+    const field = this.#field(assessment, entry);
+    if (!inquiry || !assessment || !field || support && !this.#eligible(handle, inquiry)) {
       throw new InvalidAcquisition('An eligible current assessment is required for supporting access');
     }
     const { scope, grounds, limitations } = field;
-    const assessment = this.ledger.assessment(inquiry)!;
     return { id: assessment.id, scope, grounds, limitations, citations: this.citations(assessment, entry) };
   }
 
@@ -491,18 +499,48 @@ export class ExecutionJournal {
     if (!definition.maintainer || handle.domain !== definition.domain) throw new UnauthorizedContribution('Advisory Domain unavailable');
     const recipient = definition.maintainer;
     const deliveries = handle.deliveries;
-    const receipt = this.#received.get(handle)?.findLast(value => addressKey(value.target) === addressKey(target)
-      && deliveries[value.acquisition] === value.last && (exact || value.assessment !== null || !this.ledger.assessment(recipient)));
+    // A preview or a whole assessment can deliver a particular use. In the
+    // other direction a member never supplies the collection assessment.
+    const read = this.#received.get(handle)?.findLast(value => {
+      if (value.inquiry !== recipient || deliveries[value.acquisition] !== value.last) return false;
+      if (!exact) return addressKey(value.target) === addressKey(target)
+        && (value.assessment !== null || !this.ledger.assessment(recipient));
+      return value.assessment !== null && deliveries.slice(value.first, value.acquisition + 1).some(delivery =>
+        delivery.kind === 'association' && addressKey(delivery.association) === addressKey(target));
+    });
+    const direct = exact && handle.assessedEntry(target);
+    const receipt = direct && (!read || direct.acquisition > read.acquisition) ? direct : read;
     const index = receipt?.acquisition ?? (!exact && !this.ledger.assessment(recipient) ? deliveries.findLastIndex(delivery =>
       delivery.kind === 'definition' && delivery.informand === target.informand && delivery.attribute === target.attribute
       || delivery.kind === 'attribute-catalogue' && delivery.informand === target.informand && delivery.listed.includes(target.attribute)
         && !delivery.compact.includes(target.attribute)) : -1);
     if (index < 0) throw new UnauthorizedContribution('Acquire the advisory target through its assessment or unassessed binding');
     const first = receipt?.first ?? index;
-    const excerpts = deliveries.slice(first, index + 1).filter((value): value is Extract<Delivery, { kind: 'item' }> =>
-      value.kind === 'item' && value.coverage === 'excerpt');
-    return this.ledger.capture({ ...author, target, recipient, origin, receipt: { first, last: index, excerpts }, ...(tag ? { tag } : {}), acquisition: index, assessment: receipt?.assessment ?? null,
+    const coverage = this.#coverage(deliveries.slice(first, index + 1));
+    return this.ledger.capture({ ...author, target, recipient, origin, receipt: { first, last: index, ...coverage }, ...(tag ? { tag } : {}), acquisition: index, assessment: receipt?.assessment ?? null,
       grounds: text(input.grounds, 'advisory grounds'), ...(input.proposal === undefined ? {} : { proposal: text(input.proposal, 'advisory proposal') }) });
+  }
+
+  #coverage(deliveries: readonly Delivery[]) {
+    const items = deliveries.filter(value => value.kind === 'item');
+    const excerpts = items.flatMap(value => value.excerpt ? [{ ...value,
+      text: JSON.stringify(this.ledger.item(value.item).body).slice(0, value.excerpt.deliveredCharacters) }] : []);
+    const selected = new Map<string, Set<string>>();
+    for (const item of items) if (item.route) {
+      const key = addressKey(item.route);
+      const members = selected.get(key) ?? new Set<string>();
+      members.add(itemKey(item.item));
+      selected.set(key, members);
+    }
+    const omittedMembers = deliveries.flatMap(value => {
+      if (value.kind !== 'association') return [];
+      const entry = value.association;
+      const delivered = selected.get(addressKey(entry));
+      return this.ledger.association(entry).declaration.members
+        .filter(member => member.kind === 'association' || !delivered?.has(itemKey(member.item)))
+        .map(member => ({ entry, member }));
+    });
+    return { excerpts, omittedMembers };
   }
 
   placement(handle: ProductionHandle, recipient: QueryResultId, change: import('./model.js').DeclarationAddress, ordinal: number): Advisory {

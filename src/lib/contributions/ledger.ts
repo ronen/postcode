@@ -225,8 +225,8 @@ export class ContributionLedger {
   }
 
   checkSupport(handle: ProductionHandle) { this.#journal.checkSupport(handle); }
-  checkDelivery(handle: ProductionHandle, entry: AssociationAddress) {
-    if (this.maintained && handle.invocation) return this.#journal.checkEntry(handle, entry);
+  checkDelivery(handle: ProductionHandle, entry: AssociationAddress, support = true) {
+    if (this.maintained && handle.invocation) return this.#journal.checkEntry(handle, entry, support);
   }
 
   attribution(entry: AssociationAddress) {
