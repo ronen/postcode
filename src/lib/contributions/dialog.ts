@@ -414,7 +414,7 @@ export async function conductDialog(options: DialogOptions): Promise<DialogExecu
       if (tool.kind === 'review-inventory' && !reviewCursors.has(tool.continuation)) {
         throw new InvalidAcquisition('Only a prior-answer history continuation is available for review');
       }
-      const wrap = (value: unknown): DialogResponse => ({ tool: 'contribution', kind: tool.kind, purposes, value, ...receipts(start.deliveries) });
+      const wrap = (value: unknown): Extract<DialogResponse, { tool: 'contribution' }> => ({ tool: 'contribution', kind: tool.kind, purposes, value, ...receipts(start.deliveries) });
       if (tool.kind === 'partial-items') {
         if (!reportedProductions.has(tool.production)) throw new InvalidAcquisition('Expected a delivered production report');
         const offset = tool.offset ?? 0;
@@ -428,6 +428,29 @@ export async function conductDialog(options: DialogOptions): Promise<DialogExecu
         return wrap(page);
       }
       const fits = (value: unknown) => JSON.stringify(wrap(value)).length <= responseCharacters;
+      if (tool.kind === 'execution-report') {
+        const report = ledger.report(handle, tool.report);
+        return wrap(fits(report) ? report : { accepted: true, id: report.id, kind: report.kind, position: report.position, contentOmitted: true });
+      }
+      if (ledger.maintained && (tool.kind === 'establish-brief' || tool.kind === 'register-inquiry')) {
+        const registered = tool.kind === 'register-inquiry' ? registerBookInquiry(ledger, handle, tool.request) : null;
+        const definition = tool.kind === 'establish-brief' ? ledger.establishBrief(handle, tool.description)
+          : ledger.attribute(registered!.result.id, 'answers');
+        const { informand, key, maintainer } = definition;
+        const acknowledgment = wrap({ accepted: true, definitionOmitted: true, informand, key, maintainer,
+          ...(registered ? { result: registered.result, node: registered.node, reused: registered.reused } : {}) });
+        // The registration is permanent. Only stage the definition at dispatch.
+        // An oversized response drops that acquisition, never the acknowledgment.
+        bindingDeliveries.set(acknowledgment, () => {
+          const first = handle.checkpoint().deliveries;
+          const binding = bounded(() => handle.forPurposes(purposes, () => {
+            const answers = handle.definition(informand, key);
+            return { ...acknowledgment, value: registered ? { ...registered, answers } : answers, ...receipts(first) };
+          }));
+          return finish(binding.tool === 'contribution' ? binding : acknowledgment, first);
+        });
+        return acknowledgment;
+      }
       if (tool.kind === 'advise') {
         const registered = ledger.advise(handle, tool.advice);
         // Registration is independent. Never report a successful action as failed
@@ -438,12 +461,10 @@ export async function conductDialog(options: DialogOptions): Promise<DialogExecu
       if (tool.kind === 'examine-parts') return partResponse(handle.parts(tool.investigram, tool), wrap);
       const selection = { ...(component ? { component } : {}),
         ...('excerptCharacters' in tool && tool.excerptCharacters !== undefined ? { excerptCharacters: tool.excerptCharacters } : {}) };
-      const value = tool.kind === 'execution-report' ? ledger.report(handle, tool.report)
-        : tool.kind === 'report-source' ? ledger.reportSource(handle.domain, tool.report)
+      const value = tool.kind === 'report-source' ? ledger.reportSource(handle.domain, tool.report)
         : tool.kind === 'reports' ? ledger.reports(handle.domain, tool.selection)
         : tool.kind === 'advisory-history' ? ledger.advisoryHistory(tool.inquiry, handle.domain, tool.after, tool.limit)
         : tool.kind === 'establish-account-node' ? ledger.establishAccountNode(handle, tool.result)
-        : tool.kind === 'establish-brief' ? ledger.establishBrief(handle, tool.description)
         : tool.kind === 'assessment' ? ledger.acquireAssessment(handle, tool.target, purposes.includes('support') ? 'support' : 'guidance')
         : tool.kind === 'discovery' || tool.kind === 'support-discovery' ? handle.discoverScope(tool.scope, { ...(tool.limit === undefined ? {} : { limit: tool.limit }), ...(tool.continuation === undefined ? {} : { continuation: tool.continuation }) })
         : tool.kind === 'register-inquiry' ? registerBookInquiry(ledger, handle, tool.request)
@@ -488,22 +509,7 @@ export async function conductDialog(options: DialogOptions): Promise<DialogExecu
       }
       return result;
     };
-    if (ledger.maintained && response.tool === 'contribution' && (response.kind === 'establish-brief' || response.kind === 'register-inquiry')) {
-      // Registration takes effect in order. Stage the returned definition only
-      // after the batch so no subsequent action can use or retain it early.
-      const registered = response.kind === 'register-inquiry' ? response.value as ReturnType<ContributionLedger['registerInquiry']> : null;
-      const definition = registered ? ledger.attribute(registered.result.id, 'answers')
-        : response.value as ReturnType<ContributionLedger['establishBrief']>;
-      bindingDeliveries.set(response, () => {
-        const first = handle.checkpoint().deliveries;
-        return finish(bounded(() => handle.forPurposes(purposes, () => ({
-          ...response, value: registered ? { ...registered, answers: handle.definition(definition.informand, definition.key) }
-            : handle.definition(definition.informand, definition.key), ...receipts(first),
-        }))), first);
-      });
-      return response;
-    }
-    return finish(response, start.deliveries);
+    return bindingDeliveries.has(response) ? response : finish(response, start.deliveries);
   };
   const evidence = async (query: EvidenceQuery): Promise<DialogResponse> => {
     startupAcquisition();

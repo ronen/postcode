@@ -795,3 +795,51 @@ test('a local survey can advise a suspended characterization before any page or 
     assert.equal((await session.book.inquiry(calls[0]!.request.result)).assessments.length, 0);
   } finally { await session.close(); }
 });
+
+test('large independent actions return their accepted identities without claiming delivery of omitted definitions', async () => {
+  const contracts = { ...operations, guide: { ...operations.guide!, parameters: { purpose: { meaning: 'Reader objective' } } } };
+  const { store, evaluation } = await discover(path.join(source, 'tsconfig.json'), [], (store, session) => sessionLedger(store, session, contracts));
+  const ledger = sessionLedger(store, evaluation.session);
+  const long = 'x'.repeat(70_000);
+  const inputs: DialogInput[] = [];
+  const execution = await conductDialog({ ledger, store, evidence: { lookup: id => store.lookup(id),
+    query: () => ({ status: 'available', selected: [], records: [], limitations: [] }) },
+    operation: { ...operations['book-survey']!, contract: surveyContract },
+    invocation: ledger.invoke(request('book-survey')).invocation.id, check: async () => {},
+    agent: { identity: { provider: 'test', model: 'controlled', configuration: {}, origin: 'scripted' },
+      open: () => ({ close() {}, async exchange(input): Promise<DialogReply> {
+        inputs.push(input);
+        if (inputs.length === 1) return { kind: 'tools', requests: [
+          { kind: 'execution-report', report: { kind: 'work-note', text: long } },
+          { kind: 'establish-brief', description: long },
+          { kind: 'register-inquiry', request: { operation: 'guide', subjects: [project], parameters: { purpose: long } } },
+        ] };
+        if (inputs.length === 2) {
+          const brief = input.responses[1]!;
+          assert.equal(brief.tool, 'contribution');
+          return { kind: 'tools', requests: [{ kind: 'advise', advice: { target: binding(brief.value as Attribute), grounds: 'Check scope.' } }] };
+        }
+        return { kind: 'ended' };
+      } }) } });
+  assert.equal(inputs.length, 3);
+  const receipts = inputs[1]!.responses.map(response => {
+    assert.equal(response.tool, 'contribution');
+    assert.ok(JSON.stringify(response).length < 60_000);
+    assert.equal(response.acquisitions, undefined);
+    const value = response.value as Attribute & { accepted: boolean; id: string; definitionOmitted: boolean };
+    assert.equal(value.accepted, true);
+    return value;
+  });
+  const reports = ledger.reports('book').entries;
+  assert.equal(reports.length, 1);
+  assert.equal(reports[0]!.id, receipts[0]!.id);
+  assert.ok(reports[0]!.kind === 'work-note' && reports[0]!.text === long);
+  for (const [index, operation] of [[1, 'organizing-focus'], [2, 'guide']] as const) {
+    const receipt = receipts[index]!;
+    assert.equal(receipt.definitionOmitted, true);
+    assert.deepEqual(ledger.questions(operation).map(value => value.result), [receipt.maintainer]);
+    assert.ok(!execution.production.deliveries.some(d => d.kind === 'definition' && d.informand === receipt.informand));
+  }
+  assert.equal(inputs[2]!.responses[0]!.tool, 'unavailable');
+  assert.equal(ledger.advisoryHistory(receipts[1]!.maintainer!, 'book').entries.length, 0);
+});
