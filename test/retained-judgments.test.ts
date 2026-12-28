@@ -1408,3 +1408,28 @@ test('assessment delivery permits exact entry advice without promoting an excerp
   ledger.checkSupport(reader);
   ledger.abandon(reader, 'Exact and whole targets checked');
 });
+
+test('history distinguishes the disposition of each objection from changes in their shared assessment', () => {
+  const { ledger, invocation, result, work } = setup();
+  const sender = ledger.begin({ producer: agentic(), invocation: ledger.invoke(request('peer')).invocation.id });
+  const target = { informand: result, attribute: 'answers' };
+  ledger.acquireAssessment(sender, target, 'guidance');
+  const accept = ledger.advise(sender, { target, grounds: 'Describe timeouts.' }).advisory;
+  const reject = ledger.advise(sender, { target, grounds: 'Include an unconditional retry promise.' }).advisory;
+  ledger.abandon(sender, 'Advice registered');
+  const producer = ledger.begin({ producer: agentic(), invocation });
+  const assessment = assess(producer, [work], grounds.text);
+  ledger.accept([{ production: producer, contribution: { investigrams: [work], assessment: { ...assessment, responses: [
+    { advisory: accept.id, outcome: 'accept', reason: 'Describe the recovery timing.' },
+    { advisory: reject.id, outcome: 'reject', reason: 'There is no retry guarantee.' },
+  ] } } }]);
+  const history = ledger.advisoryHistory(result, 'architecture').entries;
+  assert.deepEqual(history.map(entry => entry.disposition!.outcome), ['accept', 'reject']);
+  const publication = ledger.assessment(result)!;
+  assert.ok(publication.values.some(value => value.changes.length > 0));
+  for (const entry of history) {
+    assert.equal(entry.disposition!.assessment, publication.id);
+    assert.deepEqual(entry.changesInDisposingAssessment, publication.values.flatMap(value => value.changes));
+    assert.ok(!('changes' in entry));
+  }
+});

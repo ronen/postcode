@@ -245,7 +245,9 @@ export class ExecutionJournal {
     const entries = page.entries.map(advisory => {
       const disposition = this.#responses.get(advisory.id) ?? null;
       const assessment = disposition?.assessment && this.ledger.assessments(inquiry).find(value => value.id === disposition.assessment);
-      return { advisory, disposition, changes: assessment?.values.flatMap(field => field.changes) ?? [] };
+      // An assessment can dispose of unrelated objections and make other
+      // revisions. Its change list establishes no causal link to one response.
+      return { advisory, disposition, changesInDisposingAssessment: assessment?.values.flatMap(field => field.changes) ?? [] };
     });
     return this.ledger.capture({ entries, remaining: page.remaining, next: page.remaining ? entries.at(-1)!.advisory.id : null });
   }
