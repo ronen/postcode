@@ -258,6 +258,22 @@ for (const branch of ['logging', 'recovery', 'definition', 'direct', 'advice', '
   if (branch === 'placement') {
     const notices = () => ledger.advisoryHistory(page.result, 'book').entries;
     const first = { investigram: firstPlacement, declaration: 'place' };
+    const tag = ledger.bookObject(target.object);
+    assert.equal(tag.kind, 'book-tag');
+    const lookup = { kind: 'nodes-by-tag', tag: tag.id } as const;
+    const found = survey.discoverScope(lookup);
+    assert.equal(found.complete, true);
+    assert.equal(found.total, 1);
+    assert.deepEqual(found.placementCoverage!.unassessed, []);
+    const placement = found.entries[0]!.assignmentDetails![0]!;
+    assert.deepEqual(placement.address, first);
+    assert.equal(placement.maintainer, node);
+    assert.equal(placement.assessment, ledger.assessment(node)!.id);
+    assert.equal(placement.production, n.id);
+    assert.equal(placement.status, 'settled');
+    assert.deepEqual(placement.qualification, ledger.investigram(firstPlacement).qualification);
+    assert.deepEqual(placement.entryQualification, ledger.association(first).declaration.qualification);
+    assert.deepEqual(placement.itemQualification, ledger.item({ investigram: firstPlacement, item: 'placement' }).qualification);
     assert.deepEqual(notices().map(entry => entry.advisory.event!.change), [first]);
     const composer = begin(page.result);
     const reply: SubmittedInvestigram = { key: 'work', qualification: caveat, items: [
@@ -267,6 +283,8 @@ for (const branch of ['logging', 'recovery', 'definition', 'direct', 'advice', '
       responses: [{ advisory: notices()[0]!.advisory.id, outcome: 'accept', reason: 'Explain counter isolation.' }] } } }]);
     const prior = ledger.assessment(page.result)!;
     const repeat = begin(node);
+    assert.equal(survey.discoverScope(lookup).entries[0]!.assignmentDetails![0]!.status, 'unsettled');
+    assert.equal(placement.status, 'settled');
     ledger.acquireAssessment(repeat, definition, 'support');
     const second = { investigram: publish(repeat, { key: 'work', qualification: caveat,
       items: [{ key: 'placement', type: 'book-tag-assignment', body: { tag: target.object, definitions: [definition] } }],
@@ -276,6 +294,10 @@ for (const branch of ['logging', 'recovery', 'definition', 'direct', 'advice', '
     const last = { investigram: publish(remove, { key: 'work', qualification: caveat,
       declarations: [{ key: 'withdraw', operation: 'withdraw', displaces: [second], grounds }] }), declaration: 'withdraw' };
     assert.deepEqual(notices().map(entry => entry.advisory.event!.change), [first, second, last]);
+    const empty = survey.discoverScope(lookup);
+    assert.equal(empty.total, 0);
+    assert.equal(empty.complete, true);
+    assert.deepEqual(empty.placementCoverage!.unassessed, []);
     assert.deepEqual(notices().map(entry => entry.advisory.assessment), [null, prior.id, prior.id]);
     assert.deepEqual(notices().map(entry => entry.disposition?.outcome ?? null), ['accept', null, null]);
     assert.deepEqual(ledger.settlement(page.result).local, notices().slice(1).map(entry => ({ kind: 'advisory', advisory: entry.advisory.id })));
@@ -640,7 +662,14 @@ test('whole links project by owning endpoint and only accepted placement changes
   const owner = ledger.attribute(storage.id, 'relationship').maintainer!;
   const start = () => ledger.begin({ producer: agentic(), invocation: ledger.result(owner).origin });
   const inbound = { kind: 'relationships', endpoint: cache.id } as const;
-  assert.deepEqual(survey.discoverScope(inbound).entries, []);
+  const empty = survey.discoverScope(inbound);
+  assert.deepEqual(empty.entries, []);
+  assert.equal(empty.complete, false);
+  assert.deepEqual(empty.placementCoverage, { nodes: 4, unassessedCount: 4, unassessedOffset: 0,
+    unassessed: [storage.id, cache.id, architecture.id, account.id] });
+  const before = access.discover(inbound, { limit: 1 });
+  assert.deepEqual(before.placementCoverage!.unassessed, [storage.id]);
+  assert.ok(before.next);
   assert.throws(() => access.discover({ ...inbound, other: storage.id }), InvalidAcquisition);
   assert.ok(access.inspect(storage.id).maintenance!.every(value => value.inquiry === owner && value.assessment === null));
   const history = (result: typeof owner) => ledger.advisoryHistory(result, 'book').entries;
@@ -666,7 +695,17 @@ test('whole links project by owning endpoint and only accepted placement changes
   assert.equal(projection.relationships.length, 1);
   assert.equal(projection.relationships[0]!.identity.id, storage.id);
   assert.deepEqual(projection.relationships[0]!.associations[0]!.address, first);
-  const entry = survey.discoverScope(inbound).entries[0]!;
+  const continued = access.discover(inbound, { continuation: before.next });
+  assert.equal(continued.population, before.population);
+  assert.equal(continued.total, 0);
+  assert.equal(continued.placementCoverage!.unassessedCount, 4);
+  assert.deepEqual(continued.placementCoverage!.unassessed, [cache.id, architecture.id, account.id]);
+  const current = survey.discoverScope(inbound);
+  assert.equal(current.complete, false);
+  assert.deepEqual(current.placementCoverage!.unassessed, [cache.id, architecture.id, account.id]);
+  const entry = current.entries[0]!;
+  assert.equal(entry.relationship!.broaderAssessment, null);
+  assert.equal(entry.relationship!.narrowerAssessment, ledger.assessment(owner)!.id);
   assert.equal(entry.identity, storage.id);
   assert.equal(entry.relationship!.broader, cache.id);
   assert.equal(entry.relationship!.maintainer, owner);

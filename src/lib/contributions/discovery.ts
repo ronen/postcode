@@ -21,23 +21,39 @@ export interface RegistrationEvent {
   readonly subject: { readonly kind: 'question'; readonly result: QueryResultId; readonly investigation: string }
     | { readonly kind: 'book-object'; readonly object: BookObjectId };
 }
+interface Placement {
+  readonly address: AssociationAddress;
+  readonly maintainer: QueryResultId;
+  readonly assessment: RecordId;
+  readonly status: ReturnType<ContributionLedger['settlement']>['status'];
+  readonly production: ProductionId;
+  readonly qualification: import('./model.js').Qualification | null;
+  readonly entryQualification: import('./model.js').Qualification | null;
+  readonly itemQualification: import('./model.js').Qualification | null;
+}
+interface PlacementCoverage {
+  readonly nodes: number;
+  readonly unassessedCount: number;
+  readonly unassessedOffset: number;
+  readonly unassessed: readonly BookNodeId[];
+}
 export interface DiscoveryEntry {
   readonly identity: QueryResultId | BookObjectId;
   readonly question: Invocation | null;
   /** Exact qualified tag assignments establishing a match; their content is acquired separately. */
   readonly assignments: readonly AssociationAddress[];
+  readonly assignmentDetails?: readonly Placement[];
   /** The identity is the maintaining endpoint. Direction is independent of ownership. */
-  readonly relationship?: {
-    readonly address: AssociationAddress;
+  readonly relationship?: Placement & {
     readonly broader: BookNodeId;
     readonly narrower: BookNodeId;
-    readonly maintainer: QueryResultId;
-    readonly status: ReturnType<ContributionLedger['settlement']>['status'];
-    readonly qualification: import('./model.js').Qualification | null;
-    readonly production: ProductionId;
+    readonly broaderAssessment: RecordId | null;
+    readonly narrowerAssessment: RecordId | null;
   };
 }
 export interface DiscoveryPage {
+  /** Matches and unassessed nodes are separate lists in the same captured population. */
+  readonly placementCoverage?: PlacementCoverage;
   readonly population: RecordId;
   readonly scope: DiscoveryScope;
   readonly domain: InvestigationDomain;
@@ -49,7 +65,7 @@ export interface DiscoveryPage {
   readonly next: string | null;
   readonly complete: boolean;
 }
-interface Population { readonly role?: string; readonly scope: DiscoveryScope; readonly position: number; readonly entries: readonly DiscoveryEntry[]; readonly domain: InvestigationDomain; readonly withheld: number }
+interface Population { readonly placements?: { readonly nodes: number; readonly unassessed: readonly BookNodeId[] }; readonly role?: string; readonly scope: DiscoveryScope; readonly position: number; readonly entries: readonly DiscoveryEntry[]; readonly domain: InvestigationDomain; readonly withheld: number }
 
 export function relationship(ledger: ContributionLedger, address: AssociationAddress) {
   const member = ledger.association(address).declaration.members[0]!;
@@ -100,6 +116,27 @@ export class DiscoveryIndex {
     if (scope.kind === 'book-objects') return scope.objectKind === 'tags' ? object.kind === 'book-tag' : object.kind === 'page-node' || object.kind === 'account-node';
     return object.kind === 'book-relationship' && object.endpoints.includes(scope.endpoint) && (scope.other == null || object.endpoints.includes(scope.other));
   }
+  #assessment(node: BookNodeId, key: 'relationship' | 'tag-assignment') {
+    return this.ledger.assessment(this.ledger.attribute(node, key).maintainer!)?.id ?? null;
+  }
+
+  #placement(address: AssociationAddress): Placement {
+    const { owner, declaration } = this.ledger.association(address);
+    const member = declaration.members[0]!;
+    if (member.kind !== 'item') throw new Error('Expected a placement item');
+    const maintainer = this.ledger.entryAttribute(address).maintainer!;
+    return { address, maintainer, assessment: this.ledger.assessment(maintainer)!.id,
+      status: this.ledger.settlement(maintainer).status, production: owner.production, qualification: owner.qualification,
+      entryQualification: declaration.qualification, itemQualification: this.ledger.item(member.item).qualification };
+  }
+
+  #placements(scope: DiscoveryScope) {
+    if (!this.ledger.maintained || (scope.kind !== 'relationships' && scope.kind !== 'nodes-by-tag')) return;
+    const key = scope.kind === 'relationships' ? 'relationship' : 'tag-assignment';
+    const nodes = this.ledger.bookObjects().flatMap(node => node.kind === 'page-node' || node.kind === 'account-node' ? [node.id] : []);
+    return { nodes: nodes.length, unassessed: nodes.filter(id => !this.#assessment(id, key)) };
+  }
+
   entries(scope: DiscoveryScope, domain: InvestigationDomain): readonly DiscoveryEntry[] {
     if (scope.kind === 'questions') return this.ledger.questions(scope.investigation).filter(question => domain === 'book' || question.domain === 'architecture')
       .map(question => ({ identity: question.result, question, assignments: [] }));
@@ -114,20 +151,20 @@ export class DiscoveryIndex {
       ? [{ identity: value.id, question: null, assignments: [] }] : []);
     if (this.ledger.maintained && scope.kind === 'relationships') return this.ledger.bookObjects().flatMap(node => {
       if (node.kind !== 'page-node' && node.kind !== 'account-node') return [];
-      const maintainer = this.ledger.attribute(node.id, 'relationship').maintainer!;
       return this.ledger.associations({ kind: 'book-object', object: node.id, role: 'relationship' }, 'current').flatMap(entry => {
         const { broader, narrower } = relationship(this.ledger, entry.address);
         if (broader !== scope.endpoint && narrower !== scope.endpoint) return [];
-        const { qualification, production } = this.ledger.investigram(entry.address.investigram);
-        return [{ identity: node.id, question: null, assignments: [], relationship: { address: entry.address,
-          broader, narrower, maintainer, status: this.ledger.settlement(maintainer).status, qualification, production } }];
+        return [{ identity: node.id, question: null, assignments: [], relationship: { ...this.#placement(entry.address),
+          broader, narrower, broaderAssessment: this.#assessment(broader, 'relationship'),
+          narrowerAssessment: this.#assessment(narrower, 'relationship') } }];
       });
     });
     if (scope.kind === 'nodes-by-tag') return this.ledger.bookObjects().flatMap(object => {
       if (object.kind !== 'page-node' && object.kind !== 'account-node') return [];
       const assignments = this.ledger.associations({ kind: 'book-object', object: object.id, role: 'tag-assignment' }, 'current')
         .filter(entry => entry.declaration.members.some(member => member.kind === 'item' && (this.ledger.item(member.item).body as { tag: BookTagId }).tag === scope.tag)).map(entry => entry.address);
-      return assignments.length ? [{ identity: object.id, question: null, assignments }] : [];
+      return assignments.length ? [{ identity: object.id, question: null, assignments,
+        ...(this.ledger.maintained ? { assignmentDetails: assignments.map(address => this.#placement(address)) } : {}) }] : [];
     });
     return this.ledger.registrations().filter(event => this.matches(scope, event)).map(event => ({ identity: (event.subject as { object: BookObjectId }).object, question: null, assignments: [] }));
   }
@@ -141,25 +178,35 @@ export class DiscoveryIndex {
       if (!match) throw new InvalidAcquisition('Invalid discovery continuation');
       population = match[1]!; offset = Number(match[2]);
       selected = this.#populations.get(population) ?? (() => { throw new InvalidAcquisition('Unknown captured discovery population'); })();
-      if (selected.role !== role || selected.domain !== domain || canonical(selected.scope) !== canonical(scope) || !Number.isSafeInteger(offset) || offset >= selected.entries.length) throw new InvalidAcquisition('Continuation does not match the requested captured scope');
+      if (selected.role !== role || selected.domain !== domain || canonical(selected.scope) !== canonical(scope) || !Number.isSafeInteger(offset) || offset >= Math.max(selected.entries.length, selected.placements?.unassessed.length ?? 0)) throw new InvalidAcquisition('Continuation does not match the requested captured scope');
     } else {
       const entries = this.entries(scope, domain);
       const withheld = scope.kind === 'questions' && domain === 'architecture' ? this.ledger.questions(scope.investigation).length - entries.length : 0;
-      selected = this.ledger.capture({ ...(role ? { role } : {}), scope, position: this.ledger.position, entries, domain, withheld });
+      const placements = this.#placements(scope);
+      selected = this.ledger.capture({ ...(placements ? { placements } : {}), ...(role ? { role } : {}), scope, position: this.ledger.position, entries, domain, withheld });
       population = recordId(this.ledger.session, 'discovery-population', [selected]);
       this.#populations.set(population, selected);
     }
-    let end = Math.min(selected.entries.length, offset + limit);
-    if (role === 'support') {
+    // Page the two lists together, including when no entries matched. A
+    // continuation never recomputes missing assessments from today's map.
+    const { placements } = selected;
+    const unassessed = placements?.unassessed ?? [];
+    const length = Math.max(selected.entries.length, unassessed.length);
+    let end = Math.min(length, offset + limit);
+    if (role === 'support' || placements) {
       // A question includes its full request. Bound the first page and
       // recaptures by size too, keeping the same population for continuation.
       let size = 0;
       for (let i = offset; i < end; i++) {
-        size += JSON.stringify(selected.entries[i]).length + 1;
+        if (selected.entries[i]) size += JSON.stringify(selected.entries[i]).length + 1;
+        if (unassessed[i]) size += JSON.stringify(unassessed[i]).length + 1;
         if (size > pageCharacters && i > offset) { end = i; break; }
       }
     }
     return this.ledger.capture({ population: population as RecordId, scope, domain, withheld: selected.withheld, capturedAt: selected.position, entries: selected.entries.slice(offset, end),
-      total: selected.entries.length, offset, next: end < selected.entries.length ? `${population}@${end}` : null, complete: end === selected.entries.length && offset === 0 });
+      ...(placements ? { placementCoverage: { nodes: placements.nodes, unassessedCount: unassessed.length,
+        unassessedOffset: Math.min(offset, unassessed.length), unassessed: unassessed.slice(offset, end) } } : {}),
+      total: selected.entries.length, offset: Math.min(offset, selected.entries.length), next: end < length ? `${population}@${end}` : null,
+      complete: !unassessed.length && end === selected.entries.length && offset === 0 });
   }
 }
