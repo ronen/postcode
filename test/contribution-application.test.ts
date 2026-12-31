@@ -60,13 +60,19 @@ const stateAccount = (key: string, states: readonly string[]): Step => input => 
     { key: 'unsupported', meaning: 'Simulate the breaker.', request: { operation: 'simulate', subjects: [{ subject: { kind: 'entity', entity: subject(input) } }] } }] }] } });
 
 test('the state-behavior investigation, its diagram, exact access and a retained follow-up option run through the application interface', async t => {
-  const plainAccount: Step = input => ({ kind: 'submit', contribution: { report: { inability: 'This module has no state-dependent behavior, so there is no state model to supply.' },
-      investigrams: [{ key: 'none', qualification: caveat, items: [{ key: 'why', type: 'prose', body: { text: 'The module only exports a constant.' } }],
-        declarations: [{ key: 'answer', operation: 'add', target: { kind: 'result', result: input.request.result }, members: [{ kind: 'item', item: { investigram: { local: 'none' }, item: 'why' } }] }] }] } });
+  const plainAccount: Step = input => {
+    const page = input.responses[0];
+    assert.ok(page?.tool === 'evidence');
+    return { kind: 'submit', contribution: { investigrams: [{ key: 'none', qualification: caveat,
+      items: [{ key: 'why', type: 'statelessness', evidence: page.response.selected,
+        body: { explanation: 'The exported value is independent of prior calls.', grounds: 'The module only exports a constant.' } }],
+      declarations: [{ key: 'answer', operation: 'add', target: { kind: 'result', result: input.request.result },
+        members: [{ kind: 'item', item: { investigram: { local: 'none' }, item: 'why' } }] }] }] } };
+  };
   const agent = new ScriptedDialogs([
     // 1. The state-behavior investigation of the breaker.
     [input => {
-      assert.deepEqual([input.request.operation, input.request.resultContract, input.request.fresh], ['state-behavior', 'postcode/state-diagram-answer@1', false]);
+      assert.deepEqual([input.request.operation, input.request.resultContract, input.request.fresh], ['state-behavior', 'postcode/state-behavior-answer@1', false]);
       assert.match(input.instructions, /STATE-DEPENDENT BEHAVIOR/);
       return { kind: 'tools', requests: [{ kind: 'source', subject: (input.request.subjects[0] as { moduleRecord: string }).moduleRecord }] };
     }, stateAccount('states', ['closed', 'open'])],
@@ -85,8 +91,8 @@ test('the state-behavior investigation, its diagram, exact access and a retained
         items: [{ key: 'finding', type: 'prose', body: { text: 'Nothing in the supplied source leaves the open state: no transition back to closed is established.' } }],
         declarations: [{ key: 'answer', operation: 'add', target: { kind: 'result', result: input.request.result }, members: [{ kind: 'item', item: { investigram: { local: 'reopen' }, item: 'finding' } }] }] }] } };
     }],
-    // 3. A module without state: useful prose and a reported inability, but no state model.
-    [plainAccount, plainAccount],
+    // 3. Establish statelessness from the actual source.
+    [input => ({ kind: 'tools', requests: [{ kind: 'source', subject: (input.request.subjects[0] as { moduleRecord: string }).moduleRecord }] }), plainAccount],
     // 4. An explicit fresh investigation of the first question: supplied the current answer, it adds an alternative.
     [input => {
       assert.equal(input.request.fresh, true);
@@ -102,7 +108,7 @@ test('the state-behavior investigation, its diagram, exact access and a retained
   // Declared subject signatures and result contracts are visible as capabilities.
   const capabilities = Object.fromEntries(session.capabilities().map(item => [item.id, item]));
   assert.deepEqual([capabilities['state-behavior']!.subjects, capabilities['state-behavior']!.requirements, capabilities['state-behavior']!.results],
-    [['module'], { kind: 'contribution', operation: 'state-behavior', resultContract: 'postcode/state-diagram-answer@1' }, ['contribution']]);
+    [['module'], { kind: 'contribution', operation: 'state-behavior', resultContract: 'postcode/state-behavior-answer@1' }, ['contribution']]);
   assert.deepEqual([capabilities['follow-up']!.subjects, Object.keys(capabilities['follow-up']!.parameters)], [['contribution'], ['option']]);
 
   const request = { kind: 'lens' as const, lens: 'state-behavior', designation: { kind: 'name' as const, value: 'breaker' } };
@@ -150,13 +156,15 @@ test('the state-behavior investigation, its diagram, exact access and a retained
   assert.deepEqual(missing.kind === 'resolution' && missing.resolution.reason, 'invalid-parameters');
   assert.equal(agent.inputs.length, 2);
 
-  // A diagram request that the accepted contribution does not meet is disclosed; its content and declarations are retained and in effect.
-  const plain = answer(await session.execute({ ...request, designation: { kind: 'name', value: 'plain' } }));
-  assert.equal(plain.result.failed, true);
-  assert.deepEqual(plain.projection.alternatives, []);
-  assert.equal(plain.result.reporting?.contribution?.outcome.kind, 'contract-shortfall');
-  assert.match(plain.result.reporting!.contribution!.partial!.problems[0]!.reason, /no state-model/);
-  assert.equal(plain.result.reporting!.contribution!.partial!.retained.length, 1);
+  const stateless = { ...request, designation: { kind: 'name' as const, value: 'plain' } };
+  const plain = answer(await session.execute(stateless));
+  assert.equal(plain.result.failed, false);
+  assert.equal(plain.projection.fulfillment, 'fulfilled');
+  assert.ok(plain.projection.alternatives[0]!.items[0]!.evidence.length);
+  const reading = arrangeContributionAnswer(plain.content, plain.result.title).alternatives[0]!;
+  assert.deepEqual(reading.prose, ['The exported value is independent of prior calls.', 'The module only exports a constant.']);
+  assert.deepEqual(reading.diagrams, []);
+  assert.equal(answer(await session.execute(stateless)).result.reporting?.reused, true);
 
   // An explicit fresh investigation runs new production. Its addition stands beside the earlier answer; neither is preferred.
   const fresh = answer(await session.execute({ ...request, fresh: true }));

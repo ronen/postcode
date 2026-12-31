@@ -17,7 +17,7 @@ import type { ContentTypeContract, IdentifyingName } from './catalog.js';
 import { ContributionLedger } from './ledger.js';
 import { InvalidContribution } from './model.js';
 import { nativeFindingContract } from './native-contract.js';
-import { stateModelContract } from './state-model.js';
+import { stateModelContract, statelessnessContract } from './state-model.js';
 import type { AssociationDeclaration, EntityId, NativeIdentity, SubmittedInvestigram } from './model.js';
 
 const identificationType = 'module-identification', exportsType = 'module-exports';
@@ -77,7 +77,7 @@ export function sessionLedger(store: ProgramRecordStore, session: SessionId, ope
       passes: handle => publisher.passes(handle) ?? nativePasses(handle) ?? [],
       ...(delegate ? { delegate } : {}),
       ...(revisions ? { revisions } : {}),
-    }, resultContract: resolver, investigations: operations ? operationContracts(operations) : {}, capture: value => store.capture(value), catalog: new ContentCatalog([proseContract, identificationContract, moduleIdentificationContract(store, session), moduleExportsContract(store, session), nativeFindingContract(store, session), stateModelContract, ...bookContent, ...bookAccountContent, ...organizingContent]),
+    }, resultContract: resolver, investigations: operations ? operationContracts(operations) : {}, capture: value => store.capture(value), catalog: new ContentCatalog([proseContract, identificationContract, moduleIdentificationContract(store, session), moduleExportsContract(store, session), nativeFindingContract(store, session), stateModelContract, statelessnessContract, ...bookContent, ...bookAccountContent, ...organizingContent]),
       authorizesNativeIdentity: (authority, native) => authorizesNativeIdentity(store, session, authority, native),
       resolvesRecord: id => store.lookup(id)?.session === session,
       qualifiesContext: (id, producer) => { const context = store.lookup(id); return context?.kind === 'claim-context' && context.session === session && context.method === producer.method; } });

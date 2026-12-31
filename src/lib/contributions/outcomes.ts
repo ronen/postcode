@@ -16,6 +16,7 @@ export function isReusableOutcome(outcome: Production['outcome']): boolean {
 /** A requirement of a requested result contract, checked against the actual selected answer. */
 export type Requirement =
   | { readonly kind: 'designated-answer'; readonly description: string }
+  | { readonly kind: 'interpretation'; readonly description: string; readonly unmet: (items: readonly { type: string; body: unknown }[]) => string | null }
   /** Required specialized content. `unmet` explains a shortfall in an item of the type, or returns null when it satisfies the requirement. */
   | { readonly kind: 'content'; readonly description: string; readonly type: string; readonly unmet?: (body: unknown) => string | null };
 export interface ResultContract { readonly id: string; readonly focusedAssessment?: true; readonly requirements: readonly Requirement[] }
@@ -71,7 +72,11 @@ export function designatedItems(ledger: Pick<ContributionLedger, 'association' |
 
 export function unmetRequirements(contract: ResultContract, items: readonly { type: string; body: unknown }[]) {
   return contract.requirements.flatMap(requirement => {
-    if (requirement.kind !== 'content') return [];
+    if (requirement.kind === 'designated-answer') return [];
+    if (requirement.kind === 'interpretation') {
+      const reason = requirement.unmet(items);
+      return reason === null ? [] : [{ requirement: requirement.description, reason }];
+    }
     const candidates = items.filter(item => item.type === requirement.type);
     if (!candidates.length) return [{ requirement: requirement.description, reason: `The selected answer contains no ${requirement.type} content.` }];
     const reasons = candidates.map(item => {

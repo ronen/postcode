@@ -131,7 +131,12 @@ export function arrangeContributionAnswer(content: ContributionAnswerContent, ti
         alternative.unmet.map(item => `Requested result not met: ${item.requirement} ${item.reason}`))] : []),
     ];
     return { designation: alternative.designation, producer: alternative.producer, qualifications,
-      prose: alternative.items.flatMap(item => item.type === 'prose' ? [(item.body as { text: string }).text] : []),
+      prose: alternative.items.flatMap(item => {
+        if (item.type === 'prose') return [(item.body as { text: string }).text];
+        if (item.type !== 'statelessness') return [];
+        const finding = item.body as { explanation: string; grounds: string };
+        return [finding.explanation, finding.grounds];
+      }),
       diagrams: drawable.map(item => renderStateDiagram(item.body as StateModel, bearer(item.body as StateModel), qualifications.flatMap(group => [
         ...group.statements.map(statement => `${group.label}: ${statement}`),
         ...(group.owner?.statements.map(statement => `${group.label} — owner: ${statement}`) ?? []),
@@ -144,7 +149,7 @@ export function arrangeContributionAnswer(content: ContributionAnswerContent, ti
       ])),
       diagramUnavailable: drawable.length ? null : models.length ? 'None of the selected state models can be drawn; see the unpresented items.' : 'This alternative selects no state model.',
       unpresented: alternative.items.flatMap((item): ArrangedAlternative['unpresented'] => {
-        if (item.type === 'prose') return [];
+        if (item.type === 'prose' || item.type === 'statelessness') return [];
         if (item.type === 'state-model') {
           const model = item.body as StateModel, reason = stateDiagramIncompatibility(model);
           return reason ? [{ address: item.address, type: item.type, reason, bearer: bearer(model), stateModel: model }] : [];

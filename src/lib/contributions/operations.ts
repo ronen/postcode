@@ -5,7 +5,7 @@ import { digest, methods } from '../identity.js';
 import { freezeOwned } from '../immutable.js';
 import type { DialogOperation } from './dialog.js';
 import type { ResultContract } from './outcomes.js';
-import { stateBehaviorGuidance, stateDiagramContract } from './state-model.js';
+import { stateBehaviorContract, stateBehaviorGuidance, stateDiagramContract } from './state-model.js';
 import { organizingResults } from './book-organizing.js';
 import { bookAccountOperations, bookAccountResults } from './book-accounts.js';
 
@@ -66,12 +66,13 @@ export const contributionOperations: Readonly<Record<string, ContributionOperati
     objective: 'Investigate the exact selected aspect more deeply. Supply substantive findings, sharper limitations, explicit organizing changes, or a candid report that no useful addition was established. Preserve the selected information even when its uses have been displaced; do not retarget it to a current answer.' },
   'state-behavior': { id: 'state-behavior', subject: 'module', audience: 'human-facing', domain: 'architecture', method: `${methods.contributionDialog} postcode/state-behavior@1`,
     objective: 'Establish whether the behavior of the subject module depends on state and, if it does, explain that state-dependent behavior: what bears the state, the states, how each is entered and left, and what each transition does. Follow the behavior into other modules only where the evidence requires it.',
-    guidance: stateBehaviorGuidance },
+    resultContracts: [null, stateBehaviorContract.id, stateDiagramContract.id], guidance: stateBehaviorGuidance },
   'examine-content': { id: 'examine-content', subject: 'selected-content', audience: 'human-facing', domain: 'architecture', method: `${methods.contributionDialog} postcode/examine-content@1`,
     objective: 'Investigate the selected retained content more deeply. The subject is exactly the selected information as retained, with its own question and standing, not whatever now answers that question. Supply substantive findings, sharper limitations, explicit organizing changes, or a candid report that nothing useful could be added.',
     guidance: stateBehaviorGuidance },
 });
 const contributionResultContracts: Readonly<Record<string, ResultContract>> = freezeOwned({ [stateDiagramContract.id]: stateDiagramContract,
+  [stateBehaviorContract.id]: stateBehaviorContract,
   ...Object.fromEntries([...bookAccountResults, ...organizingResults].map(contract => [contract.id, contract])) });
 /** The supported result contract with this identity. An unknown identity is not a contract. */
 export function resultContract(id: string | null): ResultContract | null | undefined {

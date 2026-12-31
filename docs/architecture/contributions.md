@@ -380,6 +380,14 @@ State-dependent behavior is the one architectural concept supported so far. Thre
 
 The renderer draws one node per supplied state, one edge per supplied transition and an entry marker only for an established entry. It produces an SVG picture, a plain-text form, a legend with every transition's full trigger, guard and effect, and notes stating the exact bearer, entry, coverage, applicability and unsupported semantics. Each model uses its own scoped role or Entity identity; Entity labels and their qualification are captured during answer construction, never looked up by the renderer. Agent-authored labels are neutralized in the picture and shown with visible control characters in text. A model with no states is incompatible, which is a missing-content condition and not a rendering failure.
 
+The state-behavior Lens uses `postcode/state-behavior-answer@1`.
+A finding of statelessness is a populated answer. Its
+`statelessness` item supplies both an explanation and grounds. The
+host checks their presence and checks any citations against delivery.
+Evaluating whether the grounds establish the claim requires judgment.
+An affirmative answer needs a model with states. A statement of
+inability alone leaves the question unanswered.
+
 An explicit state-diagram request has a result contract requiring a designated answer that selects a state model with at least one state. Prose does not meet it, and each standing alternative is assessed on its own selected content.
 
 <a id="request-coordination"></a>
@@ -776,7 +784,7 @@ The representative Lenses below are answered from contributions and visible in t
 
 | Lens | Subject | Request | Result |
 | --- | --- | --- | --- |
-| `state-behavior` | One discovered module, by name or reference | The state-behavior operation with the state-diagram result contract | A contribution answer |
+| `state-behavior` | One discovered module, by name or reference | The state-behavior operation with the conditional state-behavior result contract | A contribution answer |
 | `follow-up` | One retained contribution, by its exact identity, with the option key as a parameter | The investigation the option proposes, under the option's own result contract | A contribution answer |
 
 Evaluation resolves the request to its invocation and Query result. An ordinary request reports the most recently concluded reusable attempt for that question and compatible producing method. Both accepted attempts and reusable failures count, including a terminal contract shortfall with no eligible items. A later transient failure leaves the previous reusable report available. A failed revision can therefore appear alongside an earlier standing answer. Reuse returns the selected attempt’s diagnostics and retained addresses. A fresh execution can supply a new outcome for the same inquiry. For retry startup, the host looks back to the latest concluded attempt on the inquiry that retained an investigram or produced a reusable outcome. If that attempt retained partial content, startup lists up to 32 visible item references and their total count. A transient failure before submission therefore preserves the previous listing. This applies to explicit fresh executions and ordinary retries after a transient failure. The investigator can acquire these items with their qualifications. Communication failures, configuration failures and shared budget stops are not reusable. An explicit `fresh` request always runs a new producing attempt; it is refused for mechanical Lenses. The investigation Lenses accept it through the application API.

@@ -76,10 +76,21 @@ export const stateModelContract: ContentTypeContract = {
 /** The architectural concept: vocabulary and guidance for identifying and explaining state-dependent behavior. */
 export const stateBehaviorGuidance = [
   'STATE-DEPENDENT BEHAVIOR. Some things behave differently depending on a state they are in: a mode, phase or condition that persists until something changes it. Establish from the evidence whether the subject has such behavior, what bears the state, which states there are, how each is entered and left, and what each transition does. If the subject has no state-dependent behavior, say so and explain; do not invent states to fill the form.',
-  'Supply one item of type "state-model" with body { bearer: { entity } or { role }, states: [{ key, label, description?, entity? }], initial: { kind: "state", state, condition? } or { kind: "unknown" } or { kind: "none" }, transitions: [{ key, from, to, trigger?, guard?, effect? }], coverage: { states, transitions }, applicability?, unsupported? }. Every optional text field is a single string; unsupported is a list of strings, one per limitation, for example ["Nested states are not modelled."]. Use short stable keys; from, to and the initial state name state keys. The trigger is the event or occurrence condition that causes the transition; the guard is an additional condition that must hold; the effect is what the transition does. Leave a field out when the evidence does not establish it. Coverage says whether you claim to have listed all states and transitions ("all"), only some ("some"), or cannot tell ("unknown"). Use initial kind "unknown" when the entry is not established and "none" only when you establish there is no distinguished entry.',
+  'For a finding of statelessness, supply a "statelessness" item with body { explanation, grounds }. Explain why the result does not depend on retained state and how the evidence establishes this within the scope. Cite the source or acquired support on the item. Inability to determine the answer is a shortfall. A statelessness finding cannot fulfill an explicit diagram promise.',
+  'For each affirmative reading supply an item of type "state-model" with body { bearer: { entity } or { role }, states: [{ key, label, description?, entity? }], initial: { kind: "state", state, condition? } or { kind: "unknown" } or { kind: "none" }, transitions: [{ key, from, to, trigger?, guard?, effect? }], coverage: { states, transitions }, applicability?, unsupported? }. Every optional text field is a single string; unsupported is a list of strings, one per limitation, for example ["Nested states are not modelled."]. Use short stable keys; from, to and the initial state name state keys. The trigger is the event or occurrence condition that causes the transition; the guard is an additional condition that must hold; the effect is what the transition does. Leave a field out when the evidence does not establish it. Coverage says whether you claim to have listed all states and transitions ("all"), only some ("some"), or cannot tell ("unknown"). Use initial kind "unknown" when the entry is not established and "none" only when you establish there is no distinguished entry.',
   'State-model component selectors are state:<key> for each state key and transition:<key> for each transition key. No selector is declared for the unsupported field or for an arbitrary body field. Omit component to investigate the whole model.',
   'A state is a category of condition. Identify a state as an Entity only when it needs to be referred to again; otherwise its key within the model is enough. If the behavior needs nested states, parallel regions, history or concurrent access semantics, describe that under unsupported and in prose, not as extra flat states that would misstate it. Explain the behavior in a prose item as well: the model carries structure, the prose carries the reasoning and its limits.',
 ].join('\n');
+
+export const statelessnessContract: ContentTypeContract = {
+  type: 'statelessness', method: 'postcode/content-statelessness@1',
+  meaning: 'A finding that the behavior in scope is independent of retained state, with the reasoning for that conclusion.',
+  accept(body) {
+    const value = record(body, ['explanation', 'grounds'], 'statelessness finding');
+    return { body: { explanation: text(value.explanation, 'explanation of statelessness'), grounds: text(value.grounds, 'grounds for statelessness') },
+      content: [], entities: [], components: [] };
+  },
+};
 
 export const stateDiagramContractId = 'postcode/state-diagram-answer@1';
 /**
@@ -90,4 +101,17 @@ export const stateDiagramContract: ResultContract = { id: stateDiagramContractId
   { kind: 'designated-answer', description: 'A designated answer to the state-behavior question.' },
   { kind: 'content', description: 'A state model from which a state-transition diagram can be drawn.', type: stateModelContract.type,
     unmet: body => (body as StateModel).states.length ? null : 'The state model establishes no states, so there is nothing to draw.' },
+] };
+
+export const stateBehaviorContract: ResultContract = { id: 'postcode/state-behavior-answer@1', requirements: [
+  { kind: 'designated-answer', description: 'A designated answer about state dependence.' },
+  { kind: 'interpretation', description: 'Each reading must select a drawable state-model or a grounded statelessness finding.',
+    unmet(items) {
+      const models = items.filter(item => item.type === stateModelContract.type);
+      const negative = items.some(item => item.type === statelessnessContract.type);
+      if (negative && models.length) return 'Separate a statelessness finding from the interpretation that selects a state model.';
+      if (negative) return null;
+      if (!models.length) return 'The selected answer contains no state-model or grounded statelessness finding.';
+      return models.some(item => (item.body as StateModel).states.length) ? null : 'The state model establishes no states, so there is nothing to draw.';
+    } },
 ] };

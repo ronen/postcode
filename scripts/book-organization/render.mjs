@@ -32,6 +32,7 @@ export function bookPresentation() {
     if (item.type === 'book-tag-assignment') return p('tag-assignment', `Assigned tag: ${name(body.tag)}.`);
     if (item.type === 'book-relationship-assertion') return p('relationship', `${name(body.broader)} is broader than ${name(body.narrower)} for the stated perspective(s).`) + list('relationship-perspective', body.perspectives.map(entry => name(typeof entry === 'string' ? entry : entry.tag))) + p('relationship-grounds', body.grounds);
     if (item.type === 'prose') return p('account-prose', body.text);
+    if (item.type === 'statelessness') return p('account-prose', body.explanation) + p('account-grounds', body.grounds);
     const fields = {
       'architectural-survey': ['summary', 'responsibilities', 'interactions', 'structuralContext', 'uncertainties'],
       'node-characterization': ['summary', 'grounds', 'uncertainties', 'recommendations'],
