@@ -1,3 +1,4 @@
+import { reviewProjection } from './review-projection.js';
 import type { ProgramRecord } from '../../records.js';
 import { contributionSubmissionGuidance, reportAnswerGuidance } from '../../contributions/outcomes.js';
 import { componentSelectorGuidance } from '../../contributions/catalog.js';
@@ -17,7 +18,9 @@ export const contributionWireProtocol = 'postcode/contribution-dialog-wire@24';
  * descriptions are never searched or substituted, even when they contain an identity.
  */
 const referenceKeys = new Set(['session', 'informand', 'owner', 'from', 'introducedBy', 'entity', 'investigram', 'production', 'result', 'invocation', 'attempt', 'record', 'moduleRecord', 'referent', 'claim',
-  'referents', 'evidence', 'contexts', 'exports', 'subject', 'cursor', 'object', 'endpoint', 'other', 'endpoints', 'tag', 'identity', 'population', 'next', 'continuation', 'registration']);
+  'referents', 'evidence', 'contexts', 'exports', 'subject', 'cursor', 'object', 'endpoint', 'other', 'endpoints', 'tag', 'identity', 'population', 'next', 'continuation', 'registration',
+  'inquiry', 'maintainer', 'recipient', 'assessment', 'previous', 'evaluation', 'advisory', 'report', 'after', 'focus',
+  'unassessed', 'broader', 'narrower', 'broaderAssessment', 'narrowerAssessment', 'applicable', 'current', 'path']);
 const depthLimit = 64;
 
 function translate(value: unknown, key: string, path: string, map: (value: string, path: string) => string, special: (value: Record<string, unknown>, path: string) => unknown, direction: 'output' | 'input' = 'output', depth = 0): unknown {
@@ -27,10 +30,9 @@ function translate(value: unknown, key: string, path: string, map: (value: strin
   // Domain validation rejects whatever lies beyond the structural bound, untouched.
   if (depth > depthLimit || value === null || typeof value !== 'object') return value;
   if (Array.isArray(value)) return value.map((item, index) => translate(item, key, `${path}[${index}]`, map, special, direction, depth + 1));
-  if (direction === 'output' && 'disposition' in value && value.disposition === 'declined' && 'path' in value && Array.isArray(value.path)) {
-    const { path: chain, ...rest } = value;
-    return { ...translate(rest, key, path, map, special, direction, depth + 1) as object,
-      path: translate(chain, 'result', `${path}.path`, map, special, direction, depth + 1) };
+  if (direction === 'output' && 'kind' in value && value.kind === 'query-result' && 'origin' in value && typeof value.origin === 'string') {
+    const { origin, ...rest } = value;
+    return { ...translate(rest, key, path, map, special, direction, depth + 1) as object, origin: map(origin, path + '.origin') };
   }
   if ('production' in value && 'investigrams' in value && 'entities' in value && 'bookObjects' in value) {
     const { investigrams, entities, bookObjects, inquiries, attributes, ...rest } = value as Record<string, unknown>;
@@ -39,7 +41,8 @@ function translate(value: unknown, key: string, path: string, map: (value: strin
     return { ...translate(rest, key, path, map, special, direction, depth + 1) as object,
       ...(attributes ? { attributes } : {}), investigrams: receipt(investigrams, 'investigrams'), entities: receipt(entities, 'entities'), bookObjects: receipt(bookObjects, 'bookObjects'), ...(inquiries ? { inquiries: receipt(inquiries, 'inquiries') } : {}) };
   }
-  if ('id' in value && 'kind' in value && ['invocation', 'query-result', 'page-node', 'account-node', 'book-tag', 'book-relationship'].includes(String(value.kind))) {
+  if ('id' in value && ('contentOmitted' in value || 'inquiry' in value || 'citations' in value || 'recipient' in value ||
+      'kind' in value && ['invocation', 'query-result', 'page-node', 'account-node', 'book-tag', 'book-relationship'].includes(String(value.kind)))) {
     const { id, ...rest } = value;
     return { ...translate(rest, key, path, map, special, direction, depth + 1) as object, id: typeof id === 'string' ? map(id, `${path}.id`) : id };
   }
@@ -60,7 +63,10 @@ function translate(value: unknown, key: string, path: string, map: (value: strin
     // An internal member spelling is never a hosted alias.
     if (fields.kind === 'association' || 'association' in fields ||
         fields.kind === 'entity' && ('topic' in fields || fields.role === 'identification' || fields.role === 'topic')) return null;
-    if (fields.kind === 'designation' || fields.kind === 'entry' && !path.startsWith('$.requests[')) {
+    if (fields.kind === 'designation' || fields.kind === 'entry' && key === 'referents') {
+      fields.association = fields.entry;
+      delete fields.entry;
+    } else if (fields.kind === 'entry' && !path.startsWith('$.requests[')) {
       fields.association = fields.entry;
       delete fields.entry;
       if (fields.kind === 'entry') fields.kind = 'association';
@@ -98,7 +104,23 @@ function functionsForDomain(domain: DialogInput['domain']): FunctionTool[] {
     { type: 'object', additionalProperties: false, required: ['kind', 'entity'], properties: { kind: { const: 'entity' }, entity } },
     { type: 'object', additionalProperties: false, required: ['kind', 'item'], properties: { kind: { const: 'content' }, item: content, component: { type: 'string', description: componentSelectorGuidance } } }] };
   const inquiry = { type: 'object', additionalProperties: false, required: ['operation', 'subjects'], properties: {
-    operation: { type: 'string' }, subjects: { type: 'array', items: subject }, parameters: { type: 'object' }, resultContract: { type: 'string' } } };
+    operation: { type: 'string' }, result: exact, subjects: { type: 'array', items: subject }, parameters: { type: 'object' }, resultContract: { type: 'string' } } };
+  const binding = { type: 'object', additionalProperties: false, required: ['informand', 'attribute'],
+    properties: { informand: exact, attribute: { type: 'string' } } };
+  const target = { anyOf: [binding, address('declaration')] };
+  const advice = { type: 'object', additionalProperties: false, required: ['target', 'grounds'],
+    properties: { target, grounds: { type: 'string' }, proposal: { type: 'string' } } };
+  const assessment = { type: 'object', additionalProperties: false, required: ['previous', 'acknowledged', 'values'], properties: {
+    previous: { anyOf: [exact, { type: 'null' }] }, acknowledged: { const: true }, reconsidered: { type: 'integer' },
+    values: { type: 'array', items: { type: 'object', additionalProperties: false, required: ['target', 'confirm'], properties: {
+      target: { anyOf: [binding, local] }, confirm: { type: 'array', items: address('declaration') },
+      scope: { type: 'string' }, grounds: { type: 'string' }, limitations: strings, reaffirm: { type: 'string' },
+    } } },
+    citations: { type: 'array', items: { type: 'object', additionalProperties: false, required: ['target', 'support', 'evidence'],
+      properties: { target: { anyOf: [address('item'), address('declaration')] }, support: { type: 'array', items: address('item') }, evidence: strings } } },
+    responses: { type: 'array', items: { type: 'object', additionalProperties: false, required: ['advisory', 'outcome', 'reason'],
+      properties: { advisory: exact, outcome: { enum: ['accept', 'partial', 'reject', 'inapplicable'] }, reason: { type: 'string' } } } },
+  } };
   const investigram = { type: 'object', additionalProperties: false, required: ['key', 'qualification'], properties: {
     key: { type: 'string' }, qualification,
     bookObjects: { type: 'array', items: { type: 'object', required: ['key', 'kind'], properties: {
@@ -129,12 +151,16 @@ function functionsForDomain(domain: DialogInput['domain']): FunctionTool[] {
   return [
     { type: 'function', name: 'request_information', strict: false,
       description: [
+        'When review is supplied, read all definitions, prior values and advisories. For paged review request {kind:"continue-review",continuation:next} alone until complete.',
+        'Use {kind:"assessment",target} with {informand,attribute} for an entire judgment or {investigram,declaration} for one entry. Check purposes for evidence eligibility. Guidance can inform advice. Only supporting acquisitions can justify publication.',
+        'Before raising an objection inspect {kind:"advisory-history",inquiry,after?,limit?}. Supply the previous next as after. Use {kind:"advise",advice:{target,grounds,proposal?}} after receiving the target. Evaluation can include advice. Registration survives refusal or stopping. Wait for delivery before acting.',
+        'Use {kind:"execution-report",report} for {kind:"work-note",text}, {kind:"source-relevance",acquisition,explanation} or survey progress {kind:"book-survey",territory,perspectives,limitations,acquisitions}. Use {kind:"reports",selection:{inquiry?,production?,kind?,after?,through?,limit?}} and {kind:"report-source",report:id}.',
         'Request qualified information. Results correspond to requests in order. Use exact supplied handles, never paths or names.',
         'Program evidence, by record handle: { kind: "orientation", subject?: group } gives a bounded configured-module hierarchy; navigate with orientation(group). { kind: "modules" | "organization" }, or { kind: "inspect" | "exports" | "dependencies" | "dependents" | "membership" | "group" | "source", subject }. Follow page.next by repeating the request with cursor.',
         'Retained analysis by exact identity. Use { kind: "entity-context", entity } or { kind: "attribute-catalogue", informand } for an Entity, result or accessible book object. Read { kind: "definition", informand, attribute } by exact key.',
         'Request { kind: "inventory", scope, inventory: "current-only" | "all-history" } for addresses only. Scope is { kind: "entity", entity, role: "any" }, { kind: "entity", entity, attribute } or { kind: "result", result }. For inventories and attribute catalogues set limit (1–256, default 32) and use next as continuation on the same scope for the frozen remainder.',
         'Use { kind: "entry", entry: { investigram, declaration }, content?: true } for one exact use with its grounds, standing and optionally direct content. Use { kind: "declaration", declaration: { investigram, declaration } } for a declaration, { kind: "item", item: { investigram, item }, excerptCharacters? } for content alone or { kind: "member", entry, item, excerptCharacters? } for content through an entry.',
-        'For historical review only, follow a prior-answer history page with { kind: "review-inventory", continuation, limit? }. Use review-entry and review-member with the same arguments as entry and member for that inquiry’s earlier answers and their membership. Ordinary requests acquire support. For the exact object of examination use examine-entry, examine-member or examine-item to recover omitted material or an excerpt.',
+        'For historical review only, follow a prior-answer history page with { kind: "review-inventory", continuation, limit? }. Use review-entry and review-member with the same arguments as entry and member for that inquiry’s earlier answers and their membership. Check the returned purposes of optional reads. For the exact object of examination use examine-entry, examine-member or examine-item to recover omitted material or an excerpt.',
         'For a fixed whole contribution, recovery.entries gives requests including examine-definition, examine-declaration and examine-metadata. Use { kind: "examine-parts", investigram, continuation?, limit? } with recovery.next as continuation. Addresses alone deliver no content. Follow continuations within this dialog.',
         '{ kind: "contribution", investigram } for a whole contribution; { kind: "designations", result, content?: true } for the current answers of a question; { kind: "metadata", address: { investigram, metadata: "option" | "illustration" | "inconsistency", key } }; { kind: "referents", entity } for handles of content that names a thing.',
         'An inventory, a handle or a notice is not the content it refers to. Unavailable or omitted information is not evidence of absence.',
@@ -144,7 +170,9 @@ function functionsForDomain(domain: DialogInput['domain']): FunctionTool[] {
       parameters: { type: 'object', additionalProperties: false, required: ['requests'], properties: { requests: { type: 'array', items: { type: 'object', additionalProperties: true, required: ['kind'],
         properties: { kind: { type: 'string' }, subject: exact, cursor: { type: 'string' }, entity: exact, investigram: exact, result: exact,
           informand: exact, attribute: { type: 'string' }, entry: address('declaration'), declaration: address('declaration'), item: address('item'), content: { type: 'boolean' }, excerptCharacters: { type: 'integer', minimum: 0 },
-          object: exact, continuation: exact, limit: { type: 'integer' }, request: inquiry,
+          object: exact, continuation: { anyOf: [exact, { type: 'integer' }] }, limit: { type: 'integer' }, request: inquiry,
+          inquiry: exact, target, advice, after: { anyOf: [exact, { type: 'integer' }] }, description: { type: 'string' },
+          selection: { type: 'object' }, report: { anyOf: [exact, { type: 'object' }] },
           fresh: { type: 'boolean' }, production: exact, offset: { type: 'integer', minimum: 0 },
           inventory: { type: 'string', enum: ['current-only', 'all-history'] }, scope: { type: 'object' }, address: { type: 'object' } } } } } } },
     { type: 'function', name: 'submit_contribution', strict: false,
@@ -153,6 +181,7 @@ function functionsForDomain(domain: DialogInput['domain']): FunctionTool[] {
         continue: { type: 'boolean', description: 'Only an organizing investigation may set true to retain this atomic submission and continue the same conversation. Omit or set false for the final submission.' },
         inquiries: { type: 'array', items: { type: 'object', required: ['key', 'request'], properties: { key: { type: 'string' }, request: inquiry } } },
         investigrams: { type: 'array', description: contributionSubmissionGuidance, items: investigram },
+        assessment, advice: { type: 'array', items: { ...advice, properties: { ...advice.properties, tag: reference } } },
         report: { type: 'object', additionalProperties: false, properties: { inability: { type: 'string' }, answer: { type: 'array', description: reportAnswerGuidance,
             items: { type: 'object', additionalProperties: false, required: ['investigram', 'declaration'], properties: {
               investigram: { ...reference, description: 'The retained investigram handle owning the answer designation, or { local: <investigram key in this submission> }. Never an invocation or Query result handle.' },
@@ -172,7 +201,7 @@ export const contributionProtocol: WireProtocol<DialogInput, DialogReply> = {
   description: 'PostCode qualified information acquisition and explicit contribution submission', protocol: contributionWireProtocol,
   codec() {
     const references = new InvestigatorReferences();
-    const item = (object: Record<string, unknown>, path: string, map: (value: string, path: string) => string, encodeNative: boolean): unknown => {
+    const item = (object: Record<string, unknown>, path: string, map: (value: string, path: string) => string, encodeNative: boolean, table = references): unknown => {
       if (typeof object.type !== 'string' || !Object.hasOwn(object, 'body')) return undefined;
       const { body, ...rest } = object;
       const fields = translate(rest, '', path, map, () => undefined, encodeNative ? 'output' : 'input') as Record<string, unknown>;
@@ -190,7 +219,7 @@ export const contributionProtocol: WireProtocol<DialogInput, DialogReply> = {
         broader: reference(value.broader, `${path}.body.broader`), narrower: reference(value.narrower, `${path}.body.narrower`),
         perspectives: Array.isArray(value.perspectives) ? value.perspectives.map((entry, index) => tagSelection(entry, `${path}.body.perspectives[${index}]`)) : value.perspectives } };
       if (object.type === 'native-finding' && encodeNative) return { ...fields, body: { ...value,
-        record: reference(value.record, `${path}.body.record`), finding: references.programRecord(value.finding as ProgramRecord, `${path}.body.finding`) } };
+        record: reference(value.record, `${path}.body.record`), finding: table.programRecord(value.finding as ProgramRecord, `${path}.body.finding`) } };
       if (object.type === 'module-identification') return { ...fields, body: { ...value, claim: reference(value.claim, `${path}.body.claim`) } };
       if (object.type === 'module-exports') return { ...fields, body: { ...value,
         exports: Array.isArray(value.exports) ? value.exports.map((entry, index) => reference(entry, `${path}.body.exports[${index}]`)) : value.exports } };
@@ -205,19 +234,37 @@ export const contributionProtocol: WireProtocol<DialogInput, DialogReply> = {
     };
     // Translate structural vocabulary at the transport boundary. Local keys, program
     // records, parameters, typed bodies and receipt dictionaries keep literal spelling.
-    const encode = (value: unknown, path: string): unknown => translate(value, '', path, reference => references.handle(reference),
+    const encode = (value: unknown, path: string, table = references): unknown => translate(value, '', path, reference => table.handle(reference),
       // A program-evidence response is translated by its typed record structure; the wrapper's own fields by key.
-      (object, at): unknown => object.tool === 'evidence' && 'response' in object ? { ...object, response: references.evidenceResponse(object.response, `${at}.response`),
-        entities: encode(object.entities, `${at}.entities`), retained: encode(object.retained, `${at}.retained`), retainedOmitted: encode(object.retainedOmitted, `${at}.retainedOmitted`) }
-        : item(object, at, reference => references.handle(reference), true));
+      (object, at): unknown => object.tool === 'evidence' && 'response' in object ? { ...object, response: table.evidenceResponse(object.response, `${at}.response`),
+        entities: encode(object.entities, `${at}.entities`, table), retained: encode(object.retained, `${at}.retained`, table), retainedOmitted: encode(object.retainedOmitted, `${at}.retainedOmitted`, table) }
+        : object.kind === 'program-evidence' && Array.isArray(object.records)
+          ? { ...object, records: object.records.map(value => table.handle(value)), query: encode(object.query, at + '.query', table),
+            response: table.evidenceResponse(object.response, at + '.response') }
+          : item(object, at, reference => table.handle(reference), true, table));
     const decode = (value: unknown, path: string) => translate(value, '', path, (handle, at) => references.resolve(handle, at),
       (object, at) => item(object, at, (handle, where) => references.resolve(handle, where), false), 'input');
+    let pages: ReturnType<typeof reviewProjection> | undefined;
     return {
+      preparePages(material) {
+        // Staging must not issue usable handles for an undispatched page.
+        const staging = new InvestigatorReferences();
+        try {
+          const encoded = encode(material, '$.review', staging);
+          const aliases = new Map(staging.audit().bindings.map(({ handle, reference }) => [JSON.stringify(handle), reference]));
+          pages = reviewProjection(material, encoded, aliases, reference => references.handle(reference));
+        } finally { staging.close(); }
+      },
       message(input) {
         references.begin();
-        return { content: { request: encode(input.request, '$.request'), notices: encode(input.notices, '$.notices'), remaining: input.remaining,
-          ...(input.evaluationRepertoire ? { evaluationRepertoire: input.evaluationRepertoire } : {}) },
-          responses: encode(input.responses, '$.responses') };
+        const { instructions, responses, attempt, domain, reviewPage, ...context } = input;
+        const content = encode(context, '$') as Record<string, unknown>;
+        if (reviewPage) {
+          if (!pages) throw new Error('Missing prepared review');
+          content.reviewPage = { ...reviewPage, excerpt: pages(reviewPage.offset, reviewPage.next) };
+          if (reviewPage.next === null) pages = undefined;
+        } else if (input.review) pages = undefined;
+        return { content, responses: encode(responses, '$.responses') };
       },
       tools: args => !args || typeof args !== 'object' || !('requests' in args) || !Array.isArray(args.requests) ? null
         // Domain coordination validates every requested capability and reference.
@@ -229,7 +276,7 @@ export const contributionProtocol: WireProtocol<DialogInput, DialogReply> = {
         if (intermediate !== undefined && typeof intermediate !== 'boolean') return { kind: 'submit', contribution: null };
         return { kind: 'submit', ...(intermediate === undefined ? {} : { intermediate }), contribution: decode(contribution, '$') };
       },
-      audit: () => references.audit(), close: () => references.close(),
+      audit: () => references.audit(), close: () => { pages = undefined; references.close(); },
     };
   },
 };

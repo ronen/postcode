@@ -1,3 +1,4 @@
+import { pageEncoder } from '../investigation/paged-input.js';
 import { SharedStop, type RequestBudget, type RequestCeiling } from '../investigation/request-budget.js';
 import type { EvaluationTool, NestedResponse, NestedReport } from './nested.js';
 import type { Informand } from './attributes.js';
@@ -850,7 +851,7 @@ export async function conductDialog(options: DialogOptions): Promise<DialogExecu
       if (refreshes.some(update => volume(update) > responseCharacters)) throw new LimitStop('Replacement support exceeds the delivery bound.');
       const input: DialogInput = freezeOwned(structuredClone({ attempt, domain: invocation.domain, instructions, responses, notices,
         ...(refreshes.length ? { refreshes } : {}),
-        ...(ledger.maintained ? ledger.reviewUpdate(handle, reviewOffset) : {}),
+        ...(ledger.maintained ? ledger.reviewUpdate(handle, reviewOffset, pageEncoder(conversation)) : {}),
         request: { invocation: invocation.id, result: invocation.result, operation: operation.id, fresh, subjects, context: invocation.request.context,
           parameters: invocation.request.parameters, resultContract: invocation.request.resultContract,
           ...(invocation.request.option ? { option: invocation.request.option } : {}) },

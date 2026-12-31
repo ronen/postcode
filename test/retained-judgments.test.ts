@@ -1480,3 +1480,43 @@ test('history distinguishes the disposition of each objection from changes in th
     assert.ok(!('changes' in entry));
   }
 });
+
+test('a hosted reassessment reads a late qualification and answers an advisory with the delivered handles', async () => {
+  const { openAIDialogAgent } = await import('../src/lib/investigation/openai/contribution-protocol.js');
+  const { ledger, store, work, result, invocation } = setup();
+  const text = 'x'.repeat(205_000) + 'Only pending requests are cancellable.';
+  const first = submit(ledger, agentic(), [{ ...work, items: [{ key: 'account', type: 'prose', body: { text } }] }], { invocation });
+  const entry = first.use('work', 'define');
+  const peer = ledger.begin({ producer: agentic(), invocation: ledger.invoke(request('peer')).invocation.id });
+  peer.forPurposes(['guidance'], () => peer.association(entry));
+  const { advisory } = ledger.advise(peer, { target: entry, grounds: 'Does this cover completed requests?' });
+  ledger.abandon(peer, 'Question raised');
+  let pages = 0, body = '';
+  const reason = 'The account explicitly excludes completed requests.';
+  const agent = openAIDialogAgent('test-only', { fetch: async (_url, options) => {
+    const message = JSON.parse(JSON.parse(String(options!.body)).input.at(-1).content);
+    const { excerpt, next } = message.reviewPage;
+    body += excerpt;
+    pages++;
+    const review = next === null ? JSON.parse(body) as NonNullable<DialogInput['review']> : undefined;
+    if (review) {
+      assert.equal(body.includes(session), false);
+      assert.ok(body.includes('Only pending requests are cancellable.'));
+      assert.equal(review.advisories[0]!.grounds, advisory.grounds);
+    }
+    const args = review ? { investigrams: [], assessment: { previous: review.assessment!.id, acknowledged: true,
+      values: review.assessment!.values.map(value => ({ target: value.target, confirm: value.entries, reaffirm: reason })),
+      responses: [{ advisory: review.advisories[0]!.id, outcome: 'reject', reason }] } }
+      : { requests: [{ kind: 'continue-review', continuation: next }] };
+    return Response.json({ object: 'response', id: 'resp', status: 'completed', model: 'gpt-6-sol', output: [
+      { type: 'function_call', id: 'fc_' + pages, call_id: 'call_' + pages, status: 'completed',
+        name: review ? 'submit_contribution' : 'request_information', arguments: JSON.stringify(args) }] });
+  } });
+  const execution = await conductDialog({ ledger, store, agent, invocation: ledger.invoke(request('survey'), { fresh: true }).invocation.id,
+    operation: { id: 'survey', objective: 'Check cancellation.', method: 'test/survey@1' }, repairs: 0,
+    check: async () => {}, evidence: { lookup: id => store.lookup(id), query() { throw new Error('Unexpected program read'); } } });
+  assert.equal(execution.outcome.kind, 'accepted', JSON.stringify(execution.outcome).slice(0, 500));
+  assert.ok(pages >= 3);
+  assert.equal(execution.production.deliveries.filter(receipt => receipt.kind === 'review-page').length, pages);
+  assert.deepEqual(ledger.assessment(result)!.responses, [{ advisory: advisory.id, outcome: 'reject', reason }]);
+});

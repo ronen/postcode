@@ -109,7 +109,7 @@ export class AssessmentHistory {
 
   // Page the entire qualified review, including prior attributions. A partial
   // delivery records just the delivered excerpt and never grants confirmation.
-  update(handle: ProductionHandle, inquiry: QueryResultId, continuation?: number) {
+  update(handle: ProductionHandle, inquiry: QueryResultId, continuation?: number, preparePages?: (material: unknown) => void) {
     const previous = this.current(inquiry)?.id ?? null;
     const pending = this.#pending.get(handle);
     const changes = canonical(this.journal.changes(inquiry));
@@ -124,6 +124,9 @@ export class AssessmentHistory {
       const { acquisitions, ...material } = this.review(handle, inquiry);
       const body = JSON.stringify(material);
       if (body.length <= 160_000) return { review: { ...material, acquisitions } };
+      // A transport that aliases references needs the structured material
+      // before slicing. Only the page dispatched below counts as delivery.
+      preparePages?.(material);
       handle.discard(start);
       this.#reviews.delete(handle);
       return this.#page(handle, inquiry, { body, previous, changes, offset: 0 });

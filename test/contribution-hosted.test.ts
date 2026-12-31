@@ -534,3 +534,65 @@ test('hosted catalogue discovery uses fresh private handles through retention, r
   assert.deepEqual(current.uses, [{ investigram: owner, declaration: 'use' }]);
   assert.deepEqual(current.items, [{ investigram: owner, item: 'account' }]);
 });
+
+test('hosted assessment, refresh, report and advisory references round trip without rewriting grounds', () => {
+  const codec = contributionProtocol.codec();
+  const previous = id('assessment', '1'), advisory = id('advisory', '2'), report = id('report', '3');
+  const target = { informand: result, attribute: 'answers' };
+  const entry = { investigram, declaration: 'answer' };
+  const objection = { id: advisory, recipient: result, inquiry: result, target, grounds: literal };
+  const message = codec.message({ ...input, review: { inquiry: result, definitions: [{ maintainer: result }],
+    assessment: { id: previous, inquiry: result, values: [{ target, entries: [entry] }] }, advisories: [objection] },
+    refreshes: [{ value: { assessment: previous, path: [result] }, acquisition: 8, replaces: [1], context: [] }],
+    newAdvisories: [objection], responses: [
+      { tool: 'contribution', kind: 'execution-report', value: { accepted: true, id: report, contentOmitted: true } },
+      { tool: 'contribution', kind: 'advisory-history', value: { next: advisory } },
+    ] } as unknown as DialogInput);
+  const { review, refreshes, newAdvisories, request } = message.content as Record<string, any>;
+  const replies = message.responses as any[];
+  const prior = review.assessment;
+  assert.equal(review.definitions[0].maintainer, request.result);
+  assert.equal(prior.id, refreshes[0].value.assessment);
+  assert.deepEqual(refreshes[0].value.path, [request.result]);
+  assert.deepEqual(review.advisories, newAdvisories);
+  assert.equal(newAdvisories[0].grounds, literal);
+  assert.equal(newAdvisories[0].id, replies[1].value.next);
+  for (const canonical of [previous, advisory, report, result, investigram]) assert.ok(!JSON.stringify(message).includes(canonical));
+  assert.deepEqual(codec.tools({ requests: [{ kind: 'advisory-history', inquiry: request.result, after: replies[1].value.next },
+    { kind: 'report-source', report: replies[0].value.id }] }), { kind: 'tools', requests: [
+    { kind: 'advisory-history', inquiry: result, after: advisory }, { kind: 'report-source', report }] });
+  const submit = (previous: string, advisory: string, value: any) => ({ investigrams: [], assessment: {
+    previous, acknowledged: true, reconsidered: 8, values: [{ target: value.target, confirm: value.entries, reaffirm: literal }],
+    responses: [{ advisory, outcome: 'reject', reason: literal }] } });
+  assert.deepEqual(codec.submission(submit(prior.id, newAdvisories[0].id, prior.values[0]), false),
+    { kind: 'submit', contribution: submit(previous, advisory, { target, entries: [entry] }) });
+  codec.close();
+});
+
+test('hosted review pages preserve literal text, scoped handles and canonical continuation offsets across splits', () => {
+  const codec = contributionProtocol.codec();
+  const previous = id('assessment', '2');
+  const material = { inquiry: result, assessment: { id: previous, inquiry: result }, definitions: [
+    { informand: result, origin: { kind: 'predefined', contract: 'controlled', policy: null } }],
+    entries: [{ kind: 'association', association: { investigram, declaration: 'answer' }, grounds: literal,
+      content: [{ type: 'prose', body: { text: literal.repeat(3), entity } }] }] };
+  const body = JSON.stringify(material);
+  codec.preparePages!(material);
+  assert.deepEqual(codec.audit().bindings, []);
+  let projected = '';
+  for (let offset = 0; offset < body.length; offset += 37) {
+    const next = offset + 37 < body.length ? offset + 37 : null;
+    const page = { offset, total: body.length, next, excerpt: body.slice(offset, offset + 37) };
+    const message = codec.message({ ...input, reviewPage: page });
+    const received = message.content.reviewPage as typeof page;
+    assert.equal(received.next, next);
+    if (offset === 0) assert.ok(!codec.audit().bindings.some(binding => binding.reference === previous));
+    projected += received.excerpt;
+  }
+  const read = JSON.parse(projected) as { assessment: { id: string } };
+  const expected = codec.message({ ...input, review: material as never }).content.review;
+  assert.deepEqual(read, expected);
+  assert.deepEqual(codec.submission({ assessment: { previous: read.assessment.id } }, false),
+    { kind: 'submit', contribution: { assessment: { previous } } });
+  codec.close();
+});

@@ -260,10 +260,10 @@ export class ContributionLedger {
     return this.#assessments.review(handle, inquiry);
   }
 
-  reviewUpdate(handle: ProductionHandle, continuation?: number) {
+  reviewUpdate(handle: ProductionHandle, continuation?: number, preparePages?: (material: unknown) => void) {
     this.#owns(handle);
     if (!this.maintained || !handle.invocation) return deny('Review requires a maintaining inquiry');
-    return this.#assessments.update(handle, this.invocation(handle.invocation).result, continuation);
+    return this.#assessments.update(handle, this.invocation(handle.invocation).result, continuation, preparePages);
   }
 
   readonly #methodContracts = new Map<string, InvestigationContract>();
