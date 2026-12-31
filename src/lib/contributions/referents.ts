@@ -4,13 +4,16 @@ import type { Informand } from './attributes.js';
 import { record, text } from './catalog.js';
 import type { ContributionLedger } from './ledger.js';
 import { addressKey, InvalidAcquisition, InvalidContribution, UnauthorizedContribution, UnknownReference } from './model.js';
-import type { AssociationAddress, BookObjectId, EntityId, InvestigationDomain, Investigram, InvestigramId, ItemAddress, QueryResultId } from './model.js';
+import type { AssociationAddress, BookObjectId, EntityId, InvestigationDomain, Investigram, InvestigramId, ItemAddress, ProductionId, QueryResultId } from './model.js';
 
 /** A bare ID is always an Entity. Other kinds designate retained identities, never a current lookup. */
 export type Referent = EntityId
   | { readonly kind: 'inquiry'; readonly result: QueryResultId }
   | { readonly kind: 'book-object'; readonly object: BookObjectId }
   | { readonly kind: 'attribute'; readonly informand: Informand; readonly attribute: string }
+  | { readonly kind: 'assessment'; readonly inquiry: QueryResultId; readonly assessment: RecordId }
+  | { readonly kind: 'outcome'; readonly production: ProductionId }
+  | { readonly kind: 'execution-report'; readonly report: RecordId }
   | { readonly kind: 'registration'; readonly registration: RecordId }
   | { readonly kind: 'investigram'; readonly investigram: InvestigramId }
   | { readonly kind: 'entry' | 'designation'; readonly association: AssociationAddress }
@@ -40,6 +43,25 @@ export function retainedReferent(ledger: ContributionLedger, value: unknown, dom
       case 'book-object': {
         allowed('book');
         return { kind, object: ledger.bookObject(text(fields('object').object, 'book object') as BookObjectId).id };
+      }
+      case 'assessment': {
+        const raw = fields('inquiry', 'assessment');
+        const inquiry = text(raw.inquiry, 'inquiry') as QueryResultId;
+        allowed(ledger.invocation(ledger.result(inquiry).origin).domain);
+        const assessment = ledger.assessments(inquiry).find(value => value.id === raw.assessment);
+        if (!assessment) throw new InvalidContribution('Unknown assessment for inquiry');
+        return { kind, inquiry, assessment: assessment.id };
+      }
+      case 'outcome': {
+        const production = ledger.production(text(fields('production').production, 'production') as ProductionId);
+        if (!production.invocation || production.concluded === null) throw new InvalidContribution('Expected a concluded inquiry execution');
+        allowed(ledger.invocation(production.invocation).domain);
+        return { kind, production: production.id };
+      }
+      case 'execution-report': {
+        const report = text(fields('report').report, 'execution report') as RecordId;
+        if (!ledger.executionReport(domain, report)) throw new InvalidContribution('Execution report unavailable');
+        return { kind, report };
       }
       case 'registration': {
         const registration = text(fields('registration').registration, 'registration') as RecordId;

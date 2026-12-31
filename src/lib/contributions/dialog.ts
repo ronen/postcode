@@ -76,9 +76,11 @@ export type ContributionTool =
   | { readonly kind: 'contribution'; readonly investigram: InvestigramId }
   | { readonly kind: 'designations'; readonly result: QueryResultId; readonly content?: boolean }
   | { readonly kind: 'metadata'; readonly address: MetadataAddress }
+  | ({ readonly kind: 'history'; readonly scope: import('./acquisition.js').HistoryScope } & PageRequest)
+  | ({ readonly kind: 'references'; readonly referent: import('./referents.js').Referent; readonly match?: 'exact' | 'inclusive' } & PageRequest)
   | { readonly kind: 'referents'; readonly entity: EntityId };
 export type DialogTool = EvidenceQuery | ContributionTool;
-const contributionTools = ['advisory-history', 'report-source', 'support-catalogue', 'execution-report', 'reports', 'advise', 'establish-account-node', 'establish-brief', 'assessment', 'partial-items', 'discovery', 'support-discovery', 'register-inquiry', 'book-object', 'entity-context', 'attribute-catalogue', 'definition', 'inventory', 'review-inventory', 'entry', 'review-entry', 'review-member', 'examine-entry', 'examine-member', 'examine-item', 'examine-parts', 'examine-definition', 'examine-declaration', 'examine-metadata', 'declaration', 'item', 'member', 'contribution', 'designations', 'metadata', 'referents'];
+const contributionTools = ['references', 'history', 'advisory-history', 'report-source', 'support-catalogue', 'execution-report', 'reports', 'advise', 'establish-account-node', 'establish-brief', 'assessment', 'partial-items', 'discovery', 'support-discovery', 'register-inquiry', 'book-object', 'entity-context', 'attribute-catalogue', 'definition', 'inventory', 'review-inventory', 'entry', 'review-entry', 'review-member', 'examine-entry', 'examine-member', 'examine-item', 'examine-parts', 'examine-definition', 'examine-declaration', 'examine-metadata', 'declaration', 'item', 'member', 'contribution', 'designations', 'metadata', 'referents'];
 const evidenceTools = ['orientation', 'modules', 'organization', 'group', 'inspect', 'exports', 'dependencies', 'dependents', 'membership', 'source'];
 
 type PartPage = ReturnType<ProductionHandle['parts']> & { readonly omitted?: string };
@@ -393,7 +395,7 @@ export async function conductDialog(options: DialogOptions): Promise<DialogExecu
     startupLimit?: number): DialogResponse => {
     startupAcquisition();
     const work = options.work?.evidence({ kind: 'contribution', request: tool }, attempt), start = handle.checkpoint();
-    let purposes: readonly DeliveryPurpose[] = ledger.maintained && (['advisory-history', 'reports', 'execution-report', 'advise', 'establish-account-node', 'establish-brief',
+    let purposes: readonly DeliveryPurpose[] = ledger.maintained && (['references', 'history', 'advisory-history', 'reports', 'execution-report', 'advise', 'establish-account-node', 'establish-brief',
       'register-inquiry', 'discovery', 'attribute-catalogue', 'entity-context', 'report-source', 'metadata'].includes(tool.kind) || startup && isBookSurvey(operation.id)) ? ['guidance']
       : tool.kind === 'review-inventory' || tool.kind === 'review-entry' || tool.kind === 'review-member' ? ['historical-review']
       : tool.kind.startsWith('examine-') ? ['fixed-examination'] : roles;
@@ -482,6 +484,8 @@ export async function conductDialog(options: DialogOptions): Promise<DialogExecu
         : tool.kind === 'contribution' ? handle.investigram(tool.investigram)
         : tool.kind === 'designations' ? handle.designations(tool.result, { content: tool.content === true })
         : tool.kind === 'metadata' || tool.kind === 'examine-metadata' ? handle.metadata(tool.address)
+        : tool.kind === 'history' ? handle.history(tool.scope, tool)
+        : tool.kind === 'references' ? handle.references(tool.referent, tool.match, tool)
         : tool.kind === 'referents' ? { ...handle.discover(tool.entity), limitation: 'Discovery handles only. No content was delivered.' }
         : undefined;
       return wrap(value);
@@ -592,6 +596,14 @@ export async function conductDialog(options: DialogOptions): Promise<DialogExecu
       case 'book-object': valid = text(tool.object); break;
       case 'definition': case 'examine-definition': valid = text(tool.informand) && text(tool.attribute); break;
       case 'attribute-catalogue': valid = text(tool.informand); break;
+      case 'history': {
+        const scope = tool.scope as Record<string, unknown>;
+        valid = ledger.maintained && !!scope && typeof scope === 'object' && Object.keys(scope).length === 2
+          && (scope.kind === 'executions' ? text(scope.inquiry) : scope.kind === 'assessments' && address(scope.entry, 'declaration'))
+          && (tool.continuation === undefined || text(tool.continuation));
+        break;
+      }
+      case 'references': valid = ledger.maintained && !!tool.referent && (tool.continuation === undefined || text(tool.continuation)); break;
       case 'entity-context': case 'referents': valid = text(tool.entity); break;
       // The production boundary validates the exact inventory scope and mode before recording anything.
       case 'inventory': {

@@ -288,6 +288,8 @@ export type DeliveryRecord =
   | { readonly kind: 'review-page'; readonly position: number; readonly page: ReviewPage }
   | { readonly kind: 'program-evidence'; readonly position: number; readonly query: import('../evidence-access.js').EvidenceQuery;
       readonly records: readonly RecordId[]; readonly response: Omit<import('../evidence-access.js').EvidenceResponse, 'records'> }
+  | { readonly kind: 'history'; readonly position: number; readonly scope: import('./acquisition.js').HistoryScope;
+      readonly page: Coverage & { readonly entries: readonly import('./acquisition.js').HistoryEntry[] } }
   | { readonly kind: 'references'; readonly position: number; readonly page: ReferencePage }
   | (NoticeRoutes & { readonly kind: 'establishment-notice'; readonly position: number; readonly change: EstablishmentAddress })
   | { readonly kind: 'attribute-catalogue'; readonly informand: Informand; readonly position: number; readonly domain: InvestigationDomain;

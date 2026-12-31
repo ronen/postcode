@@ -1,7 +1,7 @@
 import { canonical, recordId } from '../identity.js';
 import type { RecordId, SessionId } from '../records.js';
 import type { Attribute, Informand } from './attributes.js';
-import type { AssociationAddress, DeclarationAddress, EntityId, InvestigationDomain, InvestigramId, ItemAddress, MetadataAddress, ProductionId, SelectionScope } from './model.js';
+import type { AssociationAddress, DeclarationAddress, EntityId, InvestigationDomain, InvestigramId, InvocationId, ItemAddress, MetadataAddress, ProductionId, QueryResultId, SelectionScope } from './model.js';
 import { InvalidAcquisition } from './model.js';
 
 export const maximumPageEntries = 256;
@@ -80,7 +80,17 @@ export type PartRequest =
   | { readonly kind: 'examine-definition'; readonly informand: Informand; readonly attribute: string }
   | { readonly kind: 'examine-metadata'; readonly address: MetadataAddress };
 
+export type HistoryScope =
+  | { readonly kind: 'executions'; readonly inquiry: QueryResultId }
+  | { readonly kind: 'assessments'; readonly entry: AssociationAddress };
+export type HistoryEntry =
+  | { readonly kind: 'outcome'; readonly production: ProductionId; readonly invocation: InvocationId;
+      readonly concluded: number; readonly outcome: string; readonly failure?: string }
+  | { readonly kind: 'assessment'; readonly assessment: RecordId; readonly inquiry: QueryResultId;
+      readonly position: number; readonly production: ProductionId };
+
 interface Populations {
+  history: { scope: HistoryScope; entry: HistoryEntry };
   parts: { scope: InvestigramId; entry: PartRequest };
   catalogue: { scope: Informand; entry: Attribute };
   inventory: { scope: { scope: SelectionScope; inventory: 'current-only' | 'all-history' }; entry: AssociationAddress };
@@ -108,9 +118,12 @@ export class AcquisitionPages<K extends keyof Populations> {
     // belongs to this open production.
     let key: string, offset = 0, page;
     if (options.continuation === undefined) {
-      const population = recordId(this.session, this.kind + '-population', [request, position]);
+      // Concluding an unsuccessful attempt need not advance the ledger's
+      // publication position. Keep distinct captures at that position.
+      const history = this.kind === 'history' ? select() : undefined;
+      const population = recordId(this.session, this.kind + '-population', history ? [request, position, history] : [request, position]);
       key = recordId(this.session, this.kind + '-pages', [this.production, population]);
-      page = this.#pages.get(key) ?? { population, request, position, fromStart: limit === 0, entries: Object.freeze([...select()]) };
+      page = this.#pages.get(key) ?? { population, request, position, fromStart: limit === 0, entries: Object.freeze([...(history ?? select())]) };
     } else {
       const cursor = /^(.*)@(0|[1-9]\d*)$/.exec(options.continuation);
       if (!cursor) throw new InvalidAcquisition('Invalid continuation');

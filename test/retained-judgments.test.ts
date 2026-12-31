@@ -1520,3 +1520,74 @@ test('a hosted reassessment reads a late qualification and answers an advisory w
   assert.equal(execution.production.deliveries.filter(receipt => receipt.kind === 'review-page').length, pages);
   assert.deepEqual(ledger.assessment(result)!.responses, [{ advisory: advisory.id, outcome: 'reject', reason }]);
 });
+
+test('assessment references distinguish confirmation from the entry and its members through dialog discovery', async () => {
+  const state = populated();
+  const { ledger, result, attribute, members, publish, invocation } = state;
+  const collection = attribute('notes');
+  const changes = ['x', 'y', 'z'].map(key => ({ key, operation: 'add' as const, target: collection, grounds, members }));
+  const entry = publish(changes).use('revision', 'x');
+  const prior = { kind: 'assessment', inquiry: result, assessment: ledger.assessment(result)!.id } as const;
+  const question = submit(ledger, agentic(), [{ key: 'question', qualification: caveat, referents: [prior],
+    items: [{ key: 'note', type: 'prose', body: { text: 'Does this collection cover delayed cancellation?' } }] }],
+    { invocation: ledger.invoke(request('peer')).invocation.id });
+  submit(ledger, agentic(), [], { invocation });
+  const current = { ...prior, assessment: ledger.assessment(result)!.id };
+  const reference = { kind: 'entry', association: entry };
+  const execution = await peerDialog(state, (input, turn) => {
+    if (turn === 1) return { kind: 'tools', requests: [
+      { kind: 'history', scope: { kind: 'assessments', entry } },
+      ...[prior, current, reference].map(referent => ({ kind: 'references', referent })),
+      { kind: 'references', referent: reference, match: 'inclusive' },
+    ] };
+    const pages = input.responses.map(response => {
+      assert.equal(response.tool, 'contribution');
+      assert.deepEqual(response.purposes, ['guidance']);
+      return response.value as { total: number; entries: { assessment: string }[]; matches: { investigram: string }[] };
+    });
+    assert.deepEqual(pages.map(page => page.total), [2, 1, 0, 0, 0]);
+    assert.deepEqual(pages[0]!.entries.map(entry => entry.assessment), [prior.assessment, current.assessment]);
+    assert.equal(pages[1]!.matches[0]!.investigram, question.investigram('question'));
+    return { kind: 'ended' };
+  });
+  assert.equal(execution.production.deliveries.filter(value => value.kind === 'references').length, 4);
+  const other = ledger.invoke(request('peer')).result.id;
+  assert.throws(() => ledger.references({ ...prior, inquiry: other }, 'architecture', 'exact', {}), InvalidAcquisition);
+});
+
+test('history includes failures without reports and preserves earlier pages across later attempts at the same position', () => {
+  const { ledger, result, invocation } = setup();
+  const reader = ledger.begin({ producer: agentic(), invocation: ledger.invoke(request('peer')).invocation.id });
+  const failed = () => ledger.abandon(ledger.begin({ producer: agentic(), invocation }), 'Private failure detail');
+  const first = failed(), second = failed();
+  const scope = { kind: 'executions', inquiry: result } as const;
+  const page = reader.history(scope, { limit: 1 });
+  assert.equal(page.entries[0]!.production, first.id);
+  assert.ok(page.next);
+  const third = failed();
+  assert.equal(ledger.position, page.capturedAt);
+  const next = reader.history(scope, { continuation: page.next });
+  assert.deepEqual(next.entries.map(entry => entry.production), [second.id]);
+  assert.ok(!JSON.stringify(next).includes('Private failure detail'));
+  assert.equal(reader.history(scope).entries.at(-1)!.production, third.id);
+  const writer = ledger.begin({ invocation, producer: agentic() });
+  const note = ledger.report(writer, { kind: 'work-note', text: 'No explanation yet.' });
+  const outcome = { kind: 'outcome', production: writer.id } as const;
+  assert.throws(() => reader.references(outcome), InvalidAcquisition);
+  ledger.abandon(writer, 'No explanation');
+  const report = { kind: 'execution-report', report: note.id } as const;
+  const refs = [outcome, report];
+  const author = ledger.invoke(request('peer')).invocation.id;
+  const record = submit(ledger, agentic(), [{ key: 'work', qualification: caveat,
+    items: [{ key: 'attempt', type: 'prose', referents: refs, body: { text: 'The attempt ended without an answer.' } }] }], { invocation: author });
+  for (const ref of refs) assert.equal(reader.references(ref).matches[0]!.investigram, record.investigram('work'));
+  const book = ledger.invoke(request('guide')).invocation;
+  const restricted = ledger.begin({ invocation: book.id, producer: agentic() });
+  const privateNote = ledger.report(restricted, { kind: 'work-note', text: 'Private note' });
+  ledger.abandon(restricted, 'Private result');
+  assert.throws(() => reader.history({ ...scope, inquiry: book.result }), InvalidAcquisition);
+  assert.throws(() => reader.references({ kind: 'outcome', production: restricted.id }), InvalidAcquisition);
+  assert.throws(() => reader.references({ kind: 'execution-report', report: privateNote.id }), InvalidAcquisition);
+  assert.ok(reader.deliveries.every(delivery => delivery.purposes[0] === 'guidance'));
+  ledger.abandon(reader, 'History checked');
+});

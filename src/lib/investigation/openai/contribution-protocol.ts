@@ -63,7 +63,7 @@ function translate(value: unknown, key: string, path: string, map: (value: strin
     // An internal member spelling is never a hosted alias.
     if (fields.kind === 'association' || 'association' in fields ||
         fields.kind === 'entity' && ('topic' in fields || fields.role === 'identification' || fields.role === 'topic')) return null;
-    if (fields.kind === 'designation' || fields.kind === 'entry' && key === 'referents') {
+    if (fields.kind === 'designation' || fields.kind === 'entry' && (key === 'referents' || key === 'referent')) {
       fields.association = fields.entry;
       delete fields.entry;
     } else if (fields.kind === 'entry' && !path.startsWith('$.requests[')) {
@@ -105,6 +105,13 @@ function functionsForDomain(domain: DialogInput['domain']): FunctionTool[] {
     { type: 'object', additionalProperties: false, required: ['kind', 'item'], properties: { kind: { const: 'content' }, item: content, component: { type: 'string', description: componentSelectorGuidance } } }] };
   const inquiry = { type: 'object', additionalProperties: false, required: ['operation', 'subjects'], properties: {
     operation: { type: 'string' }, result: exact, subjects: { type: 'array', items: subject }, parameters: { type: 'object' }, resultContract: { type: 'string' } } };
+  const referent = { anyOf: [entity, { type: 'object', required: ['kind'], properties: {
+    kind: { enum: ['inquiry', 'attribute', 'registration', 'assessment', 'outcome', 'execution-report', 'investigram', 'entry', 'designation', 'content',
+      ...(domain === 'book' ? ['book-object'] : [])] },
+    result: exact, informand: exact, attribute: { type: 'string' }, registration: exact, inquiry: exact, assessment: exact,
+    production: exact, report: exact, investigram: exact, entry: address('declaration'), item: address('item'), component: { type: 'string' },
+    ...(domain === 'book' ? { object: reference } : {}),
+  } }] };
   const binding = { type: 'object', additionalProperties: false, required: ['informand', 'attribute'],
     properties: { informand: exact, attribute: { type: 'string' } } };
   const target = { anyOf: [binding, address('declaration')] };
@@ -128,10 +135,10 @@ function functionsForDomain(domain: DialogInput['domain']): FunctionTool[] {
       endpoints: { type: 'array', items: reference, minItems: 2, maxItems: 2 } } } },
     ...(domain === 'architecture' ? { entities: { type: 'array', items: { type: 'object', additionalProperties: false, required: ['key', 'entityKind'], properties: { key: { type: 'string' }, entityKind: { type: 'string' } } } } } : {}),
     attributes: { type: 'array', items: attribute },
-    referents: { type: 'array', items: entity },
+    referents: { type: 'array', items: referent },
     items: { type: 'array', items: { type: 'object', additionalProperties: false, required: ['key', 'type', 'body'], properties: {
       key: { type: 'string' }, type: { type: 'string' }, body: { type: 'object', description: 'Always an object; for prose { text }.' },
-      acceptanceContract, referents: { type: 'array', items: entity }, evidence: strings, support: { type: 'array', items: content }, qualification } } },
+      acceptanceContract, referents: { type: 'array', items: referent }, evidence: strings, support: { type: 'array', items: content }, qualification } } },
     declarations: { type: 'array', items: { type: 'object', additionalProperties: false, required: ['key', 'operation'], properties: {
       key: { type: 'string' }, operation: { type: 'string', enum: ['add', 'supersede', 'withdraw'] },
       target: { type: 'object', description: '{ kind: "entity", entity, attribute: exact key or { local: key } } or { kind: "result", result }. Omitted for a withdrawal.' },
@@ -153,6 +160,7 @@ function functionsForDomain(domain: DialogInput['domain']): FunctionTool[] {
       description: [
         'When review is supplied, read all definitions, prior values and advisories. For paged review request {kind:"continue-review",continuation:next} alone until complete.',
         'Use {kind:"assessment",target} with {informand,attribute} for an entire judgment or {investigram,declaration} for one entry. Check purposes for evidence eligibility. Guidance can inform advice. Only supporting acquisitions can justify publication.',
+        'Use {kind:"history",scope:{kind:"executions",inquiry}} for terminal attempts or scope:{kind:"assessments",entry} for the assessments containing that use. Discover explicit mentions via {kind:"references",referent,match:"exact"}. For an entry or designation "inclusive" adds members and components. Both tools give guidance. Page with limit and continuation using next.',
         'Before raising an objection inspect {kind:"advisory-history",inquiry,after?,limit?}. Supply the previous next as after. Use {kind:"advise",advice:{target,grounds,proposal?}} after receiving the target. Evaluation can include advice. Registration survives refusal or stopping. Wait for delivery before acting.',
         'Use {kind:"execution-report",report} for {kind:"work-note",text}, {kind:"source-relevance",acquisition,explanation} or survey progress {kind:"book-survey",territory,perspectives,limitations,acquisitions}. Use {kind:"reports",selection:{inquiry?,production?,kind?,after?,through?,limit?}} and {kind:"report-source",report:id}.',
         'Request qualified information. Results correspond to requests in order. Use exact supplied handles, never paths or names.',
@@ -171,6 +179,7 @@ function functionsForDomain(domain: DialogInput['domain']): FunctionTool[] {
         properties: { kind: { type: 'string' }, subject: exact, cursor: { type: 'string' }, entity: exact, investigram: exact, result: exact,
           informand: exact, attribute: { type: 'string' }, entry: address('declaration'), declaration: address('declaration'), item: address('item'), content: { type: 'boolean' }, excerptCharacters: { type: 'integer', minimum: 0 },
           object: exact, continuation: { anyOf: [exact, { type: 'integer' }] }, limit: { type: 'integer' }, request: inquiry,
+          referent, match: { enum: ['exact', 'inclusive'] },
           inquiry: exact, target, advice, after: { anyOf: [exact, { type: 'integer' }] }, description: { type: 'string' },
           selection: { type: 'object' }, report: { anyOf: [exact, { type: 'object' }] },
           fresh: { type: 'boolean' }, production: exact, offset: { type: 'integer', minimum: 0 },

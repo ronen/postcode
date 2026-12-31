@@ -156,6 +156,7 @@ export class ContributionLedger {
   }
 
   reports(domain: InvestigationDomain, selection?: ReportSelection) { return this.#journal.reports(domain, selection); }
+  executionReport(domain: InvestigationDomain, id: RecordId) { return this.#journal.report(domain, id); }
   reportSource(domain: InvestigationDomain, id: RecordId) { return this.#journal.source(domain, id); }
   advisoryHistory(inquiry: QueryResultId, domain: InvestigationDomain, after?: number | RecordId, limit?: number) {
     return this.#journal.history(inquiry, domain, after, limit);

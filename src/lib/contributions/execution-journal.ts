@@ -222,8 +222,12 @@ export class ExecutionJournal {
       && (!inquiry || report.inquiry === inquiry) && (!production || report.production === production) && (!kind || report.kind === kind)), limit);
   }
 
+  report(domain: InvestigationDomain, id: RecordId) {
+    return this.#reports.find(value => value.id === id && visible(domain, value.domain));
+  }
+
   source(domain: InvestigationDomain, id: RecordId) {
-    const report = this.#reports.find(value => value.id === id && visible(domain, value.domain));
+    const report = this.report(domain, id);
     if (report?.kind !== 'source-relevance') throw new InvalidAcquisition('Source report unavailable');
     return this.ledger.production(report.production).deliveries[report.acquisition]!;
   }

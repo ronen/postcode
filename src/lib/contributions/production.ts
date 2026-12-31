@@ -1,6 +1,6 @@
 import { isBookSurvey } from './book-assessment.js';
 import type { Referent } from './referents.js';
-import { AcquisitionPages, catalogueDefinition, type InventoryCoverage, type PageRequest, type PartRequest } from './acquisition.js';
+import { AcquisitionPages, catalogueDefinition, type HistoryScope, type HistoryEntry, type InventoryCoverage, type PageRequest, type PartRequest } from './acquisition.js';
 import type { Attribute, Informand } from './attributes.js';
 import type { DeliveryPurpose, DeliveryRecord, NoticeRoutes, CauseRoute } from './model.js';
 import type { DiscoveryScope } from './discovery.js';
@@ -156,6 +156,7 @@ export class ProductionHandle {
   readonly domain: InvestigationDomain;
   readonly #catalogues: AcquisitionPages<'catalogue'>;
   readonly #inventories: AcquisitionPages<'inventory'>;
+  readonly #history: AcquisitionPages<'history'>;
   readonly #parts: AcquisitionPages<'parts'>;
   readonly #ledger: ContributionLedger;
   readonly #deliveries: Delivery[] = [];
@@ -201,6 +202,7 @@ export class ProductionHandle {
     this.#ledger = ledger; this.id = init.id; this.producer = init.producer; this.invocation = init.invocation; this.opened = ledger.position;
     this.#catalogues = new AcquisitionPages(ledger.session, this.id, 'catalogue');
     this.#inventories = new AcquisitionPages(ledger.session, this.id, 'inventory');
+    this.#history = new AcquisitionPages(ledger.session, this.id, 'history');
     this.#parts = new AcquisitionPages(ledger.session, this.id, 'parts');
     this.domain = init.invocation ? ledger.invocation(init.invocation).domain : 'architecture';
   }
@@ -225,6 +227,7 @@ export class ProductionHandle {
     this.#catalogues.clear();
     this.#inventories.clear();
     this.#parts.clear();
+    this.#history.clear();
     this.#ledger.productionClosed(this, termination);
   }
   #open(): void { if (this.#closed) throw new Error('Production has concluded'); }
@@ -666,6 +669,35 @@ export class ProductionHandle {
       listed: entries.map(entry => entry.identity), assignments: entries.flatMap(entry => entry.assignments),
       ...(this.#ledger.maintained && captured.kind === 'relationships'
         ? { relationships: entries.map(entry => entry.relationship!.address) } : {}), complete: page.complete });
+    return page;
+  }
+
+  /** Discover exact assessment and terminal execution identities. Keep
+   * operational outcomes separate from evidence, including failed attempts
+   * without reports. Diagnostics and authored text stay out of listings. */
+  history(request: HistoryScope, options: PageRequest = {}) {
+    this.#open();
+    const scope: HistoryScope = request.kind === 'executions' ? { kind: request.kind, inquiry: request.inquiry }
+      : { kind: request.kind, entry: { investigram: request.entry.investigram, declaration: request.entry.declaration } };
+    const ledger = this.#ledger;
+    const inquiry = scope.kind === 'executions' ? scope.inquiry : ledger.entryAttribute(scope.entry).maintainer;
+    if (!ledger.maintained || !inquiry) throw new InvalidAcquisition('Inquiry history unavailable');
+    this.#access(ledger.invocation(ledger.result(inquiry).origin).domain);
+    const select = (): HistoryEntry[] => {
+      if (scope.kind === 'assessments') {
+        const key = addressKey(scope.entry);
+        return ledger.assessments(inquiry).filter(value =>
+          value.values.some(field => field.entries.some(entry => addressKey(entry) === key)))
+          .map(value => ({ kind: 'assessment', inquiry, assessment: value.id, production: value.production, position: value.position }));
+      }
+      return ledger.productions().flatMap(({ id, invocation, concluded, outcome }) =>
+        !invocation || concluded === null || ledger.invocation(invocation).result !== inquiry ? [] : [{
+          kind: 'outcome' as const, production: id, invocation, concluded, outcome: outcome.kind,
+          ...('failure' in outcome ? { failure: outcome.failure.kind } : outcome.kind === 'terminated' ? { failure: outcome.termination } : {}),
+        }]);
+    };
+    const page = this.#history.page(scope, this.domain, ledger.position, options, select);
+    this.forPurposes(['guidance'], () => this.#record({ kind: 'history', position: ledger.position, scope, page }));
     return page;
   }
 

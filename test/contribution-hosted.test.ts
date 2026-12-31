@@ -67,8 +67,10 @@ test('hosted submission tools follow the resolved Domain on each conversation', 
     assert.ok(fields.bookObjects && fields.attributes && fields.declarations);
     if (domain === 'book') {
       assert.equal(fields.attributes.items.properties.entity.type, 'string');
-      assert.equal(fields.items.items.properties.referents.items.type, 'string');
-      assert.equal(fields.referents.items.type, 'string');
+      for (const refs of [fields.items.items.properties.referents, fields.referents]) {
+        assert.equal(refs.items.anyOf[0].type, 'string');
+        assert.ok(refs.items.anyOf[1].properties.kind.enum.includes('assessment'));
+      }
     }
   }
 });
@@ -594,5 +596,21 @@ test('hosted review pages preserve literal text, scoped handles and canonical co
   assert.deepEqual(read, expected);
   assert.deepEqual(codec.submission({ assessment: { previous: read.assessment.id } }, false),
     { kind: 'submit', contribution: { assessment: { previous } } });
+  codec.close();
+});
+
+test('hosted reverse discovery keeps entry referents distinct from entry members', () => {
+  const codec = contributionProtocol.codec();
+  const entry = { investigram, declaration: 'claim' };
+  const assessment = id('assessment', '5'), production = input.attempt, report = id('report', '4');
+  const referents = [{ kind: 'entry', association: entry }, { kind: 'assessment', inquiry: result, assessment },
+    { kind: 'execution-report', report }, { kind: 'outcome', production }];
+  const response = codec.message({ ...input, responses: [{ tool: 'contribution', kind: 'item', value: { referents } }] });
+  const encoded = (response.responses as { value: { referents: any[] } }[])[0]!.value.referents;
+  assert.ok(!JSON.stringify(encoded).includes(session));
+  const requests = (refs: unknown[]) => refs.map(referent => ({ kind: 'references', referent }));
+  assert.deepEqual(codec.tools({ requests: requests(encoded) }), { kind: 'tools', requests: requests(referents) });
+  assert.deepEqual(codec.submission({ investigrams: [{ referents: encoded, declarations: [{ members: [encoded[0]] }] }] }, false),
+    { kind: 'submit', contribution: { investigrams: [{ referents, declarations: [{ members: [{ kind: 'association', association: entry }] }] }] } });
   codec.close();
 });

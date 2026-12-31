@@ -70,6 +70,15 @@ page. Supporting entry deliveries identify the assessment in force and
 supply its scope, grounds, limitations and applicable citations. The
 source-relevance link exposes its earlier acquisition as guidance.
 
+An investigator can list the assessments that selected a particular
+entry or the concluded executions of an inquiry, including failures
+without a report. Each continuation stays with the captured list even
+if another execution ends without advancing the publication position.
+A reference can identify an assessment, execution outcome or execution
+report directly. Confirmation leaves references to the earlier
+assessment intact. These listings and reverse lookups supply guidance.
+They do not deliver the referenced judgment as support.
+
 [Settlement](../../src/lib/contributions/settlement.ts) follows the
 current assessment of each supporting inquiry. A selected member keeps
 its exact identity. A set also depends on membership through every
@@ -96,7 +105,10 @@ the review if these causes change. If a submission is already pending,
 it tells the investigator that nothing was published and requests
 reconsideration and resubmission.
 A large review can span exchanges. Publication requires complete receipt
-within the total budget.
+within the total budget. The hosted adapter projects the same pages
+into investigator handles. It translates structural fields while
+preserving authored content and literal keys. A handle becomes usable
+only once its source reference has been delivered.
 
 Catalogue browsing, survey vocabulary previews and placement lookups
 by tag or relationship supply guidance. Explicit supporting inventories
