@@ -132,8 +132,16 @@ Both surveys use the same default time and tool allowances.
 
 An investigator can advise on a particular entry received through an
 assessment, including in a whole value preview or an assessed member
-excerpt. The receipt identifies the delivered range, any excerpts and
-the members whose content was omitted. An entry alone cannot establish
+excerpt. Optional entry and member reads follow the assessment's
+eligibility. A survey can question a Book judgment as guidance even
+when the whole value exceeds the delivery bound.
+
+For an exact entry the receipt combines the sender's reads through
+the same assessment in that execution. It identifies each delivery
+range, shows the longest excerpt of each partially read member and
+lists members whose content was omitted. A complete read covers
+earlier excerpts. Bare items and reads through another assessment
+supply no coverage. Reading entries individually cannot establish
 receipt of the collection assessment. When a report or registration
 succeeds but the full reply exceeds the delivery bound, the investigator
 receives a compact acknowledgment. An omitted definition supplies no

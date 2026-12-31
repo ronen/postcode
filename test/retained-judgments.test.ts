@@ -1375,7 +1375,9 @@ test('an assessed cancellation excerpt identifies the exact use and discloses un
   const objection = review.advisories[0]!;
   assert.deepEqual(objection.target, entry);
   assert.equal(objection.assessment, ledger.assessment(result)!.id);
-  const { first: start, last, excerpts, omittedMembers } = objection.receipt!;
+  const { ranges, excerpts, omittedMembers } = objection.receipt!;
+  assert.equal(ranges.length, 1);
+  const { first: start, last } = ranges[0]!;
   assert.deepEqual(execution.production.deliveries.slice(start, last + 1).map(d => d.kind), ['association', 'item']);
   assert.equal(excerpts.length, 1);
   assert.equal(excerpts[0]!.text, JSON.stringify(body).slice(0, 3500));
@@ -1398,6 +1400,35 @@ test('an assessed cancellation excerpt identifies the exact use and discloses un
   assert.equal(notices.length, 2);
   assert.equal(notices[1]!.advisory.production, second.production.id);
   assert.equal(notices[1]!.advisory.receipt!.excerpts[0]!.text.length, 300);
+});
+
+test('advice combines separate member reads only for the selected entry and assessment', () => {
+  const { ledger, invocation, target, result } = setup();
+  const keys = ['claim', 'exception', 'limits'];
+  const first = submit(ledger, agentic(), [{ key: 'work', qualification: caveat,
+    items: keys.map(key => ({ key, type: 'prose', body: { text: key } })),
+    declarations: [{ key: 'answer', operation: 'add', target, grounds,
+      members: keys.map(item => ({ kind: 'item', item: { investigram: { local: 'work' }, item } })) }] }], { invocation });
+  const entry = first.use('work', 'answer');
+  const reader = ledger.begin({ producer: agentic(), invocation: ledger.invoke(request('peer')).invocation.id });
+  const read = (key: string, excerptCharacters?: number) => reader.forPurposes(['guidance'], () =>
+    reader.member(entry, first.item('work', key), excerptCharacters === undefined ? {} : { excerptCharacters }));
+
+  read('limits');
+  submit(ledger, agentic(), [], { invocation });
+  const claim = read('claim', 12);
+  const checkpoint = reader.checkpoint();
+  read('limits');
+  reader.discard(checkpoint);
+  reader.item(first.item('work', 'limits'), { excerptCharacters: 7 });
+  read('claim', 5);
+  read('exception');
+  const { advisory } = ledger.advise(reader, { target: entry, grounds: 'The exception contradicts the opening claim.' });
+  assert.equal(advisory.assessment, ledger.assessment(result)!.id);
+  assert.deepEqual(advisory.receipt!.ranges, [{ first: 2, last: 3 }, { first: 5, last: 6 }, { first: 7, last: 8 }]);
+  assert.deepEqual(advisory.receipt!.excerpts.map(value => value.text), [claim.item.excerpt!.text]);
+  assert.deepEqual(advisory.receipt!.omittedMembers, [{ entry, member: { kind: 'item', item: first.item('work', 'limits') } }]);
+  ledger.abandon(reader, 'Separate reads checked');
 });
 
 test('assessment delivery permits exact entry advice without promoting an excerpt to collection coverage', () => {

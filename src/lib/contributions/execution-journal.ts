@@ -46,16 +46,16 @@ export interface Advice {
 export interface PublicationAdvice extends Advice {
   readonly tag?: BookTagId | { readonly local: string };
 }
+type ItemDelivery = Extract<Delivery, { kind: 'item' }>;
 export interface Advisory extends Authorship, Advice {
   readonly tag?: BookTagId;
   readonly recipient: QueryResultId;
   readonly assessment: RecordId | null;
   readonly acquisition: number | null;
-  /** Identify the entire delivered range in the sender's execution, including partial items. */
+  /** Each inclusive range identifies one delivery in the sender's execution. */
   readonly receipt?: {
-    readonly first: number;
-    readonly last: number;
-    readonly excerpts: readonly (Extract<Delivery, { kind: 'item' }> & { readonly text: string })[];
+    readonly ranges: readonly { readonly first: number; readonly last: number }[];
+    readonly excerpts: readonly (ItemDelivery & { readonly text: string })[];
     readonly omittedMembers: readonly { readonly entry: AssociationAddress; readonly member: Member }[];
   };
   readonly origin: 'independent' | 'publication' | 'host';
@@ -501,47 +501,58 @@ export class ExecutionJournal {
     if (!definition.maintainer || handle.domain !== definition.domain) throw new UnauthorizedContribution('Advisory Domain unavailable');
     const recipient = definition.maintainer;
     const deliveries = handle.deliveries;
-    // A preview or a whole assessment can deliver a particular use. In the
-    // other direction a member never supplies the collection assessment.
-    const read = this.#received.get(handle)?.findLast(value => {
-      if (value.inquiry !== recipient || deliveries[value.acquisition] !== value.last) return false;
-      if (!exact) return addressKey(value.target) === addressKey(target)
-        && (value.assessment !== null || !this.ledger.assessment(recipient));
-      return value.assessment !== null && deliveries.slice(value.first, value.acquisition + 1).some(delivery =>
-        delivery.kind === 'association' && addressKey(delivery.association) === addressKey(target));
-    });
-    const direct = exact && handle.assessedEntry(target);
-    const receipt = direct && (!read || direct.acquisition > read.acquisition) ? direct : read;
-    const index = receipt?.acquisition ?? (!exact && !this.ledger.assessment(recipient) ? deliveries.findLastIndex(delivery =>
-      delivery.kind === 'definition' && delivery.informand === target.informand && delivery.attribute === target.attribute
-      || delivery.kind === 'attribute-catalogue' && delivery.informand === target.informand && delivery.listed.includes(target.attribute)
-        && !delivery.compact.includes(target.attribute)) : -1);
-    if (index < 0) throw new UnauthorizedContribution('Acquire the advisory target through its assessment or unassessed binding');
-    const first = receipt?.first ?? index;
-    const coverage = this.#coverage(deliveries.slice(first, index + 1));
-    return this.ledger.capture({ ...author, target, recipient, origin, receipt: { first, last: index, ...coverage }, ...(tag ? { tag } : {}), acquisition: index, assessment: receipt?.assessment ?? null,
+    // A whole assessment delivers its entries. The reverse requires a
+    // separate receipt for the collection, even if every member was read.
+    const receipt = exact ? handle.assessedEntry(target) : this.#attributeReceipt(handle, recipient, target, deliveries);
+    if (!receipt) throw new UnauthorizedContribution('Acquire the advisory target through its assessment or unassessed binding');
+    const { assessment, ranges } = receipt;
+    const coverage = this.#coverage(ranges.flatMap(({ first, last }) => deliveries.slice(first, last + 1)));
+    return this.ledger.capture({ ...author, target, recipient, origin, receipt: { ranges, ...coverage }, ...(tag ? { tag } : {}),
+      acquisition: ranges.at(-1)!.last, assessment,
       grounds: text(input.grounds, 'advisory grounds'), ...(input.proposal === undefined ? {} : { proposal: text(input.proposal, 'advisory proposal') }) });
   }
 
+  #attributeReceipt(handle: ProductionHandle, recipient: QueryResultId, target: EstablishmentAddress, deliveries: readonly Delivery[]) {
+    const assessed = this.ledger.assessment(recipient);
+    const read = this.#received.get(handle)?.findLast(value => value.inquiry === recipient
+      && deliveries[value.acquisition] === value.last && addressKey(value.target) === addressKey(target)
+      && (value.assessment !== null || !assessed));
+    if (read) return { assessment: read.assessment, ranges: [{ first: read.first, last: read.acquisition }] };
+    if (assessed) return;
+    const index = deliveries.findLastIndex(delivery =>
+      delivery.kind === 'definition' && delivery.informand === target.informand && delivery.attribute === target.attribute
+      || delivery.kind === 'attribute-catalogue' && delivery.informand === target.informand && delivery.listed.includes(target.attribute)
+        && !delivery.compact.includes(target.attribute));
+    if (index >= 0) return { assessment: null, ranges: [{ first: index, last: index }] };
+  }
+
   #coverage(deliveries: readonly Delivery[]) {
-    const items = deliveries.filter(value => value.kind === 'item');
-    const excerpts = items.flatMap(value => value.excerpt ? [{ ...value,
-      text: JSON.stringify(this.ledger.item(value.item).body).slice(0, value.excerpt.deliveredCharacters) }] : []);
-    const selected = new Map<string, Set<string>>();
-    for (const item of items) if (item.route) {
-      const key = addressKey(item.route);
-      const members = selected.get(key) ?? new Set<string>();
-      members.add(itemKey(item.item));
-      selected.set(key, members);
+    const entries = new Map<string, { entry: AssociationAddress; items: Map<string, ItemDelivery> }>();
+    for (const value of deliveries) {
+      if (value.kind === 'association') {
+        const key = addressKey(value.association);
+        if (!entries.has(key)) entries.set(key, { entry: value.association, items: new Map() });
+      }
+      if (value.kind !== 'item' || !value.route) continue;
+      const items = entries.get(addressKey(value.route))!.items;
+      const id = itemKey(value.item);
+      // Excerpts are prefixes. The longest one covers all shorter reads,
+      // and a complete delivery leaves no part of this member omitted.
+      const prior = items.get(id);
+      if (!prior || prior.excerpt && (!value.excerpt || value.excerpt.deliveredCharacters > prior.excerpt.deliveredCharacters)) {
+        items.set(id, value);
+      }
     }
-    const omittedMembers = deliveries.flatMap(value => {
-      if (value.kind !== 'association') return [];
-      const entry = value.association;
-      const delivered = selected.get(addressKey(entry));
-      return this.ledger.association(entry).declaration.members
-        .filter(member => member.kind === 'association' || !delivered?.has(itemKey(member.item)))
-        .map(member => ({ entry, member }));
-    });
+    const excerpts: (ItemDelivery & { text: string })[] = [];
+    const omittedMembers: { entry: AssociationAddress; member: Member }[] = [];
+    for (const { entry, items } of entries.values()) {
+      for (const member of this.ledger.association(entry).declaration.members) {
+        const item = member.kind === 'item' && items.get(itemKey(member.item));
+        if (!item) omittedMembers.push({ entry, member });
+        else if (item.excerpt) excerpts.push({ ...item,
+          text: JSON.stringify(this.ledger.item(item.item).body).slice(0, item.excerpt.deliveredCharacters) });
+      }
+    }
     return { excerpts, omittedMembers };
   }
 

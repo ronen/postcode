@@ -166,16 +166,27 @@ export class ProductionHandle {
   // and any accompanying disclosures. Withholding can renumber both ends.
   readonly #entryEnds = new WeakMap<Delivery, Delivery>();
 
+  /** Combine only dispatched reads through the most recently received
+   * assessment of this entry. Even confirmation starts a new assessment. */
   assessedEntry(address: AssociationAddress) {
-    const first = this.#deliveries.findLastIndex(value => value.kind === 'association' && value.assessment
-      && addressKey(value.association) === addressKey(address));
-    const entry = this.#deliveries[first];
-    if (entry?.kind !== 'association' || !entry.assessment) return;
-    const last = this.#entryEnds.get(entry);
-    const acquisition = last && this.#deliveries.indexOf(last, first);
-    if (acquisition === undefined || acquisition < 0) return;
-    return { first, acquisition, assessment: entry.assessment };
+    const key = addressKey(address);
+    let assessment: RecordId | undefined;
+    const ranges: { first: number; last: number }[] = [];
+    for (const [first, entry] of this.#deliveries.entries()) {
+      if (entry.kind !== 'association' || !entry.assessment || addressKey(entry.association) !== key) continue;
+      const end = this.#entryEnds.get(entry);
+      if (!end) continue;
+      const last = this.#deliveries.indexOf(end, first);
+      if (last < 0) continue;
+      if (entry.assessment !== assessment) {
+        assessment = entry.assessment;
+        ranges.length = 0;
+      }
+      ranges.push({ first, last });
+    }
+    return assessment && { assessment, ranges };
   }
+
   #purposes: readonly DeliveryPurpose[] = ['support'];
 
   /** Only host orchestration assigns purposes. Nested deliveries inherit the same contract. */
