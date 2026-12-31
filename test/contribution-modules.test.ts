@@ -392,7 +392,7 @@ test('reusing the exact provider item under a like-labelled interpretation canno
   assert.deepEqual(answer(), before);
 });
 
-test('a runtime-registration account is discoverable alongside exports with independent revision and conflict history', async () => {
+test('a runtime-registration account is discoverable alongside exports with independent revision and explicit comparisons', async () => {
   const { submit } = await import('./contribution-helpers.js');
   const { ledger, entity, answer } = await exportsSession();
   const before = answer(), snapshot = structuredClone(before), reserved = before.contributions.surface!.uses[0]!.association;
@@ -415,22 +415,19 @@ test('a runtime-registration account is discoverable alongside exports with inde
     { key: 'text', type: 'prose', body: { text: 'Registration at startup.' } }],
     declarations: [{ key: 'update', operation: 'supersede', target, displaces: [use], grounds: { text: 'Narrow the proposed mechanism.' },
       members: [{ kind: 'item', item: { investigram: { local: 'challenge' }, item: 'text' } }] }] }]).use('challenge', 'update');
-  const endpoints = [reserved, revision].map(association => ({ kind: 'association' as const, association }));
-  const report = submit(ledger, agent, [{ key: 'comparison', qualification: caveat,
-    inconsistencies: [{ key: 'scope', endpoints, grounds: { text: 'The accounts imply different available registrations.' } }] }]);
-  const address = { investigram: report.investigram('comparison'), metadata: 'inconsistency' as const, key: 'scope' };
-  for (const association of [revision, reserved]) {
-    const status = ledger.status.association(association);
-    assert.equal(status.standing.state, 'standing');
-    assert.deepEqual(status.inconsistencies, [address]);
+  const targets = [reserved, revision].map(association => ({ kind: 'entry' as const, association }));
+  const comparison = submit(ledger, agent, [{ key: 'comparison', qualification: caveat,
+    items: [{ key: 'scope', type: 'prose', referents: targets, body: { text: 'The accounts imply different available registrations.' } }] }]);
+  for (const target of targets) {
+    assert.equal(ledger.status.association(target.association).standing.state, 'standing');
+    assert.deepEqual(reader().references(target).matches, [{ ...comparison.item('comparison', 'scope'), target }]);
   }
-  assert.deepEqual((reader().metadata(address).value as { endpoints: unknown }).endpoints, endpoints);
   assert.deepEqual(early.pending().map(c => c.change), [{ informand: entity, attribute: definition.key }]);
   assert.deepEqual(exportsOnly.pending(), []);
   for (const observer of [starter, dynamic]) assert.deepEqual(observer.pending().map(c => c.change), [revision]);
   const fresh = answer();
   assert.deepEqual(fresh.contributions.surface!.item, before.contributions.surface!.item);
-  assert.deepEqual(fresh.contributions.support.metadata.map(entry => entry.address), [address]);
+  assert.deepEqual(fresh.contributions.support.metadata, before.contributions.support.metadata);
   assert.deepEqual(before, snapshot);
 });
 

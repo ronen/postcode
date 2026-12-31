@@ -54,7 +54,7 @@ export function selectContributionInspection(store: ProgramRecordStore, ledger: 
         support.owner(owner.id);
         owner.items.forEach(value => item({ investigram: owner.id, item: value.key }));
         owner.declarations.forEach(value => value.operation === 'withdraw' ? support.change({ investigram: owner.id, declaration: value.key }) : use({ investigram: owner.id, declaration: value.key }));
-        for (const [kind, entries] of [['option', owner.options], ['illustration', owner.illustrations], ['inconsistency', owner.inconsistencies]] as const) {
+        for (const [kind, entries] of [['option', owner.options], ['illustration', owner.illustrations]] as const) {
           entries.forEach(value => support.metadata({ investigram: owner.id, metadata: kind, key: value.key }));
         }
         break;

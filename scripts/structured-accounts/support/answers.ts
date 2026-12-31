@@ -11,7 +11,7 @@ import type { StateDiagram } from './state-diagram.js';
 
 /** Qualification stays attached to its exact source; owner statements qualify that source's production. */
 export interface ArrangedQualification {
-  readonly kind: 'selected-content' | 'selected-use' | 'supporting-item' | 'bearer-identification' | 'displacement' | 'reconsideration' | 'inconsistency' | 'result-contract' | 'follow-up-option';
+  readonly kind: 'selected-content' | 'selected-use' | 'supporting-item' | 'bearer-identification' | 'displacement' | 'reconsideration' | 'result-contract' | 'follow-up-option';
   readonly source: { readonly kind: 'item'; readonly address: ItemAddress }
     | { readonly kind: 'association' | 'declaration'; readonly address: DeclarationAddress }
     | { readonly kind: 'metadata'; readonly address: MetadataAddress };
@@ -71,7 +71,7 @@ export function arrangeContributionAnswer(content: ContributionAnswerContent, ti
     return { kind, source, label, statements: [...new Set(statements)], owner: kind === 'result-contract' ? null : { investigram: owner.investigram,
       statements: [...qualify(owner.qualification),
         // Uses carry their own status. A literal item carries provenance alone.
-        ...(source.kind === 'declaration' || kind === 'inconsistency' ? concernText(owner.producing) : []),
+        ...(source.kind === 'declaration' ? concernText(owner.producing) : []),
         ...(owner.report?.inability ? [`Producer-reported inability: ${owner.report.inability}`] : [])] } };
   };
   const changeGroup = (change: AnswerSupport['changes'][number], kind: 'displacement' | 'reconsideration', label: string) =>
@@ -93,10 +93,10 @@ export function arrangeContributionAnswer(content: ContributionAnswerContent, ti
     const bearerUses = models.flatMap(model => model.bearer.kind === 'entity' ? bearerSupport.get(model.bearer.entity)?.identifications ?? [] : [])
       .map(address => useSupport.get(addressKey(address))!);
     const concerns = [...uses, ...bearerUses].flatMap(use => [...use.status.membership, ...use.status.producing]);
-    const conflicts = new Set([...uses.flatMap(use => use.status.inconsistencies), ...selectedItems.flatMap(item => item.inconsistencies)].map(address => JSON.stringify(address)));
+
     const displacements = uses.flatMap(use => use.status.standing.displacedBy.map(address => changeSupport.get(addressKey(address))!));
     const changes = [...new Map([...displacements, ...concerns.flatMap(cause => cause.operation === 'register' || cause.operation === 'establish' ? [] : [changeSupport.get(addressKey(cause.change))!])].map(change => [addressKey(change.address), change])).values()];
-    const reports = projection.support.metadata.filter(meta => conflicts.has(JSON.stringify(meta.address)));
+
     const bearer = (model: StateModel): string => {
       if (model.bearer.kind === 'role') return model.bearer.role;
       const entity = model.bearer.entity, selected = bearerSupport.get(entity);
@@ -126,8 +126,7 @@ export function arrangeContributionAnswer(content: ContributionAnswerContent, ti
       ...changes.map(change => displacedKeys.has(addressKey(change.address))
         ? changeGroup(change, 'displacement', 'Displacement of selected use')
         : changeGroup(change, 'reconsideration', 'Change requiring reconsideration')),
-      ...reports.map(report => group('inconsistency', { kind: 'metadata', address: report.address }, 'Inconsistency report',
-        [...qualify(report.value.qualification), ...('grounds' in report.value ? [`Unresolved inconsistency: ${report.value.grounds.text}`] : [])])),
+
       ...(alternative.unmet.length ? [group('result-contract', { kind: 'association', address: alternative.designation }, 'Requested result',
         alternative.unmet.map(item => `Requested result not met: ${item.requirement} ${item.reason}`))] : []),
     ];

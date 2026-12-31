@@ -247,27 +247,18 @@ test('dynamic identifications retain exact history without establishing a method
   assert.equal(ledger.established('discovery project-1 breaker.ts'), discovery.investigram('discovery'));
 });
 
-test('inconsistency reports target exact content or uses and displace nothing', () => {
+test('retired inconsistency reports are rejected without disturbing existing uses', () => {
   const ledger = createLedger(), module = discoverModule(ledger).entity('module');
   const topic = concern(ledger, module, 'admission');
   const account = (key: string, body: string) => submit(ledger, agentic(key), [{ key, qualification: caveat, items: [prose('p', body), prose('other', 'Unrelated sibling.')],
     declarations: [{ key: 'u', operation: 'add', target: topic, members: [local(key, 'p')] }] }]);
   const a = account('a', 'Admission is immediate.'), b = account('b', 'Admission waits for a slot.');
   const endpoints = [{ kind: 'item' as const, item: a.item('a', 'p') }, { kind: 'association' as const, association: b.use('b', 'u') }];
-  rejects(ledger, agentic(), [{ key: 'r', qualification: caveat, inconsistencies: [{ key: 'c', endpoints: endpoints.slice(0, 1), grounds: { text: 'g' } }] }], /at least two exact/);
-  rejects(ledger, agentic(), [{ key: 'r', qualification: caveat, inconsistencies: [{ key: 'c', endpoints }] }], /qualified grounds/);
-  rejects(ledger, agentic(), [{ key: 'r', qualification: caveat, inconsistencies: [{ key: 'c', endpoints: [{ kind: 'investigram', investigram: a.investigram('a') }, endpoints[0]], grounds: { text: 'g' } }] }], /Invalid member kind|Unexpected member field/);
-  const report = submit(ledger, agentic('reporter'), [{ key: 'r', qualification: caveat,
-    inconsistencies: [{ key: 'conflict', endpoints, grounds: { text: 'The accounts disagree about whether a caller can wait.' } }] }]);
-  const address = { investigram: report.investigram('r'), metadata: 'inconsistency' as const, key: 'conflict' };
-  assert.deepEqual(ledger.inconsistencies(endpoints[0]!), [address]);
-  assert.deepEqual(ledger.inconsistencies(endpoints[1]!), [address]);
-  assert.deepEqual(ledger.inconsistencies({ kind: 'item', item: a.item('a', 'other') }), []);
-  assert.deepEqual(ledger.status.association(b.use('b', 'u')).inconsistencies, [address]);
-  assert.deepEqual(ledger.status.investigram(a.investigram('a')).inconsistencies, [address]);
+  rejects(ledger, agentic(), [{ key: 'r', qualification: caveat, items: [prose('note', 'Comparison')],
+    inconsistencies: [{ key: 'conflict', endpoints, grounds: { text: 'The accounts disagree about whether a caller can wait.' } }] }],
+    /Unexpected investigram field: inconsistencies/);
   assert.deepEqual(ledger.associations(topic, 'current').map(entry => entry.address), [a.use('a', 'u'), b.use('b', 'u')]);
-  // The report created no exposure: its producer received nothing.
-  assert.deepEqual(ledger.production(report.handle.id).deliveries, []);
+
 });
 
 test('follow-up options and illustrations are qualified metadata owned by their investigram', () => {

@@ -97,11 +97,7 @@ test('independent Architecture and Book outputs preserve contract domains and ev
   const explanatory = ledger.invoke(request('explain', [{ kind: 'content', item: result.item('independent', 'architecture'), component: null }, { kind: 'content', item: book.item('guide', 'book'), component: null }]));
   assert.equal(explanatory.invocation.domain, 'book');
   assert.equal(ledger.invoke(request('explain', [{ kind: 'content', item: result.item('independent', 'architecture'), component: null }])).invocation.domain, 'architecture');
-  submit(ledger, agentic(), [{ key: 'conflict', qualification: caveat,
-    inconsistencies: [{ key: 'book-judgment', endpoints: [{ kind: 'association', association: result.use('independent', 'account') }, { kind: 'association', association: book.use('guide', 'coverage') }], grounds: { text: 'A book-domain comparison, unavailable as architectural evidence.' } }] }], { invocation: survey.invocation.id });
-  const bounded = consumer.association(result.use('independent', 'account'));
-  assert.deepEqual(bounded.status.inconsistencies, []);
-  assert.match(bounded.withheld.join(), /withheld/, 'omitted book inconsistency metadata remains explicitly bounded');
+
 });
 
 function independentAnswers(ledger: ContributionLedger) {
@@ -118,92 +114,42 @@ function independentAnswers(ledger: ContributionLedger) {
   return { answers, survey, architecture, sibling: alternative.item('other', 'sibling') };
 }
 
-test('item disputes follow exact items and their direct uses without exposing the report or disputing siblings', () => {
+for (const mode of ['content', 'designation'] as const) test('explicit ' + mode + ' comparisons preserve standing and domain restrictions', () => {
   const ledger = create(), { answers, survey, architecture, sibling } = independentAnswers(ledger);
   const observer = ledger.begin({ producer: agentic(), invocation: architecture.invocation.id });
   for (const { entry, item } of answers) observer.member(entry, item);
-  const compare = (invocation: InvocationId, key: string) => {
-    const report = submit(ledger, agentic(), handle => {
-      for (const { entry, item } of answers) handle.member(entry, item, { excerptCharacters: 10 });
-      return [{ key: 'comparison', qualification: caveat, inconsistencies: [{ key,
-        endpoints: answers.map(({ item }) => ({ kind: 'item', item })), grounds: { text: `Comparison by ${key}.` } }] }];
-    }, { invocation });
-    return { investigram: report.investigram('comparison'), metadata: 'inconsistency' as const, key };
-  };
-  const privateReport = compare(survey.invocation.id, 'book-judgment');
-  const broad = ledger.begin({ producer: agentic(), invocation: survey.invocation.id });
-  const reader = ledger.begin({ producer: agentic(), invocation: architecture.invocation.id });
-  const withheld = ['Book-domain metadata withheld.'];
-  for (const { entry, item } of answers) {
-    const use = broad.association(entry);
-    assert.deepEqual(use.memberInconsistencies, [{ item, inconsistencies: [privateReport] }]);
-    assert.deepEqual(use.status.inconsistencies, []);
-    assert.equal(use.status.standing.state, 'standing');
-    assert.deepEqual([...use.status.membership, ...use.status.producing], []);
-    const excerpt = broad.member(entry, item, { excerptCharacters: 10 }).item;
-    assert.equal(excerpt.coverage, 'excerpt');
-    for (const delivered of [broad.item(item), excerpt, broad.association(entry, { content: true }).content[0]!,
-      broad.investigram(item.investigram).items[0]!]) {
-      assert.deepEqual(delivered.inconsistencies, [privateReport]);
-      assert.deepEqual(delivered.withheld, []);
-      assert.doesNotMatch(JSON.stringify(delivered), /Comparison by/);
-    }
-    const restricted = reader.member(entry, item, { excerptCharacters: 10 });
-    assert.deepEqual(restricted.association.memberInconsistencies, []);
-    assert.deepEqual(restricted.association.withheld, withheld);
-    assert.deepEqual(restricted.item.inconsistencies, []);
-    assert.deepEqual(restricted.item.withheld, withheld);
-    assert.ok(!JSON.stringify(restricted).includes(privateReport.investigram));
-    assert.doesNotMatch(JSON.stringify(restricted), /book-judgment|Comparison by/);
-  }
-  assert.deepEqual(broad.designations(architecture.result.id, { content: true }).map(use => use.content[0]!.inconsistencies),
-    [[privateReport], [privateReport]]);
-  assert.deepEqual(broad.item(sibling).inconsistencies, []);
-  assert.deepEqual(reader.item(sibling).withheld, []);
-  assert.ok(!broad.deliveries.some(value => value.kind === 'metadata'));
-  assert.match(JSON.stringify(broad.metadata(privateReport)), /Comparison by book-judgment/);
-  assert.throws(() => reader.metadata(privateReport), InvalidAcquisition);
-  assert.ok(!reader.deliveries.some(value => value.kind === 'metadata'));
-  assert.deepEqual(ledger.status.pending(observer), []);
-  assert.equal(observer.notifyRestricted(), null);
-
-  const visibleReport = compare(architecture.invocation.id, 'architecture-judgment');
-  const { entry, item } = answers[0]!;
-  assert.deepEqual(broad.item(item).inconsistencies, [privateReport, visibleReport]);
-  const visible = reader.association(entry, { content: true }).content[0]!;
-  assert.deepEqual(visible.inconsistencies, [visibleReport]);
-  assert.deepEqual(visible.withheld, withheld);
-  assert.deepEqual(reader.association(entry).memberInconsistencies, [{ item, inconsistencies: [visibleReport] }]);
-  assert.match(JSON.stringify(reader.metadata(visibleReport)), /Comparison by architecture-judgment/);
-});
-
-test('a Book comparison is discoverable on both independent answers without changing standing or warning readers', () => {
-  const ledger = create(), { answers, survey, architecture } = independentAnswers(ledger);
-  const targets = answers.map(({ entry }) => entry);
-  const observer = ledger.begin({ producer: agentic(), invocation: architecture.invocation.id });
-  for (const address of targets) observer.association(address);
-  const report = submit(ledger, agentic(), handle => {
-    for (const address of targets) handle.association(address, { content: true });
-    return [{ key: 'comparison', qualification: caveat, inconsistencies: [{ key: 'conflict',
-      endpoints: [{ kind: 'association', association: targets[0]! }, { kind: 'association', association: targets[1]! }],
-      grounds: { text: 'Private comparison of admission ownership.' } }] }];
-  }, { invocation: survey.invocation.id });
-  const metadata = { investigram: report.investigram('comparison'), metadata: 'inconsistency' as const, key: 'conflict' };
+  const targets = answers.map(({ entry, item }) => mode === 'content' ? { kind: mode, item, component: null }
+    : { kind: mode, association: entry });
+  const compare = (invocation: InvocationId, key: string) => submit(ledger, agentic(), handle => {
+    for (const { entry, item } of answers) handle.member(entry, item);
+    return [{ key: 'comparison', qualification: caveat,
+      items: [{ key, type: 'prose', body: { text: 'Comparison by ' + key }, referents: targets }] }];
+  }, { invocation }).item('comparison', key);
+  const privateNote = compare(survey.invocation.id, 'private');
   const broad = ledger.begin({ producer: agentic(), invocation: survey.invocation.id });
   const reader = ledger.begin({ producer: agentic(), invocation: architecture.invocation.id });
   for (const target of targets) {
-    assert.deepEqual(broad.association(target).status.inconsistencies, [metadata]);
-    assert.match(JSON.stringify(broad.metadata(metadata)), /Private comparison/);
-    const delivery = reader.association(target);
-    assert.deepEqual(delivery.withheld, ['Book-domain metadata withheld.']);
-    assert.deepEqual(delivery.status.inconsistencies, []);
-    assert.equal(delivery.status.standing.state, 'standing');
-    assert.deepEqual([...delivery.status.membership, ...delivery.status.producing], []);
-    assert.ok(!JSON.stringify(delivery).includes(metadata.investigram));
-    assert.doesNotMatch(JSON.stringify(delivery), /Private comparison/);
+    assert.deepEqual(broad.references(target).matches, [{ ...privateNote, target }]);
+    const page = reader.references(target);
+    assert.equal(page.withheld, 1);
+    assert.deepEqual(page.matches, []);
+    assert.ok(!JSON.stringify(page).includes(privateNote.investigram));
   }
-  assert.throws(() => reader.metadata(metadata), InvalidAcquisition);
-  assert.deepEqual(reader.deliveries.map(value => value.kind), ['association', 'association']);
+  assert.equal(broad.references({ kind: 'content', item: sibling, component: null }).total, 0);
+  assert.throws(() => reader.item(privateNote), InvalidAcquisition);
+  assert.match(JSON.stringify(broad.item(privateNote)), /Comparison by private/);
+  const visible = compare(architecture.invocation.id, 'visible');
+  for (const { entry, item } of answers) {
+    const target = { kind: 'designation', association: entry } as const;
+    assert.equal(reader.references(target).total, mode === 'content' ? 0 : 1);
+    assert.equal(reader.references(target, 'inclusive').matches[0]!.investigram, visible.investigram);
+    const delivery = reader.member(entry, item, { excerptCharacters: 10 });
+    assert.equal(delivery.item.coverage, 'excerpt');
+    assert.equal(delivery.association.status.standing.state, 'standing');
+    assert.deepEqual([...delivery.association.status.membership, ...delivery.association.status.producing], []);
+    assert.doesNotMatch(JSON.stringify(delivery), /Comparison by/);
+  }
+  assert.match(JSON.stringify(reader.item(visible)), /Comparison by visible/);
   assert.deepEqual(ledger.status.pending(observer), []);
   assert.equal(observer.notifyRestricted(), null);
 });

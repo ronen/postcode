@@ -7,7 +7,7 @@ import type { RegistrationAddress, RegistrationEvent } from './discovery.js';
 import { compare, methods } from '../identity.js';
 import { freezeOwned } from '../immutable.js';
 import type { AssociationEntry, ContributionLedger } from './ledger.js';
-import type { ItemAddress, AssociationAddress, ChangeAddress, Declaration, DeclarationAddress, Delivery, InvestigramId, MetadataAddress, ProductionId, CauseRoute, EntryRoute } from './model.js';
+import type { ItemAddress, AssociationAddress, ChangeAddress, Declaration, DeclarationAddress, Delivery, InvestigramId, ProductionId, CauseRoute, EntryRoute } from './model.js';
 import { addressKey, dependenciesFor } from './model.js';
 
 /** An association is displaced once an accepted supersession or withdrawal targets it; otherwise it is standing. */
@@ -35,8 +35,7 @@ export interface InvestigramStatus {
   readonly position: number;
   /** Needs-reconsideration causes from the producer's actual inputs. */
   readonly producing: readonly Cause[];
-  /** Inconsistency reports targeting this investigram's exact items or uses. */
-  readonly inconsistencies: readonly MetadataAddress[];
+
 }
 export interface AssociationStatus {
   readonly address: AssociationAddress;
@@ -47,7 +46,6 @@ export interface AssociationStatus {
   readonly membership: readonly Cause[];
   /** Causes of the declaring investigram's production. */
   readonly producing: readonly Cause[];
-  readonly inconsistencies: readonly MetadataAddress[];
 }
 
 /** Exact disclosures account for direct effects only. An address in a listing is insufficient. */
@@ -265,13 +263,12 @@ export class ContributionStatus {
 
   investigram(id: InvestigramId): InvestigramStatus {
     return freezeOwned({ investigram: id, method: methods.contributionStatus, position: this.#ledger.position,
-      producing: this.#derive(this.#publication(id)), inconsistencies: [...this.#ledger.inconsistenciesWithin(id)] });
+      producing: this.#derive(this.#publication(id)) });
   }
 
   association(address: AssociationAddress): AssociationStatus {
     const ledger = this.#ledger;
     return freezeOwned({ address, method: methods.contributionStatus, position: ledger.position, standing: ledger.standing(address),
-      membership: this.#derive(this.#membership(address)), producing: this.#derive(this.#publication(address.investigram)),
-      inconsistencies: [...ledger.inconsistencies({ kind: 'association', association: address })] });
+      membership: this.#derive(this.#membership(address)), producing: this.#derive(this.#publication(address.investigram)) });
   }
 }

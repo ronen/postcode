@@ -12,10 +12,10 @@ test('book trial presentation preserves alternatives, grounds and qualifications
       { address: { investigram: 'owner', item: 'label' }, item: { type: 'prose', body: { text: 'Cross-page index' }, qualification } },
       { address: { investigram: 'owner', item: 'relationship' }, item: { type: 'book-relationship-assertion', body: { broader: 'one', narrower: 'two', perspectives: ['tag'], grounds: 'Relationship grounds <unsafe>' }, qualification } },
     ], uses: [], changes: [{ address: { investigram: 'owner', declaration: 'old' }, declaration: { operation: 'withdraw', grounds: { text: 'Withdrawal grounds <unsafe>' }, qualification } }],
-    metadata: [{ address: { investigram: 'owner', metadata: 'inconsistency', key: 'conflict' }, value: { grounds: { text: 'Unresolved disagreement <unsafe>' }, qualification } }],
+    metadata: [],
     evidence: [{ sourceText: 'PRIVATE_SOURCE_SENTINEL' }] };
   const use = (key: string, item: string) => ({ address: { investigram: 'owner', declaration: key }, declaration: { operation: 'add', qualification, grounds: { text: 'Declaration grounds <unsafe>' }, members: [{ kind: 'item', item: { investigram: 'owner', item } }] },
-    status: { standing: { state: 'standing', displacedBy: [] }, membership: [], producing: [{ operation: 'add', change: { investigram: 'later', declaration: 'new' } }], content: [], inconsistencies: [] } });
+    status: { standing: { state: 'standing', displacedBy: [] }, membership: [], producing: [{ operation: 'add', change: { investigram: 'later', declaration: 'new' } }], content: [] } });
   const node = (id: string) => ({ identity: { id, result: `result-${id}` }, inquiry: { request: { operation: 'context', subjects: [{ role: null, subject: { kind: 'scope', scope: 'configured-project' } }], parameters: { perspective: 'State <unsafe>' } } }, associations: [], support });
   const map = { id: 'map', pages: [{ node: node('one'), answers: [], assignments: [] }, { node: node('two'), answers: ['stub-answer'], assignments: [] }],
     tags: [{ identity: { id: 'tag' }, associations: [use('name-a', 'description'), use('name-b', 'description')], support }],
@@ -23,7 +23,7 @@ test('book trial presentation preserves alternatives, grounds and qualifications
     coverage: { omitted: ['Account paths omitted without inferred connections.'] } };
   const rendered = view.map(map, { repertoire: [{ operation: 'context', implementation: 'stub' }], stubAnswerResults: ['result-two'] });
   const html = view.document('Controlled <map>', [rendered.html]);
-  for (const expected of ['Tag &lt;script&gt;', 'Description &lt;unsafe&gt;', 'Relationship grounds &lt;unsafe&gt;', 'Declaration grounds &lt;unsafe&gt;', 'Qualification &lt;limit&gt;\\u001b', 'Withdrawal grounds &lt;unsafe&gt;', 'Unresolved disagreement &lt;unsafe&gt;', 'name-a', 'name-b', 'require reconsideration', 'Prospective question', 'STUB answer available', 'Account paths omitted']) assert.ok(html.includes(expected), expected);
+  for (const expected of ['Tag &lt;script&gt;', 'Description &lt;unsafe&gt;', 'Relationship grounds &lt;unsafe&gt;', 'Declaration grounds &lt;unsafe&gt;', 'Qualification &lt;limit&gt;\\u001b', 'Withdrawal grounds &lt;unsafe&gt;', 'name-a', 'name-b', 'require reconsideration', 'Prospective question', 'STUB answer available', 'Account paths omitted']) assert.ok(html.includes(expected), expected);
   const label = use('remaining-label', 'label');
   const missing = view.map({ ...map, tags: [{ ...map.tags[0], hasCurrentDefinition: false,
     associations: [{ ...label, declaration: { ...label.declaration, target: { kind: 'book-object', object: 'tag', role: 'label' } } }] }] });

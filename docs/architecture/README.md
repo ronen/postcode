@@ -264,7 +264,7 @@ bounded attribution, not a scheduler, history store or captured-program export.
 The [common contribution dialog and Session integration](contributions.md) supplies
 subject-based evidence queries, bounded dialogues and atomic retention for summary,
 explanation, decomposition and examination. Stable references support associated
-account inspection and exact historical access. Fresh selection preserves every standing designation as an independent alternative, with explicit displacement, inconsistency and actual-delivery reconsideration causes. Exact answers retain earlier snapshots without automatic reassessment. Usage remains attributable across success,
+account inspection and exact historical access. Fresh selection preserves every standing designation as an independent alternative, with explicit displacement and actual-delivery reconsideration causes. Exact answers retain earlier snapshots without automatic reassessment. Usage remains attributable across success,
 failure and cancellation.
 
 Hosted work explicitly selects OpenAI API-key billing or Sign in with ChatGPT and

@@ -234,17 +234,16 @@ test('common native findings translate typed references while literal and unknow
   codec.close();
 });
 
-
-test('a report referenced by an item can be acquired through its scoped metadata handle', () => {
+test('a listed illustration can be acquired through its scoped metadata handle', () => {
   const codec = contributionProtocol.codec();
-  const report = { investigram: id('investigram', '9'), metadata: 'inconsistency', key: 'abort-wait-disagreement' };
+  const address = { investigram, metadata: 'illustration', key: 'abort-wait' };
   const message = codec.message({ ...input, domain: 'book', responses: [
-    { tool: 'contribution', kind: 'item', value: { address: { investigram, item: 'claim' }, inconsistencies: [report] } }] });
-  const encoded = (message.responses as { value: { inconsistencies: typeof report[] } }[])[0]!.value.inconsistencies[0]!;
-  assert.notEqual(encoded.investigram, report.investigram);
-  assert.equal(encoded.key, report.key);
+    { tool: 'contribution', kind: 'examine-parts', value: { entries: [{ kind: 'examine-metadata', address }] } }] });
+  const encoded = (message.responses as { value: { entries: { address: typeof address }[] } }[])[0]!.value.entries[0]!.address;
+  assert.notEqual(encoded.investigram, address.investigram);
+  assert.equal(encoded.key, address.key);
   assert.deepEqual(codec.tools({ requests: [{ kind: 'metadata', address: encoded }] }),
-    { kind: 'tools', requests: [{ kind: 'metadata', address: report }] });
+    { kind: 'tools', requests: [{ kind: 'metadata', address }] });
   codec.close();
 });
 
@@ -261,7 +260,6 @@ test('explicit input context uses the same scoped wire handles as delivered cont
   assert.deepEqual(codec.tools({ requests: [{ kind: 'item', item: encoded.item }] }), { kind: 'tools', requests: [{ kind: 'item', item: context[0]!.item }] });
   codec.close();
 });
-
 
 test('authored option context decodes existing handles and preserves local references and optional omission', () => {
   const codec = contributionProtocol.codec();

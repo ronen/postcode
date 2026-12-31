@@ -6,7 +6,7 @@ import type { ContributionLedger } from './ledger.js';
 import type { IdentifyingName } from './catalog.js';
 import { addressKey, itemKey } from './model.js';
 import type { AssociationAddress, ContentItem, Declaration, DeclarationAddress, EntityId, FollowUpOption, Grounds, Illustration,
-  InconsistencyReport, InvestigramId, ItemAddress, MetadataAddress, Producer, ProductionId, ProducerReport, Qualification } from './model.js';
+  InvestigramId, ItemAddress, MetadataAddress, Producer, ProductionId, ProducerReport, Qualification } from './model.js';
 import { originatingQuestion, publicationReport } from './production.js';
 import type { OriginatingQuestion } from './production.js';
 import type { AssociationStatus, Cause, Standing } from './status.js';
@@ -33,10 +33,10 @@ export interface AnswerSupport {
   readonly establishments: readonly Attribute[];
   readonly registrations: readonly RegistrationEvent[];
   readonly owners: readonly AnswerOwner[];
-  readonly items: readonly { readonly address: ItemAddress; readonly item: ContentItem; readonly identifyingNames: readonly IdentifyingName[]; readonly inconsistencies: readonly MetadataAddress[] }[];
+  readonly items: readonly { readonly address: ItemAddress; readonly item: ContentItem; readonly identifyingNames: readonly IdentifyingName[] }[];
   readonly uses: readonly AnswerUse[];
   readonly changes: readonly { readonly address: DeclarationAddress; readonly declaration: Declaration; readonly standing: Standing | null }[];
-  readonly metadata: readonly { readonly address: MetadataAddress; readonly value: FollowUpOption | Illustration | InconsistencyReport }[];
+  readonly metadata: readonly { readonly address: MetadataAddress; readonly value: FollowUpOption | Illustration }[];
   readonly bearers: readonly { readonly entity: EntityId; readonly identifications: readonly AssociationAddress[] }[];
   readonly evidence: readonly ProgramRecord[];
 }
@@ -73,10 +73,6 @@ export function answerSupport(store: ProgramRecordStore, ledger: ContributionLed
     if (metadata.has(key)) return;
     const value = ledger.metadata(address);
     metadata.set(key, { address, value }); qualification(value.qualification);
-    if ('grounds' in value) {
-      grounds(value.grounds);
-      value.endpoints.forEach(endpoint => endpoint.kind === 'item' ? item(endpoint.item) : use(endpoint.association));
-    }
     if ('inputs' in value) { value.inputs.forEach(item); value.evidence.forEach(id => evidence.add(id)); }
   }
   function change(address: DeclarationAddress): void {
@@ -92,12 +88,12 @@ export function answerSupport(store: ProgramRecordStore, ledger: ContributionLed
   function item(address: ItemAddress): void {
     const key = itemKey(address);
     if (items.has(key)) return;
-    const value = ledger.item(address), inconsistencies = ledger.inconsistencies({ kind: 'item', item: address });
+    const value = ledger.item(address);
     // Resolve the contract's identifying information now; arrangement has no catalog or ledger access.
     const identifyingNames = ledger.catalog.get(value.type)?.identifying?.(value.body) ?? [];
-    items.set(key, { address, item: value, identifyingNames, inconsistencies }); owner(address.investigram, true);
+    items.set(key, { address, item: value, identifyingNames }); owner(address.investigram, true);
     qualification(value.qualification); value.evidence.forEach(id => evidence.add(id));
-    value.support.forEach(item); value.dependencies.forEach(item); value.associationDependencies.forEach(dependency => use(dependency.association)); inconsistencies.forEach(address => meta(address));
+    value.support.forEach(item); value.dependencies.forEach(item); value.associationDependencies.forEach(dependency => use(dependency.association));
     if (value.type === 'state-model') {
       const model = value.body as import('./state-model.js').StateModel;
       if (model.bearer.kind === 'entity' && !bearers.has(model.bearer.entity)) {
@@ -124,7 +120,6 @@ export function answerSupport(store: ProgramRecordStore, ledger: ContributionLed
     }
     declaration.members.forEach(member => member.kind === 'item' ? item(member.item) : use(member.association));
     status.standing.displacedBy.forEach(change); causes(status.membership); causes(status.producing);
-    status.inconsistencies.forEach(address => meta(address));
   }
   return { owner, use, item, change, metadata: meta,
     binding(definition: Attribute) {

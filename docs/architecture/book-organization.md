@@ -59,14 +59,11 @@ without partial exposure. For historical mixed records, a selected architectural
 output retains actual producer attribution and discloses the omission of Book
 owner context.
 
-Book readers can find a Book inconsistency report from either
-[exact target](../decisions/association-organization-and-exposure.md#qualified-inconsistency-without-displacement).
-Entry status lists reports about that use. Every item delivery, including
-an excerpt, lists reports about that item. When an entry omits content,
-it groups those references by direct item member. A reader acquires the
-qualified comparison separately through the metadata tool. Architecture
-readers see only a withholding indication for Book reports. Filing a
-report leaves standing unchanged and creates no cause or notice.
+Book readers can discover an explicit comparison by searching for
+references to either target. An inclusive search on an entry follows
+the selected members too. Architecture readers receive a count of
+withheld Book matches. Recording the comparison leaves standing unchanged.
+To request reconsideration, address an advisory to the maintainer.
 
 Restricted causes on historical records can still
 propagate through shared inputs. Acquisition discloses bounded withheld counts.

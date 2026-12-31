@@ -88,7 +88,7 @@ export function subjectDomain(ledger: InquiryBasis, subject: SubjectRef): Invest
     case 'designation': return ledger.association(subject.association).declaration.domain;
     case 'investigram': {
       const owner = ledger.investigram(subject.investigram);
-      return owner.domain === 'book' || [...owner.items, ...owner.declarations, ...owner.options, ...owner.illustrations, ...owner.inconsistencies].some(item => item.domain === 'book') ? 'book' : 'architecture';
+      return owner.domain === 'book' || [...owner.items, ...owner.declarations, ...owner.options, ...owner.illustrations].some(item => item.domain === 'book') ? 'book' : 'architecture';
     }
     default: return 'architecture';
   }

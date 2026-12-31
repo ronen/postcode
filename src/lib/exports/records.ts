@@ -19,7 +19,7 @@ export interface UseSnapshot {
  * and never changes this capture.
  */
 export interface ExportsContributions {
-  /** Exact uses, inconsistency reports and qualified grounds. Displacements alone supply no replacement content. */
+  /** Exact uses and qualified grounds. Displacements alone supply no replacement content. */
   readonly support: AnswerSupport;
   readonly entity: EntityId;
   /** Uses of the discovery method's identifying finding for the module. */

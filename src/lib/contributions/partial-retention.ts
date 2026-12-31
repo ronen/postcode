@@ -29,7 +29,7 @@ export function closedContent(owners: readonly Investigram[], limitation: (owner
   }
   return { owners: owners.flatMap(owner => {
     const items = owner.items.filter(item => !excluded.has(itemKey({ investigram: owner.id, item: item.key })));
-    return items.length ? [{ ...owner, items, declarations: [], options: [], illustrations: [], inconsistencies: [] }] : [];
+    return items.length ? [{ ...owner, items, declarations: [], options: [], illustrations: [] }] : [];
   }), excluded: [...excluded.values()] };
 }
 

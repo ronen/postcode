@@ -37,7 +37,6 @@ export interface AnswerAlternative {
   /** Causes through current references of the original selection since publication. */
   readonly membership: readonly Cause[];
   readonly producing: readonly Cause[];
-  readonly inconsistencies: readonly MetadataAddress[];
   /** Requirements of the requested result contract this alternative's own content does not meet. */
   readonly unmet: readonly { readonly requirement: string; readonly reason: string }[];
   /** Follow-up options offered by the contributions this alternative selects. Each stays attached to its owner. */
@@ -97,7 +96,7 @@ export function selectContributionAnswer(store: ProgramRecordStore, ledger: Cont
         return { domain: item.domain, address, type: item.type, body: item.body, qualification: item.qualification, ownerQualification: owner.qualification, producer: producer(address),
           evidence: item.evidence, support: item.support };
       }),
-      membership: status.membership, producing: status.producing, inconsistencies: status.inconsistencies,
+      membership: status.membership, producing: status.producing,
       unmet: fulfillment?.alternatives.find(item => item.designation.investigram === entry.address.investigram && item.designation.declaration === entry.address.declaration)?.unmet ?? [],
       options: owners.flatMap(investigram => ledger.investigram(investigram).options.map(option => ({ address: { investigram, metadata: 'option' as const, key: option.key }, option }))) };
   });

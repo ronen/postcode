@@ -39,7 +39,7 @@ async function dependencyFixture(t: TestContext) {
   return { ...found, dependency, layout };
 }
 
-test('dependency children and parents exclude concerns about unrelated organization classifications', async t => {
+test('dependency children and parents exclude comparisons of unrelated organization classifications', async t => {
   const { store, dependency, layout } = await dependencyFixture(t);
   const expansion = evaluateDependencyOrganization(store, dependency, layout), ledger = sessionLedger(store, dependency.session);
   const module = dependency.relationships.map(id => store.get(id)).find(record => record.kind === 'claim'
@@ -53,8 +53,8 @@ test('dependency children and parents exclude concerns about unrelated organizat
   assert.ok(unrelated.length >= 2, 'Fixture has classifications outside both selections');
   const production = ledger.begin({ producer: agent });
   ledger.accept([{ production, contribution: { investigrams: [{ key: 'report', qualification,
-    inconsistencies: [{ key: 'unrelated', endpoints: unrelated.slice(0, 2).map(id => ({ kind: 'item', item: nativeItem(store, id)! })),
-      grounds: { text: 'Unrelated classifications disagree.' } }] }] } }]);
+    items: [{ key: 'unrelated', type: 'prose', referents: unrelated.slice(0, 2).map(id => ({ kind: 'content', item: nativeItem(store, id)!, component: null })),
+      body: { text: 'Unrelated classifications disagree.' } }] }] } }]);
   const fresh = [dependencyChildren(store, dependency, [module.subject], expansion.id), dependencyParents(store, dependency, [parentSubject], expansion.id)];
   for (const [index, answer] of fresh.entries()) {
     assert.equal(answer.id, answers[index]!.id);
@@ -66,7 +66,12 @@ test('dependency children and parents exclude concerns about unrelated organizat
     assert.deepEqual(new Set(classifications), new Set(answer.relationships));
   }
   const whole = dependencyStructure(store, dependency, expansion.id);
-  assert.match(JSON.stringify(whole.contributions.support), /Unrelated classifications/);
+  assert.doesNotMatch(JSON.stringify(whole.contributions.support), /Unrelated classifications/);
+  for (const id of unrelated.slice(0, 2)) {
+    const item = nativeItem(store, id)!;
+    assert.ok(whole.contributions.support.items.some(entry => itemKey(entry.address) === itemKey(item)));
+    assert.equal(ledger.references({ kind: 'content', item, component: null }, 'architecture', 'exact', {}).total, 1);
+  }
 });
 
 test('dependency organization delivers only the exact retained findings it reads', async t => {

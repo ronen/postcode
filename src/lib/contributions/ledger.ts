@@ -28,7 +28,7 @@ import { ContentCatalog, list, record, text } from './catalog.js';
 import type { IdentifyingName } from './catalog.js';
 import { InvalidAcquisition, InvalidContribution, UnauthorizedContribution, UnknownReference, addressKey, inScope, itemKey, targetKey } from './model.js';
 import type { AssociationAddress, AssociationDeclaration, AssociationDependency, AssociationTarget, ContentItem, Declaration, DeclarationAddress, Entity, EntityId,
-  EpistemicStatus, FollowUpOption, Grounds, Illustration, InconsistencyReport, Investigram, InvestigramId, Invocation, InvocationId,
+  EpistemicStatus, FollowUpOption, Grounds, Illustration, Investigram, InvestigramId, Invocation, InvocationId,
   InvocationRequest, ItemAddress, Member, MetadataAddress, NativeIdentity, Producer, ProducerReport, Production, ProductionFailure, ProductionId, Qualification,
   PartialRetention, SubmissionProblem, BookObject, BookObjectId, BookNodeId, BookTagId, BookRelationshipId, BookRole, InvestigationDomain, QueryResult, QueryResultId, SelectionScope, SubjectRef } from './model.js';
 import { ProductionHandle } from './production.js';
@@ -308,8 +308,7 @@ export class ContributionLedger {
   readonly #displacements = new Map<string, { change: DeclarationAddress; position: number }[]>();
   readonly #references = new ReferenceIndex();
   readonly #referencing = new Map<EntityId, ItemAddress[]>();
-  readonly #inconsistencies = new Map<string, MetadataAddress[]>();
-  readonly #inconsistenciesWithin = new Map<InvestigramId, MetadataAddress[]>();
+
   readonly #names = new Map<string, IndexedName[]>();
 
   constructor(options: LedgerOptions) {
@@ -515,10 +514,10 @@ export class ContributionLedger {
     if (entry.declaration.operation === 'withdraw') throw new UnknownReference('A withdrawal establishes no entry');
     return entry as AssociationEntry;
   }
-  metadata(address: MetadataAddress): FollowUpOption | Illustration | InconsistencyReport {
+  metadata(address: MetadataAddress): FollowUpOption | Illustration {
     const owner = this.investigram(address.investigram);
-    const values: readonly (FollowUpOption | Illustration | InconsistencyReport)[] = address.metadata === 'option' ? owner.options
-      : address.metadata === 'illustration' ? owner.illustrations : owner.inconsistencies;
+    const values: readonly (FollowUpOption | Illustration)[] = address.metadata === 'option' ? owner.options
+      : address.metadata === 'illustration' ? owner.illustrations : [];
     return values.find(value => value.key === address.key) ?? this.#missing(address.metadata, `${address.investigram}#${address.key}`);
   }
   production(id: ProductionId): Production {
@@ -598,9 +597,7 @@ export class ContributionLedger {
   }
   /** Explicit-referent discovery: exact handles of content naming the Entity as a referent. */
   referencing(entity: EntityId): readonly ItemAddress[] { this.entity(entity); return [...(this.#referencing.get(entity) ?? [])]; }
-  /** Inconsistency reports discoverable from an exact content or use endpoint. */
-  inconsistencies(endpoint: Member): readonly MetadataAddress[] { return [...(this.#inconsistencies.get(memberKey(endpoint)) ?? [])]; }
-  inconsistenciesWithin(investigram: InvestigramId): readonly MetadataAddress[] { return [...(this.#inconsistenciesWithin.get(investigram) ?? [])]; }
+
   /** Only invocations with concluded productions constitute performed work. */
   executionsOf(result: QueryResultId): readonly Invocation[] {
     this.result(result);
@@ -915,11 +912,11 @@ export class ContributionLedger {
       if (!investigrams.length && !proposals.size && value.assessment === undefined && !this.#methods?.passes?.(handle).length && (value.report === undefined || value.report === null)) fail('A contribution without investigrams requires a producer report.');
       reports.set(handle, value.report ?? null);
       for (const entry of investigrams) {
-        const raw = record(entry, ['key', 'providerKey', 'qualification', 'entities', 'attributes', 'bookObjects', 'referents', 'items', 'declarations', 'options', 'illustrations', 'inconsistencies'], 'investigram');
+        const raw = record(entry, ['key', 'providerKey', 'qualification', 'entities', 'attributes', 'bookObjects', 'referents', 'items', 'declarations', 'options', 'illustrations'], 'investigram');
         if (delegations.has(handle) && Object.keys(raw).some(key => !['key', 'qualification', 'declarations'].includes(key))) {
           deny('A delegated revision may only organize its selected findings');
         }
-        if (this.maintained && raw.inconsistencies !== undefined) deny('Use reassessment advice under maintenance');
+
         const key = text(raw.key, 'investigram key');
         if (pool.has(key)) fail(`Duplicate investigram key: ${key}.`);
         if (this.#investigrams.has(recordId(session, 'investigram', [identityReference(session, handle.id), key]) as InvestigramId)) fail('An accepted investigram key cannot be reused within this execution');
@@ -1038,14 +1035,13 @@ export class ContributionLedger {
     };
     const referents = (value: unknown, domain: InvestigationDomain, implicit: readonly EntityId[] = []) => {
       const refs = optional(value, 'referent').map(raw => {
-        if (!this.maintained || !raw || typeof raw !== 'object' || !('kind' in raw)) return entityRef(raw);
+        if (!raw || typeof raw !== 'object' || !('kind' in raw)) return entityRef(raw);
         if (raw.kind === 'book-object' && 'object' in raw && typeof raw.object !== 'string') {
           if (domain !== 'book') return deny('Restricted referent');
           return { kind: 'book-object' as const, object: bookRef(record(raw, ['kind', 'object'], 'referent').object).id };
         }
         return retainedReferent(this, raw, domain);
       });
-      if (!this.maintained) return [...new Set([...refs, ...implicit])];
       return [...new Map([...refs, ...implicit].map(ref => [canonical(ref), ref])).values()];
     };
     const investigramRef = (value: unknown): { readonly id: InvestigramId; readonly staged: Staged | null } => {
@@ -1317,13 +1313,7 @@ export class ContributionLedger {
         if (!inputs.length) fail('An illustration names its exact primary content inputs.');
         return { key, domain, diagramType: text(item.diagramType, 'diagram type'), inputs, evidence: evidence(item.evidence), qualification: qualified(item.qualification, 'An illustration') };
       });
-      const inconsistencies: InconsistencyReport[] = [...keyed(raw.inconsistencies, 'inconsistency report')].map(([key, value]) => {
-        const item = record(value, ['key', 'endpoints', 'grounds', 'qualification'], 'inconsistency report');
-        const endpoints = distinct(list(item.endpoints, 'endpoint').map(member), memberKey, 'inconsistency endpoint');
-        if (endpoints.length < 2) fail('An inconsistency report compares at least two exact content items or entries.');
-        return { key, domain, endpoints, grounds: grounds(item.grounds, true)!, qualification: qualified(item.qualification, 'An inconsistency report') };
-      });
-      if (!optional(raw.entities, 'entity').length && !optional(raw.attributes, 'attribute').length && !items.length && !declarations.length && !options.length && !illustrations.length && !inconsistencies.length) fail('An investigram must contribute content, declarations or qualified metadata.');
+      if (!optional(raw.entities, 'entity').length && !optional(raw.attributes, 'attribute').length && !items.length && !declarations.length && !options.length && !illustrations.length) fail('An investigram must contribute content, declarations or qualified metadata.');
       const providerKey = raw.providerKey === undefined || raw.providerKey === null ? null : text(raw.providerKey, 'provider key');
       if (providerKey !== null) {
         if (this.#providerKeys.has(providerKey) || providerKeys.has(providerKey)) fail('This provider contribution is already established; equivalent recomputation reuses it.');
@@ -1336,7 +1326,7 @@ export class ContributionLedger {
       }
       built.push({ kind: 'investigram', domain, id: staged.id, session, method: this.#contributionMethod, production: handle.id, key: staged.key, providerKey,
         position, ordinal: staged.ordinal, qualification: own, referents: referents(raw.referents, domain),
-        items, declarations, options, illustrations, inconsistencies });
+        items, declarations, options, illustrations });
     }
 
     if (this.maintained) for (const handle of handles) {
@@ -1438,7 +1428,7 @@ export class ContributionLedger {
       if (subject.kind === 'designation') return declared(subject.association).domain;
       if (subject.kind === 'investigram') {
         const owner = retainedById.get(subject.investigram) ?? this.investigram(subject.investigram);
-        return owner.domain === 'book' || [...owner.items, ...owner.declarations, ...owner.options, ...owner.illustrations, ...owner.inconsistencies].some(value => value.domain === 'book') ? 'book' : 'architecture';
+        return owner.domain === 'book' || [...owner.items, ...owner.declarations, ...owner.options, ...owner.illustrations].some(value => value.domain === 'book') ? 'book' : 'architecture';
       }
       return subject.kind === 'book-object' ? 'book' : 'architecture';
     };
@@ -1596,7 +1586,7 @@ export class ContributionLedger {
       }
       for (const option of owner.options) if (option.domain === 'architecture' && (!compatible(option.domain, option.references) || [...option.request.subjects.map(entry => entry.subject), ...option.request.context].some(subject => selectedDomain(subject) === 'book'))) deny('Architectural metadata cannot disclose book material');
       for (const illustration of owner.illustrations) if (illustration.domain === 'architecture' && !architecturalSupport(illustration.inputs)) deny('Architectural illustration cannot select book content');
-      for (const report of owner.inconsistencies) if (report.domain === 'architecture' && (!compatible(report.domain, report.endpoints) || !architecturalSupport(report.grounds.support))) deny('Architectural inconsistency cannot disclose book content');
+
     }
     for (const object of createdBooks.values()) if (object.kind === 'book-tag' && !retained.some(owner => owner.declarations.some(declaration => declaration.operation !== 'withdraw' && declaration.target.kind === 'book-object' && declaration.target.object === object.id && declaration.target.role === 'description'))) fail('A new tag requires a qualified name and description in the same submission');
     const names: IndexedName[] = [];
@@ -1774,14 +1764,6 @@ export class ContributionLedger {
         if (declaration.target.kind !== 'entity') continue;
         index(this.#byEntity, declaration.target.entity, association);
       }
-      for (const report of investigram.inconsistencies) {
-        const address: MetadataAddress = freezeOwned({ investigram: id, metadata: 'inconsistency', key: report.key });
-        for (const endpoint of report.endpoints) {
-          index(this.#inconsistencies, memberKey(endpoint), address);
-          const owner = endpoint.kind === 'item' ? endpoint.item.investigram : endpoint.association.investigram;
-          if (!this.#inconsistenciesWithin.get(owner)?.includes(address)) index(this.#inconsistenciesWithin, owner, address);
-        }
-      }
     }
     const productions = [...handles].map(handle => {
       const mine = [...pool.values()].filter(staged => staged.handle === handle);
@@ -1806,7 +1788,7 @@ export class ContributionLedger {
     for (const investigram of owners) {
       const id = investigram.id;
       this.#investigrams.set(id, investigram);
-      if (this.maintained) this.#references.retain(investigram);
+      this.#references.retain(investigram);
       if (investigram.providerKey !== null) this.#providerKeys.set(investigram.providerKey, id);
       for (const item of investigram.items) {
         const address = freezeOwned({ investigram: id, item: item.key });

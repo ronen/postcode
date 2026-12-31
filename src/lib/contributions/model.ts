@@ -38,7 +38,7 @@ export interface EstablishmentAddress { readonly informand: Informand; readonly 
 export type ChangeAddress = DeclarationAddress | RegistrationAddress | EstablishmentAddress;
 export interface MetadataAddress {
   readonly investigram: InvestigramId;
-  readonly metadata: 'option' | 'illustration' | 'inconsistency';
+  readonly metadata: 'option' | 'illustration';
   readonly key: string;
 }
 
@@ -180,15 +180,6 @@ export interface Illustration {
   readonly evidence: readonly RecordId[];
   readonly qualification: Qualification | null;
 }
-export interface InconsistencyReport {
-  readonly domain: InvestigationDomain;
-  readonly key: string;
-  /** Exact content items or association uses; whole investigrams are not endpoints. */
-  readonly endpoints: readonly Member[];
-  readonly grounds: Grounds;
-  readonly qualification: Qualification | null;
-}
-
 /** An immutable, addressable analysis contribution in a flat accepted pool. */
 export interface Investigram {
   readonly kind: 'investigram';
@@ -210,7 +201,6 @@ export interface Investigram {
   readonly declarations: readonly Declaration[];
   readonly options: readonly FollowUpOption[];
   readonly illustrations: readonly Illustration[];
-  readonly inconsistencies: readonly InconsistencyReport[];
 }
 
 export interface Producer {
@@ -451,8 +441,6 @@ export interface SubmittedInvestigram {
   }[];
   readonly illustrations?: readonly { readonly key: string; readonly diagramType: string; readonly inputs: readonly SubmittedItemRef[];
     readonly evidence?: readonly RecordId[]; readonly qualification?: SubmittedQualification | null }[];
-  readonly inconsistencies?: readonly { readonly key: string; readonly endpoints: readonly SubmittedMember[];
-    readonly grounds: SubmittedGrounds; readonly qualification?: SubmittedQualification | null }[];
 }
 export interface SubmittedReport {
   readonly inability?: string | null;

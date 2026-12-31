@@ -9,7 +9,7 @@ import { hostedAgent } from './adapter.js';
 import type { OpenAIExchange, WireProtocol } from './adapter.js';
 import { InvestigatorReferences } from './references.js';
 
-export const contributionWireProtocol = 'postcode/contribution-dialog-wire@24';
+export const contributionWireProtocol = 'postcode/contribution-dialog-wire@25';
 
 /**
  * Reference positions of the contribution dialog. A string at one of these keys is an exact
@@ -151,8 +151,6 @@ function functionsForDomain(domain: DialogInput['domain']): FunctionTool[] {
       references: { type: 'array', items: member }, qualification } } },
     illustrations: { type: 'array', items: { type: 'object', additionalProperties: false, required: ['key', 'diagramType', 'inputs'], properties: {
       key: { type: 'string' }, diagramType: { type: 'string' }, inputs: { type: 'array', items: content }, qualification } } },
-    inconsistencies: { type: 'array', items: { type: 'object', additionalProperties: false, required: ['key', 'endpoints', 'grounds'], properties: {
-      key: { type: 'string' }, endpoints: { type: 'array', items: member }, grounds, qualification } } },
   } };
 
   return [
@@ -170,7 +168,7 @@ function functionsForDomain(domain: DialogInput['domain']): FunctionTool[] {
         'Use { kind: "entry", entry: { investigram, declaration }, content?: true } for one exact use with its grounds, standing and optionally direct content. Use { kind: "declaration", declaration: { investigram, declaration } } for a declaration, { kind: "item", item: { investigram, item }, excerptCharacters? } for content alone or { kind: "member", entry, item, excerptCharacters? } for content through an entry.',
         'For historical review only, follow a prior-answer history page with { kind: "review-inventory", continuation, limit? }. Use review-entry and review-member with the same arguments as entry and member for that inquiry’s earlier answers and their membership. Check the returned purposes of optional reads. For the exact object of examination use examine-entry, examine-member or examine-item to recover omitted material or an excerpt.',
         'For a fixed whole contribution, recovery.entries gives requests including examine-definition, examine-declaration and examine-metadata. Use { kind: "examine-parts", investigram, continuation?, limit? } with recovery.next as continuation. Addresses alone deliver no content. Follow continuations within this dialog.',
-        '{ kind: "contribution", investigram } for a whole contribution; { kind: "designations", result, content?: true } for the current answers of a question; { kind: "metadata", address: { investigram, metadata: "option" | "illustration" | "inconsistency", key } }; { kind: "referents", entity } for handles of content that names a thing.',
+        '{ kind: "contribution", investigram } for a whole contribution; { kind: "designations", result, content?: true } for the current answers of a question; { kind: "metadata", address: { investigram, metadata: "option" | "illustration", key } }; { kind: "referents", entity } for handles of content that names a thing.',
         'An inventory, a handle or a notice is not the content it refers to. Unavailable or omitted information is not evidence of absence.',
         'Only for operations in evaluationRepertoire, request { kind: "evaluate", request: { operation, subjects, parameters?, resultContract? }, fresh?: true }. Requests run in order against the shared allowance. Acquire findings separately via inventory and entry. For partial retention use { kind: "partial-items", production, offset? } from a delivered report, then item.',
         'Book/account capabilities, when authorized by the inquiry: { kind: "book-object", object }; { kind: "discovery", scope, limit?, continuation? }; { kind: "register-inquiry", request: { operation, subjects, parameters?, resultContract? } }. Follow the operation guidance and captured declarations. Registration retains identity only; it never executes the registered question.',

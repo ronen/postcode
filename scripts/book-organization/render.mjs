@@ -23,8 +23,7 @@ export function bookPresentation() {
   }
   function supportQualifications(support) {
     return support.owners.map(owner => `<section>${ownerReference(owner.investigram, owner.qualification, owner.producer)}${causes(owner.producing, 'Producing account at this capture')}</section>`).join('')
-      + support.changes.map(change => `<section>${reference(change.address)}${p('displacement-operation', `Recorded change: ${change.declaration.operation}.`)}${change.declaration.grounds ? p('displacement-grounds', change.declaration.grounds.text) : ''}${qualification(change.declaration.qualification, 'Change qualification')}</section>`).join('')
-      + support.metadata.filter(entry => entry.address.metadata === 'inconsistency').map(entry => `<section>${reference(entry.address)}${p('inconsistency-grounds', entry.value.grounds.text)}${qualification(entry.value.qualification, 'Inconsistency qualification')}</section>`).join('');
+      + support.changes.map(change => `<section>${reference(change.address)}${p('displacement-operation', `Recorded change: ${change.declaration.operation}.`)}${change.declaration.grounds ? p('displacement-grounds', change.declaration.grounds.text) : ''}${qualification(change.declaration.qualification, 'Change qualification')}</section>`).join('');
   }
   function itemBody(item, names) {
     const name = id => names.get(id) ?? id;

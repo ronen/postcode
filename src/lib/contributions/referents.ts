@@ -170,7 +170,7 @@ export class ReferenceIndex {
   page(ledger: ContributionLedger, input: Referent, domain: InvestigationDomain, scope: Scope,
     options: { limit?: number; continuation?: string }): ReferencePage {
     const limit = options.limit ?? 100;
-    if (!ledger.maintained || !['exact', 'inclusive'].includes(scope) || !Number.isSafeInteger(limit) || limit < 1 || limit > 1000) {
+    if (!['exact', 'inclusive'].includes(scope) || !Number.isSafeInteger(limit) || limit < 1 || limit > 1000) {
       throw new InvalidAcquisition('Invalid reference search');
     }
     let target: Referent;

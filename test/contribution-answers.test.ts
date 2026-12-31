@@ -73,21 +73,14 @@ test('answers retain cross-owner use paths, prior displacement, precise conflict
   assert.deepEqual(first.support.uses.find(value => value.address.investigram === source.investigram('source'))!.status.standing.displacedBy, [withdrawn.use('withdraw', 'w')]);
   assert.deepEqual(ledger.productions().map(production => production.deliveries), deliveries);
   const other = submit(ledger, agentic(), [{ key: 'other', qualification: q('OTHER_LIMIT'), items: [{ key: 'p', type: 'prose', body: { text: 'A conflicting claim.' } }] }]);
-  const conflict = submit(ledger, agentic(), [{ key: 'conflict', qualification: q('CONFLICT_LIMIT'), inconsistencies: [{ key: 'c',
-    endpoints: [{ kind: 'item', item: source.item('source', 'p') }, { kind: 'item', item: other.item('other', 'p') }], grounds: { text: 'PRECISE_CONFLICT' } }] }]);
-  const second = select();
-  assert.notEqual(first.id, second.id);
-  assert.equal(second.support.items.find(value => value.item === ledger.item(source.item('source', 'p')))!.item,
-    first.support.items.find(value => value.item === ledger.item(source.item('source', 'p')))!.item);
-  const conflictGroups = arrangeContributionAnswer(resolveContributionAnswer(store, second), 'Claim').alternatives[0]!.qualifications.filter(group => statements(group).includes('CONFLICT_LIMIT'));
-  assert.equal(conflictGroups.length, 1);
-  assert.equal(conflictGroups[0]!.kind, 'inconsistency');
-  assert.equal(conflictGroups[0]!.source.address.investigram, conflict.investigram('conflict'));
-  assert.ok(conflictGroups[0]!.statements.includes('Unresolved inconsistency: PRECISE_CONFLICT'));
+  submit(ledger, agentic(), [{ key: 'comparison', qualification: q('COMPARISON_LIMIT'),
+    referents: [source.item('source', 'p'), other.item('other', 'p')].map(item => ({ kind: 'content', item, component: null })),
+    items: [{ key: 'comparison', type: 'prose', body: { text: 'Claims disagree.' } }] }]);
+  assert.equal(first.id, select().id);
   assert.deepEqual(arrangeContributionAnswer(resolveContributionAnswer(store, first), 'Claim'), view);
   // Unrelated acceptance changes no selected support or status and therefore no answer identity.
   submit(ledger, agentic(), [{ key: 'unrelated', qualification: q('UNRELATED'), items: [{ key: 'p', type: 'prose', body: { text: 'Other work.' } }] }]);
-  assert.equal(select().id, second.id);
+  assert.equal(select().id, first.id);
   store.releaseOwnership();
   for (const method of ['get', 'lookup', 'capture'] as const) t.mock.method(store, method, () => { throw Error('Presentation consulted the store'); });
   t.mock.method(ledger, 'standing', () => { throw Error('Presentation consulted current standing'); });
@@ -96,7 +89,7 @@ test('answers retain cross-owner use paths, prior displacement, precise conflict
   assert.deepEqual(arrangeContributionAnswer(structuredClone(content), 'Claim'), view);
 });
 
-test('displayed withdrawal and inconsistency grounds retain their own captured warning without qualifying literal items', async () => {
+test('displayed withdrawal grounds retain their own captured warning without qualifying literal items', async () => {
   const { store, ledger, entity, result, select } = await setup();
   const source = submit(ledger, agentic(), [{ key: 'source', qualification: q('Fixture'),
     attributes: [{ key: 'list', entity, type: 'collection', label: 'List', meaning: 'Independent entries' }],
@@ -107,9 +100,7 @@ test('displayed withdrawal and inconsistency grounds retain their own captured w
     reader.association(source.use('source', 'P'));
     return [{ key: 'X', qualification: q('Dependent judgment'),
       items: [{ key: 'literal', type: 'prose', body: { text: 'Literal' } }],
-      declarations: [{ key: 'withdraw', operation: 'withdraw', displaces: [source.use('source', 'E')], grounds: { text: 'X grounds' } }],
-      inconsistencies: [{ key: 'conflict', endpoints: ['E', 'P'].map(key => ({ kind: 'item', item: source.item('source', key) })),
-        grounds: { text: 'X report' } }] }];
+      declarations: [{ key: 'withdraw', operation: 'withdraw', displaces: [source.use('source', 'E')], grounds: { text: 'X grounds' } }] }];
   });
   submit(ledger, agentic(), [{ key: 'selection', qualification: q('Selection'), declarations: [{ key: 'answer', operation: 'add',
     target: { kind: 'result', result: result.id }, members: [{ kind: 'association', association: source.use('source', 'E') },
@@ -125,7 +116,7 @@ test('displayed withdrawal and inconsistency grounds retain their own captured w
   assert.deepEqual(current.alternatives[0]!.membership, []);
   assert.equal(current.support.owners.find(owner => owner.investigram === judgment.investigram('X'))!.producing.length, 1);
   assert.deepEqual(warnings(current).map(group => [group.kind, group.statements.find(value => value.includes('X '))]),
-    [['displacement', 'withdraw: X grounds'], ['inconsistency', 'Unresolved inconsistency: X report']]);
+    [['displacement', 'withdraw: X grounds']]);
   assert.deepEqual(warnings(earlier), []);
 });
 
