@@ -31,6 +31,10 @@ The slice 3 review gate is satisfied. Proceed to slice 4.
 
 Authorize up to 160 requests for slice 4 on that fixture.
 
+*Following round 2 of the intermediate advisory effects review and its corrections, the human directed continuation of slice 4.*
+
+ok continue slice 4
+
 ## Outcome
 
 ## Verification
