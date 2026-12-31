@@ -76,7 +76,7 @@ test('organizer registers unanswered architecture and supplies only the focused 
       return { kind: 'submit', intermediate: true, contribution: { inquiries: [{ key: 'focus', request: { operation: 'organizing-focus', subjects: [] } }],
         investigrams: [account('rationale', 'organizing-focus', { local: 'focus' }, true)] } };
     },
-    () => ({ kind: 'submit', contribution: { investigrams: [], report: { statement: 'Controlled organizing work complete.' } } }),
+    () => ({ kind: 'submit', contribution: { investigrams: [], report: { answer: [] } } }),
   ]);
   assert.equal(execution.outcome.kind, 'accepted');
   assert.equal(execution.production.submissions!.length, 3);
@@ -176,7 +176,7 @@ for (const end of ['failure', 'interruption', 'limit'] as const) test(`accepted 
   assert.equal(ledger.production(retained.production).outcome.kind, end === 'interruption' ? 'terminated' : 'incomplete');
   const recovered = await run('organizer', [project], [
     () => ({ kind: 'tools', requests: [{ kind: 'item', item: { investigram: retained.id, item: 'text' } }] }),
-    input => { assert.equal(input.responses[0]!.tool, 'contribution'); return { kind: 'submit', contribution: { investigrams: [], report: { statement: 'Recovered accepted state.' } } }; },
+    input => { assert.equal(input.responses[0]!.tool, 'contribution'); return { kind: 'submit', contribution: { investigrams: [], report: { answer: [] } } }; },
   ]);
   assert.notEqual(recovered.execution.production.id, retained.production);
   assert.equal(ledger.investigrams().length, 1);
@@ -220,7 +220,7 @@ test('interim answer reports survive final report-only completion without claimi
     declarations: [{ key: 'answer', operation: 'add', target: { kind: 'result', result: inquiry.result.id }, members: [local('prior', 'p')] }] }], { invocation: inquiry.invocation.id });
   const { execution } = await run('organizer', [project], [
     () => ({ kind: 'submit', intermediate: true, contribution: { investigrams: [], report: { answer: [prior.use('prior', 'answer')] } } }),
-    () => ({ kind: 'submit', contribution: { investigrams: [], report: { statement: 'Earlier answer remains the explicitly returned answer.' } } }),
+    () => ({ kind: 'submit', contribution: { investigrams: [], report: { answer: [] } } }),
   ], { operation: { ...operations.organizer!, contract: { id: 'test/answer', requirements: [{ kind: 'designated-answer', description: 'An explicit answer.' }] } } });
   assert.equal(execution.outcome.kind, 'accepted');
   if (execution.outcome.kind === 'accepted') assert.equal(execution.outcome.fulfillment!.status, 'fulfilled');
@@ -275,7 +275,7 @@ test(`${termination} after ${retained} preserves truthful termination and ordina
   const agent: DialogAgent = { identity: { provider: 'postcode-test', model: 'scripted', configuration: {}, origin: 'scripted' }, open() {
     const first = ++opens === 1; let calls = 0;
     return { close() {}, async exchange() {
-      if (!first) return { kind: 'submit', contribution: { investigrams: [], report: { statement: 'Replacement execution completed.' } } };
+      if (!first) return { kind: 'submit', contribution: { investigrams: [], report: { answer: [] } } };
       if (++calls === 1) return retained === 'registration'
         ? { kind: 'tools', requests: [{ kind: 'register-inquiry', request: { operation: 'destination', subjects: [project], parameters: { perspective: 'interactions' } } }] }
         : { kind: 'submit', intermediate: true, contribution: { investigrams: [{ key: 'retained', qualification: caveat, items: [{ key: 'p', type: 'prose', body: { text: 'Accepted before termination.' } }] }] } };
@@ -400,7 +400,7 @@ test('rollback cannot remove accepted exposure or shift later knowledge into a s
   assert.deepEqual(handle.checkpoint(), acceptedInputs, 'rollback to the accepted boundary remains valid');
   assert.equal(ledger.status.production(handle.id).length, 1);
   handle.notify(removed.use('withdraw', 'remove'));
-  ledger.accept([{ production: handle, contribution: { investigrams: [], report: { statement: 'Later notice accepted as context.' } } }], { intermediate: true });
+  ledger.accept([{ production: handle, contribution: { investigrams: [], report: { answer: [] } } }], { intermediate: true });
   assert.throws(() => handle.discard(acceptedInputs), /accepted submission/, 'report-only acceptance also advances the protected boundary');
   ledger.abandon(handle, 'controlled-stop');
   assert.equal(ledger.status.investigram(first).producing.length, 1);

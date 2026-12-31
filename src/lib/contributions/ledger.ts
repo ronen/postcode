@@ -1396,7 +1396,7 @@ export class ContributionLedger {
     const concluded = new Map<ProductionHandle, ProducerReport | null>();
     for (const [handle, value] of reports) {
       if (value === null) { concluded.set(handle, null); continue; }
-      const raw = record(value, this.maintained ? ['inability', 'answer'] : ['inability', 'answer', 'statement'], 'producer report');
+      const raw = record(value, ['inability', 'answer'], 'producer report');
       const answer = distinct(optional(raw.answer, 'answer reference').map(entry => associationRef(entry, false)), addressKey, 'answer reference');
       if (answer.some(address => !isDesignation(address))) fail('A reported answer identifies exact result designations.');
       // An attempt answers its own invocation's question; a designation of another Query result is not its answer.
@@ -1405,7 +1405,7 @@ export class ContributionLedger {
         fail('A reported answer must designate the Query result of this production\'s invocation.');
       }
       concluded.set(handle, { inability: raw.inability === undefined || raw.inability === null ? null : text(raw.inability, 'reported inability'),
-        answer, statement: raw.statement === undefined || raw.statement === null ? null : text(raw.statement, 'report statement') });
+        answer });
     }
 
     // Prepare everything that could still fail before changing retained state: owned immutable

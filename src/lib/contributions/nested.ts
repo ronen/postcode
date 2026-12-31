@@ -27,7 +27,7 @@ export type NestedReport =
   | { readonly disposition: 'reused' | 'executed' | 'unavailable'; readonly result: QueryResultId; readonly production: ProductionId;
       readonly outcome: NonNullable<ContributionEvaluated['attemptResult']>['outcome']['kind'];
       readonly fulfillment: 'fulfilled' | 'unfulfilled' | 'no-answer-supplied' | null;
-      readonly reportedInability: boolean; readonly statementWithheld: boolean;
+      readonly reportedInability: boolean;
       /** This execution retained visible items but supplied no answer, including accepted undesignated work. */
       readonly partialRetention: boolean;
       readonly acquisition: string };
@@ -68,7 +68,7 @@ function operationalReport(evaluation: ContributionEvaluated, caller: Production
     result: evaluation.result, production: production.id,
     outcome: attempt.outcome.kind,
     fulfillment: fulfillment === 'fulfilled' || fulfillment === 'unfulfilled' || fulfillment === 'no-answer-supplied' ? fulfillment : null,
-    reportedInability: attempt.report?.inability != null, statementWithheld: attempt.report?.statement != null,
+    reportedInability: attempt.report?.inability != null,
     // An accepted submission can supply findings without designating an answer.
     partialRetention: !attempt.answers.length && caller.retainedItems(production.id, 0, 1).listed.length > 0,
     acquisition: 'Use inventory on the result for current answers, then entry and member. For retained partial findings use partial-items with production, then item.',

@@ -31,7 +31,7 @@ test('hosted evaluation uses the captured repertoire and translates subjects, pa
   const message = codec.message({ ...input, evaluationRepertoire: repertoire, responses: [
     { tool: 'evaluation', report: { disposition: 'declined', reason: 'active-chain', result, path: [result] } },
     { tool: 'evaluation', report: { disposition: 'executed', result, production, outcome: 'contract-shortfall',
-      fulfillment: null, reportedInability: false, statementWithheld: true, partialRetention: true, acquisition: 'Acquire separately.' } },
+      fulfillment: null, reportedInability: false, partialRetention: true, acquisition: 'Acquire separately.' } },
   ] } as unknown as DialogInput);
   const request = message.content.request as { subjects: { subject: { entity: string } }[]; result: string };
   const reports = (message.responses as { report: { path?: string[]; result: string; production: string } }[]).map(entry => entry.report);
@@ -60,6 +60,7 @@ test('hosted submission tools follow the resolved Domain on each conversation', 
     await conversation.exchange({ ...input, domain, request: { ...input.request, operation: 'clarification' } }, new AbortController().signal, () => {});
     conversation.close();
     const schema = sent.at(-1)!.tools.find((tool: { name: string }) => tool.name === 'submit_contribution').parameters.properties;
+    assert.equal('statement' in schema.report.properties, false);
     const fields = schema.investigrams.items.properties;
     assert.equal('entities' in fields, domain === 'architecture');
     assert.equal(JSON.stringify(schema).includes('entityKind'), domain === 'architecture');

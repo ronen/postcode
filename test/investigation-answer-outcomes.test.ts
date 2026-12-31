@@ -39,7 +39,7 @@ for (const lens of ['summarize', 'state-behavior']) test(`${lens}: attempts, par
         const investigrams = lens === 'state-behavior' ? contribution.investigrams.map(owner => ({ ...owner,
           items: [{ key: 'prose', type: 'state-model', body: { bearer: { role: 'Entry' }, states: [{ key: 'idle', label: 'Idle' }],
             transitions: [], initial: { kind: 'unknown' }, coverage: { states: 'some', transitions: 'unknown' } } }] })) : contribution.investigrams;
-        return { kind: 'submit', contribution: { investigrams, report: { inability: 'SELECTED_SCOPE_LIMIT_SENTINEL', statement: 'Only one scenario was established.' } } };
+        return { kind: 'submit', contribution: { investigrams, report: { inability: 'SELECTED_SCOPE_LIMIT_SENTINEL' } } };
       }
       case 4: return { kind: 'communication-failure', code: 'timeout-fresh', diagnostic: 'FRESH_FAILURE_SENTINEL' };
       default: return { kind: 'submit', contribution: { investigrams: [{ key: 'withdraw', qualification: { limitations: ['Qualified withdrawal.'] }, declarations: [
@@ -85,7 +85,7 @@ for (const lens of ['summarize', 'state-behavior']) test(`${lens}: attempts, par
 for (const scenario of ['inability', 'malformed', 'invalid', 'guard', 'communication', 'configuration'] as const) {
   test(`direct application preserves ${scenario} reporting and separates exact answers`, async t => {
     const step = (): DialogReply => scenario === 'inability'
-      ? { kind: 'submit', contribution: { investigrams: [], report: { inability: 'INABILITY_SENTINEL', statement: 'STATEMENT_SENTINEL' } } }
+      ? { kind: 'submit', contribution: { investigrams: [], report: { inability: 'INABILITY_SENTINEL' } } }
       : scenario === 'malformed' ? { kind: 'malformed' } as unknown as DialogReply
         : scenario === 'invalid' ? { kind: 'submit', contribution: { investigrams: [] } }
           : scenario === 'guard' ? { kind: 'tools', requests: [] }

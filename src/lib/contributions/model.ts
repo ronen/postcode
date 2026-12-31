@@ -323,7 +323,6 @@ export interface ProducerReport {
   readonly inability: string | null;
   /** Exact existing designations returned as the answer without new declarations. */
   readonly answer: readonly AssociationAddress[];
-  readonly statement: string | null;
 }
 
 export interface SubmissionProblem {
@@ -456,7 +455,6 @@ export interface SubmittedInvestigram {
 export interface SubmittedReport {
   readonly inability?: string | null;
   readonly answer?: readonly SubmittedDeclarationRef[];
-  readonly statement?: string | null;
 }
 export interface SubmittedContribution {
   readonly assessment?: import('./assessment.js').AssessmentProposal;

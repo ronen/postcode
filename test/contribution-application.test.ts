@@ -236,7 +236,7 @@ test('without a configured agent the investigation is unavailable and fabricates
 
 test('failure then successful fresh work reuses an accepted attempt; later fresh inability stays separate from current fulfillment', async t => {
   const agent = new ScriptedDialogs([[() => ({ kind: 'ended' })], [stateAccount('ok', ['closed', 'open'])],
-    [() => ({ kind: 'submit', contribution: { investigrams: [], report: { inability: 'FRESH_INABILITY_SENTINEL', statement: 'Coverage remains incomplete.' } } })]]);
+    [() => ({ kind: 'submit', contribution: { investigrams: [], report: { inability: 'FRESH_INABILITY_SENTINEL' } } })]]);
   const opened = await openApplication(fixture(t), { investigation: { dialogAgent: agent } });
   assert.equal(opened.status, 'opened'); if (opened.status !== 'opened') return;
   const session = opened.session; t.after(() => session.close());
@@ -253,7 +253,7 @@ test('failure then successful fresh work reuses an accepted attempt; later fresh
   assert.equal(fresh.projection.fulfillment, 'fulfilled');
   assert.equal(fresh.result.reporting?.contribution?.fulfillment?.status, 'no-answer-supplied');
   assert.equal(fresh.result.reporting?.contribution?.report?.inability, 'FRESH_INABILITY_SENTINEL');
-  assert.equal(fresh.result.reporting?.contribution?.report?.statement, 'Coverage remains incomplete.');
+  assert.equal('statement' in fresh.result.reporting!.contribution!.report!, false);
   assert.equal(fresh.projection.id, success.projection.id, 'invocation-specific inability is not answer identity');
   assert.equal(agent.inputs.length, 3);
   assert.equal(session.usage().attempts.length, 3);
@@ -286,8 +286,8 @@ test('ordinary retrieval reports the latest reusable revision and delivers the s
 });
 
 test('selected owner reports survive exact access while attempt diagnostics stay in delivery reporting', async t => {
-  const agent = new ScriptedDialogs([[input => ({ kind: 'submit', contribution: { report: { inability: 'Could not verify concurrency', statement: 'Coverage is one scenario.' },
-    investigrams: [{ key: 'partial', qualification: caveat, items: [{ key: 'p', type: 'prose', body: { text: 'Partial explanation.' } }],
+  const agent = new ScriptedDialogs([[input => ({ kind: 'submit', contribution: { report: { inability: 'Could not verify concurrency' },
+    investigrams: [{ key: 'partial', qualification: { limitations: ['Coverage is one scenario.'] }, items: [{ key: 'p', type: 'prose', body: { text: 'Partial explanation.' } }],
       declarations: [{ key: 'a', operation: 'add', target: { kind: 'result', result: input.request.result }, members: [{ kind: 'item', item: { investigram: { local: 'partial' }, item: 'p' } }] }] }] } })],
     [() => ({ kind: 'communication-failure', code: 'timeout', diagnostic: 'No service response.' })]]);
   const opened = await openApplication(fixture(t), { investigation: { dialogAgent: agent } });

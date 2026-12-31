@@ -146,7 +146,7 @@ test('ordinary node characterization can be registered without an answer and reu
   const subject = { kind: 'book-object' as const, object: page.id };
   const registered = ledger.registerInquiry(organizer, { ...request(characterization), subjects: [{ role: null, subject }] });
   const receipt = ledger.accept([{ production: organizer, contribution: { inquiries: [{ key: 'assessment', request: { operation: characterization.id, subjects: [subject] } }],
-    investigrams: [], report: { statement: 'Registration only.' } } }]);
+    investigrams: [], report: { answer: [] } } }]);
   assert.equal(receipt.productions[0]!.inquiries!.assessment, registered.result.id);
   assert.deepEqual(ledger.designations(registered.result.id), []);
   assert.deepEqual(ledger.executionsOf(registered.result.id), []);

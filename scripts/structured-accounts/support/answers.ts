@@ -72,7 +72,7 @@ export function arrangeContributionAnswer(content: ContributionAnswerContent, ti
       statements: [...qualify(owner.qualification),
         // Uses carry their own status. A literal item carries provenance alone.
         ...(source.kind === 'declaration' || kind === 'inconsistency' ? concernText(owner.producing) : []),
-        ...(owner.report?.inability ? [`Producer-reported inability: ${owner.report.inability}`] : []), ...(owner.report?.statement ? [owner.report.statement] : [])] } };
+        ...(owner.report?.inability ? [`Producer-reported inability: ${owner.report.inability}`] : [])] } };
   };
   const changeGroup = (change: AnswerSupport['changes'][number], kind: 'displacement' | 'reconsideration', label: string) =>
     group(kind, { kind: 'declaration', address: change.address }, label,

@@ -8,7 +8,7 @@ import { hostedAgent } from './adapter.js';
 import type { OpenAIExchange, WireProtocol } from './adapter.js';
 import { InvestigatorReferences } from './references.js';
 
-export const contributionWireProtocol = 'postcode/contribution-dialog-wire@23';
+export const contributionWireProtocol = 'postcode/contribution-dialog-wire@24';
 
 /**
  * Reference positions of the contribution dialog. A string at one of these keys is an exact
@@ -153,7 +153,7 @@ function functionsForDomain(domain: DialogInput['domain']): FunctionTool[] {
         continue: { type: 'boolean', description: 'Only an organizing investigation may set true to retain this atomic submission and continue the same conversation. Omit or set false for the final submission.' },
         inquiries: { type: 'array', items: { type: 'object', required: ['key', 'request'], properties: { key: { type: 'string' }, request: inquiry } } },
         investigrams: { type: 'array', description: contributionSubmissionGuidance, items: investigram },
-        report: { type: 'object', additionalProperties: false, properties: { inability: { type: 'string' }, statement: { type: 'string' }, answer: { type: 'array', description: reportAnswerGuidance,
+        report: { type: 'object', additionalProperties: false, properties: { inability: { type: 'string' }, answer: { type: 'array', description: reportAnswerGuidance,
             items: { type: 'object', additionalProperties: false, required: ['investigram', 'declaration'], properties: {
               investigram: { ...reference, description: 'The retained investigram handle owning the answer designation, or { local: <investigram key in this submission> }. Never an invocation or Query result handle.' },
               declaration: { type: 'string', description: 'The key of an add or supersede answer-designation declaration in that investigram, targeting this invocation’s Query result.' } } } } } } } } },

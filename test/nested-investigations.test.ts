@@ -500,7 +500,7 @@ for (const designated of [true, false]) for (const completed of [true, false]) {
       if (input.request.operation === 'book-survey') {
         if (!input.request.fresh) return answer(input);
         if (index) return completed
-          ? { kind: 'submit', contribution: { investigrams: [], report: { statement: 'Survey complete.' } } }
+          ? { kind: 'submit', contribution: { investigrams: [], report: { answer: [] } } }
           : { kind: 'ended' };
         return { kind: 'submit', intermediate: true, contribution: { investigrams: [{ key: 'interim', qualification: caveat,
           items: [{ key: 'coverage', type: 'book-survey-coverage', body: coverage }],
@@ -540,13 +540,12 @@ for (const designated of [true, false]) for (const completed of [true, false]) {
 for (const partial of [true, false]) test('a finding carries its own scope after execution and reuse, partial retention: ' + partial, async t => {
   const claim = 'Every inspected path checked cancellation.';
   const inability = 'Only synchronous paths were inspected. Scheduling remains unexamined.';
-  const statement = 'Separate producer statement.';
   let reuse = false;
   const { session, agent } = await fixture(t, (input, index) => {
     if (input.request.operation === architecture) {
       const submitted = answer(input, partial ? { summary: claim } : { ...body, summary: claim });
       assert.equal(submitted.kind, 'submit');
-      return { ...submitted, contribution: { ...submitted.contribution as object, report: { inability, statement } } };
+      return { ...submitted, contribution: { ...submitted.contribution as object, report: { inability } } };
     }
     if (!index) return tools(ask());
     if (index === 1) {
@@ -555,19 +554,19 @@ for (const partial of [true, false]) test('a finding carries its own scope after
       assert.equal(report.disposition, reuse ? 'reused' : 'executed');
       assert.equal(report.outcome, partial ? 'contract-shortfall' : 'accepted');
       assert.equal(report.partialRetention, partial);
-      assert.ok(report.reportedInability && report.statementWithheld);
-      for (const text of [claim, inability, statement]) assert.ok(!JSON.stringify(report).includes(text));
+      assert.ok(report.reportedInability);
+      assert.equal('statementWithheld' in report, false);
+      for (const text of [claim, inability]) assert.ok(!JSON.stringify(report).includes(text));
       return tools(inventory(report.result), ...(partial ? [{ kind: 'partial-items', production: report.production }] : []));
     }
     if (index === 2) {
       const { listed } = data<DeliveredInventory>(input);
       assert.equal(listed.length, partial ? 0 : 1);
-      for (const text of [claim, inability, statement]) assert.ok(!JSON.stringify(input.responses).includes(text));
+      for (const text of [claim, inability]) assert.ok(!JSON.stringify(input.responses).includes(text));
       if (!partial) return tools({ kind: 'entry', entry: listed[0], content: true });
       const item = data<{ listed: ItemAddress[] }>(input, 1).listed[0]!;
       return tools({ kind: 'item', item }, { kind: 'item', item, excerptCharacters: 10 });
     }
-    assert.ok(!JSON.stringify(input.responses).includes(statement));
     if (!partial && index === 3) {
       const entry = data<DeliveredAssociation>(input);
       assert.equal(entry.content[0]!.owner.reportedInability, inability);
@@ -587,7 +586,7 @@ for (const partial of [true, false]) test('a finding carries its own scope after
   const first = result(await session.execute(survey));
   assert.equal(first.failed, false);
   assert.equal(agent.inputs[1]!.length, partial ? 2 : 1);
-  assert.equal(first.attribution.work.find(event => event.outcome.execution)?.outcome.execution!.report!.statement, statement);
+  assert.equal(first.attribution.work.find(event => event.outcome.execution)?.outcome.execution!.report!.inability, inability);
   assert.ok(first.usage.attempts[0]!.contributionDeliveries!.some(entry => entry.kind === 'item' && entry.coverage === 'excerpt'));
   reuse = true;
   const second = result(await session.execute({ ...survey, fresh: true }));
