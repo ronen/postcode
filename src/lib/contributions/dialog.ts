@@ -488,6 +488,11 @@ export async function conductDialog(options: DialogOptions): Promise<DialogExecu
     const response = bounded(() => {
       if (tool.kind === 'support-discovery' && handle.discoveryGuidance(tool.scope)) purposes = ['guidance'];
       if (tool.kind === 'assessment') purposes = [ledger.assessmentRole(handle, tool.target)];
+      // Optional selections follow the whole judgment's eligibility. Startup
+      // selections retain their fixed examination or required context roles.
+      if (ledger.maintained && !startup && (tool.kind === 'entry' || tool.kind === 'member')) {
+        purposes = [ledger.assessmentRole(handle, tool.entry)];
+      }
       return handle.forPurposes(purposes, acquire);
     }, fixedWhole);
     if (fixedWhole && (response.tool === 'contribution' || response.tool === 'unavailable' && response.recovery)) {

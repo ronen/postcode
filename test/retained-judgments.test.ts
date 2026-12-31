@@ -1382,6 +1382,22 @@ test('an assessed cancellation excerpt identifies the exact use and discloses un
   assert.deepEqual(excerpts[0]!.excerpt, { deliveredCharacters: 3500, omittedCharacters: JSON.stringify(body).length - 3500 });
   assert.deepEqual(omittedMembers, [{ entry, member: { kind: 'item', item: first.item('work', 'detail') } }]);
   ledger.abandon(reader, 'Review receipt checked');
+
+  // The first objection prevents supporting use, but another investigator
+  // can still question the same passage before the maintainer responds.
+  const second = await peerDialog(state, (input, turn) => {
+    if (turn === 1) return { kind: 'tools', requests: [{ kind: 'member', entry, item, excerptCharacters: 300 }] };
+    const response = input.responses[0]!;
+    assert.equal(response.tool, 'contribution');
+    assert.deepEqual(response.purposes, ['guidance']);
+    if (turn === 2) return { kind: 'tools', requests: [advice] };
+    assert.equal(response.kind, 'advise');
+    return { kind: 'ended' };
+  });
+  const notices = ledger.advisoryHistory(result, 'architecture').entries;
+  assert.equal(notices.length, 2);
+  assert.equal(notices[1]!.advisory.production, second.production.id);
+  assert.equal(notices[1]!.advisory.receipt!.excerpts[0]!.text.length, 300);
 });
 
 test('assessment delivery permits exact entry advice without promoting an excerpt to collection coverage', () => {

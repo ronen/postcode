@@ -477,7 +477,7 @@ export class ProductionHandle {
       + status.standing.displacedBy.length - disclosed.length;
     const first = this.#deliveries.length;
     const support = this.#purposes.includes('support');
-    const assessment = support || this.#purposes.includes('fixed-examination')
+    const assessment = support || this.#purposes.includes('fixed-examination') || this.#purposes.includes('guidance')
       ? this.#ledger.checkDelivery(this, address, support) : undefined;
     this.#record({ kind: 'association', position: this.#ledger.position, association: address, disclosed,
       ...(assessment ? { assessment: assessment.id } : {}),

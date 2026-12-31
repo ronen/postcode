@@ -135,7 +135,7 @@ test('application survey recovers progress after interruption and repairs missin
   } finally { await session.close(); }
 });
 
-for (const branch of ['logging', 'recovery', 'definition', 'direct', 'advice', 'bundled-tag', 'placement', 'preview']) test('survey chain renews eligible selections after ' + branch, async () => {
+for (const branch of ['logging', 'recovery', 'definition', 'direct', 'advice', 'bundled-tag', 'placement', 'preview', 'excerpt']) test('survey chain renews eligible selections after ' + branch, async () => {
   const contracts = branch === 'placement' ? { ...operations, guide: { ...operations.guide!, domain: 'book' as const, placementAdvice: true as const } } : operations;
   const { store, evaluation } = await discover(path.join(source, 'tsconfig.json'), [], (store, session) => sessionLedger(store, session, contracts));
   const ledger = sessionLedger(store, evaluation.session);
@@ -213,7 +213,7 @@ for (const branch of ['logging', 'recovery', 'definition', 'direct', 'advice', '
   ledger.acquireAssessment(n, definition, 'support');
   const firstPlacement = publish(n, { key: 'work', qualification: caveat, items: [
     { key: 'placement', type: 'book-tag-assignment', body: { tag: target.object, definitions: [definition] } },
-    { key: 'answer', type: 'node-characterization', body: { summary: 'The page explains isolation.', grounds: ['Selected the isolation definition.'], uncertainties: ['Prospective page.'] } }],
+    { key: 'answer', type: 'node-characterization', body: { summary: 'The page explains isolation.' + (branch === 'excerpt' ? 'x'.repeat(71_600) : ''), grounds: ['Selected the isolation definition.'], uncertainties: ['Prospective page.'] } }],
     declarations: [{ key: 'place', operation: 'add', target: { kind: 'book-object', object: page.id, role: 'tag-assignment' },
       members: [member('placement')], grounds }, branch === 'placement' ? answer(node) : { ...answer(node), members: [member('answer'),
         { kind: 'association', association: { investigram: { local: 'work' }, declaration: 'place' } }] }] });
@@ -227,15 +227,37 @@ for (const branch of ['logging', 'recovery', 'definition', 'direct', 'advice', '
   const captured = select();
   const original = inspect();
   assert.equal(original.status, 'settled');
-  if (branch === 'preview') {
+  if (branch === 'preview' || branch === 'excerpt') {
     const local = ledger.invoke({ ...request('local-book-survey'),
       subjects: [{ role: null, subject: { kind: 'book-object', object: page.id } }] }).invocation;
     const entry = ledger.designations(node)[0]!.address;
+    let turn = 0;
     const execution = await conductDialog({ ledger, store, invocation: local.id, check: async () => {},
       operation: { ...operations['local-book-survey']!, contract: surveyContract },
       evidence: { lookup: id => store.lookup(id), query() { throw new Error('Unexpected query'); } },
       agent: { identity: { provider: 'test', model: 'controlled', origin: 'scripted', configuration: {} },
         open: () => ({ close() {}, async exchange(input): Promise<DialogReply> {
+          if (branch === 'excerpt') {
+            turn++;
+            if (turn === 1) return { kind: 'tools', requests: [{ kind: 'assessment', target: entry }] };
+            const response = input.responses[0]!;
+            if (turn === 2) {
+              assert.equal(response.tool, 'unavailable');
+              return { kind: 'tools', requests: [{ kind: 'entry', entry },
+                { kind: 'member', entry, item: { investigram: firstPlacement, item: 'answer' }, excerptCharacters: 3500 }] };
+            }
+            if (turn === 3) {
+              assert.equal(input.responses.length, 2);
+              for (const read of input.responses) {
+                assert.equal(read.tool, 'contribution');
+                assert.deepEqual(read.purposes, ['guidance']);
+              }
+              return { kind: 'tools', requests: [{ kind: 'advise', advice: { target: entry, grounds: 'Qualify the opening claim.' } }] };
+            }
+            assert.equal(response.tool, 'contribution');
+            assert.equal(response.kind, 'advise');
+            return { kind: 'ended' };
+          }
           if (input.review) {
             const preview = input.responses.find(value => value.tool === 'contribution' && value.kind === 'assessment');
             assert.ok(preview?.tool === 'contribution');
@@ -250,6 +272,7 @@ for (const branch of ['logging', 'recovery', 'definition', 'direct', 'advice', '
     const { advisory } = ledger.advisoryHistory(node, 'book').entries[0]!;
     assert.equal(advisory.production, execution.production.id);
     assert.equal(advisory.assessment, ledger.assessment(node)!.id);
+    if (branch === 'excerpt') assert.equal(advisory.receipt!.excerpts[0]!.text.length, 3500);
     assert.deepEqual(advisory.receipt!.omittedMembers, [{ entry, member: { kind: 'association',
       association: { investigram: firstPlacement, declaration: 'place' } } }]);
     ledger.abandon(survey, 'Preview checked');
