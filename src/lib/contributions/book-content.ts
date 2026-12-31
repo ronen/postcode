@@ -1,4 +1,5 @@
-import { addressKey, InvalidContribution } from './model.js';
+import type { AssociationAddress, AssociationDeclaration, Delivery } from './model.js';
+import { addressKey, itemKey, InvalidContribution } from './model.js';
 import { list, record, text } from './catalog.js';
 import type { ContentTypeContract, ReferenceResolver } from './catalog.js';
 
@@ -13,12 +14,46 @@ function tagSelection(raw: unknown, resolve: ReferenceResolver) {
 }
 
 /** Atomic organizing values. Qualification and support remain in the common item/use contracts. */
+export interface DescribedReading {
+  readonly entry: AssociationAddress;
+  readonly interpretation: string;
+}
+
+/** A description attributes a fixed reading. It grants no current evidentiary
+ * standing to the described claims. Require the actual selected material. */
+export function checkDescribedReading(reading: DescribedReading, deliveries: readonly Delivery[],
+  entry: (address: AssociationAddress) => AssociationDeclaration) {
+  const root = entry(reading.entry);
+  const chosen = root.interpretations?.find(value => value.key === reading.interpretation);
+  if (!chosen) throw new InvalidContribution('Unknown interpretation in Book description.');
+  const queue = [reading.entry], seen = new Set<string>();
+  for (const address of queue) {
+    const key = addressKey(address);
+    if (seen.has(key)) continue;
+    seen.add(key);
+    const selected = address === reading.entry ? chosen : null;
+    const received = deliveries.some(value => value.kind === 'association' && addressKey(value.association) === key
+      && (value.interpretation === undefined || value.interpretation === selected?.key));
+    if (!received) throw new InvalidContribution('Examine the selected interpretation before describing it.');
+    for (const member of (selected ?? entry(address)).members) {
+      if (member.kind === 'association') queue.push(member.association);
+      else if (!deliveries.some(value => value.kind === 'item' && value.route && addressKey(value.route) === key
+        && itemKey(value.item) === itemKey(member.item) && !value.component && value.coverage === 'complete')) {
+        throw new InvalidContribution('Examine the complete selected members before describing an interpretation.');
+      }
+    }
+  }
+}
+
 const descriptionsAndAssignments: readonly ContentTypeContract[] = [
-  { type: 'book-description', method: 'postcode/book-description@1', domain: 'book',
+  { type: 'book-description', method: 'postcode/book-description@2', domain: 'book',
     meaning: 'Qualified name and meaning of a book object.',
-    accept(body) {
-      const value = record(body, ['name', 'description'], 'book description');
-      return { body: { name: text(value.name, 'name'), description: text(value.description, 'description') }, entities: [], content: [], components: [] };
+    accept(body, resolve) {
+      const value = record(body, ['name', 'description', 'reading'], 'book description');
+      const raw = value.reading === undefined ? null : record(value.reading, ['entry', 'interpretation'], 'described reading');
+      const reading = raw && { entry: resolve.association(raw.entry), interpretation: text(raw.interpretation, 'interpretation') };
+      return { body: { name: text(value.name, 'name'), description: text(value.description, 'description'),
+        ...(reading ? { reading } : {}) }, entities: [], content: [], components: [] };
     } },
   { type: 'book-tag-assignment', method: 'postcode/book-tag-assignment@2', domain: 'book',
     meaning: 'One independently revisable assignment of an existing tag to a map node.',

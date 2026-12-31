@@ -20,6 +20,7 @@ export interface ArrangedQualification {
   readonly owner: { readonly investigram: InvestigramId; readonly statements: readonly string[] } | null;
 }
 export interface ArrangedAlternative {
+  readonly interpretation?: string;
   readonly designation: AssociationAddress;
   readonly producer: Producer;
   /** Statements a reader needs alongside the content: epistemic status, limitations, and current concerns. */
@@ -77,7 +78,22 @@ export function arrangeContributionAnswer(content: ContributionAnswerContent, ti
   const changeGroup = (change: AnswerSupport['changes'][number], kind: 'displacement' | 'reconsideration', label: string) =>
     group(kind, { kind: 'declaration', address: change.address }, label,
       [...qualify(change.declaration.qualification), `${change.declaration.operation}: ${change.declaration.grounds?.text ?? ''}`]);
-  const alternatives = projection.alternatives.map((alternative, index): ArrangedAlternative => {
+  const readings = projection.alternatives.flatMap(answer => (answer.interpretations ?? [null]).map(reading => {
+    if (!reading) return { alternative: answer, reading };
+    const uses = new Set([addressKey(answer.designation)]), items = new Set<string>(), queue = [...reading.members];
+    for (const member of queue) {
+      if (member.kind === 'item') { items.add(itemKey(member.item)); continue; }
+      const key = addressKey(member.association);
+      if (uses.has(key)) continue;
+      uses.add(key);
+      queue.push(...useSupport.get(key)!.declaration.members);
+    }
+    return { reading, alternative: { ...answer, items: answer.items.filter(item => items.has(itemKey(item.address))),
+      uses: answer.uses.filter(use => uses.has(addressKey(use))),
+      options: answer.options.filter(({ address }) => address.investigram === answer.designation.investigram && reading.options.includes(address.key)) } };
+  }));
+  const multipleReadings = readings.some(value => value.reading);
+  const alternatives = readings.map(({ alternative, reading }, index): ArrangedAlternative => {
     const modelItems = alternative.items.filter(item => item.type === 'state-model');
     const models = modelItems.map(item => item.body as StateModel);
     const drawable = modelItems.filter(item => stateDiagramIncompatibility(item.body as StateModel) === null);
@@ -113,6 +129,8 @@ export function arrangeContributionAnswer(content: ContributionAnswerContent, ti
     const options = alternative.options.map(({ address, option }) => ({ address, meaning: option.meaning, operation: option.request.operation,
       resultContract: option.request.resultContract, qualification: group('follow-up-option', { kind: 'metadata', address }, `Follow-up option: ${address.key}`, qualify(option.qualification)) }));
     const qualifications: ArrangedQualification[] = [
+      ...(reading ? [group('selected-use', { kind: 'association', address: alternative.designation },
+        'Interpretation ' + reading.key, [reading.grounds, ...reading.limitations])] : []),
       ...options.map(option => option.qualification),
       ...selectedItems.map(item => group(selectedKeys.has(itemKey(item.address)) ? 'selected-content' : 'supporting-item',
         { kind: 'item', address: item.address }, `${selectedKeys.has(itemKey(item.address)) ? 'Selected content' : 'Supporting item'}: ${item.item.key}`, qualify(item.item.qualification))),
@@ -130,7 +148,7 @@ export function arrangeContributionAnswer(content: ContributionAnswerContent, ti
       ...(alternative.unmet.length ? [group('result-contract', { kind: 'association', address: alternative.designation }, 'Requested result',
         alternative.unmet.map(item => `Requested result not met: ${item.requirement} ${item.reason}`))] : []),
     ];
-    return { designation: alternative.designation, producer: alternative.producer, qualifications,
+    return { ...(reading ? { interpretation: reading.key } : {}), designation: alternative.designation, producer: alternative.producer, qualifications,
       prose: alternative.items.flatMap(item => {
         if (item.type === 'prose') return [(item.body as { text: string }).text];
         if (item.type !== 'statelessness') return [];
@@ -142,7 +160,7 @@ export function arrangeContributionAnswer(content: ContributionAnswerContent, ti
         ...(group.owner?.statements.map(statement => `${group.label} — owner: ${statement}`) ?? []),
       ]), [
         `Trial answer: ${projection.id}`,
-        `Alternative ${index + 1} of ${projection.alternatives.length}.`,
+        reading ? 'Interpretation ' + reading.key : `Alternative ${index + 1} of ${readings.length}.`,
         `Alternative designation: ${JSON.stringify(alternative.designation)}`,
         `Account item: ${JSON.stringify(item.address)}`,
         ...(projection.alternatives.length > 1 ? [`${projection.alternatives.length} equally standing alternative answers are shown separately. Their order implies no preference, and they are not reconciled.`] : []),
@@ -168,6 +186,7 @@ export function arrangeContributionAnswer(content: ContributionAnswerContent, ti
       })),
       explanation: projection.history.length ? 'Every designated answer to this question has been withdrawn or superseded without a standing replacement. This is not a finding that nothing can be established, and no earlier answer is restored. Historical answers remain exactly accessible; a fresh investigation can be requested explicitly.'
         : 'No answer has been designated for this question.' },
-    notices: [...(alternatives.length > 1 ? [`${alternatives.length} equally standing alternative answers are shown separately. Their order implies no preference, and they are not reconciled.`] : []),
+    notices: [...(multipleReadings ? ['Each interpretation is shown with its own grounds and limitations. Standing belongs to the answer designation.']
+      : alternatives.length > 1 ? [`${alternatives.length} equally standing alternative answers are shown separately. Their order implies no preference, and they are not reconciled.`] : []),
       ...(alternatives.length > 1 && drawn > 0 && drawn < alternatives.length ? [`A diagram can be drawn for ${drawn} of ${alternatives.length} alternatives.${unmet ? ` The requested result is unmet for ${unmet} of ${alternatives.length} alternatives; see their qualifications.` : ''}`] : [])] });
 }

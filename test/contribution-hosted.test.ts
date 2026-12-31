@@ -612,3 +612,21 @@ test('hosted reverse discovery keeps entry referents distinct from entry members
     { kind: 'submit', contribution: { investigrams: [{ referents, declarations: [{ members: [{ kind: 'association', association: entry }] }] }] } });
   codec.close();
 });
+
+test('hosted Book descriptions and options preserve exact interpretation keys while translating entry handles', () => {
+  const codec = contributionProtocol.codec();
+  const entry = { investigram, declaration: 'answer' }, interpretation = 'entity';
+  const subject = { kind: 'designation', association: entry, interpretation };
+  const description = { type: 'book-description', body: { name: 'Wait', description: literal, reading: { entry, interpretation } } };
+  const message = codec.message({ ...input, domain: 'book', responses: [
+    { tool: 'contribution', kind: 'item', value: { referents: [subject], items: [description] } }] });
+  const { referents, items } = (message.responses as { value: { referents: unknown[]; items: typeof description[] } }[])[0]!.value;
+  assert.notEqual(items[0]!.body.reading.entry.investigram, investigram);
+  assert.equal(items[0]!.body.reading.interpretation, interpretation);
+  assert.equal(items[0]!.body.description, literal);
+  const owner = (subject: unknown, items: unknown[]) => ({ items, referents: [subject],
+    options: [{ request: { subjects: [{ subject }] } }] });
+  assert.deepEqual(codec.submission({ investigrams: [owner(referents[0], items)] }, false),
+    { kind: 'submit', contribution: { investigrams: [owner(subject, [description])] } });
+  codec.close();
+});

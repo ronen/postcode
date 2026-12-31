@@ -9,7 +9,7 @@ import { hostedAgent } from './adapter.js';
 import type { OpenAIExchange, WireProtocol } from './adapter.js';
 import { InvestigatorReferences } from './references.js';
 
-export const contributionWireProtocol = 'postcode/contribution-dialog-wire@25';
+export const contributionWireProtocol = 'postcode/contribution-dialog-wire@26';
 
 /**
  * Reference positions of the contribution dialog. A string at one of these keys is an exact
@@ -100,7 +100,7 @@ function functionsForDomain(domain: DialogInput['domain']): FunctionTool[] {
     { type: 'object', additionalProperties: false, required: ['kind', 'object'], properties: { kind: { const: 'book-object' }, object: reference } },
     { type: 'object', additionalProperties: false, required: ['kind', 'scope'], properties: { kind: { const: 'scope' }, scope: { type: 'string' } } },
     { type: 'object', additionalProperties: false, required: ['kind', 'investigram'], properties: { kind: { const: 'investigram' }, investigram: reference } },
-    { type: 'object', additionalProperties: false, required: ['kind', 'entry'], properties: { kind: { const: 'designation' }, entry: use } },
+    { type: 'object', additionalProperties: false, required: ['kind', 'entry'], properties: { kind: { const: 'designation' }, entry: use, interpretation: { type: 'string' } } },
     { type: 'object', additionalProperties: false, required: ['kind', 'entity'], properties: { kind: { const: 'entity' }, entity } },
     { type: 'object', additionalProperties: false, required: ['kind', 'item'], properties: { kind: { const: 'content' }, item: content, component: { type: 'string', description: componentSelectorGuidance } } }] };
   const inquiry = { type: 'object', additionalProperties: false, required: ['operation', 'subjects'], properties: {
@@ -109,7 +109,7 @@ function functionsForDomain(domain: DialogInput['domain']): FunctionTool[] {
     kind: { enum: ['inquiry', 'attribute', 'registration', 'assessment', 'outcome', 'execution-report', 'investigram', 'entry', 'designation', 'content',
       ...(domain === 'book' ? ['book-object'] : [])] },
     result: exact, informand: exact, attribute: { type: 'string' }, registration: exact, inquiry: exact, assessment: exact,
-    production: exact, report: exact, investigram: exact, entry: address('declaration'), item: address('item'), component: { type: 'string' },
+    production: exact, report: exact, investigram: exact, interpretation: { type: 'string' }, entry: address('declaration'), item: address('item'), component: { type: 'string' },
     ...(domain === 'book' ? { object: reference } : {}),
   } }] };
   const binding = { type: 'object', additionalProperties: false, required: ['informand', 'attribute'],
@@ -142,6 +142,10 @@ function functionsForDomain(domain: DialogInput['domain']): FunctionTool[] {
     declarations: { type: 'array', items: { type: 'object', additionalProperties: false, required: ['key', 'operation'], properties: {
       key: { type: 'string' }, operation: { type: 'string', enum: ['add', 'supersede', 'withdraw'] },
       target: { type: 'object', description: '{ kind: "entity", entity, attribute: exact key or { local: key } } or { kind: "result", result }. Omitted for a withdrawal.' },
+      interpretations: { type: 'array', minItems: 1, items: { type: 'object', additionalProperties: false,
+        required: ['key', 'members', 'grounds', 'limitations'], properties: { key: { type: 'string' },
+          members: { type: 'array', items: member, minItems: 1 }, grounds: { type: 'string' }, limitations: strings,
+          options: strings, illustrations: strings } } },
       acceptanceContract, members: { type: 'array', items: member }, displaces: { type: 'array', items: use }, grounds, qualification } } },
     options: { type: 'array', items: { type: 'object', additionalProperties: false, required: ['key', 'meaning', 'request'], properties: {
       key: { type: 'string' }, meaning: { type: 'string' },
@@ -175,7 +179,7 @@ function functionsForDomain(domain: DialogInput['domain']): FunctionTool[] {
       ].join(' '),
       parameters: { type: 'object', additionalProperties: false, required: ['requests'], properties: { requests: { type: 'array', items: { type: 'object', additionalProperties: true, required: ['kind'],
         properties: { kind: { type: 'string' }, subject: exact, cursor: { type: 'string' }, entity: exact, investigram: exact, result: exact,
-          informand: exact, attribute: { type: 'string' }, entry: address('declaration'), declaration: address('declaration'), item: address('item'), content: { type: 'boolean' }, excerptCharacters: { type: 'integer', minimum: 0 },
+          informand: exact, attribute: { type: 'string' }, entry: address('declaration'), interpretation: { type: 'string' }, declaration: address('declaration'), item: address('item'), content: { type: 'boolean' }, excerptCharacters: { type: 'integer', minimum: 0 },
           object: exact, continuation: { anyOf: [exact, { type: 'integer' }] }, limit: { type: 'integer' }, request: inquiry,
           referent, match: { enum: ['exact', 'inclusive'] },
           inquiry: exact, target, advice, after: { anyOf: [exact, { type: 'integer' }] }, description: { type: 'string' },
@@ -221,6 +225,8 @@ export const contributionProtocol: WireProtocol<DialogInput, DialogReply> = {
         return { ...fields, body: mapped };
       }
       const tagSelection = (selection: unknown, at: string) => translate(selection, '', at, map, () => undefined, encodeNative ? 'output' : 'input');
+      if (object.type === 'book-description' && value.reading !== undefined) return { ...fields, body: { ...value,
+        reading: tagSelection(value.reading, path + '.body.reading') } };
       if (object.type === 'book-tag-assignment') return { ...fields, body: tagSelection(value, `${path}.body`) };
       if (object.type === 'book-relationship-assertion') return { ...fields, body: { ...value,
         broader: reference(value.broader, `${path}.body.broader`), narrower: reference(value.narrower, `${path}.body.narrower`),

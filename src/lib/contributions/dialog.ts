@@ -69,7 +69,7 @@ export type ContributionTool =
   | { readonly kind: 'review-inventory'; readonly continuation: string; readonly limit?: number }
   | PartRequest
   | ({ readonly kind: 'examine-parts'; readonly investigram: InvestigramId } & PageRequest)
-  | { readonly kind: 'entry' | 'review-entry'; readonly entry: AssociationAddress; readonly content?: boolean }
+  | { readonly kind: 'entry' | 'review-entry'; readonly entry: AssociationAddress; readonly interpretation?: string; readonly content?: boolean }
   | { readonly kind: 'declaration'; readonly declaration: DeclarationAddress }
   | { readonly kind: 'item'; readonly item: ItemAddress; readonly excerptCharacters?: number }
   | { readonly kind: 'member' | 'review-member' | 'examine-member'; readonly entry: AssociationAddress; readonly item: ItemAddress; readonly excerptCharacters?: number }
@@ -226,6 +226,7 @@ export function dialogInstructions(operation: DialogOperation, domain: Investiga
     'declaration: { key, operation: "add" | "supersede" | "withdraw", target: { kind: "entity", entity, attribute: exact key or { local: key } } or { kind: "result", result }, members: [{ kind: "item", item: content address } or { kind: "entry", entry: address }], displaces?: [address], grounds?: grounds, qualification?: { limitations: [string] } }. A withdrawal has no target or members. Supersession and withdrawal require grounds.',
     'grounds: { text: string, evidence?: [program record handle], support?: [content address] }. The explanation goes in text; there is no other field.',
     'option: { key, meaning: string, request: { operation, subjects: [{ subject }], context?: [subject], resultContract?: string }, references?: [member], qualification?: { limitations: [string] } }. A subject has the shape specified by its supported operation above. The operation and subjects go inside request.',
+    'To distinguish competing readings in one answer designation, include interpretations: [{ key, members, grounds: string, limitations: [string], options?: [key], illustrations?: [key] }]. Each selects exact members of that designation. Cover all members. They may overlap. List option and illustration keys from this same investigram for each reading. A model and prose explaining it can form a single reading. Each reading must satisfy the requested result independently.',
     'illustration: { key, diagramType: "state-transition", inputs: [content address] }.',
     'A content address is { investigram, item }; an address is { investigram, declaration }. Within this submission use { investigram: { local: key }, ... }; for retained content use the exact handles supplied.',
     introduceEntities ? 'An entity is a supplied handle or { local: key } for one introduced in entities.' : 'An entity is a supplied handle.',
@@ -477,7 +478,7 @@ export async function conductDialog(options: DialogOptions): Promise<DialogExecu
         : tool.kind === 'definition' || tool.kind === 'examine-definition' ? handle.definition(tool.informand, tool.attribute)
         : tool.kind === 'review-inventory' ? handle.inventory({ kind: 'result', result: invocation.result }, 'all-history', tool, fits)
         : tool.kind === 'inventory' ? handle.inventory(tool.scope, tool.inventory, tool, fits)
-        : tool.kind === 'entry' || tool.kind === 'review-entry' || tool.kind === 'examine-entry' ? handle.association(tool.entry, { content: tool.content === true })
+        : tool.kind === 'entry' || tool.kind === 'review-entry' || tool.kind === 'examine-entry' ? handle.association(tool.entry, { content: tool.content === true, ...('interpretation' in tool ? { interpretation: tool.interpretation } : {}) })
         : tool.kind === 'declaration' || tool.kind === 'examine-declaration' ? handle.declaration(tool.declaration)
         : tool.kind === 'item' || tool.kind === 'examine-item' ? handle.item(tool.item, selection)
         : tool.kind === 'member' || tool.kind === 'review-member' || tool.kind === 'examine-member' ? handle.member(tool.entry, tool.item, selection)
@@ -614,7 +615,8 @@ export async function conductDialog(options: DialogOptions): Promise<DialogExecu
         break;
       }
       case 'review-inventory': valid = text(tool.continuation); break;
-      case 'entry': case 'review-entry': case 'examine-entry': valid = address(tool.entry, 'declaration') && content; break;
+      case 'entry': case 'review-entry': case 'examine-entry': valid = address(tool.entry, 'declaration') && content
+        && (tool.interpretation === undefined || tool.kind !== 'examine-entry' && text(tool.interpretation)); break;
       case 'declaration': case 'examine-declaration': valid = address(tool.declaration, 'declaration'); break;
       case 'item': case 'examine-item': valid = address(tool.item, 'item') && excerpt; break;
       case 'member': case 'review-member': case 'examine-member': valid = address(tool.entry, 'declaration') && address(tool.item, 'item') && excerpt; break;
@@ -697,7 +699,17 @@ export async function conductDialog(options: DialogOptions): Promise<DialogExecu
     };
     for (const { subject } of invocation.request.subjects) {
       if (subject.kind === 'content') fixedItems.add(itemKey(subject.item));
-      if (subject.kind === 'designation') examine(subject.association);
+      if (subject.kind === 'designation') {
+        if (subject.interpretation === undefined) examine(subject.association);
+        else {
+          const reading = ledger.association(subject.association).declaration.interpretations!.find(value => value.key === subject.interpretation)!;
+          fixedRoutes.add(addressKey(subject.association));
+          for (const member of reading.members) {
+            if (member.kind === 'item') fixedMembers.add(memberKey(subject.association, member.item));
+            else examine(member.association);
+          }
+        }
+      }
       include(subject, subject.kind === 'content' || subject.kind === 'designation' || subject.kind === 'investigram'
         ? 'fixed-examination' : 'support');
     }
@@ -710,7 +722,8 @@ export async function conductDialog(options: DialogOptions): Promise<DialogExecu
         subject.kind === 'entity' ? catalogueLimits?.get(subject.entity) : undefined);
       return subject.kind === 'book-object' ? acquire({ kind: 'book-object', object: subject.object })
         : subject.kind === 'entity' ? acquire({ kind: 'entity-context', entity: subject.entity, limit: maximumPageEntries })
-        : subject.kind === 'designation' ? acquire({ kind: 'entry', entry: subject.association, content: true })
+        : subject.kind === 'designation' ? acquire({ kind: 'entry', entry: subject.association, content: true,
+          ...(subject.interpretation === undefined ? {} : { interpretation: subject.interpretation }) })
         : subject.kind === 'content' ? acquire({ kind: 'item', item: subject.item })
         : subject.kind === 'investigram' ? acquire({ kind: 'contribution', investigram: subject.investigram })
         : { tool: 'unavailable' as const, limitations: ['This subject identifies a scope and supplies no retained content.'] };

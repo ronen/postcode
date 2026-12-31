@@ -16,7 +16,8 @@ export type Referent = EntityId
   | { readonly kind: 'execution-report'; readonly report: RecordId }
   | { readonly kind: 'registration'; readonly registration: RecordId }
   | { readonly kind: 'investigram'; readonly investigram: InvestigramId }
-  | { readonly kind: 'entry' | 'designation'; readonly association: AssociationAddress }
+  | { readonly kind: 'entry'; readonly association: AssociationAddress }
+  | { readonly kind: 'designation'; readonly association: AssociationAddress; readonly interpretation?: string }
   | { readonly kind: 'content'; readonly item: ItemAddress; readonly component: string | null };
 
 export interface ReferenceMatch {
@@ -80,11 +81,17 @@ export function retainedReferent(ledger: ContributionLedger, value: unknown, dom
         return { kind, investigram: owner.id };
       }
       case 'designation': case 'entry': {
-        const raw = record(fields('association').association, ['investigram', 'declaration'], 'entry');
+        const ref = kind === 'designation' ? fields('association', 'interpretation') : fields('association');
+        const raw = record(ref.association, ['investigram', 'declaration'], 'entry');
         const entry = ledger.association({ investigram: text(raw.investigram, 'investigram') as InvestigramId,
           declaration: text(raw.declaration, 'declaration') });
         allowed(entry.declaration.domain);
         if ((kind === 'designation') !== (entry.declaration.target.kind === 'result')) throw new InvalidContribution('Wrong entry kind');
+        if (kind === 'designation' && ref.interpretation !== undefined) {
+          const interpretation = text(ref.interpretation, 'interpretation');
+          if (!entry.declaration.interpretations?.some(value => value.key === interpretation)) throw new InvalidContribution('Unknown interpretation');
+          return { kind, association: entry.address, interpretation };
+        }
         return { kind, association: entry.address };
       }
       case 'content': {
@@ -148,8 +155,13 @@ export class ReferenceIndex {
         if (seen.has(addressKey(address))) continue;
         seen.add(addressKey(address));
         const { declaration } = ledger.association(address);
-        targets.add(canonical({ kind: declaration.target.kind === 'result' ? 'designation' : 'entry', association: address }));
-        for (const member of declaration.members) {
+        const selection = address === target.association && target.kind === 'designation' ? target.interpretation : undefined;
+        if (selection === undefined) targets.add(canonical({ kind: declaration.target.kind === 'result' ? 'designation' : 'entry', association: address }));
+        for (const reading of declaration.interpretations ?? []) if (selection === undefined || reading.key === selection) {
+          targets.add(canonical({ kind: 'designation', association: address, interpretation: reading.key }));
+        }
+        const members = selection === undefined ? declaration.members : declaration.interpretations!.find(value => value.key === selection)!.members;
+        for (const member of members) {
           if (member.kind === 'association') pending.push(member.association);
           else for (const component of [null, ...ledger.item(member.item).components]) {
             targets.add(canonical({ kind: 'content', item: member.item, component }));

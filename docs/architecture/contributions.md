@@ -388,7 +388,26 @@ Evaluating whether the grounds establish the claim requires judgment.
 An affirmative answer needs a model with states. A statement of
 inability alone leaves the question unanswered.
 
-An explicit state-diagram request has a result contract requiring a designated answer that selects a state model with at least one state. Prose does not meet it, and each standing alternative is assessed on its own selected content.
+An explicit state-diagram request requires a model with at least one
+state for each interpretation. The Lens and the explicit request have
+distinct identities even on the same module.
+
+An answer designation can separate interpretations. Each has a local
+key, grounds, limitations, an exact subset of the designation's members
+and lists of the declaring contribution's option and illustration keys.
+The subsets can overlap and must cover all members. Illustration inputs
+must be among the selected items. A designation without these groups
+expresses one reading, which may include several complementary models
+and explanations. The contract checks explicit nested readings
+independently. A reading has no standing of its own.
+
+A designation subject can select a reading by key. Inspection marks
+the selected items separately from the retained support for the whole
+designation. Dialog delivery records the selected reading and supplies
+its direct content. A typed Book description of a particular reading
+requires receipt of that reading and its selected members, including
+nested uses. A reference alone can identify the same reading without
+supplying its content. Neither confers support for a current claim.
 
 <a id="request-coordination"></a>
 ## Coordination inside one request

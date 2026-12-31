@@ -27,6 +27,7 @@ export interface AnswerItem {
 export interface AnswerAlternative {
   readonly domain: InvestigationDomain;
   readonly designation: AssociationAddress;
+  readonly interpretations?: readonly import('./model.js').AnswerInterpretation[];
   readonly producer: Producer;
   readonly qualification: Qualification | null;
   readonly grounds: Grounds | null;
@@ -90,7 +91,8 @@ export function selectContributionAnswer(store: ProgramRecordStore, ledger: Cont
       for (const option of owner.options) support.metadata({ investigram, metadata: 'option', key: option.key }, true);
       for (const illustration of owner.illustrations) support.metadata({ investigram, metadata: 'illustration', key: illustration.key }, true);
     }
-    return { domain: entry.declaration.domain, designation: entry.address, producer: producer(entry.address), qualification: entry.declaration.qualification ?? entry.owner.qualification, ownerQualification: entry.owner.qualification, uses, grounds: entry.declaration.grounds,
+    return { ...(entry.declaration.interpretations ? { interpretations: entry.declaration.interpretations } : {}),
+      domain: entry.declaration.domain, designation: entry.address, producer: producer(entry.address), qualification: entry.declaration.qualification ?? entry.owner.qualification, ownerQualification: entry.owner.qualification, uses, grounds: entry.declaration.grounds,
       items: items.map(address => {
         const item = ledger.item(address), owner = ledger.investigram(address.investigram);
         return { domain: item.domain, address, type: item.type, body: item.body, qualification: item.qualification, ownerQualification: owner.qualification, producer: producer(address),

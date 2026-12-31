@@ -456,10 +456,13 @@ export class ProductionHandle {
   }
 
   /** An exact use with its grounds, standing and known displacement context; optionally its item members' content. */
-  association(address: AssociationAddress, options: { readonly content?: boolean } = {}): DeliveredAssociation {
+  association(address: AssociationAddress, options: { readonly content?: boolean; readonly interpretation?: string } = {}): DeliveredAssociation {
     address = { investigram: address.investigram, declaration: address.declaration };
-    const declaration = this.#ledger.association(address).declaration;
-    this.#access(declaration.domain);
+    const originalDeclaration = this.#ledger.association(address).declaration;
+    this.#access(originalDeclaration.domain);
+    const reading = originalDeclaration.interpretations?.find(value => value.key === options.interpretation);
+    if (options.interpretation !== undefined && !reading) throw new InvalidAcquisition('Unknown interpretation');
+    const declaration = reading ? { ...originalDeclaration, interpretations: [reading], members: reading.members } : originalDeclaration;
     if (options.content) for (const member of declaration.members) if (member.kind === 'item') this.#access(this.#ledger.item(member.item).domain);
     const original = this.#ledger.status.association(address), owner = this.#owner(address.investigram);
     const status = { ...original, membership: this.#visible(original.membership), producing: this.#visible(original.producing) };
@@ -470,7 +473,7 @@ export class ProductionHandle {
     const support = this.#purposes.includes('support');
     const assessment = support || this.#purposes.includes('fixed-examination') || this.#purposes.includes('guidance')
       ? this.#ledger.checkDelivery(this, address, support) : undefined;
-    this.#record({ kind: 'association', position: this.#ledger.position, association: address, disclosed,
+    this.#record({ kind: 'association', position: this.#ledger.position, association: address, disclosed, ...(reading ? { interpretation: reading.key } : {}),
       ...(assessment ? { assessment: assessment.id } : {}),
       causes: changes([...status.membership, ...status.producing]) });
     const displacements = disclosed.map(change => this.#change(change));

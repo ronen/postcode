@@ -14,7 +14,8 @@ import type { MaintenanceDelegation, MethodPass, MethodUse, RevisionPolicy } fro
 import { placementRecipients, assessedObject, canPlaceAccount, isFocusedInvestigation, isSubjectNode, organizerCoverage } from './book-assessment.js';
 import { closedContent, SubmissionShortfall } from './partial-retention.js';
 import { SubmissionIdentities } from './submission-identities.js';
-import { unmetRequirements } from './outcomes.js';
+import { checkDescribedReading, type DescribedReading } from './book-content.js';
+import { designationRequirements } from './outcomes.js';
 import type { ResultContract } from './outcomes.js';
 import { DiscoveryIndex } from './discovery.js';
 import type { RegistrationAddress, RegistrationEvent } from './discovery.js';
@@ -115,6 +116,31 @@ const deny = (message: string): never => { throw new UnauthorizedContribution(me
 const optional = (value: unknown, what: string): unknown[] => value === undefined || value === null ? [] : list(value, what);
 const statuses: readonly EpistemicStatus[] = ['mechanically-derived', 'recorded-assertion', 'observation', 'interpretation', 'organizing-policy'];
 const memberKey = (member: Member): string => member.kind === 'item' ? `item ${itemKey(member.item)}` : `association ${addressKey(member.association)}`;
+function distinct<T>(values: readonly T[], key: (value: T) => string, what: string): T[] {
+  if (new Set(values.map(key)).size !== values.length) fail(`Duplicate ${what}.`);
+  return [...values];
+}
+function answerInterpretations(value: unknown, target: AssociationTarget, members: readonly Member[], resolve: (input: unknown) => Member) {
+  if (target.kind !== 'result') fail('Interpretations belong only to answer designations.');
+  const available = new Set(members.map(memberKey)), selected = new Set<string>();
+  const readings = [...keyed(value, 'interpretation')].map(([key, input]) => {
+    const raw = record(input, ['key', 'members', 'grounds', 'limitations', 'options', 'illustrations'], 'interpretation');
+    const choices = distinct(list(raw.members, 'interpretation members').map(resolve), memberKey, 'interpretation member');
+    if (!choices.length) fail('Each interpretation needs selected members.');
+    for (const choice of choices) {
+      const id = memberKey(choice);
+      if (!available.has(id)) fail('An interpretation must select members of its own designation.');
+      selected.add(id);
+    }
+    const keys = (value: unknown) => distinct(optional(value, 'metadata keys').map(entry => text(entry, 'metadata key')), key => key, 'metadata key');
+    return { key, members: choices, grounds: text(raw.grounds, 'interpretation grounds'),
+      limitations: list(raw.limitations, 'interpretation limitations').map(value => text(value, 'limitation')),
+      options: keys(raw.options), illustrations: keys(raw.illustrations) };
+  });
+  if (selected.size !== available.size) fail('Every designated member must belong to at least one interpretation.');
+  return readings;
+}
+
 function keyed(value: unknown, what: string): Map<string, Record<string, unknown>> {
   const result = new Map<string, Record<string, unknown>>();
   for (const entry of optional(value, what)) {
@@ -644,7 +670,12 @@ export class ContributionLedger {
         if (value.component !== null && !item.components.includes(value.component)) throw new InvalidContribution('Unknown content component');
         break;
       }
-      case 'designation': if (basis.association(value.association).declaration.target.kind !== 'result') throw new InvalidContribution('Expected a result designation'); break;
+      case 'designation': {
+        const entry = basis.association(value.association).declaration;
+        if (entry.target.kind !== 'result') fail('Expected a result designation');
+        if (value.interpretation !== undefined && !entry.interpretations?.some(reading => reading.key === value.interpretation)) fail('Unknown interpretation');
+        break;
+      }
       case 'scope': break;
     }
   }
@@ -1062,23 +1093,21 @@ export class ContributionLedger {
       if (operation !== 'add' && operation !== 'supersede') fail('Expected a reference to an entry.');
       return { investigram: owner.id, declaration };
     };
-    const distinct = <T>(values: readonly T[], key: (value: T) => string, what: string): T[] => {
-      if (new Set(values.map(key)).size !== values.length) fail(`Duplicate ${what}.`);
-      return [...values];
-    };
     const member = (value: unknown): Member => {
       const raw = record(value, ['kind', 'item', 'association'], 'member');
       return raw.kind === 'item' ? { kind: 'item', item: itemRef(raw.item) }
         : raw.kind === 'association' ? { kind: 'association', association: associationRef(raw.association, false) } : fail('Invalid member kind.');
     };
     const subject = (value: unknown): SubjectRef => {
-      const raw = record(value, ['kind', 'object', 'entity', 'investigram', 'item', 'component', 'association', 'scope'], 'subject');
+      const raw = record(value, ['kind', 'object', 'entity', 'investigram', 'item', 'component', 'association', 'scope', 'interpretation'], 'subject');
+      if (raw.interpretation !== undefined && raw.kind !== 'designation') fail('Only a designation can select an interpretation');
       switch (raw.kind) {
         case 'book-object': return { kind: 'book-object', object: bookRef(raw.object).id };
         case 'entity': return { kind: 'entity', entity: entityRef(raw.entity) };
         case 'investigram': return { kind: 'investigram', investigram: investigramRef(raw.investigram).id };
         case 'content': return { kind: 'content', item: itemRef(raw.item), component: raw.component === undefined || raw.component === null ? null : text(raw.component, 'component key') };
-        case 'designation': return { kind: 'designation', association: associationRef(raw.association, false) };
+        case 'designation': return { kind: 'designation', association: associationRef(raw.association, false),
+          ...(raw.interpretation === undefined ? {} : { interpretation: text(raw.interpretation, 'interpretation') }) };
         case 'scope': return { kind: 'scope', scope: text(raw.scope, 'scope') };
         default: return fail('Invalid subject kind.');
       }
@@ -1144,7 +1173,7 @@ export class ContributionLedger {
     const dependencyTargets: { address: AssociationAddress; target: AssociationTarget }[] = [];
     const associationDomains: { domain: InvestigationDomain; address: AssociationAddress }[] = [];
     const built: Investigram[] = [], stagedDeclarations = new Map<string, Declaration>(), stagedComponents = new Map<string, readonly string[]>();
-    const componentChecks: { item: ItemAddress; component: string }[] = [], designationChecks: AssociationAddress[] = [];
+    const componentChecks: { item: ItemAddress; component: string }[] = [], designationChecks: Extract<SubjectRef, { kind: 'designation' }>[] = [];
     for (const staged of pool.values()) {
       const { handle, raw } = staged, producer = handle.producer, supplied = suppliedByHandle.get(handle)!;
       const invocation = handle.invocation ? this.invocation(handle.invocation) : null;
@@ -1282,16 +1311,19 @@ export class ContributionLedger {
           return { key, ...acceptance(item.acceptanceContract), operation: 'withdraw', displaces: displaced(item.displaces), grounds: grounds(item.grounds, true)!, qualification: qualified(item.qualification, 'A declaration') };
         }
         if (value.operation !== 'add' && value.operation !== 'supersede') return fail('Invalid declaration operation.');
-        const item = record(value, ['key', 'operation', 'target', 'members', 'displaces', 'grounds', 'qualification', 'acceptanceContract'], 'declaration');
+        const item = record(value, ['key', 'operation', 'target', 'members', 'interpretations', 'displaces', 'grounds', 'qualification', 'acceptanceContract'], 'declaration');
         const use = target(item.target), members = distinct(list(item.members, 'member').map(member), memberKey, 'member');
         if (!members.length) fail('An entry must select at least one exact member.');
         if (use.kind !== 'result' && members.some(entry => entry.kind === 'association')) fail('Only a result designation can select declaration members.');
+        const readings = item.interpretations === undefined ? {} : {
+          interpretations: answerInterpretations(item.interpretations, use, members, member),
+        };
         if (value.operation === 'add') {
           if (item.displaces !== undefined) fail('An addition displaces nothing; use supersession or withdrawal.');
-          return { key, ...acceptance(item.acceptanceContract), operation: 'add', target: use, members, grounds: grounds(item.grounds, false), qualification: qualified(item.qualification, 'A declaration') };
+          return { key, ...acceptance(item.acceptanceContract), operation: 'add', target: use, members, ...readings, grounds: grounds(item.grounds, false), qualification: qualified(item.qualification, 'A declaration') };
         }
         const displaces = displaced(item.displaces);
-        return { key, ...acceptance(item.acceptanceContract), operation: 'supersede', target: use, members, displaces, grounds: grounds(item.grounds, true)!, qualification: qualified(item.qualification, 'A declaration') };
+        return { key, ...acceptance(item.acceptanceContract), operation: 'supersede', target: use, members, ...readings, displaces, grounds: grounds(item.grounds, true)!, qualification: qualified(item.qualification, 'A declaration') };
       });
       const options: FollowUpOption[] = [...keyed(raw.options, 'follow-up option')].map(([key, value]) => {
         const item = record(value, ['key', 'meaning', 'request', 'references', 'qualification'], 'follow-up option');
@@ -1322,7 +1354,7 @@ export class ContributionLedger {
       for (const declaration of declarations) stagedDeclarations.set(addressKey({ investigram: staged.id, declaration: declaration.key }), declaration);
       for (const option of options) for (const entry of [...option.request.subjects.map(item => item.subject), ...option.request.context]) {
         if (entry.kind === 'content' && entry.component !== null) componentChecks.push({ item: entry.item, component: entry.component });
-        if (entry.kind === 'designation') designationChecks.push(entry.association);
+        if (entry.kind === 'designation') designationChecks.push(entry);
       }
       built.push({ kind: 'investigram', domain, id: staged.id, session, method: this.#contributionMethod, production: handle.id, key: staged.key, providerKey,
         position, ordinal: staged.ordinal, qualification: own, referents: referents(raw.referents, domain),
@@ -1371,7 +1403,11 @@ export class ContributionLedger {
       const components = stagedComponents.get(itemKey(check.item)) ?? this.item(check.item).components;
       if (!components.includes(check.component)) fail('Unknown content component reference.');
     }
-    if (designationChecks.some(address => !isDesignation(address))) fail('Expected a result designation reference.');
+    for (const { association, interpretation } of designationChecks) {
+      if (!isDesignation(association)) fail('Expected a result designation reference.');
+      const entry = declared(association);
+      if (interpretation !== undefined && (entry.operation === 'withdraw' || !entry.interpretations?.some(reading => reading.key === interpretation))) fail('Unknown interpretation.');
+    }
     const visiting = new Set<string>(), finished = new Set<string>();
     const visit = (key: string): void => {
       if (finished.has(key)) return;
@@ -1482,6 +1518,11 @@ export class ContributionLedger {
       for (const item of owner.items) if (item.domain === 'architecture' && !architecturalSupport([...item.support, ...item.dependencies, ...(contentReferences.get(itemKey({ investigram: owner.id, item: item.key })) ?? [])])) deny('Architecture content cannot depend on book-domain content');
       const production = stagedById.get(owner.id)!.handle;
       const inquiry = production.invocation ? this.invocation(production.invocation) : null;
+      for (const item of owner.items) if (item.type === 'book-description') {
+        const { reading } = item.body as { reading?: DescribedReading };
+        if (reading && stagedById.has(reading.entry.investigram)) fail('Examine a retained interpretation before describing it.');
+        if (reading) checkDescribedReading(reading, production.deliveries, address => this.association(address).declaration);
+      }
       const ownAnswersOnly = inquiry && this.investigation(inquiry.request.operation)?.answerDesignationScope === 'own-inquiry';
       for (const item of owner.items) if (item.type === 'page-situation' && inquiry?.request.operation === 'page-situation') {
         const value = item.body as import('./book-organizing.js').PageSituation;
@@ -1541,6 +1582,16 @@ export class ContributionLedger {
         if (target.kind === 'result') {
           const targetInquiry = question(target.result), domain = targetInquiry.domain;
           if (declaration.domain !== domain || !compatible(domain, declaration.members)) deny('Answer designation is incompatible with the inquiry domain');
+          for (const reading of declaration.interpretations ?? []) {
+            if (reading.options.some(key => !owner.options.some(option => option.key === key))) fail('Unknown interpretation option.');
+            const included = new Set(selectedItems(reading.members));
+            for (const key of reading.illustrations) {
+              const illustration = owner.illustrations.find(value => value.key === key) ?? fail('Unknown interpretation illustration.');
+              if (illustration.inputs.some(address => !included.has(stagedItems.get(itemKey(address)) ?? this.item(address)))) {
+                fail('Illustration input is outside the selected interpretation.');
+              }
+            }
+          }
           const id = targetInquiry.request.resultContract;
           if (id !== null) {
             const contract = this.#resultContract?.(id) ?? fail('Unknown result contract for answer designation: ' + id);
@@ -1554,8 +1605,8 @@ export class ContributionLedger {
               if (accounts.length !== 1 || !declaration.members.every(eligibleUse)) problems.push({ kind: 'fulfillment', result: target.result,
                 designation: { investigram: owner.id, declaration: declaration.key }, reason: 'Select one focused account item and only exact eligible map entries.' });
             }
-            const contentMembers = contract.focusedAssessment ? declaration.members.filter(member => member.kind === 'item') : declaration.members;
-            for (const unmet of unmetRequirements(contract, selectedItems(contentMembers))) {
+            for (const unmet of designationRequirements(contract, declaration, declared,
+              address => stagedItems.get(itemKey(address)) ?? this.item(address))) {
               problems.push({ kind: 'fulfillment', result: target.result, designation: { investigram: owner.id, declaration: declaration.key }, reason: unmet.reason });
             }
           }

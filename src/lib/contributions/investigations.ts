@@ -146,11 +146,11 @@ export function parseInquiry(ledger: ContributionLedger, input: unknown, resolve
   if (!contract) throw new InvalidContribution('Unknown investigation declaration');
   const parameters = record(value.parameters ?? {}, Object.keys(contract.parameters), 'inquiry parameters');
   const subjects = list(value.subjects, 'inquiry subjects').map(value => {
-    const subject = record(value, ['kind', 'entity', 'object', 'scope', 'investigram', 'item', 'component', 'association'], 'inquiry subject');
+    const subject = record(value, ['kind', 'entity', 'object', 'scope', 'investigram', 'item', 'component', 'association', 'interpretation'], 'inquiry subject');
     if (typeof subject.kind !== 'string' || !['entity', 'book-object', 'scope', 'investigram', 'content', 'designation'].includes(subject.kind)) throw new InvalidContribution('Invalid inquiry subject kind');
     const field = subject.kind === 'entity' ? 'entity' : subject.kind === 'book-object' ? 'object' : subject.kind === 'scope' ? 'scope'
       : subject.kind === 'investigram' ? 'investigram' : subject.kind === 'content' ? 'item' : 'association';
-    record(subject, ['kind', field, ...(subject.kind === 'content' ? ['component'] : [])], 'inquiry subject');
+    record(subject, ['kind', field, ...(subject.kind === 'content' ? ['component'] : subject.kind === 'designation' ? ['interpretation'] : [])], 'inquiry subject');
     if (field === 'object' && resolveBook) {
       return { role: null, subject: { kind: 'book-object' as const, object: resolveBook(subject.object) } };
     }
@@ -158,6 +158,7 @@ export function parseInquiry(ledger: ContributionLedger, input: unknown, resolve
       const key = field === 'item' ? 'item' : 'declaration', address = record(subject[field], ['investigram', key], 'subject address');
       text(address.investigram, 'subject owner'); text(address[key], 'subject key');
     } else text(subject[field], 'subject reference');
+    if (subject.interpretation !== undefined) text(subject.interpretation, 'interpretation');
     if (subject.component !== undefined && subject.component !== null) text(subject.component, 'component');
     return { role: null, subject: { ...subject, ...(subject.kind === 'content' ? { component: subject.component ?? null } : {}) } as unknown as SubjectRef };
   });

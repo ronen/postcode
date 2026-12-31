@@ -97,7 +97,6 @@ test('independent Architecture and Book outputs preserve contract domains and ev
   const explanatory = ledger.invoke(request('explain', [{ kind: 'content', item: result.item('independent', 'architecture'), component: null }, { kind: 'content', item: book.item('guide', 'book'), component: null }]));
   assert.equal(explanatory.invocation.domain, 'book');
   assert.equal(ledger.invoke(request('explain', [{ kind: 'content', item: result.item('independent', 'architecture'), component: null }])).invocation.domain, 'architecture');
-
 });
 
 function independentAnswers(ledger: ContributionLedger) {
@@ -1042,4 +1041,38 @@ test('a dialog notice counts a private route to a visible withdrawal without ide
   assert.ok(receipt.kind === 'notice');
   assert.deepEqual([receipt.routes, receipt.omittedRoutes, receipt.withheldRoutes], [notice.routes, 1, 1]);
   assert.deepEqual(ledger.status.production(execution.production.id).map(cause => cause.routes), [[{ kind: 'inherited', from: grounds.investigram }]]);
+});
+
+test('Book descriptions of a reading require its actual selected members even when readings share content', () => {
+  const ledger = create(), { survey, architecture } = mixed(ledger);
+  const shared = localItem('account', 'claim'), other = localItem('account', 'other');
+  const published = submit(ledger, agentic(), [{ key: 'account', qualification: caveat,
+    items: [{ key: 'claim', type: 'prose', body: { text: 'Calls wait.' } },
+      { key: 'other', type: 'prose', body: { text: 'Requests expire.' } }],
+    declarations: [{ key: 'answer', operation: 'add', target: { kind: 'result', result: architecture.result.id },
+      members: [shared, other], interpretations: [
+        { key: 'a', members: [shared], grounds: 'Admitted calls.', limitations: ['After admission.'] },
+        { key: 'b', members: [shared], grounds: 'All calls.', limitations: ['Default configuration.'] },
+        { key: 'c', members: [other], grounds: 'Timer fires.', limitations: ['Timers enabled.'] },
+      ] }] }], { invocation: architecture.invocation.id });
+  const entry = published.use('account', 'answer');
+  const describe = (mode: 'name' | 'wrong' | 'excerpt' | 'complete') => submit(ledger, agentic(), handle => {
+    if (mode === 'excerpt') handle.member(entry, published.item('account', 'claim'), { excerptCharacters: 2 });
+    else if (mode !== 'name') handle.association(entry, { content: true, interpretation: mode === 'wrong' ? 'a' : 'b' });
+    return [{ key: 'book', qualification: caveat, items: [{ key: 'page', type: 'book-description',
+      referents: [{ kind: 'designation', association: entry, interpretation: 'b' }],
+      body: { name: 'Waiting', description: 'All calls wait.', reading: { entry, interpretation: 'b' } } }] }];
+  }, { invocation: survey.invocation.id });
+  assert.throws(() => describe('name'), /Examine the selected interpretation/);
+  assert.throws(() => describe('wrong'), /Examine the selected interpretation/);
+  assert.throws(() => describe('excerpt'), /complete selected members/);
+  const saved = describe('complete').item('book', 'page');
+  const reader = ledger.begin({ producer: agentic(), invocation: survey.invocation.id });
+  const designation = { kind: 'designation', association: entry } as const;
+  assert.equal(reader.references(designation).total, 0);
+  assert.equal(reader.references(designation, 'inclusive').total, 1);
+  assert.equal(reader.references({ ...designation, interpretation: 'a' }, 'inclusive').total, 0);
+  assert.equal(reader.references({ ...designation, interpretation: 'b' }).matches[0]?.investigram, saved.investigram);
+  assert.throws(() => reader.references({ ...designation, interpretation: 'unknown' }), InvalidAcquisition);
+  ledger.abandon(reader, 'Done');
 });

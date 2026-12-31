@@ -27,7 +27,7 @@ export function exactSubjectShape(value: unknown): value is ExactSubject {
     case 'investigram': return keys('kind', 'investigram') && typeof subject.investigram === 'string';
     case 'content': return keys('kind', 'item', 'component') && address(subject.item, 'item')
       && (subject.component === null || typeof subject.component === 'string');
-    case 'designation': return keys('kind', 'association') && address(subject.association, 'declaration');
+    case 'designation': return keys('kind', 'association', 'interpretation') && (subject.interpretation === undefined || typeof subject.interpretation === 'string') && address(subject.association, 'declaration');
     default: return false;
   }
 }
@@ -40,7 +40,10 @@ export function availableSubject(ledger: ContributionLedger, subject: ExactSubje
       case 'entity': ledger.entity(subject.entity); return true;
       case 'investigram': ledger.investigram(subject.investigram); return true;
       case 'content': { const item = ledger.item(subject.item); return subject.component === null || item.components.includes(subject.component); }
-      case 'designation': return ledger.association(subject.association).declaration.target.kind === 'result';
+      case 'designation': {
+        const entry = ledger.association(subject.association).declaration;
+        return entry.target.kind === 'result' && (subject.interpretation === undefined || !!entry.interpretations?.some(value => value.key === subject.interpretation));
+      }
     }
   } catch (error) { if (error instanceof UnknownReference) return false; throw error; }
 }

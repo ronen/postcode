@@ -48,7 +48,17 @@ export function selectContributionInspection(store: ProgramRecordStore, ledger: 
       case 'book-object': ledger.associations({ kind: 'book-object', object: subject.object, role: 'any' }, 'all').forEach(entry => use(entry.address)); break;
       case 'entity': ledger.associations({ kind: 'entity', entity: subject.entity, role: 'any' }, 'all').forEach(entry => use(entry.address)); break;
       case 'content': item(subject.item); break;
-      case 'designation': use(subject.association); break;
+      case 'designation': {
+        uses.set(addressKey(subject.association), subject.association);
+        support.use(subject.association);
+        designatedItems(ledger, subject.association, subject.interpretation).forEach(item);
+        const reading = ledger.association(subject.association).declaration.interpretations?.find(value => value.key === subject.interpretation);
+        if (reading) {
+          for (const key of reading.options) support.metadata({ investigram: subject.association.investigram, metadata: 'option', key });
+          for (const key of reading.illustrations) support.metadata({ investigram: subject.association.investigram, metadata: 'illustration', key });
+        }
+        break;
+      }
       case 'investigram': {
         const owner = ledger.investigram(subject.investigram);
         support.owner(owner.id);

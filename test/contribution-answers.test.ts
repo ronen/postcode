@@ -1,6 +1,8 @@
 import { organizing, revision, revisionPolicy } from './method-revisions.js';
 import { arrangeContributionAnswer } from '../scripts/structured-accounts/support/answers.js';
-import { stateDiagramContract } from '../src/lib/contributions/state-model.js';
+import { selectContributionInspection } from '../src/lib/contributions/inspection.js';
+import { assessFulfillment } from '../src/lib/contributions/outcomes.js';
+import { stateBehaviorContract, stateDiagramContract } from '../src/lib/contributions/state-model.js';
 import type { ResultContract } from '../src/lib/contributions/outcomes.js';
 import assert from 'node:assert/strict';
 import path from 'node:path';
@@ -368,4 +370,64 @@ test('standalone diagrams identify separate alternatives and accounts with parti
   }
   assert.deepEqual(content, before);
   assert.deepEqual(arrangeContributionAnswer(structuredClone(content), 'Separate accounts'), view);
+});
+
+test('one designation covers multiple readings, with independent diagram obligations and exact options', async () => {
+  const { ledger, result, store, select } = await setup(stateBehaviorContract);
+  const member = (item: string) => ({ kind: 'item' as const, item: { investigram: { local: 'states' }, item } });
+  const model = member('model'), plain = member('plain'), prose = member('why');
+  const readings: import('../src/lib/contributions/model.js').SubmittedInterpretation[] = [
+    { key: 'mutable', members: [model, prose], grounds: 'Reads a retained flag.', limitations: ['With persistence.'], illustrations: ['draw'] },
+    { key: 'pure', members: [plain], grounds: 'No write survives.', limitations: ['Without persistence.'], options: ['check'] },
+  ];
+  const publish = (interpretations: typeof readings, option = 'pure') => submit(ledger, agentic(), [{
+    key: 'states', qualification: q('Two configurations'),
+    items: [
+      { key: 'model', type: 'state-model', body: { bearer: { role: 'Flag' }, states: [{ key: 'off', label: 'Off' }],
+        initial: { kind: 'unknown' }, transitions: [], coverage: { states: 'some', transitions: 'unknown' } } },
+      { key: 'why', type: 'prose', body: { text: 'One persistent flag.' } },
+      { key: 'plain', type: 'statelessness', body: { explanation: 'Pure function.', grounds: 'Returns its input.' } },
+    ],
+    declarations: [{ key: 'answer', operation: 'add', target: { kind: 'result', result: result.id }, members: [model, plain, prose], interpretations }],
+    options: [{ key: 'check', meaning: 'Check the pure case.', request: { operation: 'examination',
+      subjects: [{ subject: { kind: 'designation', association: { investigram: { local: 'states' }, declaration: 'answer' }, interpretation: option } }] } }],
+    illustrations: [{ key: 'draw', diagramType: 'state-transition', inputs: [model.item] }],
+  }]);
+  assert.throws(() => publish(readings, 'other'), /Unknown interpretation/);
+  assert.throws(() => publish([readings[0]!]), /Every designated member/);
+  assert.throws(() => publish([readings[0]!, { ...readings[1]!, illustrations: ['draw'] }]), /Illustration input/);
+  assert.throws(() => publish([...readings, { key: 'missing', members: [prose], grounds: 'Possibly more.', limitations: [], options: [] }]), /Interpretation missing/);
+  const accepted = publish(readings), entry = accepted.use('states', 'answer');
+  const answer = select();
+  assert.equal(answer.fulfillment, 'fulfilled');
+  assert.equal(answer.alternatives.length, 1);
+  const view = arrangeContributionAnswer(resolveContributionAnswer(store, answer), 'State');
+  assert.deepEqual(view.alternatives.map(value => [value.interpretation, value.diagrams.length, value.options.map(option => option.address.key)]),
+    [['mutable', 1, []], ['pure', 0, ['check']]]);
+  assert.ok(!JSON.stringify(view.alternatives[0]).includes('No write survives.'));
+  assert.ok(view.alternatives[1]!.qualifications.flatMap(statements).includes('No write survives.'));
+  const explicit = assessFulfillment(ledger, stateDiagramContract, result.id);
+  assert.equal(explicit.status, 'unfulfilled');
+  assert.deepEqual(explicit.alternatives[0]!.unmet.map(value => value.reason), ['Interpretation pure — The selected answer contains no state-model content.']);
+  const reader = ledger.begin({ producer: agentic() });
+  const delivered = reader.association(entry, { content: true, interpretation: 'pure' });
+  assert.deepEqual(delivered.content.map(item => item.type), ['statelessness']);
+  assert.deepEqual(delivered.declaration.interpretations?.map(value => value.key), ['pure']);
+  assert.throws(() => reader.association(entry, { interpretation: 'other' }), /Unknown interpretation/);
+  const subject = ledger.investigram(entry.investigram).options[0]!.request.subjects[0]!.subject;
+  assert.equal(subject.kind, 'designation');
+  assert.deepEqual(subject, { kind: 'designation', association: entry, interpretation: 'pure' });
+  assert.notEqual(ledger.invoke({ ...ledger.invocation(result.origin).request, subjects: [{ role: null, subject }] }).result.id,
+    ledger.invoke({ ...ledger.invocation(result.origin).request, subjects: [{ role: null, subject: { kind: 'designation', association: entry, interpretation: 'mutable' } }] }).result.id);
+  const inspected = selectContributionInspection(store, ledger, [subject]);
+  assert.deepEqual(inspected.items, [accepted.item('states', 'plain')]);
+  assert.deepEqual(inspected.support.metadata.map(value => value.address.key), ['check']);
+  const wrapper = ledger.invoke({ ...ledger.invocation(result.origin).request, resultContract: null }).result;
+  submit(ledger, agentic(), [{ key: 'wrapper', qualification: q('Shared explanation'),
+    declarations: [{ key: 'nested', operation: 'add', target: { kind: 'result', result: wrapper.id },
+      members: [{ kind: 'association', association: entry }, { kind: 'item', item: accepted.item('states', 'why') }] }] }]);
+  assert.equal(assessFulfillment(ledger, stateBehaviorContract, wrapper.id).status, 'fulfilled');
+  assert.deepEqual(assessFulfillment(ledger, stateDiagramContract, wrapper.id).alternatives[0]!.unmet,
+    explicit.alternatives[0]!.unmet);
+  ledger.abandon(reader, 'Selection inspected');
 });

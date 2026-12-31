@@ -3,7 +3,7 @@ import { SessionInvalidated } from '../execution-errors.js';
 import { SubmissionRepairs } from './partial-retention.js';
 import type { Acceptance, ContributionLedger } from './ledger.js';
 import { InvalidContribution, addressKey, itemKey } from './model.js';
-import type { AssociationAddress, DeclarationAddress, InvocationId, ItemAddress, Producer, Production, ProductionFailure, QueryResultId } from './model.js';
+import type { AssociationAddress, AssociationDeclaration, ContentItem, Declaration, DeclarationAddress, InvocationId, ItemAddress, Producer, Production, ProductionFailure, QueryResultId } from './model.js';
 import type { ProductionHandle } from './production.js';
 
 export function isReusableOutcome(outcome: Production['outcome']): boolean {
@@ -19,7 +19,7 @@ export type Requirement =
   | { readonly kind: 'interpretation'; readonly description: string; readonly unmet: (items: readonly { type: string; body: unknown }[]) => string | null }
   /** Required specialized content. `unmet` explains a shortfall in an item of the type, or returns null when it satisfies the requirement. */
   | { readonly kind: 'content'; readonly description: string; readonly type: string; readonly unmet?: (body: unknown) => string | null };
-export interface ResultContract { readonly id: string; readonly focusedAssessment?: true; readonly requirements: readonly Requirement[] }
+export interface ResultContract { readonly id: string; readonly perInterpretation?: readonly string[]; readonly focusedAssessment?: true; readonly requirements: readonly Requirement[] }
 
 export interface AnswerStanding {
   readonly designation: AssociationAddress;
@@ -62,10 +62,21 @@ export function answerStanding(ledger: ContributionLedger, designation: Associat
 }
 
 /** Items selected by a designation, directly and through declaration membership. */
-export function designatedItems(ledger: Pick<ContributionLedger, 'association' | 'memberAssociations'>, designation: AssociationAddress): readonly ItemAddress[] {
+export function designatedItems(ledger: Pick<ContributionLedger, 'association'>, designation: AssociationAddress, interpretation?: string): readonly ItemAddress[] {
   const items = new Map<string, ItemAddress>();
-  for (const address of [designation, ...ledger.memberAssociations(designation)]) {
-    for (const member of ledger.association(address).declaration.members) if (member.kind === 'item') items.set(itemKey(member.item), member.item);
+  const queue = [designation], seen = new Set<string>();
+  for (const address of queue) {
+    const key = addressKey(address);
+    if (seen.has(key)) continue;
+    seen.add(key);
+    const use = ledger.association(address).declaration;
+    const selected = address === designation && interpretation !== undefined
+      ? use.interpretations?.find(value => value.key === interpretation) : use;
+    if (!selected) throw new InvalidContribution('Unknown interpretation');
+    for (const member of selected.members) {
+      if (member.kind === 'item') items.set(itemKey(member.item), member.item);
+      else queue.push(member.association);
+    }
   }
   return [...items.values()];
 }
@@ -87,6 +98,40 @@ export function unmetRequirements(contract: ResultContract, items: readonly { ty
   });
 }
 
+/** Use exactly the same selection for staged acceptance and later inspection.
+ * A nested answer with its own readings contributes each obligation separately.
+ * Ungrouped membership supplies complementary material within the same reading. */
+export function designationRequirements(contract: ResultContract, root: AssociationDeclaration,
+  declaration: (address: AssociationAddress) => Declaration, item: (address: ItemAddress) => ContentItem) {
+  const problems: { requirement: string; reason: string }[] = [];
+  const pending = [root], grouped = new Set<string>();
+  for (const use of pending) {
+    const readings = (contract.perInterpretation ? use.interpretations : undefined) ?? [{ members: use.members, key: null }];
+    for (const reading of readings) {
+      const queue = [...reading.members], seen = new Set<string>(), items: ContentItem[] = [];
+      let nested = false;
+      for (const member of queue) {
+        if (member.kind === 'item') { items.push(item(member.item)); continue; }
+        const key = addressKey(member.association);
+        if (contract.focusedAssessment || seen.has(key)) continue;
+        seen.add(key);
+        const child = declaration(member.association);
+        if (child.operation === 'withdraw') throw new InvalidContribution('A withdrawal cannot be an answer member.');
+        if (contract.perInterpretation && child.interpretations) {
+          nested = true;
+          if (!grouped.has(key)) { pending.push(child); grouped.add(key); }
+        } else queue.push(...child.members);
+      }
+      // Prose beside a nested set of readings explains it. It does not
+      // independently assert another model or a negative finding.
+      if (nested && !items.some(value => contract.perInterpretation?.includes(value.type))) continue;
+      for (const problem of unmetRequirements(contract, items)) problems.push(reading.key === null ? problem
+        : { ...problem, reason: 'Interpretation ' + reading.key + ' — ' + problem.reason });
+    }
+  }
+  return problems;
+}
+
 /**
  * Assess a contract against current designated answers, or against an explicit selection
  * of particular alternatives. Read-only: assessment records no producer exposure.
@@ -98,11 +143,8 @@ export function assessFulfillment(ledger: ContributionLedger, contract: ResultCo
   const known = new Set(all.map(entry => addressKey(entry.address)));
   if (selected.some(address => !known.has(addressKey(address)))) throw new Error('Selected designation does not belong to this Query result');
   const alternatives = selected.map(designation => {
-    const addresses = contract.focusedAssessment
-      ? ledger.association(designation).declaration.members.flatMap(member => member.kind === 'item' ? [member.item] : [])
-      : designatedItems(ledger, designation);
-    const items = addresses.map(address => ledger.item(address));
-    const unmet = unmetRequirements(contract, items);
+    const unmet = designationRequirements(contract, ledger.association(designation).declaration,
+      address => ledger.declaration(address), address => ledger.item(address));
     return { ...answerStanding(ledger, designation), unmet };
   });
   const history = all.flatMap(entry => {
