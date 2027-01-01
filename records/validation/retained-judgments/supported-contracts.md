@@ -298,6 +298,87 @@ assessment. One progress report and four pages were retained. This shows
 recovery in one controlled case. The first attempt remains a reason to
 check how reliably investigators distinguish guidance from evidence.
 
+## Citation checks after [Book round 2](../../reviews/retained-judgments/2027-01-01-book-switch-round-2-claude-findings.md)
+
+The human authorized a cumulative 320 requests for the Book and shared
+citation checks on the same fixture. These runs use common dialog 59 and
+wire 34. The eligibility check is unchanged. Both Book and architectural
+investigators now see each delivered item's purpose. A repair identifies
+each rejected retained item and the proposed or reviewed claim or
+declaration grounds that cited it.
+
+| Run | Requests | Input tokens | Output tokens |
+| --- | --- | ---: | ---: |
+| guidance2 | 255–260 | 173,281 | 1,961 |
+| nested3 | 261–279 | 391,180 | 6,944 |
+| options3 | 280–297 | 275,479 | 7,779 |
+| module3 | 298–305 | 88,742 | 2,520 |
+| architecture1 | 306–311 | 109,772 | 2,042 |
+| Round 2 repeats | 57 | 1,038,454 | 21,246 |
+| Slice 4 cumulative | 311 of 320 | 6,622,330 | 117,229 |
+
+**Controlled reads.** The scripted prefix in `guidance2` repeated the
+characterization reads. It also acquired the counter note as a supporting
+page answer and requested the whole contribution containing it. On the
+wire, the whole response included support and the literal item was
+marked as guidance. Through the answer assessment the same item was
+marked as support. The hosted survey described the limited page note
+and checked the code. It cited program records alone and published on
+the first attempt. This case did not demonstrate preservation of a
+valid item citation.
+
+**Unassisted local survey.** In `nested3` the survey commissioned two
+characterizations, for the counter and the entry module. It read each
+answer as guidance. The survey registered three more functionality pages
+and recorded progress. Its coverage item and designation grounds both
+cited the eligible counter answer and six program records. The survey used
+the characterizations only for guidance. Coverage settled on the first submission.
+No live tag assignment or link resulted.
+
+**Fixed and current selections.** In `options3` the conditional
+state-behavior question and explicit diagram follow-up each returned
+a state model under distinct answer designations. Comparison and
+examination with both inputs explained that the original note left the
+order of increment and return open. Each cited the revised note from
+the separate current input and direct program records. The examination
+of the displaced contribution initially referred to a designation
+as an entry. The host refused the wrong referent kind, and repair
+used `designation`. Decomposition separated initialization, increment
+and return. All six hosted questions settled.
+
+**Functionality and state.** In `module3` the investigator confirmed
+the counter answer without new investigrams after reacquiring source
+and export evidence. The normalize answer explained dependence on the
+current argument alone. The counter answer included a model of the
+retained sequence. Both state questions fulfilled their contracts.
+
+**Architectural Survey.** The `architecture` scenario stops after the
+initial and fresh architecture stages of `accounts`. In `architecture1`
+the survey distinguished private counter state from forwarding through
+the entry module. It confirmed the original designation with six program
+records and both export item citations. During fresh work a request for
+a missing declaration returned an unavailable response. The survey
+recovered through renewed source, exports, dependency and inventory reads.
+
+The missing declaration diagnostic included the canonical investigram
+identity in literal text. A subsequent local correction keeps the full
+address in the host diagnostic and supplies only the explanation to the
+investigator. A scripted regression repeats the missing lookup and checks
+both representations and the absence of an entry receipt. This diagnostic
+correction did not change instructions or citation eligibility. No provider
+request followed it.
+
+**Selective repair.** The [dialog regression](../../../test/retained-judgments.test.ts)
+mixed one valid citation and one ineligible citation on both a new item
+and its declaration grounds. The refusal named only the ineligible item
+at both locations. The corrected submission retained both valid uses.
+A separate confirmation checks the retained target of an earlier citation.
+The [hosted test](../../../test/contribution-hosted.test.ts) checks that
+the returned handles still identify the original material and that a
+local target stays local. The two live surveys above did not need a
+citation repair. They demonstrate initial selection, leaving the
+selective repair itself to the controlled tests.
+
 ## Scope and verification limits
 
 The accepted live trials establish feasibility on this fixture. The
@@ -308,10 +389,10 @@ downstream navigation and independent judgments of quality belong to the
 subsequent evaluation slice.
 
 The original switch passed 790 offline tests. After the supplemental
-and Book review corrections, `npm run check` and `npm test` passed
-using Node 26.13.0 with 795 tests and no skips. The authentication
-tests used local loopback access. The Book and retained judgment runners
-also passed syntax checks. No hosted calls are needed for the offline suite.
+and first Book review corrections, 795 passed. Following round 2,
+`npm run check` and `npm test` passed using Node 26.13.0 with 798 tests
+and no skips. The authentication tests used local loopback access.
+The Book and retained judgment runners also passed syntax checks. No hosted calls are needed for the offline suite.
 
 The Book regressions check both directions of guidance-only nested work
 and the continued refusal of supporting inventory, reuse of a page outside

@@ -22,7 +22,7 @@ import { MemoryProgramRecordStore } from '../../_build/src/lib/memory-store.js';
 import { evidenceAccess } from '../../_build/src/lib/evidence-access.js';
 
 const [, , output, file, scenario, consent] = process.argv;
-assert.ok(['module', 'options', 'accounts', 'focused', 'global', 'local', 'nested', 'nested-short', 'guidance'].includes(scenario));
+assert.ok(['module', 'options', 'accounts', 'architecture', 'focused', 'global', 'local', 'nested', 'nested-short', 'guidance'].includes(scenario));
 assert.equal(consent, '--send-fixture-to-openai');
 mkdirSync(output, { mode: 0o700 });
 const root = path.resolve(output, 'fixture');
@@ -65,7 +65,7 @@ try {
     log({ operation, reply });
     return reply;
   });
-  if (scenario === 'accounts' || scenario === 'focused') await accounts(agent);
+  if (['accounts', 'architecture', 'focused'].includes(scenario)) await accounts(agent);
   else await application(agent);
 } finally {
   budget.close();
@@ -110,7 +110,7 @@ function scriptedNotes() {
 // scripted prefix distinct from the hosted investigator's coverage judgment.
 function guidanceProbe(hosted) {
   const agent = trialAgent(hosted, exchange => {
-    let review, turn = 0;
+    let review, pageResult, turn = 0;
     const responses = [], notices = [];
     return async (input, ...args) => {
       if (input.request.operation === 'node-characterization') {
@@ -133,19 +133,27 @@ function guidanceProbe(hosted) {
       const first = input.responses[0];
       if (turn === 1) {
         review = input.review;
+        pageResult = input.responses.find(r => r.kind === 'book-object').value.identity.result;
         return tools({ kind: 'evaluate', request: { operation: 'node-characterization', subjects: [input.request.subjects[0].subject] } });
       }
       if (turn === 2) {
         assert.equal(first.report.outcome, 'accepted');
-        return tools({ kind: 'assessment', target: { informand: first.report.result, attribute: 'answers' } });
+        return tools({ kind: 'assessment', target: { informand: first.report.result, attribute: 'answers' } },
+          { kind: 'assessment', target: { informand: pageResult, attribute: 'answers' } });
       }
       if (turn === 3) {
         assert.deepEqual(first.purposes, ['guidance']);
         const { address: entry, content } = first.value.entries[0], item = content[0].address;
-        return tools({ kind: 'entry', entry }, { kind: 'member', entry, item }, { kind: 'item', item });
+        const page = input.responses[1];
+        assert.deepEqual(page.purposes, ['support']);
+        const pageItem = page.value.entries[0].content[0];
+        assert.deepEqual(pageItem.purposes, ['support']);
+        return tools({ kind: 'entry', entry }, { kind: 'member', entry, item }, { kind: 'item', item },
+          { kind: 'contribution', investigram: pageItem.address.investigram });
       }
       assert.deepEqual(input.responses.map(r => [r.kind, r.purposes]),
-        [['entry', ['guidance']], ['member', ['guidance']], ['item', ['guidance']]]);
+        [['entry', ['guidance']], ['member', ['guidance']], ['item', ['guidance']], ['contribution', ['support']]]);
+      assert.deepEqual(input.responses[3].value.items.map(item => item.purposes), [['guidance']]);
       // One startup for the hosted portion, with the actual responses and
       // remaining allowance following the scripted requests.
       return exchange({ ...input, review, responses, notices }, ...args);
@@ -248,6 +256,7 @@ async function accounts(agent) {
   const architecture = question('architectural-survey', [{ kind: 'entity', entity }]);
   const account = scenario === 'focused' ? ledger.invoke(architecture).result.id : await run('architecture', architecture);
   if (scenario !== 'focused') await run('reassess', architecture, { fresh: true });
+  if (scenario === 'architecture') return;
   const project = { kind: 'scope', scope: 'configured-project' };
   const invocation = ledger.invoke(question('global-book-survey', [project])).invocation;
   const organizer = ledger.begin({ producer: { mechanism: 'agentic', agent: { provider: 'postcode-test', model: 'register', configuration: {}, origin: 'scripted' },
