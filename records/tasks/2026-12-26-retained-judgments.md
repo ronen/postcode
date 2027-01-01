@@ -39,6 +39,14 @@ ok continue slice 4
 
 ok continue slice 4
 
+*Regarding the two slice 4 migration reviews. The agreed sequence starts with Book and then uses the corrected implementation for non-Book.*
+
+seems to me that it would make sense to do them one at a time, so that any changes made addressing the first would be in place for the second.
+
+*The human arranged a supplemental review of the PR before the focused reviews.*
+
+First Copilot review is ready
+
 ## Outcome
 
 ## Verification
