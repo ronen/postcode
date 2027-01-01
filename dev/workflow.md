@@ -118,11 +118,11 @@ Do not modify files under [`dev/`](../dev/) as part of product planning or imple
 
 ### Project status
 
-Keep [`STATUS.md`](../STATUS.md) as a concise, human-readable summary of what the application currently offers and its significant current limitations. Begin with a brief statement identifying the application's current form and scope. Describe its principal implemented capabilities and user-relevant limitations in user terms, linking to further detail where useful.
+Keep [`STATUS.md`](../STATUS.md) as a concise, human-readable overview for someone unfamiliar with the project. Begin with a brief statement identifying the application's current form and scope. Describe its principal implemented capabilities and significant limitations in plain language, avoiding terminology internal to the design or implementation. Leave detailed behavior, edge cases, and individual qualifications to supporting documentation, linking to it where useful.
 
 Avoid implementation mechanics, usage instructions already covered elsewhere, task-by-task history, test results, review rounds, and acceptance bookkeeping. Mention active work or planned next steps only when they materially help explain the current state, and clearly distinguish them from implemented capabilities.
 
-Update the summary when externally meaningful capabilities or significant limitations change. Prefer revising the existing account over appending a description of the latest work.
+Update the summary when externally meaningful capabilities or significant limitations change. When updating it, consider the document as a whole. Revise, consolidate, or remove existing material as needed to keep it concise and current.
 
 <a id="backlog"></a>
 ### Backlog

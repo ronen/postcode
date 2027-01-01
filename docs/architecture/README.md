@@ -15,10 +15,11 @@ describes broader intended behavior without claiming its implementation.
 
 ## Common contribution mechanism
 
-The [book organization foundation](book-organization.md) adds captured classification,
-qualified book identities and discovery, registration causes, and immutable client
-page maps at the plan's M1–M2 review checkpoint. Organizing and account execution
-remain unimplemented pending the later milestones.
+[Book organization and account execution](book-organization.md) support project-wide
+surveys and organizing requests for individual pages. Organizers can request an
+independent Architectural Survey and use its findings to organize the book.
+Only Architecture producers can author or revise those findings. Clients can
+inspect the resulting pages, tags and relationships through immutable map snapshots.
 
 The [common analysis contribution mechanism](contributions.md) is implemented under
 `src/lib/contributions/` and exercised with controlled producers and
