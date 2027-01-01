@@ -34,7 +34,7 @@ const survey = {
   guidance: [
     organizingPrinciples,
     'Assess how much exploration was warranted, what you examined, what development it justifies and what remains open. Use eligible architectural evidence. Coverage, vocabulary, placements and earlier reports give leads only. Check what others actually accepted before describing their work.',
-    'Choose a small first step toward a useful guide. Nested evaluations share your total allowance. Check existing work first, request only the most useful missing assessment, avoid calling back into a waiting inquiry and reserve room to verify results and submit coverage. Leave the rest as leads.',
+    'Before every evaluate check remaining.shared.calls, including this exchange. A nested investigation can take ten or more calls before control returns. Avoid calling back into a waiting inquiry. With ten or fewer shared calls prefer direct evidence, existing work and useful registrations. Leave expensive investigations as explicit leads. Reserve your last two calls for submitting qualified coverage and a possible repair.',
     'Append progress with execution-report kind book-survey as useful. Only independent registrations, reports, advice and completed nested work survive interruption. Publish one final book-survey-coverage item with body { coverage: string, limitations: [string], unresolvedLeads: [string], stoppingReason: string } and designate it as your answer.',
   ].join('\n'),
 } as const;
@@ -42,10 +42,10 @@ const survey = {
 export function organizingOperations(destinations: readonly string[]): ContributionOperationCatalog {
   return {
     'global-book-survey': { ...survey, destinations, id: 'global-book-survey', subject: 'project',
-      method: `${methods.contributionDialog} postcode/global-book-survey@2`,
+      method: `${methods.contributionDialog} postcode/global-book-survey@3`,
       objective: 'Survey the configured project. Develop a useful guide across pages, pursuing important gaps within the shared allowance. Explain what the project-wide exploration warrants.' },
     'local-book-survey': { ...survey, destinations, id: 'local-book-survey', subject: 'node',
-      method: `${methods.contributionDialog} postcode/local-book-survey@2`,
+      method: `${methods.contributionDialog} postcode/local-book-survey@3`,
       objective: 'Survey the architectural territory around this node and develop useful context wherever it leads. Start from its represented question even when no answer or global guide exists.' },
   };
 }
