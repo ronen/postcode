@@ -1,3 +1,4 @@
+import { entryReceipts, missingSelection } from './entry-receipts.js';
 import { replaced } from './settlement.js';
 import type { Attribution } from './assessment.js';
 import { list, record, text } from './catalog.js';
@@ -42,19 +43,23 @@ export function validateAssessmentEvidence(handle: ProductionHandle, inquiry: Qu
   const ledger = handle.ledger;
   const gap = (reason: string) => problems.push({ kind: 'coverage', result: inquiry, reason });
   const evidence = new Set(handle.evidence);
-  const entries = new Set<string>(), received = new Set<string>();
+  const received = new Set<string>();
   const deliveries = handle.deliveries, earlier = replaced(deliveries);
-  for (const [index, delivery] of deliveries.entries()) {
-    if (earlier.has(index) || !delivery.purposes.includes('support')) continue;
-    if (delivery.kind === 'association') entries.add(addressKey(delivery.association));
+  const supporting = deliveries.filter((delivery, index) => !earlier.has(index) && delivery.purposes.includes('support'));
+  const entries = entryReceipts(supporting);
+  for (const delivery of supporting) {
     if (delivery.kind === 'item' && delivery.route && delivery.coverage === 'complete' && !delivery.component) {
       received.add(itemKey(delivery.item));
     }
   }
   const own = new Set(selected.map(addressKey));
   const requireEntry = (address: AssociationAddress) => {
-    if (!survives(address) || (!own.has(addressKey(address)) && !entries.has(addressKey(address)))) {
+    const local = own.has(addressKey(address));
+    if (!survives(address) || (!local && !entries.has(addressKey(address)))) {
       gap('Current reference requires an eligible standing entry on the resulting assessment');
+    } else if (!local && ledger.association(address).declaration.target.kind === 'result'
+      && missingSelection(entries, address, entry => ledger.association(entry).declaration)) {
+      gap('Acquire the whole answer or all its interpretations with complete selected members as eligible support.');
     }
   };
   const prior = new Map(ledger.assessment(inquiry)?.citations.map(value => [attributionKey(value.target), value]));

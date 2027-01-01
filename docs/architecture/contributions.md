@@ -389,8 +389,12 @@ An affirmative answer needs a model with states. A statement of
 inability alone leaves the question unanswered.
 
 An explicit state-diagram request requires a model with at least one
-state for each interpretation. The Lens and the explicit request have
-distinct identities even on the same module.
+state for each interpretation. A statelessness finding alongside the
+model leaves that diagram requirement satisfied. The check establishes
+that the requested model is present. It cannot judge whether the claims
+agree. The Lens asks whether behavior depends on state, so it requires
+separate readings for affirmative and negative findings. The two
+requests have distinct identities even on the same module.
 
 An answer designation can separate interpretations. Each has a local
 key, grounds, limitations, an exact subset of the designation's members
@@ -403,11 +407,22 @@ independently. A reading has no standing of its own.
 
 A designation subject can select a reading by key. Inspection marks
 the selected items separately from the retained support for the whole
-designation. Dialog delivery records the selected reading and supplies
-its direct content. A typed Book description of a particular reading
-requires receipt of that reading and its selected members, including
-nested uses. A reference alone can identify the same reading without
-supplying its content. Neither confers support for a current claim.
+designation. A selected delivery names the omitted readings, even when
+they share every item. An advisory receipt lists omitted readings
+separately from missing members and excerpts across its recorded reads.
+
+Naming a reading or examining it as a fixed subject gives no current
+support. If startup cannot fit the reading, `examine-entry` and
+`examine-member` accept its key and default to the sole fixed reading
+of that entry. A typed Book description of a reading requires receipt
+of its grounds and complete selected members, including nested uses.
+
+An ordinary supporting read can supply evidence from the selected
+reading. Adopting another inquiry's whole answer requires supporting
+receipt of the whole designation or every reading, including complete
+member content through each entry and any nested uses. A shared item
+can be read once on that entry. Each reading's grounds and limitations
+still have to reach the investigator.
 
 <a id="request-coordination"></a>
 ## Coordination inside one request

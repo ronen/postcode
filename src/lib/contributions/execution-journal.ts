@@ -1,3 +1,4 @@
+import { entryReceipts, omittedInterpretations } from './entry-receipts.js';
 import { isBookSurvey } from './book-assessment.js';
 import { identityReference, recordId } from '../identity.js';
 import type { RecordId } from '../records.js';
@@ -56,6 +57,7 @@ export interface Advisory extends Authorship, Advice {
   readonly receipt?: {
     readonly ranges: readonly { readonly first: number; readonly last: number }[];
     readonly excerpts: readonly (ItemDelivery & { readonly text: string })[];
+    readonly omittedInterpretations: readonly { readonly entry: AssociationAddress; readonly interpretation: string }[];
     readonly omittedMembers: readonly { readonly entry: AssociationAddress; readonly member: Member }[];
   };
   readonly origin: 'independent' | 'publication' | 'host';
@@ -283,13 +285,12 @@ export class ExecutionJournal {
 
   readonly #attributions = new WeakMap<Assessment, Map<string, Attribution>>();
 
-  citations(assessment: Assessment, entry: AssociationAddress) {
+  citations(assessment: Assessment, entry: AssociationAddress, members = this.ledger.association(entry).declaration.members) {
     let index = this.#attributions.get(assessment);
     if (!index) {
       index = new Map(assessment.citations.map(value => [attributionKey(value.target), value]));
       this.#attributions.set(assessment, index);
     }
-    const members = this.ledger.association(entry).declaration.members;
     const targets = [entry, ...members.flatMap(member => member.kind === 'item' ? [member.item] : [])];
     return targets.flatMap(target => index.get(attributionKey(target)) ?? []);
   }
@@ -331,7 +332,7 @@ export class ExecutionJournal {
     return this.ledger.capture(material);
   }
 
-  checkEntry(handle: ProductionHandle, entry: AssociationAddress, support: boolean) {
+  checkEntry(handle: ProductionHandle, entry: AssociationAddress, support: boolean, members: readonly Member[]) {
     const inquiry = this.ledger.entryAttribute(entry).maintainer;
     const assessment = inquiry && (support ? this.ledger.assessment(inquiry) : this.#lastAssessment(inquiry, entry));
     const field = this.#field(assessment, entry);
@@ -339,7 +340,7 @@ export class ExecutionJournal {
       throw new InvalidAcquisition('An eligible current assessment is required for supporting access');
     }
     const { scope, grounds, limitations } = field;
-    return { id: assessment.id, scope, grounds, limitations, citations: this.citations(assessment, entry) };
+    return { id: assessment.id, scope, grounds, limitations, citations: this.citations(assessment, entry, members) };
   }
 
   /** An open-ended inventory can gain a maintainer absent from every
@@ -531,33 +532,21 @@ export class ExecutionJournal {
   }
 
   #coverage(deliveries: readonly Delivery[]) {
-    const entries = new Map<string, { entry: AssociationAddress; items: Map<string, ItemDelivery> }>();
-    for (const value of deliveries) {
-      if (value.kind === 'association') {
-        const key = addressKey(value.association);
-        if (!entries.has(key)) entries.set(key, { entry: value.association, items: new Map() });
-      }
-      if (value.kind !== 'item' || !value.route) continue;
-      const items = entries.get(addressKey(value.route))!.items;
-      const id = itemKey(value.item);
-      // Excerpts are prefixes. The longest one covers all shorter reads,
-      // and a complete delivery leaves no part of this member omitted.
-      const prior = items.get(id);
-      if (!prior || prior.excerpt && (!value.excerpt || value.excerpt.deliveredCharacters > prior.excerpt.deliveredCharacters)) {
-        items.set(id, value);
-      }
-    }
+    const entries = entryReceipts(deliveries);
+    const omitted: { entry: AssociationAddress; interpretation: string }[] = [];
     const excerpts: (ItemDelivery & { text: string })[] = [];
     const omittedMembers: { entry: AssociationAddress; member: Member }[] = [];
-    for (const { entry, items } of entries.values()) {
-      for (const member of this.ledger.association(entry).declaration.members) {
+    for (const { entry, items, interpretations } of entries.values()) {
+      const declaration = this.ledger.association(entry).declaration;
+      for (const interpretation of omittedInterpretations(declaration, interpretations)) omitted.push({ entry, interpretation });
+      for (const member of declaration.members) {
         const item = member.kind === 'item' && items.get(itemKey(member.item));
         if (!item) omittedMembers.push({ entry, member });
         else if (item.excerpt) excerpts.push({ ...item,
           text: JSON.stringify(this.ledger.item(item.item).body).slice(0, item.excerpt.deliveredCharacters) });
       }
     }
-    return { excerpts, omittedMembers };
+    return { excerpts, omittedMembers, omittedInterpretations: omitted };
   }
 
   placement(handle: ProductionHandle, recipient: QueryResultId, change: import('./model.js').DeclarationAddress, ordinal: number): Advisory {

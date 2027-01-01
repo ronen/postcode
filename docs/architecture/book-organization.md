@@ -63,7 +63,11 @@ Book readers can discover an explicit comparison by searching for
 references to either target. An inclusive search on an entry follows
 the selected members too. Architecture readers receive a count of
 withheld Book matches. Recording the comparison leaves standing unchanged.
-To request reconsideration, address an advisory to the maintainer.
+Both catalogues offer `references` as guidance. Until the coordinated
+switch, only the maintained catalogue offers assessments, review
+continuation, history, execution reports and advisories. There an
+investigator can request reconsideration by addressing an advisory
+to the maintainer.
 
 Restricted causes on historical records can still
 propagate through shared inputs. Acquisition discloses bounded withheld counts.
@@ -88,6 +92,12 @@ uses an explicitly established inquiry whose first answer supplies a title,
 continuing brief and rationale. Node Characterization uses one PageNode or AccountNode.
 Architectural Survey and Organizing Focus accounts are eligible for placement in
 AccountNodes. A separate Node Characterization assesses that placement.
+
+In the maintained catalogue the host adds the
+[required standing brief](../decisions/book-organization-maintenance.md)
+as a common member of every interpretation of a focus answer. The link
+identifies the framing and supplies no independent evidence for the
+rationale.
 
 A focused designation selects the qualified assessment item and exact map
 associations. Focus membership can include definitions, relationships and their

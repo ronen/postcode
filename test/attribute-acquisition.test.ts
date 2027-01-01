@@ -650,3 +650,37 @@ for (const operation of ['clarification', 'examination', 'examine-content']) tes
   assert.deepEqual(context(), [direct, indirect]);
   assert.deepEqual(lookup(), [direct, indirect]);
 });
+
+test('an oversized fixed interpretation can recover its grounds and excerpt without widening the selection', async () => {
+  const { ledger, entity } = fixture(), origin = summaryInvocation(ledger, entity);
+  const member = (item: string) => ({ kind: 'item' as const, item: { investigram: { local: 'work' }, item } });
+  const source = submit(ledger, agentic(), [{ key: 'work', qualification: caveat,
+    items: [{ key: 'a', type: 'prose', body: { text: 'Selected material ' + 'x'.repeat(80_000) } },
+      { key: 'b', type: 'prose', body: { text: 'Other material' } }],
+    declarations: [{ key: 'answer', operation: 'add', target: { kind: 'result', result: origin.result.id },
+      members: [member('a'), member('b')], interpretations: ['a', 'b'].map(key =>
+        ({ key, members: [member(key)], grounds: 'Reason for ' + key, limitations: ['Scope of ' + key] })) }] }]);
+  const entry = source.use('work', 'answer'), item = source.item('work', 'a');
+  const invocation = ledger.invoke({ operation: 'examination', subjects: [{ role: null,
+    subject: { kind: 'designation', association: entry, interpretation: 'a' } }], context: [], parameters: {}, resultContract: null }).invocation;
+  const agent = new ScriptedContributionAgent([input => {
+    assert.equal(input.responses[0]!.tool, 'unavailable');
+    return { kind: 'tools', requests: [
+      { kind: 'examine-entry', entry, interpretation: 'a' }, { kind: 'examine-entry', entry },
+      { kind: 'examine-member', entry, item, excerptCharacters: 42 },
+      { kind: 'examine-entry', entry, interpretation: 'b' },
+      { kind: 'examine-member', entry, item: source.item('work', 'b') },
+      { kind: 'references', referent: entity }] };
+  }, input => {
+    assert.deepEqual(input.responses.map(value => value.tool === 'contribution' ? value.purposes : value.tool),
+      [['fixed-examination'], ['fixed-examination'], ['fixed-examination'], 'unavailable', 'unavailable', ['guidance']]);
+    for (const response of input.responses.slice(0, 3)) {
+      assert.match(JSON.stringify(response), /Reason for a/);
+      assert.doesNotMatch(JSON.stringify(response), /Reason for b|Scope of b|Other material/);
+    }
+    return { kind: 'ended' };
+  }]);
+  const { production } = await conductDialog({ ...offline, ledger, invocation: invocation.id, operation: contributionOperations.examination!, agent });
+  assert.deepEqual(production.deliveries.flatMap(value => value.kind === 'association' ? [value.interpretation] : []), ['a', 'a', 'a']);
+  assert.deepEqual(production.deliveries.flatMap(value => value.kind === 'item' ? [value.item] : []), [item]);
+});

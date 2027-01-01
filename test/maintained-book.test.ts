@@ -177,12 +177,24 @@ for (const branch of ['logging', 'recovery', 'definition', 'direct', 'advice', '
       { key: 'definition', type: 'book-description', body: { name: 'Isolation', description: 'State kept private to a component.' } }],
     declarations: [{ key: 'brief', operation: 'add', target: { kind: 'book-object', object: brief.informand as typeof page.id, role: brief.key as BookRole },
       members: [member('brief')], grounds }, { key: 'definition', operation: 'add', target: { kind: 'book-object', object: { local: 'isolation' }, role: 'description' },
-      members: [member('definition')], grounds: { text: 'The account identifies the relevant boundary.', support: [citation] } }, answer(focus)] };
+      members: [member('definition')], grounds: { text: 'The account identifies the relevant boundary.', support: [citation] } },
+      { ...answer(focus), ...(branch === 'direct' ? { interpretations: ['ownership', 'lifetime'].map(key =>
+        ({ key, members: [member('answer')], grounds: 'Explain ' + key, limitations: [] })) } : {}) }] };
   const definition = { investigram: publish(f, family), declaration: 'definition' };
   const target = ledger.association(definition).declaration.target;
   assert.equal(target.kind, 'book-object');
   assert.deepEqual(ledger.investigram(definition.investigram).referents, [{ kind: 'book-object', object: target.object }]);
   assert.equal(ledger.designations(focus)[0]!.declaration.members.length, 2);
+  if (branch === 'direct') {
+    const { address, declaration } = ledger.designations(focus)[0]!;
+    const link = { investigram: definition.investigram, declaration: 'brief' };
+    for (const interpretation of ['ownership', 'lifetime']) {
+      const selected = survey.forPurposes(['guidance'], () => survey.association(address, { interpretation }));
+      assert.deepEqual(selected.undeliveredMembers, [link]);
+      assert.deepEqual(selected.declaration.members, declaration.members);
+      assert.deepEqual(selected.declaration.interpretations![0]!.members, declaration.members);
+    }
+  }
   assert.throws(() => ledger.acquireAssessment(survey, definition, 'support'), InvalidAcquisition);
   if (branch === 'advice') {
     const prior = ledger.assessment(focus)!;

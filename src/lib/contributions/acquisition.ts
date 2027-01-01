@@ -75,7 +75,7 @@ export interface InventoryCoverage extends Coverage {
 /** Addresses only. Each request acquires one part under the original examination. */
 export type PartRequest =
   | { readonly kind: 'examine-item'; readonly item: ItemAddress; readonly excerptCharacters?: number }
-  | { readonly kind: 'examine-entry'; readonly entry: AssociationAddress; readonly content?: boolean }
+  | { readonly kind: 'examine-entry'; readonly entry: AssociationAddress; readonly interpretation?: string; readonly content?: boolean }
   | { readonly kind: 'examine-declaration'; readonly declaration: DeclarationAddress }
   | { readonly kind: 'examine-definition'; readonly informand: Informand; readonly attribute: string }
   | { readonly kind: 'examine-metadata'; readonly address: MetadataAddress };

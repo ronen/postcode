@@ -252,8 +252,8 @@ export class ContributionLedger {
   }
 
   checkSupport(handle: ProductionHandle) { this.#journal.checkSupport(handle); }
-  checkDelivery(handle: ProductionHandle, entry: AssociationAddress, support = true) {
-    if (this.maintained && handle.invocation) return this.#journal.checkEntry(handle, entry, support);
+  checkDelivery(handle: ProductionHandle, entry: AssociationAddress, support: boolean, members: readonly Member[]) {
+    if (this.maintained && handle.invocation) return this.#journal.checkEntry(handle, entry, support, members);
   }
 
   attribution(entry: AssociationAddress) {
@@ -1384,7 +1384,12 @@ export class ContributionLedger {
         const declarations = owner.declarations.map(change => {
           if (change.operation === 'withdraw' || change.target.kind !== 'result' || change.target.result !== origin.result) return change;
           linked = true;
-          const next = { ...change, members: [...change.members, { kind: 'association' as const, association: current! }] };
+          const link = { kind: 'association' as const, association: current! };
+          const withBrief = (members: readonly Member[]) => members.some(value => memberKey(value) === memberKey(link))
+            ? members : [...members, link];
+          const next = { ...change, members: withBrief(change.members),
+            ...(change.interpretations ? { interpretations: change.interpretations.map(reading =>
+              ({ ...reading, members: withBrief(reading.members) })) } : {}) };
           stagedDeclarations.set(addressKey({ investigram: owner.id, declaration: change.key }), next);
           return next;
         });

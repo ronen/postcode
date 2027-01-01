@@ -1591,3 +1591,90 @@ test('history includes failures without reports and preserves earlier pages acro
   assert.ok(reader.deliveries.every(delivery => delivery.purposes[0] === 'guidance'));
   ledger.abandon(reader, 'History checked');
 });
+
+function interpretedAnswer(shared: boolean) {
+  const state = setup();
+  const detail = { kind: 'item', item: { investigram: { local: 'work' }, item: 'detail' } } as const;
+  const first = submit(state.ledger, agentic(), [{ key: 'work', qualification: caveat,
+    items: [{ key: 'account', type: 'prose', body: { text: 'Requests wait.' } },
+      { key: 'detail', type: 'prose', body: { text: 'Requests may time out.' } }],
+    declarations: [{ key: 'answer', operation: 'add', target: state.target, grounds,
+      members: shared ? [account] : [account, detail], interpretations: [
+        { key: 'a', members: [account], grounds: 'Normal operation.', limitations: ['Default settings.'] },
+        { key: 'b', members: [shared ? account : detail], grounds: 'Alternative explanation.', limitations: ['Deadline configured.'] },
+      ] }] }], { invocation: state.invocation });
+  return { ...state, entry: first.use('work', 'answer'), detail: first.item('work', 'detail') };
+}
+
+test('guidance and excerpts cannot complete supporting coverage of an answer', () => {
+  const { ledger, entry, detail } = interpretedAnswer(false);
+  const peer = ledger.invoke(request('peer')).invocation;
+  const handle = ledger.begin({ invocation: peer.id, producer: agentic('peer') });
+  const work: SubmittedInvestigram = { key: 'work', qualification: caveat, declarations: [
+    { key: 'answer', operation: 'add', target: { kind: 'result', result: peer.result }, grounds,
+      members: [{ kind: 'association', association: entry }] },
+  ] };
+  const assessment = assess(handle, [work], grounds.text);
+  const publish = () => ledger.accept([{ production: handle, contribution: { investigrams: [work], assessment } }]);
+  const first = handle.association(entry, { interpretation: 'a', content: true });
+  assert.ok(!first.assessment!.citations.some(value => 'item' in value.target && value.target.item === 'detail'));
+  handle.forPurposes(['guidance'], () => handle.association(entry, { interpretation: 'b', content: true }));
+  assert.throws(publish, /whole answer/);
+  handle.member(entry, detail, { interpretation: 'b', excerptCharacters: 1 });
+  assert.throws(publish, /whole answer/);
+  handle.member(entry, detail, { interpretation: 'b' });
+  publish();
+  assert.equal(ledger.designations(peer.result).length, 1);
+});
+
+for (const shared of [true, false]) {
+  test('adopting an answer requires supporting receipts for all readings and members, shared=' + shared, async () => {
+    for (const mode of ['one', 'both', 'whole', 'grounds']) {
+      const state = interpretedAnswer(shared);
+      const { ledger, entry } = state;
+      const execution = await peerDialog(state, (input, turn) => {
+        if (turn === 1) {
+          const read = { kind: 'entry', entry, content: mode !== 'grounds' };
+          return { kind: 'tools', requests: mode === 'whole' || mode === 'grounds' ? [read]
+            : (mode === 'both' ? ['a', 'b'] : ['a']).map(interpretation => ({ ...read, interpretation })) };
+        }
+        const value = input.responses[0]!;
+        assert.equal(value.tool, 'contribution');
+        assert.deepEqual(value.purposes, ['support']);
+        if (mode === 'one') {
+          assert.deepEqual((value.value as { omittedInterpretations: string[] }).omittedInterpretations, ['b']);
+          assert.doesNotMatch(JSON.stringify(value), /Alternative explanation|Deadline configured|Requests may time out/);
+        }
+        const result = input.request.result;
+        return { kind: 'submit', contribution: { investigrams: [{ key: 'endorse', qualification: caveat,
+          declarations: [{ key: 'answer', operation: 'add', target: { kind: 'result', result }, grounds,
+            members: [{ kind: 'association', association: entry }] }] }],
+          assessment: { previous: null, acknowledged: true, values: [{ target: { informand: result, attribute: 'answers' },
+            scope: 'Requests', confirm: [], grounds: grounds.text, limitations: [] }] } } };
+      });
+      const accepted = mode === 'both' || mode === 'whole';
+      const peer = ledger.invoke(request('peer')).result.id;
+      assert.equal(ledger.designations(peer).length, Number(accepted), JSON.stringify(execution.outcome));
+      assert.equal(!!ledger.assessment(peer), accepted);
+      if (!accepted) assert.match(JSON.stringify(execution.outcome), /whole answer/);
+    }
+  });
+
+  test('advisory receipts separate omitted interpretations from omitted items, shared=' + shared, () => {
+    const { ledger, entry, detail } = interpretedAnswer(shared);
+    const peer = ledger.begin({ invocation: ledger.invoke(request('peer')).invocation.id, producer: agentic() });
+    const read = (interpretation: string) => peer.forPurposes(['guidance'], () =>
+      peer.association(entry, { interpretation, content: true }));
+    read('a');
+    const advise = (grounds: string) => ledger.advise(peer, { target: entry, grounds }).advisory.receipt!;
+    const partial = advise('Check the default settings.');
+    assert.deepEqual(partial.omittedInterpretations, [{ entry, interpretation: 'b' }]);
+    assert.deepEqual(partial.omittedMembers, shared ? [] : [{ entry, member: { kind: 'item', item: detail } }]);
+    read('b');
+    const complete = advise('Compare the two explanations.');
+    assert.deepEqual(complete.omittedInterpretations, []);
+    assert.deepEqual(complete.omittedMembers, []);
+    assert.equal(partial.omittedInterpretations.length, 1);
+    ledger.abandon(peer, 'Comparison complete');
+  });
+}

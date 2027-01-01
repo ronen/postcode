@@ -630,3 +630,28 @@ test('hosted Book descriptions and options preserve exact interpretation keys wh
     { kind: 'submit', contribution: { investigrams: [owner(subject, [description])] } });
   codec.close();
 });
+
+test('reverse discovery uses the same scoped Entity handle on both sides of a match', () => {
+  const codec = contributionProtocol.codec();
+  const value = { target: entity, matches: [{ investigram, item: 'claim', target: entity }] };
+  const response = codec.message({ ...input, responses: [{ tool: 'contribution', kind: 'references', value }] });
+  const page = (response.responses as { value: typeof value }[])[0]!.value;
+  assert.ok(!JSON.stringify(page).includes(session));
+  assert.equal(page.target, page.matches[0]!.target);
+  const requests = (referent: string) => [{ kind: 'references', referent }];
+  assert.deepEqual(codec.tools({ requests: requests(page.target) }), { kind: 'tools', requests: requests(entity) });
+  codec.close();
+});
+
+test('hosted tools advertise reverse discovery in both catalogues and reserve assessment tools for maintenance', () => {
+  for (const domain of ['architecture', 'book'] as const) for (const maintained of [true, false]) {
+    const tools = contributionProtocol.functions({ ...input, domain, ...(maintained ? { maintained: true as const } : {}) });
+    const information = tools.find(tool => tool.name === 'request_information')!;
+    assert.match(information.description!, /"references"/);
+    for (const kind of ['history', 'assessment', 'advise', 'continue-review', 'advisory-history', 'reports', 'execution-report']) {
+      assert.equal(information.description!.includes(JSON.stringify(kind)), maintained, kind);
+    }
+    const submission = tools.find(tool => tool.name === 'submit_contribution')!;
+    assert.equal(Object.hasOwn((submission.parameters as { properties: object }).properties, 'assessment'), maintained);
+  }
+});

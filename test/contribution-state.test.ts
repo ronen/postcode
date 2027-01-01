@@ -135,6 +135,16 @@ test('an explicit state-diagram request is fulfilled only by state-model content
   assert.throws(() => answer('empty', 'state-model', { ...model, states: [], transitions: [], initial: { kind: 'unknown' } }), /no states/);
   assert.deepEqual(store.designations(result.id).map(entry => entry.address), [structured]);
   assert.equal(assessFulfillment(store, stateDiagramContract, result.id).status, 'fulfilled');
+
+  const mixed = store.invoke({ ...store.invocation(result.origin).request, resultContract: null }).result;
+  store.accept([{ production: store.begin({ producer: agent }), contribution: { investigrams: [{
+    key: 'mixed', qualification: caveat,
+    items: [{ key: 'model', type: 'state-model', body: model }, { key: 'plain', type: 'statelessness', body: negative }],
+    declarations: [{ key: 'answer', operation: 'add', target: { kind: 'result', result: mixed.id },
+      members: ['model', 'plain'].map(item => ({ kind: 'item' as const, item: { investigram: { local: 'mixed' }, item } })) }],
+  }] } }]);
+  assert.equal(assessFulfillment(store, stateDiagramContract, mixed.id).status, 'fulfilled');
+  assert.equal(assessFulfillment(store, stateBehaviorContract, mixed.id).status, 'unfulfilled');
 });
 
 test('several self-transitions on one state are drawn as distinct nested loops with separate captions', () => {

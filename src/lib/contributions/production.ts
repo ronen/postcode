@@ -1,3 +1,4 @@
+import { omittedInterpretations } from './entry-receipts.js';
 import { isBookSurvey } from './book-assessment.js';
 import type { Referent } from './referents.js';
 import { AcquisitionPages, catalogueDefinition, type HistoryScope, type HistoryEntry, type InventoryCoverage, type PageRequest, type PartRequest } from './acquisition.js';
@@ -113,6 +114,7 @@ export interface DeliveredAssociation {
   /** Member content actually delivered; other members remain references only. */
   readonly content: readonly DeliveredItem[];
   readonly withheld: readonly string[];
+  readonly omittedInterpretations?: readonly string[];
   readonly undeliveredMembers: readonly AssociationAddress[];
 }
 export interface DeliveredInventory {
@@ -422,16 +424,16 @@ export class ProductionHandle {
    * qualification, standing and every displacement already accepted. Content of an exact
    * use never arrives without that context.
    */
-  member(route: AssociationAddress, address: ItemAddress, options: { readonly excerptCharacters?: number; readonly component?: string } = {}):
+  member(route: AssociationAddress, address: ItemAddress, options: { readonly interpretation?: string; readonly excerptCharacters?: number; readonly component?: string } = {}):
   { readonly association: DeliveredAssociation; readonly item: DeliveredItem } {
     this.#bound(options.excerptCharacters);
-    if (!this.#ledger.association(route).declaration.members.some(member => member.kind === 'item'
-      && member.item.investigram === address.investigram && member.item.item === address.item)) throw new InvalidAcquisition('Item is not a member of the stated entry.');
     this.#access(this.#ledger.item(address).domain);
     // A failed item selection must also discard the entry and any displacement grounds.
     return this.#atomic(() => {
       const first = this.#deliveries.length;
-      const association = this.association(route);
+      const association = this.association(route, options.interpretation === undefined ? {} : { interpretation: options.interpretation });
+      if (!association.declaration.members.some(member => member.kind === 'item'
+        && member.item.investigram === address.investigram && member.item.item === address.item)) throw new InvalidAcquisition('Item is not a member of the stated entry.');
       const item = this.#item(address, { investigram: route.investigram, declaration: route.declaration }, options.excerptCharacters, options.component);
       if (association.assessment) this.#entryEnds.set(this.#deliveries[first]!, this.#deliveries.at(-1)!);
       return { association, item };
@@ -472,7 +474,7 @@ export class ProductionHandle {
     const first = this.#deliveries.length;
     const support = this.#purposes.includes('support');
     const assessment = support || this.#purposes.includes('fixed-examination') || this.#purposes.includes('guidance')
-      ? this.#ledger.checkDelivery(this, address, support) : undefined;
+      ? this.#ledger.checkDelivery(this, address, support, declaration.members) : undefined;
     this.#record({ kind: 'association', position: this.#ledger.position, association: address, disclosed, ...(reading ? { interpretation: reading.key } : {}),
       ...(assessment ? { assessment: assessment.id } : {}),
       causes: changes([...status.membership, ...status.producing]) });
@@ -482,6 +484,7 @@ export class ProductionHandle {
     return { address, declaration, ...(assessment ? { assessment } : {}), ...(this.#ledger.maintained ? { maintainer: this.#ledger.entryAttribute(address).maintainer! } : {}),
       question: declaration.target.kind === 'result' ? originatingQuestion(this.#ledger, this.#ledger.result(declaration.target.result).origin) : null, owner, status, displacements, content,
       withheld: withheldCount ? [`${withheldCount} book-domain change or cause details withheld.`] : [],
+      ...(reading ? { omittedInterpretations: omittedInterpretations(originalDeclaration, new Set([reading.key])) } : {}),
       undeliveredMembers: declaration.members.flatMap(member => member.kind === 'association' ? [member.association] : []) };
   }
 

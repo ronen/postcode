@@ -1,5 +1,6 @@
+import { entryReceipts, missingSelection } from './entry-receipts.js';
 import type { AssociationAddress, AssociationDeclaration, Delivery } from './model.js';
-import { addressKey, itemKey, InvalidContribution } from './model.js';
+import { addressKey, InvalidContribution } from './model.js';
 import { list, record, text } from './catalog.js';
 import type { ContentTypeContract, ReferenceResolver } from './catalog.js';
 
@@ -26,23 +27,9 @@ export function checkDescribedReading(reading: DescribedReading, deliveries: rea
   const root = entry(reading.entry);
   const chosen = root.interpretations?.find(value => value.key === reading.interpretation);
   if (!chosen) throw new InvalidContribution('Unknown interpretation in Book description.');
-  const queue = [reading.entry], seen = new Set<string>();
-  for (const address of queue) {
-    const key = addressKey(address);
-    if (seen.has(key)) continue;
-    seen.add(key);
-    const selected = address === reading.entry ? chosen : null;
-    const received = deliveries.some(value => value.kind === 'association' && addressKey(value.association) === key
-      && (value.interpretation === undefined || value.interpretation === selected?.key));
-    if (!received) throw new InvalidContribution('Examine the selected interpretation before describing it.');
-    for (const member of (selected ?? entry(address)).members) {
-      if (member.kind === 'association') queue.push(member.association);
-      else if (!deliveries.some(value => value.kind === 'item' && value.route && addressKey(value.route) === key
-        && itemKey(value.item) === itemKey(member.item) && !value.component && value.coverage === 'complete')) {
-        throw new InvalidContribution('Examine the complete selected members before describing an interpretation.');
-      }
-    }
-  }
+  const missing = missingSelection(entryReceipts(deliveries), reading.entry, entry, reading.interpretation);
+  if (missing === 'entry') throw new InvalidContribution('Examine the selected interpretation before describing it.');
+  if (missing) throw new InvalidContribution('Examine the complete selected members before describing an interpretation.');
 }
 
 const descriptionsAndAssignments: readonly ContentTypeContract[] = [

@@ -1,4 +1,4 @@
-/** Focused dialog @14 context regression, also supported by @15–51 classification/delivery.
+/** Focused dialog @14 context regression, also supported by @15–52 classification/delivery.
  * Controlled setup, then unchanged production invocation.
  * node scripts/structured-accounts/run-dialog14-trial.mjs spec.json [--offline]
  * Spec: { id, project: absolute tsconfig, output: new absolute directory, budget: request ledger }.
@@ -17,7 +17,7 @@ import { requestBudget } from '../module-investigation/request-budget.mjs';
 const spec = JSON.parse(readFileSync(process.argv[2], 'utf8'));
 const offline = process.argv.includes('--offline');
 for (const field of ['id', 'project', 'output', 'budget']) assert.ok(typeof spec[field] === 'string' && spec[field]);
-assert.ok(Array.from({ length: 51 - 14 + 1 }, (_, index) => 'postcode/contribution-dialog@' + (14 + index)).includes(methods.contributionDialog));
+assert.ok(Array.from({ length: 52 - 14 + 1 }, (_, index) => 'postcode/contribution-dialog@' + (14 + index)).includes(methods.contributionDialog));
 mkdirSync(spec.output, { recursive: false, mode: 0o700 });
 const save = (name, value) => writeFileSync(path.join(spec.output, name), JSON.stringify(value, null, 2) + '\n', { mode: 0o600 });
 const append = (name, value) => appendFileSync(path.join(spec.output, name), JSON.stringify(value) + '\n', { mode: 0o600 });

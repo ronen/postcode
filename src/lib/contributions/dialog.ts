@@ -72,7 +72,7 @@ export type ContributionTool =
   | { readonly kind: 'entry' | 'review-entry'; readonly entry: AssociationAddress; readonly interpretation?: string; readonly content?: boolean }
   | { readonly kind: 'declaration'; readonly declaration: DeclarationAddress }
   | { readonly kind: 'item'; readonly item: ItemAddress; readonly excerptCharacters?: number }
-  | { readonly kind: 'member' | 'review-member' | 'examine-member'; readonly entry: AssociationAddress; readonly item: ItemAddress; readonly excerptCharacters?: number }
+  | { readonly kind: 'member' | 'review-member' | 'examine-member'; readonly interpretation?: string; readonly entry: AssociationAddress; readonly item: ItemAddress; readonly excerptCharacters?: number }
   | { readonly kind: 'contribution'; readonly investigram: InvestigramId }
   | { readonly kind: 'designations'; readonly result: QueryResultId; readonly content?: boolean }
   | { readonly kind: 'metadata'; readonly address: MetadataAddress }
@@ -113,6 +113,7 @@ export type ChangeNotice = (ReturnType<ProductionHandle['notifyEstablishment']> 
   readonly establishes: AssociationAddress | null;
 } | { readonly change: import('./discovery.js').RegistrationAddress; readonly operation: 'register'; readonly event: import('./discovery.js').RegistrationEvent }) & NoticeRoutes | import('./model.js').RestrictedConcernNotice;
 export interface DialogInput {
+  readonly maintained?: true;
   readonly refreshes?: ReturnType<ContributionLedger['refreshSupport']>;
   readonly reviewPage?: import('./model.js').ReviewPage;
   readonly reviewContinuation?: number;
@@ -380,6 +381,7 @@ export async function conductDialog(options: DialogOptions): Promise<DialogExecu
   const fixedOwners = new Set<InvestigramId>();
   const fixedEntries = new Set<string>(), fixedRoutes = new Set<string>(), fixedItems = new Set<string>();
   const fixedMembers = new Set<string>();
+  const fixedReadings = new Map<string, Set<string>>();
   const memberKey = (entry: AssociationAddress, item: ItemAddress) => canonical([addressKey(entry), itemKey(item)]);
   const examine = (entry: AssociationAddress) => {
     fixedEntries.add(addressKey(entry));
@@ -396,19 +398,27 @@ export async function conductDialog(options: DialogOptions): Promise<DialogExecu
     startupLimit?: number): DialogResponse => {
     startupAcquisition();
     const work = options.work?.evidence({ kind: 'contribution', request: tool }, attempt), start = handle.checkpoint();
-    let purposes: readonly DeliveryPurpose[] = ledger.maintained && (['references', 'history', 'advisory-history', 'reports', 'execution-report', 'advise', 'establish-account-node', 'establish-brief',
+    let purposes: readonly DeliveryPurpose[] = tool.kind === 'references' || ledger.maintained && (['history', 'advisory-history', 'reports', 'execution-report', 'advise', 'establish-account-node', 'establish-brief',
       'register-inquiry', 'discovery', 'attribute-catalogue', 'entity-context', 'report-source', 'metadata'].includes(tool.kind) || startup && isBookSurvey(operation.id)) ? ['guidance']
       : tool.kind === 'review-inventory' || tool.kind === 'review-entry' || tool.kind === 'review-member' ? ['historical-review']
       : tool.kind.startsWith('examine-') ? ['fixed-examination'] : roles;
     const fixedWhole = tool.kind === 'contribution' && purposes.includes('fixed-examination') ? tool.investigram : undefined;
     const acquire = (): DialogResponse => {
+      let interpretation = 'interpretation' in tool ? tool.interpretation : undefined;
+      if ((tool.kind === 'examine-entry' || tool.kind === 'examine-member') && !fixedEntries.has(addressKey(tool.entry))) {
+        const selected = fixedReadings.get(addressKey(tool.entry));
+        if (selected?.size === 1) interpretation ??= selected.values().next().value;
+        if (selected ? !interpretation || !selected.has(interpretation) : interpretation !== undefined) {
+          throw new InvalidAcquisition('Specify an interpretation from the fixed selection');
+        }
+      }
       const origin = tool.kind === 'examine-definition' ? ledger.visibleAttribute(tool.informand, tool.attribute, handle.domain)?.origin : undefined;
       if (tool.kind === 'examine-parts' && !fixedOwners.has(tool.investigram)
         || tool.kind === 'examine-metadata' && !fixedOwners.has(tool.address.investigram)
         || tool.kind === 'examine-declaration' && !fixedOwners.has(tool.declaration.investigram)
         || tool.kind === 'examine-definition' && (origin?.kind !== 'dynamic' || !fixedOwners.has(origin.owner))
-        || tool.kind === 'examine-entry' && !fixedEntries.has(addressKey(tool.entry)) && (tool.content || !fixedRoutes.has(addressKey(tool.entry)))
-        || tool.kind === 'examine-member' && !fixedEntries.has(addressKey(tool.entry)) && !fixedMembers.has(memberKey(tool.entry, tool.item))
+        || tool.kind === 'examine-entry' && !fixedEntries.has(addressKey(tool.entry)) && !fixedReadings.has(addressKey(tool.entry)) && (tool.content || !fixedRoutes.has(addressKey(tool.entry)))
+        || tool.kind === 'examine-member' && !fixedEntries.has(addressKey(tool.entry)) && !fixedReadings.has(addressKey(tool.entry)) && !fixedMembers.has(memberKey(tool.entry, tool.item))
         || tool.kind === 'examine-item' && !fixedItems.has(itemKey(tool.item))) {
         throw new InvalidAcquisition('The selection is outside the fixed object of examination');
       }
@@ -463,7 +473,8 @@ export async function conductDialog(options: DialogOptions): Promise<DialogExecu
         return wrap(fits(registered) ? registered : { advisory: { id, recipient }, disposition: registered.disposition });
       }
       if (tool.kind === 'examine-parts') return partResponse(handle.parts(tool.investigram, tool), wrap);
-      const selection = { ...(component ? { component } : {}),
+      const reading = interpretation === undefined ? {} : { interpretation };
+      const selection = { ...reading, ...(component ? { component } : {}),
         ...('excerptCharacters' in tool && tool.excerptCharacters !== undefined ? { excerptCharacters: tool.excerptCharacters } : {}) };
       const value = tool.kind === 'report-source' ? ledger.reportSource(handle.domain, tool.report)
         : tool.kind === 'reports' ? ledger.reports(handle.domain, tool.selection)
@@ -478,7 +489,7 @@ export async function conductDialog(options: DialogOptions): Promise<DialogExecu
         : tool.kind === 'definition' || tool.kind === 'examine-definition' ? handle.definition(tool.informand, tool.attribute)
         : tool.kind === 'review-inventory' ? handle.inventory({ kind: 'result', result: invocation.result }, 'all-history', tool, fits)
         : tool.kind === 'inventory' ? handle.inventory(tool.scope, tool.inventory, tool, fits)
-        : tool.kind === 'entry' || tool.kind === 'review-entry' || tool.kind === 'examine-entry' ? handle.association(tool.entry, { content: tool.content === true, ...('interpretation' in tool ? { interpretation: tool.interpretation } : {}) })
+        : tool.kind === 'entry' || tool.kind === 'review-entry' || tool.kind === 'examine-entry' ? handle.association(tool.entry, { content: tool.content === true, ...reading })
         : tool.kind === 'declaration' || tool.kind === 'examine-declaration' ? handle.declaration(tool.declaration)
         : tool.kind === 'item' || tool.kind === 'examine-item' ? handle.item(tool.item, selection)
         : tool.kind === 'member' || tool.kind === 'review-member' || tool.kind === 'examine-member' ? handle.member(tool.entry, tool.item, selection)
@@ -604,7 +615,7 @@ export async function conductDialog(options: DialogOptions): Promise<DialogExecu
           && (tool.continuation === undefined || text(tool.continuation));
         break;
       }
-      case 'references': valid = ledger.maintained && !!tool.referent && (tool.continuation === undefined || text(tool.continuation)); break;
+      case 'references': valid = !!tool.referent && (tool.continuation === undefined || text(tool.continuation)); break;
       case 'entity-context': case 'referents': valid = text(tool.entity); break;
       // The production boundary validates the exact inventory scope and mode before recording anything.
       case 'inventory': {
@@ -616,10 +627,11 @@ export async function conductDialog(options: DialogOptions): Promise<DialogExecu
       }
       case 'review-inventory': valid = text(tool.continuation); break;
       case 'entry': case 'review-entry': case 'examine-entry': valid = address(tool.entry, 'declaration') && content
-        && (tool.interpretation === undefined || tool.kind !== 'examine-entry' && text(tool.interpretation)); break;
+        && (tool.interpretation === undefined || text(tool.interpretation)); break;
       case 'declaration': case 'examine-declaration': valid = address(tool.declaration, 'declaration'); break;
       case 'item': case 'examine-item': valid = address(tool.item, 'item') && excerpt; break;
-      case 'member': case 'review-member': case 'examine-member': valid = address(tool.entry, 'declaration') && address(tool.item, 'item') && excerpt; break;
+      case 'member': case 'review-member': case 'examine-member': valid = address(tool.entry, 'declaration') && address(tool.item, 'item') && excerpt
+        && (tool.interpretation === undefined || text(tool.interpretation)); break;
       case 'contribution': case 'examine-parts': valid = text(tool.investigram); break;
       case 'designations': valid = text(tool.result) && content; break;
       case 'metadata': case 'examine-metadata': valid = address(tool.address, 'key') && ['option', 'illustration'].includes((tool.address as MetadataAddress).metadata); break;
@@ -703,11 +715,11 @@ export async function conductDialog(options: DialogOptions): Promise<DialogExecu
         if (subject.interpretation === undefined) examine(subject.association);
         else {
           const reading = ledger.association(subject.association).declaration.interpretations!.find(value => value.key === subject.interpretation)!;
-          fixedRoutes.add(addressKey(subject.association));
-          for (const member of reading.members) {
-            if (member.kind === 'item') fixedMembers.add(memberKey(subject.association, member.item));
-            else examine(member.association);
-          }
+          const key = addressKey(subject.association);
+          const selected = fixedReadings.get(key) ?? new Set<string>();
+          selected.add(reading.key);
+          fixedReadings.set(key, selected);
+          for (const member of reading.members) if (member.kind === 'association') examine(member.association);
         }
       }
       include(subject, subject.kind === 'content' || subject.kind === 'designation' || subject.kind === 'investigram'
@@ -876,7 +888,7 @@ export async function conductDialog(options: DialogOptions): Promise<DialogExecu
       if (refreshes.some(update => volume(update) > responseCharacters)) throw new LimitStop('Replacement support exceeds the delivery bound.');
       const input: DialogInput = freezeOwned(structuredClone({ attempt, domain: invocation.domain, instructions, responses, notices,
         ...(refreshes.length ? { refreshes } : {}),
-        ...(ledger.maintained ? ledger.reviewUpdate(handle, reviewOffset, pageEncoder(conversation)) : {}),
+        ...(ledger.maintained ? { maintained: true as const, ...ledger.reviewUpdate(handle, reviewOffset, pageEncoder(conversation)) } : {}),
         request: { invocation: invocation.id, result: invocation.result, operation: operation.id, fresh, subjects, context: invocation.request.context,
           parameters: invocation.request.parameters, resultContract: invocation.request.resultContract,
           ...(invocation.request.option ? { option: invocation.request.option } : {}) },

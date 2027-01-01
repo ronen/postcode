@@ -9,7 +9,7 @@ import { hostedAgent } from './adapter.js';
 import type { OpenAIExchange, WireProtocol } from './adapter.js';
 import { InvestigatorReferences } from './references.js';
 
-export const contributionWireProtocol = 'postcode/contribution-dialog-wire@26';
+export const contributionWireProtocol = 'postcode/contribution-dialog-wire@27';
 
 /**
  * Reference positions of the contribution dialog. A string at one of these keys is an exact
@@ -17,7 +17,7 @@ export const contributionWireProtocol = 'postcode/contribution-dialog-wire@26';
  * Everything else is literal: names, local keys, prose, labels, qualification text and scope
  * descriptions are never searched or substituted, even when they contain an identity.
  */
-const referenceKeys = new Set(['session', 'informand', 'owner', 'from', 'introducedBy', 'entity', 'investigram', 'production', 'result', 'invocation', 'attempt', 'record', 'moduleRecord', 'referent', 'claim',
+const referenceKeys = new Set(['session', 'informand', 'owner', 'from', 'introducedBy', 'entity', 'investigram', 'production', 'result', 'invocation', 'attempt', 'record', 'moduleRecord', 'target', 'referent', 'claim',
   'referents', 'evidence', 'contexts', 'exports', 'subject', 'cursor', 'object', 'endpoint', 'other', 'endpoints', 'tag', 'identity', 'population', 'next', 'continuation', 'registration',
   'inquiry', 'maintainer', 'recipient', 'assessment', 'previous', 'evaluation', 'advisory', 'report', 'after', 'focus',
   'unassessed', 'broader', 'narrower', 'broaderAssessment', 'narrowerAssessment', 'applicable', 'current', 'path']);
@@ -87,7 +87,7 @@ const content = { type: 'object', additionalProperties: false, required: ['inves
 const use = { type: 'object', additionalProperties: false, required: ['investigram', 'declaration'], properties: { investigram: reference, declaration: { type: 'string' } } };
 
 /** Entity references and introduction are determined by the resolved producing Domain. */
-function functionsForDomain(domain: DialogInput['domain']): FunctionTool[] {
+function functionsForDomain(domain: DialogInput['domain'], maintained = false): FunctionTool[] {
   const entity = domain === 'architecture' ? reference : exact;
   const attribute = { type: 'object', additionalProperties: false, required: ['key', 'entity', 'type', 'label', 'meaning'], properties: {
     key: { type: 'string' }, entity, type: { enum: ['concern', 'collection'] }, label: { type: 'string' }, meaning: { type: 'string' },
@@ -160,11 +160,15 @@ function functionsForDomain(domain: DialogInput['domain']): FunctionTool[] {
   return [
     { type: 'function', name: 'request_information', strict: false,
       description: [
-        'When review is supplied, read all definitions, prior values and advisories. For paged review request {kind:"continue-review",continuation:next} alone until complete.',
-        'Use {kind:"assessment",target} with {informand,attribute} for an entire judgment or {investigram,declaration} for one entry. Check purposes for evidence eligibility. Guidance can inform advice. Only supporting acquisitions can justify publication.',
-        'Use {kind:"history",scope:{kind:"executions",inquiry}} for terminal attempts or scope:{kind:"assessments",entry} for the assessments containing that use. Discover explicit mentions via {kind:"references",referent,match:"exact"}. For an entry or designation "inclusive" adds members and components. Both tools give guidance. Page with limit and continuation using next.',
-        'Before raising an objection inspect {kind:"advisory-history",inquiry,after?,limit?}. Supply the previous next as after. Use {kind:"advise",advice:{target,grounds,proposal?}} after receiving the target. Evaluation can include advice. Registration survives refusal or stopping. Wait for delivery before acting.',
-        'Use {kind:"execution-report",report} for {kind:"work-note",text}, {kind:"source-relevance",acquisition,explanation} or survey progress {kind:"book-survey",territory,perspectives,limitations,acquisitions}. Use {kind:"reports",selection:{inquiry?,production?,kind?,after?,through?,limit?}} and {kind:"report-source",report:id}.',
+        ...(maintained ? [
+          'When review is supplied, read all definitions, prior values and advisories. For paged review request {kind:"continue-review",continuation:next} alone until complete.',
+          'Use {kind:"assessment",target} with {informand,attribute} for an entire judgment or {investigram,declaration} for one entry. Check purposes for evidence eligibility. Guidance can inform advice. Only supporting acquisitions can justify publication.',
+          'Use {kind:"history",scope:{kind:"executions",inquiry}} for terminal attempts or scope:{kind:"assessments",entry} for the assessments containing that use. History gives guidance. Page with limit and continuation using next.',
+          'Before raising an objection inspect {kind:"advisory-history",inquiry,after?,limit?}. Supply the previous next as after. Use {kind:"advise",advice:{target,grounds,proposal?}} after receiving the target. Evaluation can include advice. Registration survives refusal or stopping. Wait for delivery before acting.',
+          'Use {kind:"execution-report",report} for {kind:"work-note",text}, {kind:"source-relevance",acquisition,explanation} or survey progress {kind:"book-survey",territory,perspectives,limitations,acquisitions}. Use {kind:"reports",selection:{inquiry?,production?,kind?,after?,through?,limit?}} and {kind:"report-source",report:id}.',
+        ] : []),
+        'Discover explicit mentions via {kind:"references",referent,match:"exact"}. For an entry or designation "inclusive" adds members and components. These are guidance only. Page with limit and continuation using next.',
+        'For one reading supply interpretation with entry or member, including on examine-entry and examine-member. Check omittedInterpretations. To adopt a whole answer acquire every reading and its complete members as support.',
         'Request qualified information. Results correspond to requests in order. Use exact supplied handles, never paths or names.',
         'Program evidence, by record handle: { kind: "orientation", subject?: group } gives a bounded configured-module hierarchy; navigate with orientation(group). { kind: "modules" | "organization" }, or { kind: "inspect" | "exports" | "dependencies" | "dependents" | "membership" | "group" | "source", subject }. Follow page.next by repeating the request with cursor.',
         'Retained analysis by exact identity. Use { kind: "entity-context", entity } or { kind: "attribute-catalogue", informand } for an Entity, result or accessible book object. Read { kind: "definition", informand, attribute } by exact key.',
@@ -182,8 +186,8 @@ function functionsForDomain(domain: DialogInput['domain']): FunctionTool[] {
           informand: exact, attribute: { type: 'string' }, entry: address('declaration'), interpretation: { type: 'string' }, declaration: address('declaration'), item: address('item'), content: { type: 'boolean' }, excerptCharacters: { type: 'integer', minimum: 0 },
           object: exact, continuation: { anyOf: [exact, { type: 'integer' }] }, limit: { type: 'integer' }, request: inquiry,
           referent, match: { enum: ['exact', 'inclusive'] },
-          inquiry: exact, target, advice, after: { anyOf: [exact, { type: 'integer' }] }, description: { type: 'string' },
-          selection: { type: 'object' }, report: { anyOf: [exact, { type: 'object' }] },
+          ...(maintained ? { inquiry: exact, target, advice, after: { anyOf: [exact, { type: 'integer' }] }, description: { type: 'string' },
+          selection: { type: 'object' }, report: { anyOf: [exact, { type: 'object' }] } } : {}),
           fresh: { type: 'boolean' }, production: exact, offset: { type: 'integer', minimum: 0 },
           inventory: { type: 'string', enum: ['current-only', 'all-history'] }, scope: { type: 'object' }, address: { type: 'object' } } } } } } },
     { type: 'function', name: 'submit_contribution', strict: false,
@@ -192,7 +196,7 @@ function functionsForDomain(domain: DialogInput['domain']): FunctionTool[] {
         continue: { type: 'boolean', description: 'Only an organizing investigation may set true to retain this atomic submission and continue the same conversation. Omit or set false for the final submission.' },
         inquiries: { type: 'array', items: { type: 'object', required: ['key', 'request'], properties: { key: { type: 'string' }, request: inquiry } } },
         investigrams: { type: 'array', description: contributionSubmissionGuidance, items: investigram },
-        assessment, advice: { type: 'array', items: { ...advice, properties: { ...advice.properties, tag: reference } } },
+        ...(maintained ? { assessment, advice: { type: 'array', items: { ...advice, properties: { ...advice.properties, tag: reference } } } } : {}),
         report: { type: 'object', additionalProperties: false, properties: { inability: { type: 'string' }, answer: { type: 'array', description: reportAnswerGuidance,
             items: { type: 'object', additionalProperties: false, required: ['investigram', 'declaration'], properties: {
               investigram: { ...reference, description: 'The retained investigram handle owning the answer designation, or { local: <investigram key in this submission> }. Never an invocation or Query result handle.' },
@@ -207,7 +211,7 @@ export const contributionFunctions = {
 
 /** The contribution dialog over the hosted transport, with its own structural reference translation. */
 export const contributionProtocol: WireProtocol<DialogInput, DialogReply> = {
-  functions: input => contributionFunctions[input.domain],
+  functions: input => input.maintained ? functionsForDomain(input.domain, true) : contributionFunctions[input.domain],
   requestFunction: 'request_information', submitFunction: 'submit_contribution',
   description: 'PostCode qualified information acquisition and explicit contribution submission', protocol: contributionWireProtocol,
   codec() {
@@ -270,7 +274,7 @@ export const contributionProtocol: WireProtocol<DialogInput, DialogReply> = {
       },
       message(input) {
         references.begin();
-        const { instructions, responses, attempt, domain, reviewPage, ...context } = input;
+        const { instructions, responses, attempt, domain, maintained, reviewPage, ...context } = input;
         const content = encode(context, '$') as Record<string, unknown>;
         if (reviewPage) {
           if (!pages) throw new Error('Missing prepared review');
