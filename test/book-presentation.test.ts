@@ -41,12 +41,12 @@ test('book answer rendering keeps recommendations distinct and discloses unsuppo
   const view = bookPresentation();
   const html = view.answer({ id: 'answer', fulfillment: 'fulfilled', support: { owners: [], changes: [], metadata: [] }, alternatives: [{
     designation: { investigram: 'owner', declaration: 'answer' }, grounds: { text: 'Answer grounds <unsafe>' }, qualification: null, ownerQualification: null, producing: [], membership: [], unmet: [],
-    items: [{ address: { investigram: 'owner', item: 'situation' }, type: 'page-situation', qualification: null, ownerQualification: null, body: {
-      status: 'limited', changes: [], coverage: 'Only selected contexts.', uncertainties: ['Unexamined alternatives.'], stoppingReason: 'Bound reached.',
-      tags: [{ tag: 'tag', grounds: 'Suggested perspective.' }], destinations: [], relationships: [] } },
+    items: [{ address: { investigram: 'owner', item: 'characterization' }, type: 'node-characterization', qualification: null, ownerQualification: null, body: {
+      summary: 'Only selected contexts.', grounds: ['Bound reached.'], uncertainties: ['Unexamined alternatives.'],
+      recommendations: ['Suggested perspective.'] } },
     { address: { investigram: 'owner', item: 'diagram' }, type: 'state-model', body: { source: 'MUST_NOT_RENDER' }, qualification: null, ownerQualification: null }],
-  }] }, 'Situation');
-  for (const value of ['Answer grounds &lt;unsafe&gt;', 'Suggested tags; not an assignment', 'Only selected contexts.', 'Unexamined alternatives.', 'Bound reached.', 'No candidate reported in the stated searched scope', 'has no rendering here']) assert.ok(html.includes(value), value);
+  }] }, 'Characterization');
+  for (const value of ['Answer grounds &lt;unsafe&gt;', 'Suggested perspective.', 'Only selected contexts.', 'Unexamined alternatives.', 'Bound reached.', 'has no rendering here']) assert.ok(html.includes(value), value);
   assert.ok(!html.includes('MUST_NOT_RENDER'));
 });
 

@@ -9,7 +9,7 @@ import { hostedAgent } from './adapter.js';
 import type { OpenAIExchange, WireProtocol } from './adapter.js';
 import { InvestigatorReferences } from './references.js';
 
-export const contributionWireProtocol = 'postcode/contribution-dialog-wire@29';
+export const contributionWireProtocol = 'postcode/contribution-dialog-wire@31';
 
 /**
  * Reference positions of the contribution dialog. A string at one of these keys is an exact
@@ -45,11 +45,6 @@ function translate(value: unknown, key: string, path: string, map: (value: strin
       'kind' in value && ['invocation', 'query-result', 'page-node', 'account-node', 'book-tag', 'book-relationship'].includes(String(value.kind)))) {
     const { id, ...rest } = value;
     return { ...translate(rest, key, path, map, special, direction, depth + 1) as object, id: typeof id === 'string' ? map(id, `${path}.id`) : id };
-  }
-  if ('operation' in value && value.operation === 'page-situation' && 'parameters' in value && value.parameters && typeof value.parameters === 'object') {
-    const { parameters, ...rest } = value;
-    return { ...translate(rest, key, path, map, special, direction, depth + 1) as object, parameters: { ...parameters,
-      ...('answers' in parameters ? { answers: translate(parameters.answers, 'answers', `${path}.parameters.answers`, map, special, direction, depth + 1) } : {}) } };
   }
   const replaced = special(value as Record<string, unknown>, path);
   if (replaced !== undefined) return replaced;
@@ -91,7 +86,7 @@ function functionsForDomain(domain: DialogInput['domain'], maintained = false): 
   const entity = domain === 'architecture' ? reference : exact;
   const attribute = { type: 'object', additionalProperties: false, required: ['key', 'entity', 'type', 'label', 'meaning'], properties: {
     key: { type: 'string' }, entity, type: { enum: ['concern', 'collection'] }, label: { type: 'string' }, meaning: { type: 'string' },
-    itemType: { type: 'string' }, acceptanceContract } };
+    itemType: { type: 'string' }, ...(!maintained ? { acceptanceContract } : {}) } };
   const member = { anyOf: [
     { type: 'object', additionalProperties: false, required: ['kind', 'item'], properties: { kind: { const: 'item' }, item: content } },
     { type: 'object', additionalProperties: false, required: ['kind', 'entry'], properties: { kind: { const: 'entry' }, entry: use } }] };
@@ -121,7 +116,7 @@ function functionsForDomain(domain: DialogInput['domain'], maintained = false): 
     previous: { anyOf: [exact, { type: 'null' }] }, acknowledged: { const: true }, reconsidered: { type: 'integer' },
     values: { type: 'array', items: { type: 'object', additionalProperties: false, required: ['target', 'confirm'], properties: {
       target: { anyOf: [binding, local] }, confirm: { type: 'array', items: address('declaration') },
-      scope: { type: 'string' }, grounds: { type: 'string' }, limitations: strings, reaffirm: { type: 'string' },
+      scope: { type: 'string' }, grounds: { type: 'string' }, limitations: strings, reaffirm: { type: 'string', description: 'Reason for keeping an unchanged value. When supplied, omit scope, grounds and limitations.' },
     } } },
     citations: { type: 'array', items: { type: 'object', additionalProperties: false, required: ['target', 'support', 'evidence'],
       properties: { target: { anyOf: [address('item'), address('declaration')] }, support: { type: 'array', items: address('item') }, evidence: strings } } },
@@ -130,23 +125,25 @@ function functionsForDomain(domain: DialogInput['domain'], maintained = false): 
   } };
   const investigram = { type: 'object', additionalProperties: false, required: ['key', 'qualification'], properties: {
     key: { type: 'string' }, qualification,
+    ...(maintained ? domain === 'book' ? { bookObjects: { type: 'array', items: { type: 'object',
+      additionalProperties: false, required: ['key', 'kind'], properties: { key: { type: 'string' }, kind: { const: 'book-tag' } } } } } : {} : {
     bookObjects: { type: 'array', items: { type: 'object', required: ['key', 'kind'], properties: {
       key: { type: 'string' }, kind: { type: 'string', enum: ['page-node', 'account-node', 'book-tag', 'book-relationship'] }, result: reference,
-      endpoints: { type: 'array', items: reference, minItems: 2, maxItems: 2 } } } },
+      endpoints: { type: 'array', items: reference, minItems: 2, maxItems: 2 } } } } }),
     ...(domain === 'architecture' ? { entities: { type: 'array', items: { type: 'object', additionalProperties: false, required: ['key', 'entityKind'], properties: { key: { type: 'string' }, entityKind: { type: 'string' } } } } } : {}),
     attributes: { type: 'array', items: attribute },
     referents: { type: 'array', items: referent },
     items: { type: 'array', items: { type: 'object', additionalProperties: false, required: ['key', 'type', 'body'], properties: {
       key: { type: 'string' }, type: { type: 'string' }, body: { type: 'object', description: 'Always an object; for prose { text }.' },
-      acceptanceContract, referents: { type: 'array', items: referent }, evidence: strings, support: { type: 'array', items: content }, qualification } } },
+      ...(!maintained ? { acceptanceContract } : {}), referents: { type: 'array', items: referent }, evidence: strings, support: { type: 'array', items: content }, qualification } } },
     declarations: { type: 'array', items: { type: 'object', additionalProperties: false, required: ['key', 'operation'], properties: {
       key: { type: 'string' }, operation: { type: 'string', enum: ['add', 'supersede', 'withdraw'] },
-      target: { type: 'object', description: '{ kind: "entity", entity, attribute: exact key or { local: key } } or { kind: "result", result }. Omitted for a withdrawal.' },
+      target: { type: 'object', description: '{ kind: "entity", entity, attribute: exact key or { local: key } } or { kind: "result", result } or { kind: "book-object", object, role }. Omitted for a withdrawal.' },
       interpretations: { type: 'array', minItems: 1, items: { type: 'object', additionalProperties: false,
         required: ['key', 'members', 'grounds', 'limitations'], properties: { key: { type: 'string' },
           members: { type: 'array', items: member, minItems: 1 }, grounds: { type: 'string' }, limitations: strings,
           options: strings, illustrations: strings } } },
-      acceptanceContract, members: { type: 'array', items: member }, displaces: { type: 'array', items: use }, grounds, qualification } } },
+      ...(!maintained ? { acceptanceContract } : {}), members: { type: 'array', items: member }, displaces: { type: 'array', items: use }, grounds, qualification } } },
     options: { type: 'array', items: { type: 'object', additionalProperties: false, required: ['key', 'meaning', 'request'], properties: {
       key: { type: 'string' }, meaning: { type: 'string' },
       request: { type: 'object', additionalProperties: false, required: ['operation', 'subjects'], properties: {
@@ -194,10 +191,11 @@ function functionsForDomain(domain: DialogInput['domain'], maintained = false): 
           inventory: { type: 'string', enum: ['current-only', 'all-history'] }, scope: { type: 'object' }, address: { type: 'object' } } } } } } },
     { type: 'function', name: 'submit_contribution', strict: false,
       description: 'Submit the complete contribution for atomic validation, in the shapes the instructions give. Copy supplied handles exactly; refer to content of this same submission with { investigram: { local: <key> }, item | declaration }. A rejected submission can be returned for bounded repair. Correct every proposed declaration and satisfy each designated result contract. Schema conformance establishes neither valid references nor truth.',
-      parameters: { type: 'object', additionalProperties: false, required: ['investigrams'], properties: {
+      parameters: { type: 'object', additionalProperties: false, required: maintained ? ['investigrams', 'assessment'] : ['investigrams'], properties: {
+        ...(!maintained ? {
         continue: { type: 'boolean', description: 'Only an organizing investigation may set true to retain this atomic submission and continue the same conversation. Omit or set false for the final submission.' },
-        inquiries: { type: 'array', items: { type: 'object', required: ['key', 'request'], properties: { key: { type: 'string' }, request: inquiry } } },
-        investigrams: { type: 'array', description: contributionSubmissionGuidance, items: investigram },
+        inquiries: { type: 'array', items: { type: 'object', required: ['key', 'request'], properties: { key: { type: 'string' }, request: inquiry } } } } : {}),
+        investigrams: { type: 'array', description: maintained ? 'One final publication by the maintaining inquiry. Supply an empty array for confirmation alone.' : contributionSubmissionGuidance, items: investigram },
         ...(maintained ? { assessment, advice: { type: 'array', items: { ...advice, properties: { ...advice.properties, tag: reference } } } } : {}),
         report: { type: 'object', additionalProperties: false, properties: { inability: { type: 'string' }, answer: { type: 'array', description: reportAnswerGuidance,
             items: { type: 'object', additionalProperties: false, required: ['investigram', 'declaration'], properties: {
@@ -225,11 +223,6 @@ export const contributionProtocol: WireProtocol<DialogInput, DialogReply> = {
       if (!body || typeof body !== 'object' || Array.isArray(body)) return { ...fields, body };
       const value = body as Record<string, unknown>;
       const reference = (value: unknown, at: string) => typeof value === 'string' ? map(value, at) : value;
-      if (object.type === 'page-situation') {
-        const mapped = { ...value };
-        for (const [field, key] of [['tags', 'tag'], ['destinations', 'page'], ['relationships', 'relationship']] as const) if (Array.isArray(value[field])) mapped[field] = value[field].map((entry: Record<string, unknown>, index: number) => ({ ...entry, [key]: reference(entry[key], `${path}.body.${field}[${index}].${key}`) }));
-        return { ...fields, body: mapped };
-      }
       const tagSelection = (selection: unknown, at: string) => translate(selection, '', at, map, () => undefined, encodeNative ? 'output' : 'input');
       if (object.type === 'book-description' && value.reading !== undefined) return { ...fields, body: { ...value,
         reading: tagSelection(value.reading, path + '.body.reading') } };

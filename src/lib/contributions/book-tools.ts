@@ -1,45 +1,34 @@
 import { parseInquiry } from './investigations.js';
 import type { ContributionLedger } from './ledger.js';
 import type { ProductionHandle } from './production.js';
-import { accountAuthoringGuidance, recommendationGuidance } from './book-accounts.js';
+import type { ContributionOperationCatalog } from './operations.js';
+import { isBookSurvey } from './book-assessment.js';
 
 /** External registration uses captured declarations and exact references, never inferred signatures. */
 export function registerBookInquiry(ledger: ContributionLedger, producer: ProductionHandle, input: unknown) {
   return ledger.registerInquiry(producer, parseInquiry(ledger, input));
 }
 
-export function bookDialogGuidance(ledger: ContributionLedger, producer: ProductionHandle, operations?: import('./operations.js').ContributionOperationCatalog): string {
-  if (!producer.invocation) return '';
-  const contract = ledger.investigation(ledger.invocation(producer.invocation).request.operation);
-  if (!contract?.authority) return '';
-  const acquisition = 'BOOK/ACCOUNT DISCOVERY: request_information accepts { kind: "discovery", scope, limit?, continuation? }. The questions scope investigation field is a literal declared operation NAME, e.g. "architectural-survey" or "organizing-focus", never an invocation, Query result, contribution or other handle. Scopes: { kind: "questions", investigation }, { kind: "book-objects", objectKind: "nodes" | "tags" }, { kind: "relationships", endpoint, other: node or null }, { kind: "nodes-by-tag", tag }. Follow next with continuation and the same scope. Listings are references, not acquired content. Acquire { kind: "book-object", object } for defining information, then inventory { kind: "book-object", object, role: "any" | "description" | "tag-assignment" | "relationship" | "label" } and exact entries for qualified content. Architecture-domain accounts may discover only architecture-domain inquiries and content; book objects and organizing judgments are withheld.';
-  const focus = contract.id === 'organizing-focus';
-  const node = contract.id === 'node-characterization';
-  const objects = node ? '{ key, kind: "book-relationship", endpoints: [subject node, other node] }'
-    : focus ? '{ key, kind: "book-tag" } or { key, kind: "book-relationship", endpoints: [node, node] }'
-    : '{ key, kind: "book-tag" }, { key, kind: "account-node" | "page-node", result }, or { key, kind: "book-relationship", endpoints: [node, node] }';
-  const roles = focus ? '"description" | "relationship" | "label"' : '"description" | "tag-assignment" | "relationship" | "label"';
-  const assignment = focus ? '' : 'book-tag-assignment body { tag, definitions: [exact definition declaration address, ...] }; ';
-  const mapShapes = `RETAIN BOOK CONTRIBUTIONS: investigram.bookObjects accepts ${objects}. Reuse an existing object deliberately; matching endpoints alone do not merge relationships. Submission-local book references are { local: key }. ${node ? 'Tag assignments use existing tags and their exact definitions.' : 'A new tag requires a description use in that submission.'} Book targets are { kind: "book-object", object, role: ${roles} }. Content: book-description body { name, description, reading?: { entry, interpretation } }. To describe a particular interpretation, first read that exact entry with content and its selected nested members; ${assignment}book-relationship-assertion body { type: "broader-than", broader, narrower, perspectives: [{ tag, definitions: [exact definition declaration address, ...] }], grounds: string }. A label selects qualified prose. Copy each definition address from a description use on that tag, or use a submission-local declaration address. Empty perspectives are permitted. Revise each relationship assertion atomically.`;
-  if (focus) return [acquisition, mapShapes,
-    'FOCUS SUBMISSION: every book-object target you create, revise, withdraw or select in your designation must be a tag or a relationship. Put suggested page tagging in the focus item body’s recommendations array. Review displaces as well as targets before submitting.'].join('\n');
-  if (contract.authority !== 'book-organizer') return node ? [acquisition, mapShapes].join('\n') : acquisition;
-  const evaluations = operations?.[contract.id]?.evaluations ?? [];
-  return [acquisition, accountAuthoringGuidance(contract.outputs ?? []),
-    'Publish and revise Book judgments only. You may select qualified architectural material in a Book entry, including on an Entity. Never supply or change an architectural account, attribute, designation or withdrawal, even by naming an output contract.',
-    ...(evaluations.includes('architectural-survey') ? [
-      'For independent architectural help use request_information with { kind: "evaluate", request: { operation: "architectural-survey", subjects: [{ kind: "entity", entity }] }, fresh?: true }. Supply an unordered nonempty set of established Entities and/or { kind: "scope", scope: "configured-project" }. You can select several modules together. Leave it to the investigator to decide whether they form a distinct mechanism. Send no lead, hypothesis, Book context or placement advice. An ordinary request can reuse an earlier outcome. A fresh request reruns only that inquiry.',
-      'The host waits for the independent investigator. Its report describes the original attempt. Acquire current answers separately using inventory on { kind: "result", result } with inventory: "current-only", then entry with content and member as needed. Inspect qualification and alternatives before relying on them. For partial findings request { kind: "partial-items", production, offset? } using the report production and next offset, then acquire item. Placement is optional.',
-      'If you dispute a claim, avoid relying on it, qualify any Book use and disclose material limits and unresolved issues. You can request fresh work or narrower subjects. Neither guarantees correction.',
-      'Check remaining.shared as well as local limits before further work. Nested execution spends the same allowance. Publish coherent ready judgments before costly requests, including coverage once warranted. Disclose gaps when optional work is unavailable.',
-    ] : []),
-    'REGISTER WITHOUT EXECUTING: { kind: "register-inquiry", request: { operation, subjects: [subject], parameters?: {}, resultContract? } }. Subjects are direct references, without the subject wrapper. Use a declared human-facing destination or permitted account. You can also include unanswered architectural-survey inquiries in a submission. Organizing Focus requires atomic establishment with its first answer. Registration returns the exact inquiry/result and a PageNode for a human-facing destination. It does not produce an answer or execute that inquiry.',
-    JSON.stringify(Object.values(ledger.investigations).filter(target => target.audience === 'human-facing' && (!contract.destinations || contract.destinations.includes(target.id)) || contract.registrations?.includes(target.id)).map(target => ({ ...target, meaning: operations?.[target.id]?.objective ?? target.id }))),
-    mapShapes,
-    'ANSWER FOCUSED BOOK ACCOUNTS ONLY: establish or select the named Book inquiry and designate its result with ordinary add/supersede declarations. Set acceptanceContract to the account operation on each account item and its designation, and give each its own qualification. Own report.answer may name only answers of this executing inquiry, not the account inquiries. Acquire prior qualified uses and grounds before revising them. Establish an organizing-focus with its first answer in one submit_contribution: top-level inquiries: [{ key, request: { operation: "organizing-focus", subjects: [] } }], and designate result: { local: key }. Use the same inquiry form with one book-object subject for node-characterization, or use register-inquiry for that node.',
-    'COVER EACH ORGANIZING JUDGMENT: in book-survey and page-situation every added or superseding book-object declaration must be a direct entry member of a focused answer in the SAME submission. Tag descriptions and labels need an organizing-focus; node descriptions, assignments and labels need a node-characterization for that exact node. Relationship descriptions, assertions and labels need a focus or characterization of one endpoint. A survey coverage item, evidence citation or promise of a later answer cannot cover a change. Withdrawals and bare node/relationship registrations need no covering answer. You can submit successive small complete judgments with continue: true.',
-    'For example, give a new tag definition a declaration key. In the focus answer declaration select both { kind: "item", item: { investigram: { local: "focus" }, item: "account" } } and { kind: "entry", entry: { investigram: { local: "vocabulary" }, declaration: "definition" } }. Use these shapes for every selected member. For a newly placed node, the node-characterization inquiry subject may use { kind: "book-object", object: { local: "<node key>" } } in that submission. Each designation selects exactly one account item of its own type and the exact eligible map uses.',
-    `Assess the whole arrangement supported by the judgment, including unchanged selected uses and relevant labels. Exclude evidence and rejected alternatives from membership. ${recommendationGuidance} Discover candidate focuses, read selected qualified briefs before reuse, and supersede an earlier judgment only with a substantive reason. A node may select relationships only when it is an endpoint; tag definitions belong in assignment or perspective dependencies, never in a node assessment membership.`,
-    'INTERIM RETENTION: submit_contribution may set continue: true to retain an atomic contribution and receive an acceptance receipt without ending this organizer conversation. Use new investigram keys on every submission. Only accepted work survives interruption; inspect retained questions/answers/objects on recovery. All submissions retain this actual shared production history. A final submission omits continue or sets it false. Interim retention and final answer fulfillment are distinct; update a materially outdated coverage answer explicitly before normal completion.',
+export function bookDialogGuidance(operation: string, operations?: ContributionOperationCatalog) {
+  const acquisition = 'Browse with {kind:"discovery",scope,limit?,continuation?}. Try scope {kind:"tag-families"} or {kind:"family-tags",focus}. Listings and startup previews are guidance. Acquire needed values separately with assessment.';
+  if (isBookSurvey(operation)) {
+    const destinations = operations?.[operation]?.destinations ?? [];
+    return [acquisition,
+      'Maintain coverage only. Develop the guide by commissioning independent judgments with {kind:"evaluate",request:{operation,subjects},fresh?:true}. Read the returned status. Inspect the accepted values before relying on them. Use {kind:"register-inquiry",request} for registration alone.',
+      'Ask architectural-survey about [{kind:"scope",scope:"configured-project"}] or a set of established Entities [{kind:"entity",entity}]. Use {kind:"establish-account-node",result} for a useful architecture or focus account.',
+      'Reuse existing concerns deliberately. For a distinct perspective use {kind:"establish-brief",description:string} then evaluate {operation:"organizing-focus",result:the returned maintainer handle,subjects:[]}. For any established page or account node evaluate {operation:"node-characterization",subjects:[{kind:"book-object",object:node}]} to develop its placement.',
+      destinations.length ? 'Register prospective pages using these human-facing operations and their subject and parameter declarations. ' + JSON.stringify(destinations.map(id => {
+        const { subject, parameters, resultContracts } = operations![id]!;
+        return { operation: id, subject, parameters, resultContracts };
+      })) : 'No new destination operations are configured. Existing pages can still be characterized.',
+    ].join('\n');
+  }
+  const map = 'Declare an entry on {kind:"book-object",object,role} using the exact informand and attribute key. For description select one book-description item {name,description}. For label use prose. Justify empty roles in the assessment. Designate the account item on your own result.';
+  if (operation === 'organizing-focus') return [acquisition, map,
+    'Use the fixed brief definition in review.definitions to target its framing declaration. For a new tag include bookObjects:[{key,kind:"book-tag"}] in the investigram, use object:{local:key} and supply a description. Assess both {local:"key/description"} and {local:"key/label"} replacing key with the tag key.',
   ].join('\n');
+  if (operation === 'node-characterization') return [acquisition, map,
+    'Use one entry per assignment or link. For tag-assignment select one book-tag-assignment item {tag,definitions:[exact description entry]}. For relationship select one whole book-relationship-assertion item {type:"broader-than",broader,narrower,perspectives:[{tag,definitions}],grounds:string}. Each must involve this node. For broader exploration you may evaluate local-book-survey about this node.',
+  ].join('\n');
+  return '';
 }

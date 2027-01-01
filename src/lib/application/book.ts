@@ -3,7 +3,7 @@ import type { RecordId, ProgramRecordStore } from '../records.js';
 import { answerSupport } from '../contributions/answer-support.js';
 import type { AnswerSupport, AnswerUse } from '../contributions/answer-support.js';
 import type { ContributionLedger } from '../contributions/ledger.js';
-import type { BookObject, BookObjectId, BookNodeId, BookTagId, Invocation, InvocationRequest, QueryResultId, ItemAddress, AssociationAddress, SelectionScope } from '../contributions/model.js';
+import type { BookObject, BookObjectId, BookTagId, Invocation, InvocationRequest, QueryResultId, ItemAddress, AssociationAddress, SelectionScope } from '../contributions/model.js';
 import { relationship } from '../contributions/discovery.js';
 import type { DiscoveryPage, DiscoveryScope } from '../contributions/discovery.js';
 
@@ -42,9 +42,8 @@ function inquiryHistory(ledger: ContributionLedger, inquiry: QueryResultId, afte
 
 export interface BookAccess {
   inquiry(result: QueryResultId, after?: number | RecordId): Promise<ReturnType<typeof inquiryHistory>>;
-  /** Mechanical identity operations. Neither performs inference nor contributes an organizing assertion. */
+  /** Register identity without inference or an organizing assertion. */
   registerPage(request: InvocationRequest, selected?: QueryResultId): Promise<BookObject>;
-  establishRelationship(endpoints: readonly [BookNodeId, BookNodeId]): Promise<BookObject>;
   /** Explicit current lookup. Returned data and support are immutable captures. */
   inspect(object: BookObjectId, history?: boolean): Promise<BookObjectInspection>;
   inventory(scope: Extract<SelectionScope, { kind: 'book-object' }>, history?: boolean): Promise<readonly AssociationAddress[]>;
@@ -73,7 +72,6 @@ export function bookAccess(store: ProgramRecordStore, ledger: ContributionLedger
   };
   return {
     registerPage: (request: InvocationRequest, selected?: QueryResultId) => ledger.registerPage(request, undefined, selected),
-    establishRelationship: (endpoints: readonly [BookNodeId, BookNodeId]) => ledger.establishRelationship(endpoints),
     inquiry: (result: QueryResultId, after?: number | RecordId) => inquiryHistory(ledger, result, after),
     inspect: (object: BookObjectId, history = false) => inspect(object, history),
     inventory: (scope: Extract<SelectionScope, { kind: 'book-object' }>, history = false) => {

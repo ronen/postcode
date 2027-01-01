@@ -21,13 +21,14 @@ test('intended-entry client retains complete exports, occurrences, alternatives 
     if (input.request.operation === 'functionality') {
       module = moduleRecord(input); return { kind: 'submit', contribution: proseContribution(input, 'Original') };
     }
+    const members = Array.from({ length: 30 }, (_, index) => ({
+      kind: 'item', item: { investigram: { local: 'follow' }, item: 'aspect-' + index } }));
     return { kind: 'submit', contribution: { investigrams: [{ key: 'follow', qualification: { limitations: ['Offline scripted alternatives.'] },
-      items: Array.from({ length: 30 }, (_, index) => ({ key: `aspect-${index}`, type: 'prose', body: { text: `Aspect ${index}` } })),
-      declarations: Array.from({ length: 26 }, (_, index) => ({ key: `alternative-${index}`, operation: 'add',
-        target: { kind: 'result', result: input.request.result }, members: Array.from({ length: 30 }, (_, item) => ({
-          kind: 'item', item: { investigram: { local: 'follow' }, item: `aspect-${item}` } })),
-        qualification: { limitations: [`Alternative ${index}; no preferred replacement is implied.`] } })) }] } };
-  }]);
+      items: Array.from({ length: 30 }, (_, index) => ({ key: 'aspect-' + index, type: 'prose', body: { text: 'Aspect ' + index } })),
+      declarations: [{ key: 'answer', operation: 'add', target: { kind: 'result', result: input.request.result }, members,
+        interpretations: Array.from({ length: 26 }, (_, index) => ({ key: 'alternative-' + index, members,
+          grounds: 'Reading ' + index, limitations: ['No preferred replacement is implied.'] })) }] }] } };
+  }], true);
   const direct = await exerciseApplication(configPath, agent);
   assert.equal(agent.inputs.length, 2);
   assert.equal(direct.inventory.answer.content.contract, 'modules');
@@ -40,7 +41,8 @@ test('intended-entry client retains complete exports, occurrences, alternatives 
   assert.equal(direct.historical.answer.content.contract, 'contribution-inspection');
   assert.equal(direct.historical.answer.content.value.projection.investigations.length, 1);
   assert.equal(direct.follow.answer.content.contract, 'contribution');
-  assert.equal(direct.follow.answer.content.value.projection.alternatives.length, 26);
+  assert.equal(direct.follow.answer.content.value.projection.alternatives.length, 1);
+  assert.equal(direct.follow.answer.content.value.projection.alternatives[0]!.interpretations!.length, 26);
   assert.ok(direct.follow.answer.content.value.projection.alternatives.every(alternative => alternative.items.length === 30));
 
 });

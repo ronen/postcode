@@ -36,7 +36,7 @@ const counter = modules.find(id => /counter/i.test(store.get(store.get(id).claim
 assert.ok(counter, JSON.stringify(modules.map(id => store.get(store.get(id).claim).information.handle)));
 const entity = moduleEntity(store, counter);
 const evidence = evidenceAccess(store, opened.analysis, opened.session);
-const survey = ledger.begin({ producer: agentic(), invocation: ledger.invoke(request('book-survey')).invocation.id });
+const survey = ledger.begin({ producer: agentic(), invocation: ledger.invoke(request('global-book-survey')).invocation.id });
 const brief = ledger.establishBrief(survey, 'How should readers find isolation boundaries in the counter?');
 const page = ledger.registerInquiry(survey, request('guide')).node;
 const A = ledger.registerInquiry(survey, request('architectural-survey')).result.id;

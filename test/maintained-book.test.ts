@@ -79,12 +79,12 @@ test('application survey recovers progress after interruption and repairs missin
       } };
     } };
   const opened = await openApplication({ configPath: path.join(root, 'tsconfig.json') }, { investigation: { agent } },
-    { lenses: {}, operations, evaluationRepertoires: { 'book-survey': ['organizing-focus'], 'organizing-focus': ['organizing-focus'] },
+    { lenses: {}, operations, evaluationRepertoires: { 'global-book-survey': ['organizing-focus'], 'organizing-focus': ['organizing-focus'] },
       repertoire: [{ operation: 'guide', implementation: 'dialog' }] });
   assert.equal(opened.status, 'opened');
   const { session } = opened;
   try {
-    await session.execute({ kind: 'book-survey' });
+    await session.execute({ kind: 'global-book-survey' });
     assert.ok(inputs.length >= 2);
     const registered = inputs[1]!.responses;
     assert.deepEqual(registered.map(entry => entry.tool === 'contribution' ? entry.kind : entry.tool),
@@ -106,7 +106,7 @@ test('application survey recovers progress after interruption and repairs missin
     assert.equal(refusal.report.disposition, 'declined');
     assert.equal(refusal.report.reason, 'active-chain');
     const start = inputs.length;
-    const result = await session.execute({ kind: 'book-survey', fresh: true });
+    const result = await session.execute({ kind: 'global-book-survey', fresh: true });
     const startup = inputs[start]!;
     assert.equal(startup.review!.assessment, null);
     const reports = startup.responses.find(value => value.tool === 'contribution' && value.kind === 'reports');
@@ -140,7 +140,7 @@ for (const branch of ['logging', 'recovery', 'definition', 'direct', 'advice', '
   const { store, evaluation } = await discover(path.join(source, 'tsconfig.json'), [], (store, session) => sessionLedger(store, session, contracts));
   const ledger = sessionLedger(store, evaluation.session);
   const entity = moduleEntity(store, evaluation.modules[0]!)!;
-  const survey = ledger.begin({ producer: agentic(), invocation: ledger.invoke(request('book-survey')).invocation.id });
+  const survey = ledger.begin({ producer: agentic(), invocation: ledger.invoke(request('global-book-survey')).invocation.id });
   const brief = ledger.establishBrief(survey, 'How should readers find isolation boundaries?');
   const focus = brief.maintainer!;
   const page = ledger.registerInquiry(survey, request('guide')).node!;
@@ -494,8 +494,8 @@ for (const branch of ['logging', 'recovery', 'definition', 'direct', 'advice', '
   const inputs: DialogInput[] = [];
   const result = await conductDialog({ ledger, store, evidence: { lookup: id => store.lookup(id),
     query: () => ({ status: 'available', selected: [], records: [], limitations: [] }) },
-    operation: { ...operations['book-survey']!, contract: surveyContract },
-    invocation: ledger.invoke(request('book-survey'), { fresh: true }).invocation.id, check: async () => {},
+    operation: { ...operations['global-book-survey']!, contract: surveyContract },
+    invocation: ledger.invoke(request('global-book-survey'), { fresh: true }).invocation.id, check: async () => {},
     agent: { identity: { provider: 'test', model: 'controlled', configuration: {}, origin: 'scripted' },
       open: () => ({ close() {}, async exchange(input): Promise<DialogReply> {
         inputs.push(input);
@@ -516,7 +516,7 @@ for (const branch of ['logging', 'recovery', 'definition', 'direct', 'advice', '
 test('interrupting a controlled survey preserves reports and independent registration without an assessment', async () => {
   const { store, evaluation } = await discover(path.join(source, 'tsconfig.json'), [], (store, session) => sessionLedger(store, session, operations));
   const ledger = sessionLedger(store, evaluation.session);
-  const { invocation, result } = ledger.invoke(request('book-survey'));
+  const { invocation, result } = ledger.invoke(request('global-book-survey'));
   const handle = ledger.begin({ producer: agentic(), invocation: invocation.id });
   const brief = ledger.establishBrief(handle, 'Which state is shared?');
   ledger.acquireAssessment(handle, binding(brief), 'guidance');
@@ -546,9 +546,9 @@ test('interrupting a controlled survey preserves reports and independent registr
 test('a stopped survey keeps the registrations and note without exposing undispatched brief definitions', async () => {
   const { store, evaluation } = await discover(path.join(source, 'tsconfig.json'), [], (store, session) => sessionLedger(store, session, operations));
   const ledger = sessionLedger(store, evaluation.session);
-  const { invocation } = ledger.invoke(request('book-survey'));
+  const { invocation } = ledger.invoke(request('global-book-survey'));
   const execution = await conductDialog({ ledger, store, invocation: invocation.id, check: async () => {},
-    bounds: { ...investigationBounds, calls: 1 }, operation: { ...operations['book-survey']!, contract: surveyContract },
+    bounds: { ...investigationBounds, calls: 1 }, operation: { ...operations['global-book-survey']!, contract: surveyContract },
     evidence: { lookup: id => store.lookup(id), query: () => ({ status: 'available', selected: [], records: [], limitations: [] }) },
     agent: { identity: { provider: 'test', model: 'controlled', configuration: {}, origin: 'scripted' },
       open: () => ({ close() {}, async exchange(input): Promise<DialogReply> {
@@ -572,7 +572,7 @@ test('a stopped survey keeps the registrations and note without exposing undispa
 test('full review capacity across a growing tag family, accumulating objections and a late qualification', async t => {
   const { store, evaluation } = await discover(path.join(source, 'tsconfig.json'), [], (store, session) => sessionLedger(store, session, operations));
   const ledger = sessionLedger(store, evaluation.session);
-  const survey = ledger.begin({ producer: agentic(), invocation: ledger.invoke(request('book-survey')).invocation.id });
+  const survey = ledger.begin({ producer: agentic(), invocation: ledger.invoke(request('global-book-survey')).invocation.id });
   const brief = ledger.establishBrief(survey, 'Which counter states are private?');
   const focus = brief.maintainer!;
   const other = ledger.establishBrief(survey, 'Check lifecycle boundaries.').maintainer!;
@@ -686,7 +686,7 @@ test('whole links project by owning endpoint and only accepted placement changes
   const contracts = { ...operations, storage: composer('storage'), cache: composer('cache') };
   const { store, evaluation } = await discover(path.join(source, 'tsconfig.json'), [], (store, session) => sessionLedger(store, session, contracts));
   const ledger = sessionLedger(store, evaluation.session), access = bookAccess(store, ledger);
-  const survey = ledger.begin({ producer: agentic(), invocation: ledger.invoke(request('book-survey')).invocation.id });
+  const survey = ledger.begin({ producer: agentic(), invocation: ledger.invoke(request('global-book-survey')).invocation.id });
   const storage = ledger.registerPage({ ...request('guide'), operation: 'storage' });
   const cache = ledger.registerPage({ ...request('guide'), operation: 'cache' });
   const architecture = ledger.registerPage(request('guide'));
@@ -785,7 +785,7 @@ test('whole links project by owning endpoint and only accepted placement changes
 });
 
 test('local and global exploration have the same default limits and honor supplied limits', () => {
-  for (const operation of ['book-survey', 'local-book-survey']) {
+  for (const operation of ['global-book-survey', 'local-book-survey']) {
     assert.deepEqual(operationBounds(operation), organizingBounds);
     assert.equal(operationBounds(operation, investigationBounds), investigationBounds);
   }
@@ -808,7 +808,7 @@ test('a local survey can advise a suspended characterization before any page or 
         calls.push(input);
         if (input.review) review = input.review;
         turn++;
-        if (operation === 'book-survey') {
+        if (operation === 'global-book-survey') {
           if (turn === 1) return { kind: 'tools', requests: [{ kind: 'evaluate', request: nodeRequest('node-characterization') }] };
           return { kind: 'ended' };
         }
@@ -845,7 +845,7 @@ test('a local survey can advise a suspended characterization before any page or 
       } };
     } };
   const opened = await openApplication({ configPath: path.join(root, 'tsconfig.json') }, { investigation: { agent } },
-    { lenses: {}, operations, evaluationRepertoires: { 'book-survey': ['node-characterization'],
+    { lenses: {}, operations, evaluationRepertoires: { 'global-book-survey': ['node-characterization'],
       'node-characterization': ['local-book-survey'], 'local-book-survey': ['node-characterization'] },
       repertoire: [{ operation: 'guide', implementation: 'dialog' }] });
   assert.equal(opened.status, 'opened');
@@ -854,7 +854,7 @@ test('a local survey can advise a suspended characterization before any page or 
     const node = await session.book.registerPage(request('guide'));
     assert.equal(node.kind, 'page-node');
     page = node.id;
-    await session.execute({ kind: 'book-survey' });
+    await session.execute({ kind: 'global-book-survey' });
     const local = calls.filter(input => input.request.operation === 'local-book-survey');
     const caller = calls.filter(input => input.request.operation === 'node-characterization');
     assert.equal(local.length, 2, JSON.stringify(calls.at(-1)?.responses).slice(0, 500));
@@ -888,8 +888,8 @@ test('large independent actions return their accepted identities without claimin
   const inputs: DialogInput[] = [];
   const execution = await conductDialog({ ledger, store, evidence: { lookup: id => store.lookup(id),
     query: () => ({ status: 'available', selected: [], records: [], limitations: [] }) },
-    operation: { ...operations['book-survey']!, contract: surveyContract },
-    invocation: ledger.invoke(request('book-survey')).invocation.id, check: async () => {},
+    operation: { ...operations['global-book-survey']!, contract: surveyContract },
+    invocation: ledger.invoke(request('global-book-survey')).invocation.id, check: async () => {},
     agent: { identity: { provider: 'test', model: 'controlled', configuration: {}, origin: 'scripted' },
       open: () => ({ close() {}, async exchange(input): Promise<DialogReply> {
         inputs.push(input);

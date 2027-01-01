@@ -3,7 +3,7 @@ import type { ContributionLedger } from './ledger.js';
 import type { AssociationDeclaration, BookNodeId, BookObjectId, ContentItem, Declaration, ItemAddress, BookObject, Invocation, InvocationRequest, Investigram, QueryResultId, SubmissionProblem } from './model.js';
 
 export function isBookSurvey(operation: string) {
-  return operation === 'book-survey' || operation === 'local-book-survey';
+  return operation === 'global-book-survey' || operation === 'local-book-survey';
 }
 
 export function isFocusedInvestigation(operation: string) {

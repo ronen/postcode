@@ -16,13 +16,16 @@ const agentModule = `export function chatGPTDialogAgent() {
       usage({ source: 'provider', categories: [{ category: 'input', unit: 'tokens', value: 2, includedIn: null }] });
       const state = input.request.operation === 'state-behavior';
       const member = item => ({ kind: 'item', item: { investigram: { local: key }, item } });
-      return { kind: 'submit', contribution: { investigrams: [{ key,
+      const prior = input.review.assessment;
+      return { kind: 'submit', contribution: { assessment: { previous: prior?.id ?? null, acknowledged: true,
+        values: [{ target: { informand: input.request.result, attribute: 'answers' }, scope: 'Fixture', grounds: 'Controlled reading', limitations: [], confirm: [] }] },
+        investigrams: [{ key,
         qualification: { limitations: ['Controlled runner interpretation; no behavioral verification.'] },
         items: [{ key: 'text', type: 'prose', body: { text: 'Controlled runner account.' } }, ...(state ? [{ key: 'model', type: 'state-model', body: {
           bearer: { entity: input.request.subjects[0].subject.entity }, states: [{ key: 'ready', label: 'Ready' }],
           initial: { kind: 'state', state: 'ready' }, transitions: [], coverage: { states: 'some', transitions: 'some' }, unsupported: [],
         } }] : [])],
-        declarations: [{ key: 'answer', operation: 'add', target: { kind: 'result', result: input.request.result }, members: [member('text'), ...(state ? [member('model')] : [])] }],
+        declarations: [{ key: 'answer', ...(prior ? { operation: 'supersede', displaces: prior.values[0].entries } : { operation: 'add' }), grounds: { text: 'Controlled reading' }, target: { kind: 'result', result: input.request.result }, members: [member('text'), ...(state ? [member('model')] : [])] }],
         options: state ? [{ key: 'why', meaning: 'Explain the ready state.', request: { operation: 'examine-content', subjects: [{ subject: {
           kind: 'content', item: { investigram: { local: key }, item: 'model' }, component: 'state:ready',
         } }] } }] : [],
@@ -54,7 +57,8 @@ test('standard trial preserves ordinary/fresh/option chains and standalone quali
   const steps = readFileSync(path.join(output, 'steps.jsonl'), 'utf8').trim().split('\n').map(line => JSON.parse(line));
   assert.equal(steps.length, 4); assert.ok(steps.every(step => step.kind === 'answer' && !step.failed));
   assert.equal(steps[1].answer.id, steps[0].answer.id); assert.equal(steps[1].reporting.reused, true);
-  assert.equal(steps[2].answer.alternatives.length, 2);
+  assert.equal(steps[2].answer.alternatives.length, 1);
+  assert.notDeepEqual(steps[2].answer.alternatives[0].designation, steps[0].answer.alternatives[0].designation);
   const option = steps[0].answer.alternatives[0].options[0].address;
   assert.equal(steps[3].request.designation.value, option.investigram); assert.equal(steps[3].request.parameters.option, option.key);
   assert.notEqual(steps[3].answer.id, steps[0].answer.id);
@@ -79,7 +83,7 @@ test('dialog14 offline runner retains exact option targets and deduplicated qual
   const result = JSON.parse(readFileSync(path.join(output, 'result.json'), 'utf8'));
   const option = setup.answer.content.value.projection.alternatives[0].options[0].address;
   assert.equal(result.request.designation.value, option.investigram); assert.equal(result.request.parameters.option, option.key);
-  assert.equal(result.result.reporting.contribution.outcome.kind, 'accepted');
+  assert.equal(result.result.reporting.contribution.outcome.kind, 'contract-shortfall');
   assert.equal(result.result.answer.content.value.projection.alternatives.length, 0);
   const input = readFileSync(path.join(output, 'domain-inputs.jsonl'), 'utf8').trim().split('\n').map(line => JSON.parse(line)).find(entry => entry.phase === 'invocation').input;
   assert.equal(input.request.context.length, 6); assert.deepEqual(input.responses.map((response: { kind: string }) => response.kind), ['item', 'item', 'item', 'metadata']);

@@ -63,5 +63,4 @@ export type { BookAccess, BookObjectInspection, BookMapProjection } from './book
 export type { BookObject, BookObjectId, BookNodeId, BookTagId, BookRelationshipId, InvocationRequest, SubjectRef, AssociationAddress, ItemAddress } from '../contributions/model.js';
 export type { DiscoveryScope, DiscoveryPage } from '../contributions/discovery.js';
 
-export type { PageAnswerSelection, PageSituation, SurveyCoverage } from '../contributions/book-organizing.js';
 export type { OrganizingReport } from './book-result.js';

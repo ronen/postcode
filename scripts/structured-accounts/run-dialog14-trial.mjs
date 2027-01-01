@@ -17,7 +17,7 @@ import { requestBudget } from '../module-investigation/request-budget.mjs';
 const spec = JSON.parse(readFileSync(process.argv[2], 'utf8'));
 const offline = process.argv.includes('--offline');
 for (const field of ['id', 'project', 'output', 'budget']) assert.ok(typeof spec[field] === 'string' && spec[field]);
-assert.ok(Array.from({ length: 54 - 14 + 1 }, (_, index) => 'postcode/contribution-dialog@' + (14 + index)).includes(methods.contributionDialog));
+assert.ok(Array.from({ length: 56 - 14 + 1 }, (_, index) => 'postcode/contribution-dialog@' + (14 + index)).includes(methods.contributionDialog));
 mkdirSync(spec.output, { recursive: false, mode: 0o700 });
 const save = (name, value) => writeFileSync(path.join(spec.output, name), JSON.stringify(value, null, 2) + '\n', { mode: 0o600 });
 const append = (name, value) => appendFileSync(path.join(spec.output, name), JSON.stringify(value) + '\n', { mode: 0o600 });
@@ -32,9 +32,11 @@ const notes = [
 const selected = key => ({ kind: 'content', item: { investigram: { local: 'fixture' }, item: key }, component: null });
 function seed(input) {
   const entity = input.request.subjects[0].subject.entity;
-  return { investigrams: [{ key: 'fixture', qualification, referents: [entity],
+  return { assessment: { previous: null, acknowledged: true, values: [{ target: { informand: input.request.result, attribute: 'answers' },
+    confirm: [], scope: 'Fixture', grounds: 'Selected controlled notes.', limitations: qualification.limitations }] },
+    investigrams: [{ key: 'fixture', qualification, referents: [entity],
     items: notes.map(note => ({ key: note.key, type: 'prose', body: { text: note.text }, referents: [entity] })),
-    declarations: [{ key: 'answer', operation: 'add', target: { kind: 'result', result: input.request.result },
+    declarations: [{ key: 'answer', operation: 'add', grounds: { text: 'Selected notes' }, target: { kind: 'result', result: input.request.result },
       members: notes.map(note => ({ kind: 'item', item: { investigram: { local: 'fixture' }, item: note.key } })) }],
     options: [{ key: 'compare_notes',
       meaning: 'Clarify how the selected half-open admission behavior relates to the additional selected notes on manual isolation and stale-completion handling. Keep the three mechanisms distinct, cite the exact retained item supporting each point, and preserve their limitations. A concise prose answer is sufficient.',
@@ -63,7 +65,9 @@ const agent = {
         for (const [index, note] of notes.entries()) assert.equal(input.responses[index].value.item.body.text, note.text);
       }
       // Do not append instructions, reorder responses, change the request or inject a model answer.
-      const reply = offline ? { kind: 'submit', contribution: { investigrams: [], report: { inability: 'Offline fixture preflight only; no inference performed.' } } }
+      const reply = offline ? { kind: 'submit', contribution: { investigrams: [],
+        assessment: { previous: null, acknowledged: true, values: [{ target: { informand: initial.request.result, attribute: 'answers' },
+          confirm: [], scope: 'Delivery only', grounds: 'No inference performed', limitations: ['Preflight'] }] }, report: { inability: 'Offline fixture preflight only; no inference performed.' } } }
         : await conversation.exchange(input, signal, usage);
       append('domain-replies.jsonl', { phase, reply });
       return reply;

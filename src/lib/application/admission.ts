@@ -6,7 +6,8 @@ import type { CapturedApplicationCatalog } from './catalog.js';
 function needsCeiling(operations: ContributionOperationCatalog, choices: readonly string[]): boolean {
   const pending = new Set(choices);
   for (const id of pending) {
-    const operation = operations[id]!;
+    const operation = operations[id];
+    if (!operation) continue;
     if (operation.evaluations?.length) return true;
     for (const prerequisite of operation.possiblePrerequisites ?? []) pending.add(prerequisite);
   }
@@ -15,7 +16,7 @@ function needsCeiling(operations: ContributionOperationCatalog, choices: readonl
 
 export function coveredRequest(request: SemanticRequest, catalog: CapturedApplicationCatalog): boolean {
   const { operations } = catalog;
-  if (request.kind === 'book-survey' || request.kind === 'page-situation') return needsCeiling(operations, [request.kind]);
+  if (request.kind === 'global-book-survey' || request.kind === 'local-book-survey') return needsCeiling(operations, [request.kind]);
   if (request.kind !== 'lens') return false;
   const requirements = catalog.lenses[request.lens]!.requirements;
   if (requirements.kind === 'contribution') return needsCeiling(operations, [requirements.operation]);

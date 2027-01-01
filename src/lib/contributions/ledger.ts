@@ -410,12 +410,14 @@ export class ContributionLedger {
   get #contributionMethod() { return this.maintained ? methods.maintainedContributions : methods.contributions; }
   #answers(invocation: Invocation, position: number, production: ProductionId | null): Attribute {
     const { result, domain, request } = invocation;
-    const requirement = this.investigation(request.operation)?.maintenance?.answers;
+    const requirement = request.resultContract !== null && this.maintained ? 'required'
+      : this.investigation(request.operation)?.maintenance?.answers;
     const [definition] = predefined(result, position, production, domain, answersSchema(request.resultContract, requirement), this.#contributionMethod);
     return this.maintained ? { ...definition!, maintainer: result } : definition!;
   }
   #registered(subject: RegistrationEvent['subject'], domain: InvestigationDomain, production: ProductionId | null = null): void {
-    const event = this.capture({ address: { registration: recordId(this.session, 'registration', [subject]) }, position: this.#position, production, domain, subject });
+    const event = this.capture({ address: { registration: recordId(this.session, 'registration',
+      [subject.kind, identityReference(this.session, subject.kind === 'question' ? subject.result : subject.object)]) }, position: this.#position, production, domain, subject });
     if (subject.kind !== 'book-object' || !this.maintained) this.#install(subject.kind === 'book-object'
       ? predefined(subject.object, event.position, production, domain, bookSchema(this.bookObject(subject.object)))
       : [this.#answers(this.invocation(this.result(subject.result).origin), event.position, production)]);
@@ -928,7 +930,7 @@ export class ContributionLedger {
         } else if (handle.producer.mechanism !== 'mechanical') deny('Missing maintaining inquiry');
       }
       const proposals = keyed(value.inquiries, 'inquiry');
-      if (this.maintained && proposals.size && !handle.invocation) deny('Method registration is host controlled');
+      if (this.maintained && proposals.size) deny('Register inquiries independently before publication');
       if (proposals.size) inquiryKeys.set(handle, [...proposals.keys()]);
       for (const [local, proposal] of proposals) {
         record(proposal, ['key', 'request'], 'inquiry');
@@ -1124,6 +1126,7 @@ export class ContributionLedger {
       const invocation = handle.invocation ? this.invocation(handle.invocation) : null;
       const domain = invocation?.domain ?? 'architecture';
       if (value === undefined) return { domain, acceptanceContract: null };
+      if (this.maintained) deny('Supplied output contracts are unavailable under maintenance');
       const name = text(value, 'acceptance contract'), contract = this.investigation(name);
       const producerContract = invocation ? this.investigation(invocation.request.operation) : undefined;
       if (!contract || contract.domain !== domain || !(invocation?.request.operation === name || producerContract?.outputs?.includes(name))) deny(`Output contract is not permitted for this producing investigation. acceptanceContract names an investigation, not a result-contract ID or a handle. Omit it for the producer's own domain, or use one of: ${[invocation?.request.operation, ...(producerContract?.outputs ?? [])].filter(Boolean).join(', ')}.`);
@@ -1537,13 +1540,6 @@ export class ContributionLedger {
         if (reading) checkDescribedReading(reading, production.deliveries, address => this.association(address).declaration);
       }
       const ownAnswersOnly = inquiry && this.investigation(inquiry.request.operation)?.answerDesignationScope === 'own-inquiry';
-      for (const item of owner.items) if (item.type === 'page-situation' && inquiry?.request.operation === 'page-situation') {
-        const value = item.body as import('./book-organizing.js').PageSituation;
-        for (const choice of value.destinations) {
-          const origin = inquiry.request.subjects[0]?.subject;
-          if (origin?.kind === 'book-object' && origin.object === choice.page) deny('Page situation cannot recommend the requesting page as a destination');
-        }
-      }
       for (const declaration of owner.declarations) {
         standing?.check(declaration, inquiry?.result ?? delegations.get(production)?.inquiry ?? null);
         if (this.maintained && inquiry?.request.operation === 'node-characterization') {
@@ -1570,10 +1566,6 @@ export class ContributionLedger {
           && question(target.result).request.operation === 'book-survey')) deny('Only book-survey productions may change survey-result designations');
         if (ownAnswersOnly && targets.some(target => target.kind === 'result' && target.result !== inquiry.result)) {
           deny('This producing investigation may only change answer designations of its own inquiry');
-        }
-        if (inquiry?.request.operation === 'page-situation') {
-          const origin = inquiry.request.subjects[0]!.subject;
-          if (origin.kind === 'book-object' && targets.some(target => target.kind === 'book-object' && target.object === origin.object && target.role === 'tag-assignment')) deny('Page situation cannot assign or revise tags on the requesting page');
         }
         if (inquiry && isFocusedInvestigation(inquiry.request.operation)) {
           for (const target of targets) if (target.kind === 'book-object' && !assessedObject(inquiry.request, basis.bookObject(target.object))) {
@@ -1624,13 +1616,6 @@ export class ContributionLedger {
             }
           }
           answered.add(target.result);
-          if (targetInquiry.request.operation === 'page-situation') {
-            const origin = targetInquiry.request.subjects[0]!.subject;
-            for (const item of selectedItems(declaration.members)) if (item.type === 'page-situation'
-              && origin.kind === 'book-object' && (item.body as import('./book-organizing.js').PageSituation).destinations.some(choice => choice.page === origin.object)) {
-              deny('Page situation cannot recommend the requesting page as a destination');
-            }
-          }
         }
         if (target.kind !== 'book-object') continue;
         if (declaration.domain !== 'book') deny('Book attributes require a book-domain acceptance contract');
@@ -1677,7 +1662,8 @@ export class ContributionLedger {
     for (const handle of handles) {
       const inquiry = handle.invocation && this.invocation(handle.invocation);
       if (!inquiry) continue;
-      if (!options.intermediate && this.investigation(inquiry.request.operation)?.maintenance?.answers === 'required'
+      if (!options.intermediate && (this.investigation(inquiry.request.operation)?.maintenance?.answers === 'required'
+        || this.maintained && inquiry.request.resultContract !== null)
         && !answered.has(inquiry.result) && !this.designations(inquiry.result).some(entry => standing?.preserves(entry.address))) {
         problems.push({ kind: 'coverage', result: inquiry.result, reason: 'This operation requires a standing answer designation' });
       }

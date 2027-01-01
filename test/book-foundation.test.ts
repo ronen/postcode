@@ -93,7 +93,7 @@ test('independent Architecture and Book outputs preserve contract domains and ev
     assert.throws(acquire, InvalidAcquisition);
     assert.deepEqual(consumer.deliveries, before, 'refused acquisition recorded no partial exposure');
   }
-  assert.throws(() => ledger.invoke({ ...request('architectural-survey'), context: [{ kind: 'investigram', investigram: book.investigram('guide') }] }), /book-domain/);
+  assert.throws(() => ledger.invoke({ ...request('architectural-survey'), context: [{ kind: 'investigram', investigram: book.investigram('guide') }] }), /only its subjects/);
   const explanatory = ledger.invoke(request('explain', [{ kind: 'content', item: result.item('independent', 'architecture'), component: null }, { kind: 'content', item: book.item('guide', 'book'), component: null }]));
   assert.equal(explanatory.invocation.domain, 'book');
   assert.equal(ledger.invoke(request('explain', [{ kind: 'content', item: result.item('independent', 'architecture'), component: null }])).invocation.domain, 'architecture');

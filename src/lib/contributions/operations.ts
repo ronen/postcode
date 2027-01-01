@@ -6,7 +6,7 @@ import { freezeOwned } from '../immutable.js';
 import type { DialogOperation } from './dialog.js';
 import type { ResultContract } from './outcomes.js';
 import { stateBehaviorContract, stateBehaviorGuidance, stateDiagramContract } from './state-model.js';
-import { organizingResults } from './book-organizing.js';
+import { organizingOperations, organizingResults } from './book-organizing.js';
 import { bookAccountOperations, bookAccountResults } from './book-accounts.js';
 
 /**
@@ -55,19 +55,19 @@ export function contributionOperationMethod(operation: ContributionOperation, ca
   return `${operation.method} definition:${digest({ operation, catalog })}`;
 }
 export const contributionOperations: Readonly<Record<string, ContributionOperation>> = freezeOwned({
-  ...bookAccountOperations,
-  functionality: { id: 'functionality', subject: 'module', audience: 'human-facing', domain: 'architecture', method: `${methods.contributionDialog} postcode/functionality@2`,
+  ...bookAccountOperations, ...organizingOperations([]),
+  functionality: { id: 'functionality', maintenance: { answers: 'required', dynamic: true }, subject: 'module', audience: 'human-facing', domain: 'architecture', method: `${methods.contributionDialog} postcode/functionality@2`,
     objective: 'Give a deliberately terse account of apparent module functionality and division of responsibility. Explain significant mechanisms, cases and delegation. Follow useful delegation across multiple modules; avoid structural labels as a substitute for functionality. Do not invent a unifying role for mixed responsibilities.' },
-  clarification: { id: 'clarification', subject: 'selected-content', audience: 'human-facing', domain: 'architecture', method: `${methods.contributionDialog} postcode/clarification@2`,
+  clarification: { id: 'clarification', maintenance: { answers: 'required', dynamic: true }, subject: 'selected-content', audience: 'human-facing', domain: 'architecture', method: `${methods.contributionDialog} postcode/clarification@2`,
     objective: 'Make the exact selected program aspect more understandable, adding useful clarification omitted for brevity. New findings are not required. Preserve its qualifications and underlying program context. Avoid a general programming tutorial.' },
-  decomposition: { id: 'decomposition', subject: 'selected-content', audience: 'human-facing', domain: 'architecture', method: `${methods.contributionDialog} postcode/decomposition@2`,
+  decomposition: { id: 'decomposition', maintenance: { answers: 'required', dynamic: true }, subject: 'selected-content', audience: 'human-facing', domain: 'architecture', method: `${methods.contributionDialog} postcode/decomposition@2`,
     objective: 'Identify smaller, tersely described selectable aspects of the exact selected functionality. Supply independently addressable qualified items or contributions and designate the answer explicitly; there is no parent/child contribution tree. Preserve necessary qualifications on each aspect. Do not imply the aspects are exhaustive or mutually exclusive without support.' },
-  examination: { id: 'examination', subject: 'selected-content', audience: 'human-facing', domain: 'architecture', method: `${methods.contributionDialog} postcode/examination@2`,
+  examination: { id: 'examination', maintenance: { answers: 'may-be-empty', dynamic: true }, subject: 'selected-content', audience: 'human-facing', domain: 'architecture', method: `${methods.contributionDialog} postcode/examination@2`,
     objective: 'Investigate the exact selected aspect more deeply. Supply substantive findings, sharper limitations, explicit organizing changes, or a candid report that no useful addition was established. Preserve the selected information even when its uses have been displaced; do not retarget it to a current answer.' },
-  'state-behavior': { id: 'state-behavior', subject: 'module', audience: 'human-facing', domain: 'architecture', method: `${methods.contributionDialog} postcode/state-behavior@1`,
+  'state-behavior': { id: 'state-behavior', maintenance: { answers: 'required', dynamic: true }, subject: 'module', audience: 'human-facing', domain: 'architecture', method: `${methods.contributionDialog} postcode/state-behavior@1`,
     objective: 'Establish whether the behavior of the subject module depends on state and, if it does, explain that state-dependent behavior: what bears the state, the states, how each is entered and left, and what each transition does. Follow the behavior into other modules only where the evidence requires it.',
     resultContracts: [null, stateBehaviorContract.id, stateDiagramContract.id], guidance: stateBehaviorGuidance },
-  'examine-content': { id: 'examine-content', subject: 'selected-content', audience: 'human-facing', domain: 'architecture', method: `${methods.contributionDialog} postcode/examine-content@1`,
+  'examine-content': { id: 'examine-content', maintenance: { answers: 'may-be-empty', dynamic: true }, subject: 'selected-content', audience: 'human-facing', domain: 'architecture', method: `${methods.contributionDialog} postcode/examine-content@1`,
     objective: 'Investigate the selected retained content more deeply. The subject is exactly the selected information as retained, with its own question and standing, not whatever now answers that question. Supply substantive findings, sharper limitations, explicit organizing changes, or a candid report that nothing useful could be added.',
     guidance: stateBehaviorGuidance },
 });

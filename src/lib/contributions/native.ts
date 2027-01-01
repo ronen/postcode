@@ -241,7 +241,11 @@ export function contributeNativeFindings(store: ProgramRecordStore, session: Ses
       members: [{ kind: 'item', item: { investigram: { local: key(value.id) }, item: 'finding' } }] }] });
   }
   const policy = organizing.length || assessments.length ? ledger.begin({ producer: { mechanism: 'mechanical', method: methods.nativeFindingPolicy, agent: null },
-    id: recordId(session, 'production', [methods.nativeFindingPolicy, organizing.map(owner => owner.key), ...(ledger.maintained ? [assessments] : [])]) }) : null;
+    id: recordId(session, 'production', [methods.nativeFindingPolicy, organizing.map(owner => owner.key), ...(ledger.maintained ? [
+      assessments.map(({ subject, evaluation, ...reasons }) => ({ ...reasons,
+        subject: 'owner' in subject ? subject : { inquiry: identityReference(session, subject.inquiry) },
+        evaluation: identityReference(session, evaluation) })),
+    ] : [])]) }) : null;
   publisher.publish(ledger, [
     ...[...productions.values()].map(value => ({ production: value.production, contribution: { investigrams: value.investigrams } })),
     ...(policy ? [{ production: policy, assessments, contribution: { investigrams: organizing } }] : []),

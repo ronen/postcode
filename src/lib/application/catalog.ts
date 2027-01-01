@@ -1,4 +1,3 @@
-import { organizingOperations } from '../contributions/book-organizing.js';
 import { captureInvestigations } from '../contributions/investigations.js';
 import { representationProblem } from './input.js';
 import { contributionLenses, lenses } from './lenses.js';
@@ -32,9 +31,16 @@ export function captureApplicationCatalog(source: ApplicationCatalog): CapturedA
     if (!operation || operation.audience !== 'human-facing' || !['dialog', 'stub'].includes(entry.implementation)) throw new Error('Repertoire requires a human-facing declaration and executable binding');
     if (entry.implementation === 'stub' && (operation.resultContracts ?? [null]).some(contract => contract !== null)) throw new Error('Stub destinations support the unspecialized result contract only');
   }
-  const maintained = Object.values(source.operations).some(operation => operation.maintenance);
-  const operations = { ...source.operations, ...Object.fromEntries(repertoire.map(entry => [entry.operation, { ...source.operations[entry.operation]!, implementation: entry.implementation, ...(entry.implementation === 'stub' ? { resultContracts: [null] } : {}) }])),
-    ...(maintained ? {} : organizingOperations(repertoire.map(entry => entry.operation))) };
+  const operations = { ...source.operations };
+  for (const [id, operation] of Object.entries(operations)) {
+    if (!operation.maintenance) throw new Error('Application investigations require maintenance contracts');
+    if (operation.authority === 'book-organizer' && source.repertoire) {
+      operations[id] = { ...operation, destinations: repertoire.map(entry => entry.operation) };
+    }
+  }
+  for (const { operation, implementation } of repertoire) {
+    operations[operation] = { ...operations[operation]!, implementation, ...(implementation === 'stub' ? { resultContracts: [null] } : {}) };
+  }
   if (source.evaluationRepertoires !== undefined && (!source.evaluationRepertoires || typeof source.evaluationRepertoires !== 'object'
     || Array.isArray(source.evaluationRepertoires))) throw new Error('Invalid evaluation repertoires');
   for (const [id, targets] of Object.entries(source.evaluationRepertoires ?? {})) {
@@ -52,7 +58,7 @@ export function captureApplicationCatalog(source: ApplicationCatalog): CapturedA
     for (const name of operation.evaluations ?? []) {
       const target = captured.operations[name]!;
       if (operation.domain === 'architecture' && target.domain === 'book'
-        || operation.implementation === 'stub' || !maintained && target.identity === 'explicit' || target.firstAnswer === 'required'
+        || operation.implementation === 'stub' || target.firstAnswer === 'required'
         || target.implementation === 'stub' && (!target.resultContracts || target.resultContracts.some(contract => contract !== null))) {
         throw new Error('Incompatible evaluation repertoire binding');
       }

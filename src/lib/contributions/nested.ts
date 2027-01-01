@@ -2,7 +2,6 @@ import { CommandInterrupted, SessionInvalidated, TerminalFinalizationError } fro
 import type { RecordId } from '../records.js';
 import { SharedStop, type RequestBudget } from '../investigation/request-budget.js';
 import type { WorkScope, RequestWork } from '../work-attribution.js';
-import { hasQualifyingSurvey } from './book-organizing.js';
 import { canonical } from '../identity.js';
 import { record } from './catalog.js';
 import { dialogInstructions } from './dialog.js';
@@ -132,7 +131,6 @@ export function nestedEvaluation(ledger: ContributionLedger, operations: Contrib
           path: [...visible.slice(-64).map(active => active.result), existing.result],
           restricted: visible.length !== chain.length || visible.length > 64 });
       }
-      if (target.id === 'page-situation' && !hasQualifyingSurvey(ledger)) return finish({ disposition: 'declined', reason: 'prerequisite' });
       const selected = !fresh && existing ? reusable(target, existing.result) : undefined;
       if (!selected) {
         budget.check();

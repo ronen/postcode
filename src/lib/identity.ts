@@ -21,14 +21,14 @@ export const methods = {
   contributions: 'postcode/contributions@30',
   maintenanceProjection: 'postcode/maintenance-projection@2',
   maintenanceInspection: 'postcode/maintenance-inspection@1',
-  maintainedContributions: 'postcode/maintained-contributions@7',
+  maintainedContributions: 'postcode/maintained-contributions@8',
   contributionStatus: 'postcode/contribution-status@10',
   moduleIdentificationPolicy: 'postcode/module-identification-policy@2',
-  nativeFindingPolicy: 'postcode/native-finding-policy@2',
+  nativeFindingPolicy: 'postcode/native-finding-policy@3',
   moduleExportsPolicy: 'postcode/module-exports-policy@2',
   contributionProjection: 'postcode/contribution-projection@15',
   contributionInspection: 'postcode/contribution-inspection@10',
-  contributionDialog: 'postcode/contribution-dialog@54',
+  contributionDialog: 'postcode/contribution-dialog@56',
 } as const;
 
 /** Stable key order without locale, clock, random IDs, or storage identity. */

@@ -6,7 +6,7 @@ import type { InvocationRequest } from '../src/lib/contributions/model.js';
 const maintenance = { dynamic: false, answers: 'required' } as const;
 const account = { audience: 'agent-facing', domain: 'book', authority: 'book-account', maintenance } as const;
 export const operations: ContributionOperationCatalog = {
-  'book-survey': { id: 'book-survey', audience: 'agent-facing', domain: 'book', subject: 'project', method: 'test/global@1',
+  'global-book-survey': { id: 'global-book-survey', audience: 'agent-facing', domain: 'book', subject: 'project', method: 'test/global@1',
     authority: 'book-organizer', registrations: ['architectural-survey', 'organizing-focus', 'node-characterization'],
     destinations: ['guide'], objective: 'Assess coverage of the project.', resultContracts: [surveyContract.id], maintenance },
   'local-book-survey': { id: 'local-book-survey', audience: 'agent-facing', domain: 'book', subject: 'node', method: 'test/local@1',

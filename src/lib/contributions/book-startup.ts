@@ -22,7 +22,7 @@ export async function previewOrganization(ledger: ContributionLedger, invocation
     await answers(ledger.attribute(endpoint, 'tag-assignment').maintainer!);
     await preview({ informand: endpoint, attribute: 'tag-assignment' });
     await discover({ kind: 'relationships', endpoint }, 8);
-    const global = ledger.questions('book-survey')[0];
+    const global = ledger.questions('global-book-survey')[0];
     if (global) await answers(global.result);
   }
   const node = operation === 'node-characterization';

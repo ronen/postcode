@@ -1,5 +1,4 @@
 import { list, record, text } from './catalog.js';
-import { capturePageAnswers, pageAnswerContext } from './book-organizing.js';
 import { canonical } from '../identity.js';
 import { freezeOwned } from '../immutable.js';
 import type { ContributionLedger } from './ledger.js';
@@ -60,7 +59,7 @@ export function captureInvestigations(catalog: InvestigationCatalog): Investigat
         || parameter.choices.some(choice => typeof choice !== 'string' || !choice.trim()))) throw new Error('Invalid investigation parameter guidance');
     }
     for (const destination of entry.destinations ?? []) if (entry.authority !== 'book-organizer' || captured[destination]?.audience !== 'human-facing') throw new Error('Invalid organizer destination repertoire');
-    for (const parameter of Object.values(entry.parameters)) if (parameter.kind !== undefined && (parameter.kind !== 'page-answers' || entry.id !== 'page-situation')) throw new Error('Unsupported parameter kind');
+    for (const parameter of Object.values(entry.parameters)) if (parameter.kind !== undefined) throw new Error('Unsupported parameter kind');
     for (const names of [entry.registrations, entry.outputs]) {
       if (names === undefined) continue;
       if (!Array.isArray(names) || new Set(names).size !== names.length) throw new Error('Invalid account permission list');
@@ -139,14 +138,13 @@ export function normalizeInquiry(ledger: InquiryBasis, request: InvocationReques
   if (!contract.resultContracts.includes(request.resultContract)) fail('Unsupported investigation result contract');
   if (Object.keys(request.parameters).some(key => !Object.hasOwn(contract.parameters, key)) || Object.keys(contract.parameters).some(key => !Object.hasOwn(request.parameters, key))) fail('Investigation parameters do not match its declaration');
   for (const [key, rule] of Object.entries(contract.parameters)) {
-    if (rule.kind === 'page-answers') continue;
     const value = request.parameters[key];
     if (typeof value !== 'string' || !value.trim() || rule.choices && !rule.choices.includes(value)) fail('Unsupported investigation parameter value');
   }
   if (request.inputs !== undefined && (!contract.maintenance || contract.authority || contract.id.startsWith('method/'))) {
     fail('This investigation does not accept additional assessment inputs');
   }
-  if (contract.id === 'book-survey' && (request.context.length || request.subjects[0]?.role !== null)) fail('Book survey has only the configured project subject, without additional selected context or roles');
+  if (contract.id === 'global-book-survey' && (request.context.length || request.subjects[0]?.role !== null)) fail('Book survey has only the configured project subject, without additional selected context or roles');
   if (contract.id === 'local-book-survey' && (request.subjects[0]?.role !== null || request.context.length)) {
     fail('Local Book Survey takes only the identified map node');
   }
@@ -154,12 +152,7 @@ export function normalizeInquiry(ledger: InquiryBasis, request: InvocationReques
     if (request.subjects[0]?.role !== null || request.context.length) fail('Node Characterization takes only the identified map node');
   }
   if (contract.id === 'organizing-focus' && request.context.length) fail('An Organizing Focus is identified by its established inquiry');
-  if (contract.id === 'page-situation') {
-    const subject = request.subjects[0]?.subject;
-    if (request.subjects.length !== 1 || request.subjects[0]?.role !== null || subject?.kind !== 'book-object') fail('Page situation requires one PageNode');
-    const answers = capturePageAnswers(ledger, (subject as Extract<SubjectRef, {kind: 'book-object'}>).object as import('./model.js').BookNodeId, request.parameters.answers);
-    return { ...request, parameters: { ...request.parameters, answers }, context: pageAnswerContext(answers) };
-  }
+  if (contract.id === 'architectural-survey' && request.context.length) fail('Architectural Survey takes only its subjects');
   if (contract.cardinality === 'one') return request;
   const subjects = [...new Map(request.subjects.map(subject => [canonical(subject), subject])).entries()]
     .sort(([a], [b]) => a < b ? -1 : a > b ? 1 : 0).map(([, subject]) => subject);

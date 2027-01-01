@@ -39,13 +39,9 @@ export function bookPresentation() {
       'organizing-focus': ['title', 'brief', 'summary', 'decisions', 'grounds', 'alternatives', 'uncertainties', 'recommendations'],
       'organizing-rationale': ['summary', 'decisions', 'grounds', 'alternatives', 'uncertainties'],
       'book-survey-coverage': ['coverage', 'limitations', 'unresolvedLeads', 'stoppingReason'],
-      'page-situation': ['status', 'changes', 'coverage', 'uncertainties', 'stoppingReason'],
     }[item.type];
     if (!fields) return p('representation-limit', `The selected ${item.type} item has no rendering here. Its full qualified content is retained in machine evidence; this view does not adequately explain that item.`);
-    let rendered = fields.map(field => `<h4>${text('aspect', field.replace(/([A-Z])/g, ' $1'))}</h4>${Array.isArray(body[field]) ? list(`${item.type}/${field}`, body[field]) : p(`${item.type}/${field}`, body[field])}`).join('');
-    if (item.type === 'page-situation') for (const [field, key] of [['tags', 'tag'], ['destinations', 'page'], ['relationships', 'relationship']]) {
-      rendered += `<h4>${text('recommendation-kind', `Suggested ${field}; not an assignment or assertion`)}</h4>` + (body[field].length ? body[field].map(value => p('recommendation-reference', name(value[key])) + p('recommendation-grounds', value.grounds)).join('') : p('empty-recommendation', 'No candidate reported in the stated searched scope. See coverage and uncertainty.'));
-    }
+    const rendered = fields.map(field => `<h4>${text('aspect', field.replace(/([A-Z])/g, ' $1'))}</h4>${Array.isArray(body[field]) ? list(`${item.type}/${field}`, body[field]) : p(`${item.type}/${field}`, body[field])}`).join('');
     return rendered;
   }
   function use(value, support, names) {

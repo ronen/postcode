@@ -198,7 +198,7 @@ test('submission validation invalidates changed input without accepting producti
       writeFileSync(path.join(path.dirname(f.configPath), 'gate.ts'), 'export const changedBeforeSubmission = 2;\n');
       return { kind: 'submit', contribution: { investigrams: [{ key: 'a', qualification: { limitations: ['Controlled interpretation.'] },
         items: [{ key: 'p', type: 'prose', body: { text: 'A gate.' } }],
-        declarations: [{ key: 'answer', operation: 'add', target: { kind: 'result', result: input.request.result },
+        declarations: [{ key: 'answer', operation: 'add', grounds: { text: 'Controlled example' }, target: { kind: 'result', result: input.request.result },
           members: [{ kind: 'item', item: { investigram: { local: 'a' }, item: 'p' } }] }] }] } };
     } }) } },
   }));
@@ -225,8 +225,10 @@ test('an accepted producing attempt retains acceptance when final request valida
   const session = sessionOf(await openApplication(fixture(t), {
     runGit: async () => { if (!block) return unavailable; entered.resolve(); return result.promise; },
     investigation: { dialogAgent: { identity, open: () => ({ close() {}, exchange: async input => ({ kind: 'submit', contribution: {
+      assessment: { previous: null, acknowledged: true, values: [{ target: { informand: input.request.result, attribute: 'answers' },
+        confirm: [], scope: 'Fixture', grounds: 'Controlled example', limitations: [] }] },
       investigrams: [{ key: 'a', qualification: { limitations: ['Controlled interpretation.'] }, items: [{ key: 'p', type: 'prose', body: { text: 'A gate.' } }],
-        declarations: [{ key: 'answer', operation: 'add', target: { kind: 'result', result: input.request.result }, members: [{ kind: 'item', item: { investigram: { local: 'a' }, item: 'p' } }] }] }],
+        declarations: [{ key: 'answer', operation: 'add', grounds: { text: 'Controlled example' }, target: { kind: 'result', result: input.request.result }, members: [{ kind: 'item', item: { investigram: { local: 'a' }, item: 'p' } }] }] }],
     } }) }) }, onReport: () => { block = true; } },
   }));
   const rejected = assert.rejects(session.execute(request), CommandInterrupted);

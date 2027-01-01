@@ -6,4 +6,4 @@ export const investigationBounds: InvestigationBounds = Object.freeze({ millisec
 /** Survey exploration can span several independent investigations. */
 export const organizingBounds: InvestigationBounds = Object.freeze({ milliseconds: 480_000, calls: 32, toolCalls: 128, characters: 2_000_000 });
 export const operationBounds = (operation: string, supplied?: InvestigationBounds): InvestigationBounds => supplied
-  ?? (isBookSurvey(operation) || operation === 'page-situation' ? organizingBounds : investigationBounds);
+  ?? (isBookSurvey(operation) ? organizingBounds : investigationBounds);
