@@ -260,7 +260,9 @@ export class ProductionHandle {
   /** The record is an owned immutable capture of what arrived; later changes to a caller's objects cannot rewrite it. */
   #record(delivery: DeliveryRecord): void {
     if (this.#closed) throw new Error('Production has concluded');
-    const guidance = this.#ledger.maintained && this.#purposes.includes('support') && (delivery.kind === 'metadata' || delivery.kind === 'declaration');
+    // A literal item has no assessed entry route, even if it also appears in a standing answer.
+    const guidance = this.#ledger.maintained && this.#purposes.includes('support')
+      && (delivery.kind === 'metadata' || delivery.kind === 'declaration' || delivery.kind === 'item' && delivery.route === null);
     const purposes = guidance ? ['guidance' as const] : this.#purposes;
     const assessments = delivery.kind === 'scope' && purposes.includes('support')
       ? this.#ledger.inventoryBasis(this, delivery.scope, delivery.inventory === 'all-history') : undefined;

@@ -527,6 +527,7 @@ export async function conductDialog(options: DialogOptions): Promise<DialogExecu
       if (tool.kind === 'assessment') purposes = required ? roles : [ledger.assessmentRole(handle, tool.target)];
       // Optional selections follow the whole judgment's eligibility. Startup
       // selections retain their fixed examination or required context roles.
+      if (ledger.maintained && !startup && tool.kind === 'item') purposes = ['guidance'];
       if (ledger.maintained && !startup && (tool.kind === 'entry' || tool.kind === 'member')) {
         purposes = [ledger.assessmentRole(handle, tool.entry)];
       }

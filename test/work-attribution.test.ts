@@ -209,6 +209,7 @@ test('over-bound common content is withheld while a subsequent bounded excerpt i
     },
     input => {
       assert.equal(input.responses[0]!.tool, 'contribution');
+      assert.deepEqual(input.responses[0]!.purposes, ['guidance']);
       return { kind: 'submit', contribution: proseContribution(input, 'An excerpt was available.') };
     },
   ], true);
@@ -229,7 +230,8 @@ test('over-bound common content is withheld while a subsequent bounded excerpt i
   assert.equal(common[2]!.delivery, 'delivered'); assert.equal(common[2]!.outcome!.status, 'available');
   const supplied = contribution(follow).usage.attempts.at(-1)!.contributionDeliveries!.filter(delivery => delivery.kind === 'item');
   assert.equal(supplied.length, 1); assert.deepEqual(supplied[0]!.item, item); assert.equal(supplied[0]!.coverage, 'excerpt');
-  assert.deepEqual(supplied[0]!.purposes, ['support']);
+  assert.equal(supplied[0]!.route, null);
+  assert.deepEqual(supplied[0]!.purposes, ['guidance']);
 });
 
 

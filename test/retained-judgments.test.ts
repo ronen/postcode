@@ -492,6 +492,9 @@ test('a guidance citation, an incomplete receipt and circular local citations ca
   const publish = (owner = work) => ledger.accept([{ production: handle, contribution: { investigrams: [owner], assessment: proposal } }]);
   ledger.acquireAssessment(handle, entry, 'guidance');
   assert.throws(() => publish(), /eligible evidence/);
+  handle.item(item);
+  assert.deepEqual(handle.deliveries.at(-1)!.purposes, ['guidance']);
+  assert.throws(() => publish(), /direct item lookup or guidance/);
   handle.member(entry, item, { excerptCharacters: 1 });
   assert.throws(() => publish(), /eligible evidence/);
   const cyclic = ['one', 'two'].map((key, i) => ({ key, type: 'prose', body: { text: key },

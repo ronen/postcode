@@ -871,6 +871,13 @@ test('a local survey can advise a suspended characterization before any page or 
         if (operation === 'global-book-survey') {
           if (turn === 1) return { kind: 'tools', requests: [{ kind: 'evaluate', request: nodeRequest('node-characterization') }] };
           if (turn === 2) return readChild(input);
+          if (turn === 3) {
+            const read = input.responses[0]!;
+            assert.equal(read.tool, 'contribution');
+            const { entries } = read.value as { entries: import('../src/lib/contributions/production.js').DeliveredAssociation[] };
+            const entry = entries[0]!.address, item = entries[0]!.content[0]!.address;
+            return { kind: 'tools', requests: [{ kind: 'entry', entry }, { kind: 'member', entry, item }, { kind: 'item', item }] };
+          }
           return { kind: 'ended' };
         }
         const local = operation === 'local-book-survey';
@@ -940,6 +947,8 @@ test('a local survey can advise a suspended characterization before any page or 
       assert.equal(value.entries.length, 1);
       assert.equal(inventory!.tool, 'unavailable');
     }
+    assert.deepEqual(global[3]!.responses.map(read => read.tool === 'contribution' && [read.kind, read.purposes]),
+      [['entry', ['guidance']], ['member', ['guidance']], ['item', ['guidance']]]);
     assert.equal(caller[2]!.newAdvisories![0]!.grounds, 'Distinguish recovery from initialization.');
     for (const input of [local[0]!, caller[0]!]) {
       const history = await session.book.inquiry(input.request.result);

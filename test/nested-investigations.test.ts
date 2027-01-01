@@ -545,6 +545,10 @@ for (const partial of [true, false]) test('a finding carries its own scope after
     }
     if (partial) {
       const complete = data<DeliveredItem>(input);
+      for (const response of input.responses) {
+        assert.equal(response.tool, 'contribution');
+        assert.deepEqual(response.purposes, ['guidance']);
+      }
       assert.equal(complete.owner.reportedInability, inability);
       assert.ok(JSON.stringify(complete.item).includes(claim));
     }
@@ -557,7 +561,8 @@ for (const partial of [true, false]) test('a finding carries its own scope after
   assert.equal(first.failed, false);
   assert.equal(agent.inputs[1]!.length, partial ? 2 : 1);
   assert.equal(first.attribution.work.find(event => event.outcome.execution)?.outcome.execution!.report!.inability, inability);
-  assert.ok(first.usage.attempts[0]!.contributionDeliveries!.some(entry => entry.kind === 'item' && entry.coverage === 'excerpt'));
+  const excerpt = first.usage.attempts[0]!.contributionDeliveries!.find(entry => entry.kind === 'item' && entry.coverage === 'excerpt');
+  assert.deepEqual(excerpt?.purposes, [partial ? 'guidance' : 'support']);
   reuse = true;
   const second = result(await session.execute({ ...survey, fresh: true }));
   assert.equal(second.failed, false);

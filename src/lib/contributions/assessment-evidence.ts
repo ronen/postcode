@@ -140,7 +140,9 @@ export function validateAssessmentEvidence(handle: ProductionHandle, inquiry: Qu
       if (local) {
         check(ref, local);
         if (!submitted.has(ref)) withheld.set(id, 'Requires an unpublished reaffirmation');
-      } else if (!received.has(ref)) missing('Acquire cited material as eligible evidence in this execution');
+      } else if (!received.has(ref)) {
+        missing('Acquire cited material as eligible evidence in this execution through a supporting entry or member. A direct item lookup or guidance cannot supply support. Otherwise remove the citation from items and grounds and justify the judgment independently.');
+      }
     }
     checking.delete(id);
     checked.add(id);
