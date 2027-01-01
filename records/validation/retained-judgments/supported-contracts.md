@@ -379,6 +379,42 @@ local target stays local. The two live surveys above did not need a
 citation repair. They demonstrate initial selection, leaving the
 selective repair itself to the controlled tests.
 
+## Offline checks after [non-Book round 1](../../reviews/retained-judgments/2027-01-01-non-book-switch-round-1-claude-findings.md)
+
+At `a18e10b7`, common dialog 60 and wire 35 change repair feedback.
+Production instructions, tool and submission schemas and evidence
+eligibility are unchanged. The live results above used earlier versions.
+These offline checks used no provider requests.
+
+- In the [functionality dialog](../../../test/evidence-access.test.ts),
+  a scripted investigator acquired source and cited that source and
+  two undelivered export claims on an item and its declaration grounds.
+  The refusal identified the four affected uses, preserving the source.
+  Acquiring exports allowed publication. On fresh work the investigator
+  reacquired only the source and attempted confirmation. The refusal
+  identified the same four uses on retained targets. Acquiring exports
+  allowed confirmation without new investigrams. The [hosted protocol
+  check](../../../test/contribution-hosted.test.ts) verified that the
+  record handle resolves to the original claim and local keys remain local.
+- [Submission repair](../../../test/retained-judgments.test.ts) covered
+  an unknown attribute, an unknown declaration and advice addressed to
+  an answer proposed in the same submission. Each case withheld both
+  the proposed answer and earlier valid advice until repair. The
+  corrected submission published the answer and registered one advisory.
+- [Direct and wrapped answers](../../../test/contribution-answers.test.ts)
+  showed a shared follow-up on both interpretations and the assigned
+  follow-up on its own interpretation.
+- In a temporary copy of the build, disabling one guard at a time
+  caused each corresponding check to fail. The failures admitted an
+  unread module entry, assessed an empty individual export collection
+  after a failed pass, and credited a partial organization pass with
+  task coverage.
+
+`npm run check` and all 802 offline tests passed on Node 26.13.0
+with no skips. These results cover the host's repair behavior. They do
+not measure how often a live investigator would make or repair these
+mistakes.
+
 ## Scope and verification limits
 
 The accepted live trials establish feasibility on this fixture. The
