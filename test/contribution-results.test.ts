@@ -126,7 +126,7 @@ test('a fresh investigation preserves earlier attempts; supersession excludes th
   const unchanged = summaryInvocation(ledger, module, tableContract.id, true);
   const count = ledger.investigrams().length;
   const noChange = submit(ledger, agentic('model-b'), handle => { handle.designations(result.id, { content: true }); return []; },
-    { invocation: unchanged.invocation.id, report: { answer: [d1], statement: 'No organizing change is warranted.' } });
+    { invocation: unchanged.invocation.id, report: { answer: [d1] } });
   const attempt = ledger.production(noChange.handle.id);
   assert.deepEqual([attempt.outcome.kind, attempt.investigrams, attempt.report?.answer, attempt.producer.agent?.model, attempt.invocation],
     ['accepted', [], [d1], 'model-b', unchanged.invocation.id]);
@@ -233,8 +233,10 @@ test('an attempt is fulfilled only by answers it supplied or explicitly returned
   // The earlier answer still stands and the request as a whole is still answered; that is a separate assessment.
   assert.deepEqual([current(ledger, result.id), assessFulfillment(ledger, tableContract, result.id).status], [[d1], 'fulfilled']);
   // Explicit reuse: the attempt returns the exact existing answer and is fulfilled by it without a new declaration.
-  const reuse = await produce(ledger, fresh(), production => { production.designations(result.id, { content: true }); return { investigrams: [], report: { answer: [d1], statement: 'No organizing change is warranted.' } }; });
+  const reuse = await produce(ledger, fresh(), production => { production.designations(result.id, { content: true }); return { investigrams: [], report: { answer: [d1] } }; });
   assert.deepEqual(reuse.kind === 'accepted' && [reuse.fulfillment?.status, reuse.fulfillment?.alternatives.map(item => item.designation), reuse.production.investigrams], ['fulfilled', [d1], []]);
+  const retired = await produce(ledger, fresh(), () => ({ investigrams: [], report: { answer: [d1], statement: 'No change.' } }));
+  assert.deepEqual(retired.kind === 'invalid-submission' && retired.problems, ['Unexpected producer report field: statement.']);
   // A reported answer must answer this attempt's own question.
   const elsewhere = summaryInvocation(ledger, other, tableContract.id);
   const foreign = submit(ledger, agentic(), table(elsewhere.result.id, 'elsewhere', ['Idle']), { invocation: elsewhere.invocation.id }).use('elsewhere', 'answer');
@@ -313,7 +315,7 @@ test('explicitly returning an existing designation preserves its exact reconside
   const fresh = summaryInvocation(ledger, module, tableContract.id, true);
   const returned = await produce(ledger, { producer: agentic('return'), invocation: fresh.invocation.id, contract: tableContract }, handle => {
     handle.designations(result.id, { content: true });
-    return { investigrams: [], report: { answer: [designation], statement: 'The earlier answer remains adequate, with its existing qualification.' } };
+    return { investigrams: [], report: { answer: [designation] } };
   });
   assert.equal(returned.kind, 'accepted');
   if (returned.kind !== 'accepted') return;

@@ -1,4 +1,4 @@
-import { contributeNativeFindings } from '../contributions/native.js';
+import { assessNativeEvaluations, contributeNativeFindings } from '../contributions/native.js';
 import { workState } from '../work-attribution.js';
 import type { WorkScope } from '../work-attribution.js';
 import { directedGraph } from '../directed-graph.js';
@@ -176,6 +176,7 @@ export function evaluateOrganization(store: ProgramRecordStore, moduleEvaluation
   // Layout is captured-source work; placement and properties additionally consume the fixed module population.
   contributeNativeFindings(store, owned.session, claims.filter(claim => claim.information.type !== 'module-placement' && claim.information.type !== 'group-properties').map(claim => claim.id));
   contributeNativeFindings(store, owned.session, claims.filter(claim => claim.information.type === 'module-placement' || claim.information.type === 'group-properties').map(claim => claim.id), moduleEvaluation.modules);
+  assessNativeEvaluations(store, owned.session, [owned]);
   work?.record('organization-evaluation', 'established', { records: [owned.id], state: workState(owned) });
   return owned;
 }

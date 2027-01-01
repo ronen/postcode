@@ -1,3 +1,4 @@
+import { stateBehaviorContract } from '../contributions/state-model.js';
 import { freezeOwned } from '../immutable.js';
 import type { ExactSubject } from '../contributions/subjects.js';
 
@@ -48,7 +49,7 @@ export const lenses: Readonly<Record<PublicLensId, LensDefinition>> = freezeOwne
  */
 export const contributionLenses: Readonly<Record<string, LensDefinition>> = freezeOwned({
   'state-behavior': { id: 'state-behavior', title: 'State-dependent behavior', question: 'Does this module\'s behavior depend on state, and if so what are its states and transitions, shown as a state diagram?',
-    subjects: ['module'], cardinality: 'one', parameters: {}, requirements: { kind: 'contribution', operation: 'state-behavior', resultContract: 'postcode/state-diagram-answer@1' }, results: ['contribution'] },
+    subjects: ['module'], cardinality: 'one', parameters: {}, requirements: { kind: 'contribution', operation: 'state-behavior', resultContract: stateBehaviorContract.id }, results: ['contribution'] },
   'follow-up': { id: 'follow-up', title: 'Follow-up option', question: 'What does the investigation proposed by this retained follow-up option establish?',
     subjects: ['contribution'], cardinality: 'one', parameters: { option: 'The key of the follow-up option within the designated contribution.' }, requirements: { kind: 'follow-up' }, results: ['contribution'] },
 });

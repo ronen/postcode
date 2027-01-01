@@ -24,7 +24,7 @@ Request-scoped work reporting separately records what was acquired, unavailable,
 
 ## Acceptance and answer history
 
-The common acceptance boundary validates same-Session references, content structure, qualifications, exact organizing declarations and collisions atomically. Additions, supersessions, withdrawals, inconsistency reports and result designations keep their distinct meanings. Supersession operates on exact uses; it neither rewrites shared content nor chooses a preferred alternative. Failed or repaired submissions cannot partially update the ledger. Current-only and all-history acquisition have explicit scope and timing.
+The common acceptance boundary validates same-Session references, content structure, qualifications, exact organizing declarations and collisions atomically. Additions, supersessions, withdrawals and result designations keep their distinct meanings. Supersession operates on exact uses; it neither rewrites shared content nor chooses a preferred alternative. Failed or repaired submissions cannot partially update the ledger. Current-only and all-history acquisition have explicit scope and timing.
 
 Fresh selection captures current entries and reconsideration causes. Exact retained selection keeps its earlier snapshot, including selected owner reports, without acquiring today's standing or replaying attempt diagnostics. Failed attempt kind/code/diagnostic remains in invocation reporting and does not manufacture a different empty answer. Common operation guidance covers functionality, clarification, decomposition, examination, state behavior and retained follow-up options; the state diagram and option invocation are application capabilities, with no new CLI command implied.
 

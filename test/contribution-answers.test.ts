@@ -1,6 +1,8 @@
 import { organizing, revision, revisionPolicy } from './method-revisions.js';
 import { arrangeContributionAnswer } from '../scripts/structured-accounts/support/answers.js';
-import { stateDiagramContract } from '../src/lib/contributions/state-model.js';
+import { selectContributionInspection } from '../src/lib/contributions/inspection.js';
+import { assessFulfillment } from '../src/lib/contributions/outcomes.js';
+import { stateBehaviorContract, stateDiagramContract } from '../src/lib/contributions/state-model.js';
 import type { ResultContract } from '../src/lib/contributions/outcomes.js';
 import assert from 'node:assert/strict';
 import path from 'node:path';
@@ -73,21 +75,14 @@ test('answers retain cross-owner use paths, prior displacement, precise conflict
   assert.deepEqual(first.support.uses.find(value => value.address.investigram === source.investigram('source'))!.status.standing.displacedBy, [withdrawn.use('withdraw', 'w')]);
   assert.deepEqual(ledger.productions().map(production => production.deliveries), deliveries);
   const other = submit(ledger, agentic(), [{ key: 'other', qualification: q('OTHER_LIMIT'), items: [{ key: 'p', type: 'prose', body: { text: 'A conflicting claim.' } }] }]);
-  const conflict = submit(ledger, agentic(), [{ key: 'conflict', qualification: q('CONFLICT_LIMIT'), inconsistencies: [{ key: 'c',
-    endpoints: [{ kind: 'item', item: source.item('source', 'p') }, { kind: 'item', item: other.item('other', 'p') }], grounds: { text: 'PRECISE_CONFLICT' } }] }]);
-  const second = select();
-  assert.notEqual(first.id, second.id);
-  assert.equal(second.support.items.find(value => value.item === ledger.item(source.item('source', 'p')))!.item,
-    first.support.items.find(value => value.item === ledger.item(source.item('source', 'p')))!.item);
-  const conflictGroups = arrangeContributionAnswer(resolveContributionAnswer(store, second), 'Claim').alternatives[0]!.qualifications.filter(group => statements(group).includes('CONFLICT_LIMIT'));
-  assert.equal(conflictGroups.length, 1);
-  assert.equal(conflictGroups[0]!.kind, 'inconsistency');
-  assert.equal(conflictGroups[0]!.source.address.investigram, conflict.investigram('conflict'));
-  assert.ok(conflictGroups[0]!.statements.includes('Unresolved inconsistency: PRECISE_CONFLICT'));
+  submit(ledger, agentic(), [{ key: 'comparison', qualification: q('COMPARISON_LIMIT'),
+    referents: [source.item('source', 'p'), other.item('other', 'p')].map(item => ({ kind: 'content', item, component: null })),
+    items: [{ key: 'comparison', type: 'prose', body: { text: 'Claims disagree.' } }] }]);
+  assert.equal(first.id, select().id);
   assert.deepEqual(arrangeContributionAnswer(resolveContributionAnswer(store, first), 'Claim'), view);
   // Unrelated acceptance changes no selected support or status and therefore no answer identity.
   submit(ledger, agentic(), [{ key: 'unrelated', qualification: q('UNRELATED'), items: [{ key: 'p', type: 'prose', body: { text: 'Other work.' } }] }]);
-  assert.equal(select().id, second.id);
+  assert.equal(select().id, first.id);
   store.releaseOwnership();
   for (const method of ['get', 'lookup', 'capture'] as const) t.mock.method(store, method, () => { throw Error('Presentation consulted the store'); });
   t.mock.method(ledger, 'standing', () => { throw Error('Presentation consulted current standing'); });
@@ -96,7 +91,7 @@ test('answers retain cross-owner use paths, prior displacement, precise conflict
   assert.deepEqual(arrangeContributionAnswer(structuredClone(content), 'Claim'), view);
 });
 
-test('displayed withdrawal and inconsistency grounds retain their own captured warning without qualifying literal items', async () => {
+test('displayed withdrawal grounds retain their own captured warning without qualifying literal items', async () => {
   const { store, ledger, entity, result, select } = await setup();
   const source = submit(ledger, agentic(), [{ key: 'source', qualification: q('Fixture'),
     attributes: [{ key: 'list', entity, type: 'collection', label: 'List', meaning: 'Independent entries' }],
@@ -107,9 +102,7 @@ test('displayed withdrawal and inconsistency grounds retain their own captured w
     reader.association(source.use('source', 'P'));
     return [{ key: 'X', qualification: q('Dependent judgment'),
       items: [{ key: 'literal', type: 'prose', body: { text: 'Literal' } }],
-      declarations: [{ key: 'withdraw', operation: 'withdraw', displaces: [source.use('source', 'E')], grounds: { text: 'X grounds' } }],
-      inconsistencies: [{ key: 'conflict', endpoints: ['E', 'P'].map(key => ({ kind: 'item', item: source.item('source', key) })),
-        grounds: { text: 'X report' } }] }];
+      declarations: [{ key: 'withdraw', operation: 'withdraw', displaces: [source.use('source', 'E')], grounds: { text: 'X grounds' } }] }];
   });
   submit(ledger, agentic(), [{ key: 'selection', qualification: q('Selection'), declarations: [{ key: 'answer', operation: 'add',
     target: { kind: 'result', result: result.id }, members: [{ kind: 'association', association: source.use('source', 'E') },
@@ -125,7 +118,7 @@ test('displayed withdrawal and inconsistency grounds retain their own captured w
   assert.deepEqual(current.alternatives[0]!.membership, []);
   assert.equal(current.support.owners.find(owner => owner.investigram === judgment.investigram('X'))!.producing.length, 1);
   assert.deepEqual(warnings(current).map(group => [group.kind, group.statements.find(value => value.includes('X '))]),
-    [['displacement', 'withdraw: X grounds'], ['inconsistency', 'Unresolved inconsistency: X report']]);
+    [['displacement', 'withdraw: X grounds']]);
   assert.deepEqual(warnings(earlier), []);
 });
 
@@ -377,4 +370,79 @@ test('standalone diagrams identify separate alternatives and accounts with parti
   }
   assert.deepEqual(content, before);
   assert.deepEqual(arrangeContributionAnswer(structuredClone(content), 'Separate accounts'), view);
+});
+
+test('one designation covers multiple readings, with independent diagram obligations and exact options', async () => {
+  const { ledger, result, store, select } = await setup(stateBehaviorContract);
+  const member = (item: string) => ({ kind: 'item' as const, item: { investigram: { local: 'states' }, item } });
+  const model = member('model'), plain = member('plain'), prose = member('why');
+  const readings: import('../src/lib/contributions/model.js').SubmittedInterpretation[] = [
+    { key: 'mutable', members: [model, prose], grounds: 'Reads a retained flag.', limitations: ['With persistence.'], illustrations: ['draw'] },
+    { key: 'pure', members: [plain], grounds: 'No write survives.', limitations: ['Without persistence.'], options: ['check'] },
+  ];
+  const publish = (interpretations: typeof readings, option = 'pure') => submit(ledger, agentic(), [{
+    key: 'states', qualification: q('Two configurations'),
+    items: [
+      { key: 'model', type: 'state-model', body: { bearer: { role: 'Flag' }, states: [{ key: 'off', label: 'Off' }],
+        initial: { kind: 'unknown' }, transitions: [], coverage: { states: 'some', transitions: 'unknown' } } },
+      { key: 'why', type: 'prose', body: { text: 'One persistent flag.' } },
+      { key: 'plain', type: 'statelessness', body: { explanation: 'Pure function.', grounds: 'Returns its input.' } },
+    ],
+    declarations: [{ key: 'answer', operation: 'add', target: { kind: 'result', result: result.id }, members: [model, plain, prose], interpretations }],
+    options: [{ key: 'check', meaning: 'Check the pure case.', request: { operation: 'examination',
+      subjects: [{ subject: { kind: 'designation', association: { investigram: { local: 'states' }, declaration: 'answer' }, interpretation: option } }] } }],
+    illustrations: [{ key: 'draw', diagramType: 'state-transition', inputs: [model.item] }],
+  }]);
+  assert.throws(() => publish(readings, 'other'), /Unknown interpretation/);
+  assert.throws(() => publish([readings[0]!]), /Every designated member/);
+  assert.throws(() => publish([readings[0]!, { ...readings[1]!, illustrations: ['draw'] }]), /Illustration input/);
+  assert.throws(() => publish([...readings, { key: 'missing', members: [prose], grounds: 'Possibly more.', limitations: [], options: [] }]), /Interpretation missing/);
+  const accepted = publish(readings), entry = accepted.use('states', 'answer');
+  const answer = select();
+  assert.equal(answer.fulfillment, 'fulfilled');
+  assert.equal(answer.alternatives.length, 1);
+  const view = arrangeContributionAnswer(resolveContributionAnswer(store, answer), 'State');
+  assert.deepEqual(view.alternatives.map(value => [value.interpretation, value.diagrams.length, value.options.map(option => option.address.key)]),
+    [['mutable', 1, []], ['pure', 0, ['check']]]);
+  assert.ok(!JSON.stringify(view.alternatives[0]).includes('No write survives.'));
+  assert.ok(view.alternatives[1]!.qualifications.flatMap(statements).includes('No write survives.'));
+  const explicit = assessFulfillment(ledger, stateDiagramContract, result.id);
+  assert.equal(explicit.status, 'unfulfilled');
+  assert.deepEqual(explicit.alternatives[0]!.unmet.map(value => value.reason), ['Interpretation pure — The selected answer contains no state-model content.']);
+  const reader = ledger.begin({ producer: agentic() });
+  const delivered = reader.association(entry, { content: true, interpretation: 'pure' });
+  assert.deepEqual(delivered.content.map(item => item.type), ['statelessness']);
+  assert.deepEqual(delivered.declaration.interpretations?.map(value => value.key), ['pure']);
+  assert.throws(() => reader.association(entry, { interpretation: 'other' }), /Unknown interpretation/);
+  const subject = ledger.investigram(entry.investigram).options[0]!.request.subjects[0]!.subject;
+  assert.equal(subject.kind, 'designation');
+  assert.deepEqual(subject, { kind: 'designation', association: entry, interpretation: 'pure' });
+  assert.notEqual(ledger.invoke({ ...ledger.invocation(result.origin).request, subjects: [{ role: null, subject }] }).result.id,
+    ledger.invoke({ ...ledger.invocation(result.origin).request, subjects: [{ role: null, subject: { kind: 'designation', association: entry, interpretation: 'mutable' } }] }).result.id);
+  const inspected = selectContributionInspection(store, ledger, [subject]);
+  assert.deepEqual(inspected.items, [accepted.item('states', 'plain')]);
+  assert.deepEqual(inspected.support.metadata.map(value => value.address.key), ['check']);
+  const wrapper = ledger.invoke({ ...ledger.invocation(result.origin).request, resultContract: null }).result;
+  submit(ledger, agentic(), [{ key: 'wrapper', qualification: q('Shared explanation'),
+    declarations: [{ key: 'nested', operation: 'add', target: { kind: 'result', result: wrapper.id },
+      members: [{ kind: 'association', association: entry }, { kind: 'item', item: accepted.item('states', 'why') }] }] }]);
+  assert.equal(assessFulfillment(ledger, stateBehaviorContract, wrapper.id).status, 'fulfilled');
+  assert.deepEqual(assessFulfillment(ledger, stateDiagramContract, wrapper.id).alternatives[0]!.unmet,
+    explicit.alternatives[0]!.unmet);
+  const wrapped = selectContributionAnswer(store, ledger, { lens: 'test-answer', subject: wrapper.id,
+    parameters: {}, result: wrapper.id, contract: null });
+  const rendered = arrangeContributionAnswer(resolveContributionAnswer(store, wrapped), 'Wrapped');
+  assert.deepEqual(rendered.alternatives.map(value => [value.interpretation, value.diagrams.length, value.options.map(option => option.address.key)]),
+    [['mutable', 1, []], ['pure', 0, ['check']]]);
+  for (const alternative of rendered.alternatives) {
+    assert.deepEqual(alternative.designation, wrapped.alternatives[0]!.designation);
+    assert.ok(alternative.prose.includes('One persistent flag.'));
+    const selected = alternative.qualifications.find(group => group.label === 'Interpretation ' + alternative.interpretation)!;
+    assert.deepEqual(selected.source.address, entry);
+    assert.deepEqual(selected.statements, alternative.interpretation === 'pure'
+      ? ['No write survives.', 'Without persistence.'] : ['Reads a retained flag.', 'With persistence.']);
+  }
+  assert.ok(!JSON.stringify(rendered.alternatives[0]).includes('No write survives.'));
+  assert.ok(!JSON.stringify(rendered.alternatives[1]).includes('Reads a retained flag.'));
+  ledger.abandon(reader, 'Selection inspected');
 });

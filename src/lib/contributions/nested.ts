@@ -2,7 +2,7 @@ import { CommandInterrupted, SessionInvalidated, TerminalFinalizationError } fro
 import type { RecordId } from '../records.js';
 import { SharedStop, type RequestBudget } from '../investigation/request-budget.js';
 import type { WorkScope, RequestWork } from '../work-attribution.js';
-import { hasQualifyingSurvey } from './book-organizing.js';
+import { canonical } from '../identity.js';
 import { record } from './catalog.js';
 import { dialogInstructions } from './dialog.js';
 import type { ContributionEvaluated } from './evaluation.js';
@@ -17,15 +17,16 @@ export interface EvaluationTool {
   readonly kind: 'evaluate';
   readonly request: unknown;
   readonly fresh?: boolean;
+  readonly advice?: import('./execution-journal.js').Advice;
 }
 
 export type NestedReport =
   | { readonly disposition: 'declined'; readonly reason: 'invalid-request' | 'outside-repertoire' | 'domain' | 'active-chain' | 'prerequisite' | 'mandatory-input';
-      readonly result?: QueryResultId; readonly path?: readonly QueryResultId[]; readonly restricted?: boolean }
+      readonly failure?: import('./required-inputs.js').InputFailure; readonly result?: QueryResultId; readonly path?: readonly QueryResultId[]; readonly restricted?: boolean }
   | { readonly disposition: 'reused' | 'executed' | 'unavailable'; readonly result: QueryResultId; readonly production: ProductionId;
       readonly outcome: NonNullable<ContributionEvaluated['attemptResult']>['outcome']['kind'];
       readonly fulfillment: 'fulfilled' | 'unfulfilled' | 'no-answer-supplied' | null;
-      readonly reportedInability: boolean; readonly statementWithheld: boolean;
+      readonly reportedInability: boolean;
       /** This execution retained visible items but supplied no answer, including accepted undesignated work. */
       readonly partialRetention: boolean;
       readonly acquisition: string };
@@ -48,6 +49,7 @@ export interface NestedStop extends Readonly<NestedProgress> {
 }
 
 export interface Parent {
+  readonly selected?: QueryResultId;
   readonly progress: NestedProgress;
   readonly caller: ProductionHandle;
   readonly reusable: Production | undefined;
@@ -57,6 +59,8 @@ export interface Parent {
 
 /** Only fixed host vocabulary and opaque identities cross this boundary. Never project current standing here. */
 function operationalReport(evaluation: ContributionEvaluated, caller: ProductionHandle): NestedReport {
+  if (evaluation.blocked) return { disposition: 'declined', reason: 'mandatory-input', result: evaluation.result,
+    failure: evaluation.blocked, path: evaluation.blocked.path, restricted: evaluation.blocked.restricted };
   const attempt = evaluation.attemptResult!;
   const production = evaluation.execution?.production ?? evaluation.attempt!;
   const fulfillment = attempt.fulfillment?.status;
@@ -65,7 +69,7 @@ function operationalReport(evaluation: ContributionEvaluated, caller: Production
     result: evaluation.result, production: production.id,
     outcome: attempt.outcome.kind,
     fulfillment: fulfillment === 'fulfilled' || fulfillment === 'unfulfilled' || fulfillment === 'no-answer-supplied' ? fulfillment : null,
-    reportedInability: attempt.report?.inability != null, statementWithheld: attempt.report?.statement != null,
+    reportedInability: attempt.report?.inability != null,
     // An accepted submission can supply findings without designating an answer.
     partialRetention: !attempt.answers.length && caller.retainedItems(production.id, 0, 1).listed.length > 0,
     acquisition: 'Use inventory on the result for current answers, then entry and member. For retained partial findings use partial-items with production, then item.',
@@ -79,7 +83,7 @@ export function nestedEvaluation(ledger: ContributionLedger, operations: Contrib
   run: (request: InvocationRequest, operation: ContributionOperation, fresh: boolean, parent: Parent) => Promise<ContributionEvaluated>) {
   const origin = chain.at(-1)!;
   const targets = operations[origin.request.operation]!.evaluations ?? [];
-  return async (caller: ProductionHandle, tool: EvaluationTool, sequence: number): Promise<NestedResponse> => {
+  return async (caller: ProductionHandle, tool: EvaluationTool, sequence: number, recipient?: QueryResultId): Promise<NestedResponse> => {
     if (caller.closed || caller.invocation !== origin.id) throw new Error('Nested work requires its active calling execution');
     const fresh = tool.fresh === true;
     const scope = work?.scope('Evaluate an optional inquiry for the waiting investigator.', caller.id, 'nested-evaluation',
@@ -99,14 +103,26 @@ export function nestedEvaluation(ledger: ContributionLedger, operations: Contrib
       try {
         record(tool, ['kind', 'request', 'fresh'], 'evaluation');
         if (tool.fresh !== undefined && typeof tool.fresh !== 'boolean') throw new InvalidContribution('Expected boolean fresh');
-        const input = record(tool.request, ['operation', 'subjects', 'parameters', 'resultContract'], 'evaluation request');
+        const input = record(tool.request, ledger.maintained ? ['operation', 'subjects', 'parameters', 'resultContract', 'result']
+          : ['operation', 'subjects', 'parameters', 'resultContract'], 'evaluation request');
         if (typeof input.operation !== 'string' || !targets.includes(input.operation)) return finish({ disposition: 'declined', reason: 'outside-repertoire' });
-        resolved = ledger.resolveInquiry(parseInquiry(ledger, input));
+        const { result, ...request } = input;
+        if (ledger.maintained && operations[input.operation]?.identity === 'explicit') {
+          if (typeof result !== 'string') throw new InvalidContribution('Select the established inquiry');
+          const existing = ledger.invocation(ledger.result(result as QueryResultId).origin);
+          const selected = ledger.resolveInquiry(parseInquiry(ledger, request));
+          if (canonical(existing.request) !== canonical(selected.request)) throw new InvalidContribution('Inquiry selection mismatch');
+          resolved = { ...selected, existing };
+        } else {
+          if (result !== undefined) throw new InvalidContribution('Unexpected explicit selection');
+          resolved = ledger.resolveInquiry(parseInquiry(ledger, request));
+        }
       } catch (error) {
         if (!(error instanceof InvalidContribution || error instanceof UnknownReference)) throw error;
         return finish({ disposition: 'declined', reason: 'invalid-request' });
       }
       const { domain, request, existing } = resolved;
+      if (recipient && existing?.result !== recipient) return finish({ disposition: 'declined', reason: 'invalid-request' });
       const target = operations[request.operation]!;
       if (caller.domain === 'architecture' && domain !== 'architecture') return finish({ disposition: 'declined', reason: 'domain' });
       if (existing && chain.some(active => active.result === existing.result)) {
@@ -115,7 +131,6 @@ export function nestedEvaluation(ledger: ContributionLedger, operations: Contrib
           path: [...visible.slice(-64).map(active => active.result), existing.result],
           restricted: visible.length !== chain.length || visible.length > 64 });
       }
-      if (target.id === 'page-situation' && !hasQualifyingSurvey(ledger)) return finish({ disposition: 'declined', reason: 'prerequisite' });
       const selected = !fresh && existing ? reusable(target, existing.result) : undefined;
       if (!selected) {
         budget.check();
@@ -127,7 +142,7 @@ export function nestedEvaluation(ledger: ContributionLedger, operations: Contrib
           return finish({ disposition: 'declined', reason: 'mandatory-input', ...(existing ? { result: existing.result } : {}) });
         }
       }
-      const evaluated = await run(request, target, fresh, { caller, chain, progress, reusable: selected, ...(scope ? { scope } : {}) });
+      const evaluated = await run(request, target, fresh, { caller, chain, progress, ...(ledger.maintained && existing ? { selected: existing.result } : {}), reusable: selected, ...(scope ? { scope } : {}) });
       return finish(operationalReport(evaluated, caller));
     } catch (error) {
       const cause = error instanceof TerminalFinalizationError ? error.terminal : error;

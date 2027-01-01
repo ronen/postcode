@@ -59,7 +59,7 @@ test('subscription namespace uses the Book submission schema for a Book inquiry'
     return sse([{ type: 'response.completed', response: response([call('submit_contribution', { investigrams: [] })]) }]);
   } });
   const dialogue = agent.open();
-  const reply = await dialogue.exchange({ ...input, domain: 'book', request: { ...input.request, operation: 'book-survey' } },
+  const reply = await dialogue.exchange({ ...input, domain: 'book', request: { ...input.request, operation: 'global-book-survey' } },
     new AbortController().signal, () => {});
   dialogue.close();
   assert.equal(reply.kind, 'submit');

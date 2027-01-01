@@ -1,5 +1,5 @@
 /** Human-facing trial Presentation over supplied captures only; no ledger or source access. */
-export const presentationMethod = 'trial/book-organization-html@4';
+export const presentationMethod = 'trial/book-organization-html@5';
 const controls = text => String(text).replace(/[\u0000-\u0008\u000b-\u001f\u007f-\u009f\u202a-\u202e\u2066-\u2069]/g, c => `\\u${c.charCodeAt(0).toString(16).padStart(4, '0')}`);
 const escape = text => controls(text).replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;').replaceAll('"', '&quot;').replaceAll("'", '&#39;');
 const address = value => typeof value === 'string' ? value : Object.entries(value).map(([key, val]) => `${key}: ${val}`).join('; ');
@@ -23,8 +23,7 @@ export function bookPresentation() {
   }
   function supportQualifications(support) {
     return support.owners.map(owner => `<section>${ownerReference(owner.investigram, owner.qualification, owner.producer)}${causes(owner.producing, 'Producing account at this capture')}</section>`).join('')
-      + support.changes.map(change => `<section>${reference(change.address)}${p('displacement-operation', `Recorded change: ${change.declaration.operation}.`)}${change.declaration.grounds ? p('displacement-grounds', change.declaration.grounds.text) : ''}${qualification(change.declaration.qualification, 'Change qualification')}</section>`).join('')
-      + support.metadata.filter(entry => entry.address.metadata === 'inconsistency').map(entry => `<section>${reference(entry.address)}${p('inconsistency-grounds', entry.value.grounds.text)}${qualification(entry.value.qualification, 'Inconsistency qualification')}</section>`).join('');
+      + support.changes.map(change => `<section>${reference(change.address)}${p('displacement-operation', `Recorded change: ${change.declaration.operation}.`)}${change.declaration.grounds ? p('displacement-grounds', change.declaration.grounds.text) : ''}${qualification(change.declaration.qualification, 'Change qualification')}</section>`).join('');
   }
   function itemBody(item, names) {
     const name = id => names.get(id) ?? id;
@@ -33,19 +32,16 @@ export function bookPresentation() {
     if (item.type === 'book-tag-assignment') return p('tag-assignment', `Assigned tag: ${name(body.tag)}.`);
     if (item.type === 'book-relationship-assertion') return p('relationship', `${name(body.broader)} is broader than ${name(body.narrower)} for the stated perspective(s).`) + list('relationship-perspective', body.perspectives.map(entry => name(typeof entry === 'string' ? entry : entry.tag))) + p('relationship-grounds', body.grounds);
     if (item.type === 'prose') return p('account-prose', body.text);
+    if (item.type === 'statelessness') return p('account-prose', body.explanation) + p('account-grounds', body.grounds);
     const fields = {
       'architectural-survey': ['summary', 'responsibilities', 'interactions', 'structuralContext', 'uncertainties'],
       'node-characterization': ['summary', 'grounds', 'uncertainties', 'recommendations'],
-      'organizing-focus': ['title', 'brief', 'summary', 'decisions', 'grounds', 'alternatives', 'uncertainties', 'recommendations'],
+      'organizing-focus': ['title', 'summary', 'decisions', 'grounds', 'alternatives', 'uncertainties', 'recommendations'],
       'organizing-rationale': ['summary', 'decisions', 'grounds', 'alternatives', 'uncertainties'],
       'book-survey-coverage': ['coverage', 'limitations', 'unresolvedLeads', 'stoppingReason'],
-      'page-situation': ['status', 'changes', 'coverage', 'uncertainties', 'stoppingReason'],
     }[item.type];
     if (!fields) return p('representation-limit', `The selected ${item.type} item has no rendering here. Its full qualified content is retained in machine evidence; this view does not adequately explain that item.`);
-    let rendered = fields.map(field => `<h4>${text('aspect', field.replace(/([A-Z])/g, ' $1'))}</h4>${Array.isArray(body[field]) ? list(`${item.type}/${field}`, body[field]) : p(`${item.type}/${field}`, body[field])}`).join('');
-    if (item.type === 'page-situation') for (const [field, key] of [['tags', 'tag'], ['destinations', 'page'], ['relationships', 'relationship']]) {
-      rendered += `<h4>${text('recommendation-kind', `Suggested ${field}; not an assignment or assertion`)}</h4>` + (body[field].length ? body[field].map(value => p('recommendation-reference', name(value[key])) + p('recommendation-grounds', value.grounds)).join('') : p('empty-recommendation', 'No candidate reported in the stated searched scope. See coverage and uncertainty.'));
-    }
+    const rendered = fields.map(field => `<h4>${text('aspect', field.replace(/([A-Z])/g, ' $1'))}</h4>${Array.isArray(body[field]) ? list(`${item.type}/${field}`, body[field]) : p(`${item.type}/${field}`, body[field])}`).join('');
     return rendered;
   }
   function use(value, support, names) {
@@ -75,9 +71,9 @@ export function bookPresentation() {
       }));
       return descriptions.length ? `${fallback}: ${[...new Set(descriptions)].join(' / ')}` : fallback;
     };
-    const names = new Map([...map.pages.map((page, i) => [page.node.identity.id, label(page.node, `Page ${i + 1}`)]), ...map.tags.map((tag, i) => [tag.identity.id, tag.hasCurrentDefinition === false ? `Tag ${i + 1} (no current definition)` : label(tag, `Tag ${i + 1}`)]), ...map.relationships.map((edge, i) => [edge.identity.id, `Relationship ${i + 1}`])]);
+    const names = new Map([...map.pages.map((page, i) => [page.node.identity.id, label(page.node, `Page ${i + 1}`)]), ...map.tags.map((tag, i) => [tag.identity.id, tag.hasCurrentDefinition === false ? `Tag ${i + 1} (no current definition)` : label(tag, `Tag ${i + 1}`)])]);
     for (const [id, label] of Object.entries(entityLabels)) names.set(id, `Captured navigation name: ${label} (${id}); the name alone does not establish an architectural role`);
-    let html = `<h2>${text('map-title', title)}</h2>${reference(map.id)}${p('map-coverage', 'All PageNodes at this capture are included. Prospective questions do not establish that an explanation exists. Equally standing descriptions, assignments and relationship assertions remain separate; order implies no preference.')}${list('map-omission', map.coverage.omitted)}`;
+    let html = `<h2>${text('map-title', title)}</h2>${reference(map.id)}${p('map-coverage', 'All PageNodes at this capture are included. Prospective questions do not establish that an explanation exists. Each relationship comes from a specific node’s assessment. Order implies no preference.')}${list('map-omission', map.coverage.omitted)}`;
     for (const page of map.pages) {
       const node = page.node, op = node.inquiry.request.operation;
       html += `<article><h3>${text('page-label', names.get(node.identity.id))}</h3>${reference(node.identity.id)}${question(node.inquiry.request, names)}`;
@@ -85,7 +81,9 @@ export function bookPresentation() {
       if (repertoire.some(entry => entry.operation === op && entry.implementation === 'stub')) html += p('binding', 'This destination has a stub binding. It has not been evaluated unless explicitly identified as a STUB answer above.');
       html += node.associations.map(value => use(value, node.support, names)).join('') + supportQualifications(node.support) + '</article>';
     }
-    for (const object of [...map.tags, ...map.relationships]) html += `<article><h3>${text('object-label', names.get(object.identity.id))}</h3>${reference(object.identity.id)}${object.associations.length ? object.associations.map(value => use(value, object.support, names)).join('') : p('empty-object', 'Identity only: no current organizing assertion.')} ${supportQualifications(object.support)}</article>`;
+    const objects = [...map.tags.map(tag => [tag, names.get(tag.identity.id)]),
+      ...map.relationships.map((edge, i) => [edge, `Relationship ${i + 1}`])];
+    for (const [object, heading] of objects) html += `<article><h3>${text('object-label', heading)}</h3>${reference(object.identity.id)}${object.associations.length ? object.associations.map(value => use(value, object.support, names)).join('') : p('empty-object', 'Identity only: no current organizing assertion.')} ${supportQualifications(object.support)}</article>`;
     return { html, names };
   }
   function answer(projection, title, names = new Map()) {

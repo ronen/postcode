@@ -1,6 +1,8 @@
 import { resolveSubjects } from '../src/lib/subject-resolution.js';
 import { lenses } from '../src/lib/application/lenses.js';
-import { contributeModuleFindings } from '../src/lib/contributions/modules.js';
+import { nativeEntity } from '../src/lib/contributions/native.js';
+import { contributionOperations } from '../src/lib/contributions/operations.js';
+import { contributeModuleFindings, sessionLedger } from '../src/lib/contributions/modules.js';
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
 import { cpSync, mkdirSync, mkdtempSync, realpathSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
@@ -201,8 +203,17 @@ test('multiple declarations establish multiple placements; external and invisibl
     write('src/direct.ts', "export { external } from 'library';");
     write('tsconfig.json', JSON.stringify({ compilerOptions: { noLib: true, types: [] },
       files: ['src/one.d.ts', 'other/two.d.ts', 'src/direct.ts', 'hidden/file.ts', 'opaque/file.ts'] }));
-    const { store, outcome, claims: moduleClaims } = (await evaluated(root));
+    const { store, evaluation, claims: moduleClaims } = await discover(path.join(root, 'tsconfig.json'), [],
+      (store, session) => sessionLedger(store, session, contributionOperations));
+    const outcome = evaluateOrganization(store, evaluation), ledger = sessionLedger(store, evaluation.session);
     const placed = placements(store, outcome);
+    for (const claim of placed) {
+      const entity = nativeEntity(store, claim.subject)!;
+      const binding = ledger.attribute(entity, 'module-placement').maintainer!;
+      const covered = claim.information.outcome !== 'outside-organization';
+      assert.equal(ledger.assessment(binding)?.evaluation, covered ? outcome.id : undefined);
+      assert.equal(ledger.entries(entity, 'module-placement').length, covered ? 1 : 0);
+    }
     const shared = placed.find(claim => moduleClaims.find(module => module.subject === claim.subject)?.information.name === 'shared')!;
     assert.equal(shared.information.outcome, 'multiple');
     assert.equal(shared.information.groups.length, 2);
@@ -311,7 +322,8 @@ test('placement accepts the destination after 40 directory-link redirects and re
 
 test('unavailable source evidence preserves usable placements and leaves absent presence unknown', async () => {
   await fixture(async root => {
-    const { store, evaluation } = (await discover(path.join(root, 'tsconfig.json')));
+    const { store, evaluation } = await discover(path.join(root, 'tsconfig.json'), [],
+      (store, session) => sessionLedger(store, session, contributionOperations));
     const original = store.get(evaluation.modules[0]!);
     assert.ok(original.kind === 'module');
     const claim = store.get(original.claim) as ModuleClaim;
@@ -328,7 +340,14 @@ test('unavailable source evidence preserves usable placements and leaves absent 
     assert.equal(outcome.placement.materialization, 'partial');
     assert.equal(placements(store, outcome).filter(claim => claim.information.outcome === 'established').length, 2);
     assert.deepEqual(placements(store, outcome).find(claim => claim.subject === missing.id)!.information.reasons, ['source-unavailable']);
-    assert.equal(properties(store, outcome).get(groups(store, outcome).get('manual')!)!.modulePresence, null);
+    const manual = groups(store, outcome).get('manual')!;
+    assert.equal(properties(store, outcome).get(manual)!.modulePresence, null);
+    const ledger = sessionLedger(store, evaluation.session);
+    const assessed = (id: RecordId, key: string) => ledger.assessment(ledger.attribute(nativeEntity(store, id)!, key).maintainer!);
+    assert.equal(assessed(missing.id, 'module-placement'), undefined);
+    assert.equal(assessed(original.id, 'module-placement')!.evaluation, outcome.id);
+    assert.equal(assessed(manual, 'group-properties')!.evaluation, outcome.id);
+    assert.match(JSON.stringify(assessed(manual, 'group-properties')!.values), /unknown/);
     assert.equal(organization(store, outcome).selection.materialization, 'partial');
   });
 });

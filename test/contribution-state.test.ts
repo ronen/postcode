@@ -6,14 +6,14 @@ import { InvalidContribution } from '../src/lib/contributions/model.js';
 import type { EntityId, QueryResultId } from '../src/lib/contributions/model.js';
 import { assessFulfillment } from '../src/lib/contributions/outcomes.js';
 import { renderStateDiagram, stateDiagramIncompatibility } from '../scripts/structured-accounts/support/state-diagram.js';
-import { stateBehaviorGuidance, stateDiagramContract, stateModelContract } from '../src/lib/contributions/state-model.js';
+import { stateBehaviorContract, statelessnessContract, stateBehaviorGuidance, stateDiagramContract, stateModelContract } from '../src/lib/contributions/state-model.js';
 import type { StateModel } from '../src/lib/contributions/state-model.js';
 import type { SessionId } from '../src/lib/records.js';
 
 const session = 'session:22222222-2222-4222-8222-222222222222' as SessionId;
 const caveat = { limitations: ['Interpretation from the supplied evidence.'] };
 const agent = { mechanism: 'agentic' as const, method: 'test/state-behavior@1', agent: null };
-const ledger = () => new ContributionLedger({ session, resultContract: id => id === stateDiagramContract.id ? stateDiagramContract : undefined, catalog: new ContentCatalog([proseContract, identificationContract, stateModelContract]) });
+const ledger = () => new ContributionLedger({ session, resultContract: id => [stateDiagramContract, stateBehaviorContract].find(contract => contract.id === id), catalog: new ContentCatalog([proseContract, identificationContract, stateModelContract, statelessnessContract]) });
 /** A circuit breaker account. The content is controlled test data, not a claim about any program. */
 const breaker = (bearer: unknown) => ({ bearer, applicability: 'Default configuration only.',
   states: [{ key: 'closed', label: 'Closed', description: 'Requests pass through.' }, { key: 'open', label: 'Open' }, { key: 'half', label: 'Half-open', entity: { local: 'half-open' } }],
@@ -122,10 +122,29 @@ test('an explicit state-diagram request is fulfilled only by state-model content
   // Prose placed under a key does not fulfil the diagram requirement.
   assert.throws(() => answer('prose', 'prose', { text: 'Three states.' }), /no state-model/);
   const model = { ...breaker({ entity }), states: breaker({ entity }).states.map(state => ({ key: state.key, label: state.label })) };
+  const negative = { explanation: 'No persistent state.', grounds: 'The module returns its argument unchanged.' };
+  assert.throws(() => answer('negative', 'statelessness', negative), /no state-model/);
+  const conditional = store.invoke({ ...store.invocation(result.origin).request, resultContract: stateBehaviorContract.id }).result;
+  assert.notEqual(conditional.id, result.id);
+  assert.throws(() => answer('unsure', 'prose', { text: 'No model established.' }, conditional.id), /no state-model/);
+  assert.throws(() => answer('ungrounded', 'statelessness', { ...negative, grounds: '' }, conditional.id), /grounds for statelessness/);
+  answer('plain', 'statelessness', negative, conditional.id);
+  assert.equal(assessFulfillment(store, stateBehaviorContract, conditional.id).status, 'fulfilled');
+  assert.equal(assessFulfillment(store, stateDiagramContract, conditional.id).status, 'unfulfilled');
   const structured = answer('model', 'state-model', model);
   assert.throws(() => answer('empty', 'state-model', { ...model, states: [], transitions: [], initial: { kind: 'unknown' } }), /no states/);
   assert.deepEqual(store.designations(result.id).map(entry => entry.address), [structured]);
   assert.equal(assessFulfillment(store, stateDiagramContract, result.id).status, 'fulfilled');
+
+  const mixed = store.invoke({ ...store.invocation(result.origin).request, resultContract: null }).result;
+  store.accept([{ production: store.begin({ producer: agent }), contribution: { investigrams: [{
+    key: 'mixed', qualification: caveat,
+    items: [{ key: 'model', type: 'state-model', body: model }, { key: 'plain', type: 'statelessness', body: negative }],
+    declarations: [{ key: 'answer', operation: 'add', target: { kind: 'result', result: mixed.id },
+      members: ['model', 'plain'].map(item => ({ kind: 'item' as const, item: { investigram: { local: 'mixed' }, item } })) }],
+  }] } }]);
+  assert.equal(assessFulfillment(store, stateDiagramContract, mixed.id).status, 'fulfilled');
+  assert.equal(assessFulfillment(store, stateBehaviorContract, mixed.id).status, 'unfulfilled');
 });
 
 test('several self-transitions on one state are drawn as distinct nested loops with separate captions', () => {

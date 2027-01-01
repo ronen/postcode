@@ -1,3 +1,4 @@
+import { blockedInput, InputUnavailable, type InputFailure } from './required-inputs.js';
 import { captureCeiling, RequestBudget, sharedCeiling, type RequestCeiling } from '../investigation/request-budget.js';
 import { nestedEvaluation, type Parent } from './nested.js';
 import { subjectOwner } from './subjects.js';
@@ -21,13 +22,14 @@ import { answerStanding, assessFulfillment, attemptAnswers, isReusableOutcome } 
 export interface ContributionAttemptResult {
   readonly outcome: Exclude<DialogOutcome, { readonly kind: 'accepted' }> | { readonly kind: 'accepted' };
   /** Exact designations and standing captured for this report, even without a result contract.
-   * Accepted interim answers survive a later failure. */
+   * A failed attempt leaves any earlier assessment intact. */
   readonly answers: readonly AnswerStanding[];
   readonly fulfillment: import('./outcomes.js').Fulfillment | null;
   readonly report: ProducerReport | null;
   readonly partial?: NonNullable<Production['partial']>;
 }
 export interface ContributionEvaluated {
+  readonly blocked?: InputFailure;
   readonly attemptResult: ContributionAttemptResult | null;
   readonly invocation: Invocation;
   readonly result: QueryResultId;
@@ -97,6 +99,13 @@ export function contributionEvaluation(store: ProgramRecordStore, ledger: Contri
         return { invocation, result: result.id, reused: true, execution: null, attempt, unavailable: null, attemptResult };
       }
     }
+    const blocked = (failure: InputFailure): ContributionEvaluated => {
+      (parent?.scope ?? options.work?.scope('Prepare the required assessment inputs.', result.id))?.record('interpretation', 'unavailable',
+        { records: [result.id, ...failure.path], limitations: [failure.reason, failure.explanation] });
+      return { invocation, result: result.id, reused: false, execution: null, attempt: null, unavailable: null, attemptResult: null, blocked: failure };
+    };
+    const prerequisite = blockedInput(ledger, invocation);
+    if (prerequisite) return blocked(prerequisite);
     const select = () => dependencies.selectDialogAgent!(invocation.request);
     const agent = operation.implementation === 'stub' ? stubInvestigation : dependencies.selectDialogAgent
       ? await (budget ? budget.wait(select, signal) : untilAborted(select, signal)) : dependencies.dialogAgent ?? dependencies.agent;
@@ -124,17 +133,23 @@ export function contributionEvaluation(store: ProgramRecordStore, ledger: Contri
       (child, target, fresh, parent) => {
         const contract = resultContract(child.resultContract);
         if (contract === undefined) throw new Error('Unknown nested result contract');
-        const subject = child.subjects[0]!.subject;
-        return run(child, target, contract, { fresh, subject: subject.kind === 'scope' ? ledger.session : subjectOwner(subject),
+        const subject = child.subjects[0]?.subject;
+        return run(child, target, contract, { fresh, ...(parent.selected ? { result: parent.selected } : {}),
+          subject: !subject ? parent.selected! : subject.kind === 'scope' ? ledger.session : subjectOwner(subject),
           ...(options.work ? { work: options.work } : {}) }, budget, parent);
       }) : undefined;
-    const execution = await conductDialog({ ledger, store, evidence, operation: { ...operation, method, contract }, invocation: invocation.id, fresh, agent, ...(options.work ? { work: options.work } : {}), ...(dependencies.operations ? { operations: dependencies.operations } : {}), usage, check, signal,
+    let execution: DialogExecution;
+    try { execution = await conductDialog({ ledger, store, evidence, operation: { ...operation, method, contract }, invocation: invocation.id, fresh, agent, ...(options.work ? { work: options.work } : {}), ...(dependencies.operations ? { operations: dependencies.operations } : {}), usage, check, signal,
       ...(budget ? { budget } : {}), ...(evaluate ? { evaluate } : {}),
       onReport: value => {
         if (parent) parent.progress.attempt = value.attempt;
         dependencies.onReport?.(report(value));
       }, onProgress: value => dependencies.onProgress?.(report(value)),
-      bounds: operationBounds(operation.id, dependencies.bounds), ...(options.context ? { context: options.context } : {}) });
+      bounds: operationBounds(operation.id, dependencies.bounds), ...(options.context ? { context: options.context } : {}) }); }
+    catch (error) {
+      if (error instanceof InputUnavailable) return blocked(error.failure);
+      throw error;
+    }
     if (signal.aborted) throw signal.reason;
     const { outcome } = execution;
     const attemptResult: ContributionAttemptResult = { outcome: outcome.kind === 'accepted' ? { kind: 'accepted' } : outcome,

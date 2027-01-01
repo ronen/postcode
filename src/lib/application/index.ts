@@ -60,8 +60,7 @@ export type { ShutdownFailure } from '../execution-errors.js';
 
 export { bookMapLens } from './book.js';
 export type { BookAccess, BookObjectInspection, BookMapProjection } from './book.js';
-export type { BookObject, BookObjectId, BookNodeId, BookTagId, BookRelationshipId, InvocationRequest, SubjectRef, AssociationAddress, ItemAddress } from '../contributions/model.js';
+export type { BookObject, BookObjectId, BookNodeId, BookTagId, InvocationRequest, SubjectRef, AssociationAddress, ItemAddress } from '../contributions/model.js';
 export type { DiscoveryScope, DiscoveryPage } from '../contributions/discovery.js';
 
-export type { PageAnswerSelection, PageSituation, SurveyCoverage } from '../contributions/book-organizing.js';
 export type { OrganizingReport } from './book-result.js';

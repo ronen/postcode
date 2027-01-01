@@ -7,13 +7,15 @@ import type { AssociationTarget, BookObject, BookObjectId, Entity, EntityId, Inv
 export type Informand = EntityId | BookObjectId | QueryResultId;
 export interface Attribute {
   readonly informand: Informand;
+  /** Absent only in Sessions using the pre-maintenance contracts. */
+  readonly maintainer?: QueryResultId;
   readonly key: string;
   readonly type: 'concern' | 'collection';
   readonly label: string;
   readonly meaning: string;
   /** Single items and ordered groups can both constrain content type. Answers use the inquiry's result contract. */
   readonly data: { readonly kind: 'items'; readonly type?: string } | { readonly kind: 'item'; readonly type: string }
-    | { readonly kind: 'answer'; readonly contract: string | null };
+    | { readonly kind: 'answer'; readonly contract: string | null; readonly requirement?: 'required' | 'may-be-empty' };
   readonly domain: InvestigationDomain;
   readonly position: number;
   readonly production: ProductionId | null;
@@ -27,17 +29,16 @@ function item(key: string, label: string, meaning: string, type: Attribute['type
 }
 
 export function bookSchema(object: BookObject): Schema[] {
+  if (object.kind === 'book') return [];
   const label: Schema = { key: 'label', label: 'Map label', meaning: 'Display wording on the map', type: 'concern', data: { kind: 'items' } };
-  if (object.kind === 'book-relationship') return [label,
-    item('description', 'Description', 'Organizing description of the relationship', 'concern', 'book-description'),
-    item('relationship', 'Assertion', 'Operative relationship between the fixed endpoints', 'concern', 'book-relationship-assertion')];
   if (object.kind === 'book-tag') return [label, item('description', 'Definition', 'Name and meaning of the tag', 'concern', 'book-description')];
   return [label, item('description', 'Description', 'Organizing description of the node', 'concern', 'book-description'),
-    item('tag-assignment', 'Tag assignments', 'Independent assignments to the node', 'collection', 'book-tag-assignment')];
+    item('tag-assignment', 'Tag assignments', 'Independent assignments to the node', 'collection', 'book-tag-assignment'),
+    item('relationship', 'Relationships', 'Whole links maintained by this endpoint', 'collection', 'book-relationship-assertion')];
 }
 
-export function answersSchema(contract: string | null): Schema[] {
-  return [{ key: 'answers', type: 'concern', label: 'Answers', meaning: 'Exact selections answering this inquiry', data: { kind: 'answer', contract } }];
+export function answersSchema(contract: string | null, requirement?: 'required' | 'may-be-empty'): Schema[] {
+  return [{ key: 'answers', type: 'concern', label: 'Answers', meaning: 'Exact selections answering this inquiry', data: { kind: 'answer', contract, ...(requirement ? { requirement } : {}) } }];
 }
 
 export interface MethodSchema extends Schema { readonly policy: string }
@@ -68,9 +69,9 @@ export function providerSchema(entity: Entity): MethodSchema[] {
 }
 
 export function predefined(informand: Informand, position: number, production: ProductionId | null, domain: InvestigationDomain,
-  schemas: readonly (Schema & { policy?: string })[]): Attribute[] {
+  schemas: readonly (Schema & { policy?: string })[], contract: string = methods.contributions): Attribute[] {
   return schemas.map(({ policy, ...schema }) => ({ ...schema, informand, position, production, domain,
-    origin: { kind: 'predefined', contract: methods.contributions, policy: policy ?? null } }));
+    origin: { kind: 'predefined', contract, policy: policy ?? null } }));
 }
 
 export function dynamic(session: SessionId, owner: InvestigramId, production: ProductionId, position: number, entity: EntityId,

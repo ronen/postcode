@@ -172,7 +172,8 @@ export async function openApplication(options: ProjectOptions, lifetime: Applica
   };
   const session: ApplicationSession = {
     book: {
-      registerPage: (...args) => bookCall('registerPage', args), establishRelationship: (...args) => bookCall('establishRelationship', args),
+      registerPage: (...args) => bookCall('registerPage', args),
+      inquiry: (...args) => bookCall('inquiry', args),
       inspect: (...args) => bookCall('inspect', args), inventory: (...args) => bookCall('inventory', args), acquire: (...args) => bookCall('acquire', args),
       discover: (...args) => bookCall('discover', args), map: (...args) => bookCall('map', args), exactMap: (...args) => bookCall('exactMap', args),
     },

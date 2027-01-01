@@ -1,4 +1,5 @@
 import OpenAI from 'openai';
+import { bindPageEncoder } from '../paged-input.js';
 import { Stream } from 'openai/core/streaming';
 import { CredentialError } from './credential-store.js';
 import type { ChatGPTSession } from './chatgpt-credentials.js';
@@ -40,6 +41,7 @@ export interface WireProtocol<I extends { readonly instructions: string }, R> {
   /** Recorded in the agent identity to identify the typed protocol. */
   readonly protocol?: string;
   codec(): {
+    readonly preparePages?: (material: unknown) => void;
     message(input: I): { readonly content: Readonly<Record<string, unknown>>; readonly responses: unknown };
     /** Null when the arguments are not a well-formed request. */
     tools(args: unknown): R | null;
@@ -89,7 +91,7 @@ function hosted<I extends { readonly instructions: string }, R>(session: ChatGPT
       const references = protocol.codec();
       const stopWatching = session.watch(controller);
       let history: ResponseInputItem[] = [], pending: string | undefined, closed = false;
-      return {
+      const conversation = {
         async exchange(input: I, signal: AbortSignal, reportUsage: (usage: ReportedUsage) => void): Promise<R | Terminal> {
           try {
             if (closed) throw new Error('OpenAI dialogue is closed');
@@ -236,8 +238,10 @@ function hosted<I extends { readonly instructions: string }, R>(session: ChatGPT
             throw error;
           }
         },
-        close() { closed = true; stopWatching(); controller.abort(); history = []; pending = undefined; references.close(); },
+        close() { closed = true; unbind?.(); stopWatching(); controller.abort(); history = []; pending = undefined; references.close(); },
       };
+      const unbind = references.preparePages && bindPageEncoder(conversation, references.preparePages);
+      return conversation;
     },
   };
 }

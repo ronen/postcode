@@ -69,7 +69,7 @@ for (const file of files) {
   if (mode === 'roots' && file === 'contributions/ledger.js') {
     const before = 'const retained = built.map(value => freezeOwned(structuredClone(value)));';
     if (!text.includes(before)) throw Error('Ledger capture changed; review the prototype');
-    text = text.replace(before, before + '\n        for (const value of retained) [...value.items, ...value.declarations, ...value.options, ...value.illustrations, ...value.inconsistencies].forEach(freezeOwned);');
+    text = text.replace(before, before + '\n        for (const value of retained) [...value.items, ...value.declarations, ...value.options, ...value.illustrations].forEach(freezeOwned);');
   }
   writeFileSync(filename, text);
 }

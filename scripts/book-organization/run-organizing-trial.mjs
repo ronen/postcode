@@ -1,7 +1,8 @@
 /** Focused M4 live trial through the public application request path.
  * node scripts/book-organization/run-organizing-trial.mjs spec.json
- * Spec: { id, project, output, budget, stages?, repertoire?, destinationOperations?, localRequest?, existingPages?, situationNeed? }. Output must be new; budget is a finite request ledger.
+ * Spec: { id, project, output, budget, stages?, repertoire?, destinationOperations?, localRequest?, existingPages? }. Output must be new; budget is a finite request ledger.
  */
+import { trialAgent } from '../trial-agent.mjs';
 import assert from 'node:assert/strict';
 import { appendFileSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
@@ -18,10 +19,10 @@ mkdirSync(spec.output, { recursive: false, mode: 0o700 });
 const save = (name, value) => writeFileSync(path.join(spec.output, name), JSON.stringify(value, null, 2) + '\n', { mode: 0o600 });
 const append = (name, value) => appendFileSync(path.join(spec.output, name), JSON.stringify(value) + '\n', { mode: 0o600 });
 const definitions = { ...applicationCatalog, operations: { ...applicationCatalog.operations,
-  'project-guide': { id: 'project-guide', audience: 'human-facing', domain: 'architecture', subject: 'project', method: 'trial/project-guide@1', resultContracts: [null],
+  'project-guide': { id: 'project-guide', maintenance: { answers: 'required', dynamic: false }, audience: 'human-facing', domain: 'architecture', subject: 'project', method: 'trial/project-guide@1', resultContracts: [null],
     objective: 'Explain the configured project through a specific architectural perspective. Use for broader context around focused pages.',
     parameters: { perspective: { meaning: 'responsibilities: division of work and boundaries; interactions: cooperation and significant call paths; state: what persists across calls and who controls it. Choose the perspective that answers the context need.', choices: ['responsibilities', 'interactions', 'state'] } } },
-  'explain-account': { id: 'explain-account', audience: 'human-facing', domain: 'subjects', subject: 'selected-content', method: 'trial/explain-account@1', resultContracts: [null],
+  'explain-account': { id: 'explain-account', maintenance: { answers: 'required', dynamic: false }, audience: 'human-facing', domain: 'subjects', subject: 'selected-content', method: 'trial/explain-account@1', resultContracts: [null],
     objective: 'Explain an exact retained account or finding, preserving its qualifications. Use when a retained account supplies the desired architectural or organizing context.' },
   ...spec.destinationOperations,
 }, repertoire: spec.repertoire ?? [{ operation: 'project-guide', implementation: 'stub' }, { operation: 'explain-account', implementation: 'stub' }] };
@@ -39,9 +40,11 @@ try {
     },
     onExchange: exchange => { append('exchanges.jsonl', { stage, attempt, ordinal, ...exchange }); if (ordinal) budget.record(ordinal, { status: 'response', stage, usage: exchange.response?.usage ?? null }); },
   });
-  const agent = { identity: hosted.identity, open() { const conversation = hosted.open(); return { close: () => conversation.close(), exchange(input, signal, usage) {
-    attempt = input.attempt; append('inputs.jsonl', { stage, input }); return conversation.exchange(input, signal, usage);
-  } }; } };
+  const agent = trialAgent(hosted, exchange => (input, signal, usage) => {
+    attempt = input.attempt;
+    append('inputs.jsonl', { stage, input });
+    return exchange(input, signal, usage);
+  });
   const opened = await openApplication({ configPath: spec.project, excludedOutputDirectories: [spec.output] }, { investigation: { agent,
     onReport: report => append('attempts.jsonl', { stage, report }) } }, definitions);
   assert.equal(opened.status, 'opened'); session = opened.session;
@@ -49,15 +52,14 @@ try {
   assert.equal(session.usage().calls, 0);
   for (const request of spec.existingPages ?? []) await session.book.registerPage(request);
   save('initial-map.json', await session.book.map());
-  for (stage of spec.stages ?? ['survey', 'local', 'situation']) {
+  for (stage of spec.stages ?? ['survey', 'local', 'local-survey']) {
     let request;
-    if (stage === 'survey' || stage === 'fresh-survey') request = { kind: 'book-survey', ...(stage === 'fresh-survey' ? { fresh: true } : {}) };
+    if (stage === 'survey' || stage === 'fresh-survey') request = { kind: 'global-book-survey', ...(stage === 'fresh-survey' ? { fresh: true } : {}) };
     if (stage === 'local') request = spec.localRequest ?? { kind: 'lens', lens: 'summarize', designation: { kind: 'name', value: 'counter' } };
-    if (stage === 'situation') {
+    if (stage === 'local-survey') {
       const local = JSON.parse(readFileSync(path.join(spec.output, 'local.json'), 'utf8')).answer.content.value.projection;
       const page = await session.book.registerPage(local.question.request);
-      request = { kind: 'page-situation', page: page.id, answers: local.alternatives.map(answer => ({ designation: answer.designation })),
-        need: spec.situationNeed ?? 'Suggest suitable tags and broader or contrasting context for this local answer. Reuse justified existing destinations where they fit; investigate a specific gap only when useful.' };
+      request = { kind: 'local-book-survey', node: page.id };
     }
     assert.ok(request, `Unknown trial stage: ${stage}`);
     save(`${stage}-request.json`, request); save(`${stage}-before-map.json`, await session.book.map());

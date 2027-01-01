@@ -1,8 +1,11 @@
+import { contributionOperations } from '../src/lib/contributions/operations.js';
+import { blockedInput } from '../src/lib/contributions/required-inputs.js';
+import { temporaryDirectory } from './temporary-directory.js';
 import { controlledHost, organizing, revision } from './method-revisions.js';
 import { entityRecord } from '../src/lib/contributions/subjects.js';
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
-import { appendFileSync, cpSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { appendFileSync, cpSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { test } from 'node:test';
@@ -39,7 +42,7 @@ async function dependencyFixture(t: TestContext) {
   return { ...found, dependency, layout };
 }
 
-test('dependency children and parents exclude concerns about unrelated organization classifications', async t => {
+test('dependency children and parents exclude comparisons of unrelated organization classifications', async t => {
   const { store, dependency, layout } = await dependencyFixture(t);
   const expansion = evaluateDependencyOrganization(store, dependency, layout), ledger = sessionLedger(store, dependency.session);
   const module = dependency.relationships.map(id => store.get(id)).find(record => record.kind === 'claim'
@@ -53,8 +56,8 @@ test('dependency children and parents exclude concerns about unrelated organizat
   assert.ok(unrelated.length >= 2, 'Fixture has classifications outside both selections');
   const production = ledger.begin({ producer: agent });
   ledger.accept([{ production, contribution: { investigrams: [{ key: 'report', qualification,
-    inconsistencies: [{ key: 'unrelated', endpoints: unrelated.slice(0, 2).map(id => ({ kind: 'item', item: nativeItem(store, id)! })),
-      grounds: { text: 'Unrelated classifications disagree.' } }] }] } }]);
+    items: [{ key: 'unrelated', type: 'prose', referents: unrelated.slice(0, 2).map(id => ({ kind: 'content', item: nativeItem(store, id)!, component: null })),
+      body: { text: 'Unrelated classifications disagree.' } }] }] } }]);
   const fresh = [dependencyChildren(store, dependency, [module.subject], expansion.id), dependencyParents(store, dependency, [parentSubject], expansion.id)];
   for (const [index, answer] of fresh.entries()) {
     assert.equal(answer.id, answers[index]!.id);
@@ -66,7 +69,12 @@ test('dependency children and parents exclude concerns about unrelated organizat
     assert.deepEqual(new Set(classifications), new Set(answer.relationships));
   }
   const whole = dependencyStructure(store, dependency, expansion.id);
-  assert.match(JSON.stringify(whole.contributions.support), /Unrelated classifications/);
+  assert.doesNotMatch(JSON.stringify(whole.contributions.support), /Unrelated classifications/);
+  for (const id of unrelated.slice(0, 2)) {
+    const item = nativeItem(store, id)!;
+    assert.ok(whole.contributions.support.items.some(entry => itemKey(entry.address) === itemKey(item)));
+    assert.equal(ledger.references({ kind: 'content', item, component: null }, 'architecture', 'exact', {}).total, 1);
+  }
 });
 
 test('dependency organization delivers only the exact retained findings it reads', async t => {
@@ -124,6 +132,76 @@ test('organization inspection renders module concerns once and retains both stru
   const detail = store.get(projection.moduleProjection!);
   assert.equal(detail.kind, 'projection');
   assert.match(JSON.stringify(detail.contributions.support.changes), /Controlled module identification withdrawal/);
+});
+
+test('maintained expansions and organization assess exactly the tasks each retained pass covered', async t => {
+  const root = temporaryDirectory(t, 'postcode-native-coverage-');
+  mkdirSync(path.join(root, 'src'));
+  writeFileSync(path.join(root, 'tsconfig.json'), JSON.stringify({ compilerOptions: { noLib: true, types: [] }, include: ['src'] }));
+  writeFileSync(path.join(root, 'README.md'), 'Project guide');
+  writeFileSync(path.join(root, 'src/barrel.ts'), "export { value } from './value.js';");
+  writeFileSync(path.join(root, 'src/value.ts'), '/** A documented export. */\nexport const value = 1;');
+  writeFileSync(path.join(root, 'src/broken.ts'), 'export const broken = ;');
+  execFileSync('git', ['init', '--quiet', root]);
+  const { store, analysis, evaluation, claims } = await discover(path.join(root, 'tsconfig.json'), [],
+    (store, session) => sessionLedger(store, session, contributionOperations));
+  const ledger = sessionLedger(store, evaluation.session);
+  const module = (name: string) => claims.find(claim => claim.information.handle?.endsWith(name))!.subject;
+  const barrel = module('barrel'), value = module('value'), broken = module('broken');
+  const entity = (id: RecordId) => nativeEntity(store, id)!;
+  const inquiry = (id: RecordId, key: string) => ledger.attribute(entity(id), key).maintainer!;
+  const assessment = (id: RecordId, key: string) => ledger.assessment(inquiry(id, key));
+  const input = (id: RecordId, attribute: string) => ({ kind: 'current' as const, target: { informand: entity(id), attribute } });
+  const reader = ledger.invoke({ operation: 'functionality', subjects: [{ role: null, subject: { kind: 'entity', entity: entity(barrel) } }],
+    context: [], parameters: {}, resultContract: null, inputs: [input(barrel, 'module-composition'), input(value, 'module-placement')] }).invocation;
+  assert.equal(blockedInput(ledger, reader)?.input.target.attribute, 'module-composition');
+  const expansion = evaluateModules(store, analysis, ['composition', 'exports']);
+  const passes = store.evaluations(evaluation.session).filter(record => record.basis === expansion.id);
+  for (const id of [barrel, value]) {
+    const pass = passes.find(record => record.requirement === 'composition' && record.modules.includes(id))!;
+    const judgment = assessment(id, 'module-composition')!;
+    assert.equal(judgment.evaluation, pass.id);
+    assert.equal(ledger.settlement(judgment.inquiry).status, 'settled');
+    assert.equal(ledger.entries(entity(id), 'module-composition').length, id === barrel ? 1 : 0);
+    assert.equal(ledger.entries(entity(id), 'export').length, 1);
+    assert.equal(assessment(id, 'documentation-association'), undefined);
+  }
+  assert.equal(assessment(broken, 'module-composition'), undefined);
+  const exported = passes.find(record => record.requirement === 'exports' && record.modules.includes(value))!;
+  const claim = store.get(exported.claims![0]!);
+  assert.ok(claim.kind === 'claim' && claim.information.type === 'export' && claim.information.symbol);
+  const symbol = claim.information.symbol;
+  assert.equal(assessment(symbol, 'documentation-association'), undefined);
+  const docs = evaluateModules(store, analysis, ['documentation']);
+  const documented = assessment(symbol, 'documentation-association')!;
+  assert.ok(store.evaluations(evaluation.session).some(record => record.basis === docs.id && record.id === documented.evaluation));
+  assert.equal(ledger.entries(entity(symbol), 'documentation-association').length, 1);
+  assert.equal(ledger.assessments(documented.inquiry).length, 1);
+  assert.equal(assessment(value, 'export')!.evaluation, exported.id);
+  assert.equal(blockedInput(ledger, reader)?.input.target.attribute, 'module-placement');
+  const layout = evaluateOrganization(store, evaluation);
+  assert.equal(blockedInput(ledger, reader), undefined);
+  assert.equal(assessment(value, 'module-placement')!.evaluation, layout.id);
+  assert.ok(layout.groups.length >= 2);
+  for (const group of layout.groups) {
+    const direct = assessment(group, 'group-containment')!;
+    assert.equal(direct.evaluation, layout.id);
+    assert.equal(assessment(group, 'group-properties')!.evaluation, layout.id);
+    assert.notEqual(assessment(group, 'group-properties')!.inquiry, direct.inquiry);
+    for (const key of ['group-containment', 'artifact-placement', 'group-documentation', 'group-properties']) {
+      if (key !== 'group-properties') assert.equal(inquiry(group, key), direct.inquiry);
+      const selected = ledger.entries(entity(group), key);
+      const expected = layout.claims.filter(id => {
+        const record = store.get(id);
+        return record.kind === 'claim' && record.subject === group && record.information.type === key;
+      });
+      assert.deepEqual(selected.map(entry => entry.declaration.members[0]), expected.map(id => ({ kind: 'item', item: nativeItem(store, id) })));
+    }
+  }
+  const position = ledger.position;
+  evaluateOrganization(store, evaluation);
+  evaluateModules(store, analysis, ['composition', 'exports']);
+  assert.equal(ledger.position, position);
 });
 
 test('all module expansions retain exact symbols, exports, assertions and composition through contributions', async () => {

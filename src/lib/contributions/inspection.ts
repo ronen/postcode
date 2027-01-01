@@ -48,13 +48,23 @@ export function selectContributionInspection(store: ProgramRecordStore, ledger: 
       case 'book-object': ledger.associations({ kind: 'book-object', object: subject.object, role: 'any' }, 'all').forEach(entry => use(entry.address)); break;
       case 'entity': ledger.associations({ kind: 'entity', entity: subject.entity, role: 'any' }, 'all').forEach(entry => use(entry.address)); break;
       case 'content': item(subject.item); break;
-      case 'designation': use(subject.association); break;
+      case 'designation': {
+        uses.set(addressKey(subject.association), subject.association);
+        support.use(subject.association);
+        designatedItems(ledger, subject.association, subject.interpretation).forEach(item);
+        const reading = ledger.association(subject.association).declaration.interpretations?.find(value => value.key === subject.interpretation);
+        if (reading) {
+          for (const key of reading.options) support.metadata({ investigram: subject.association.investigram, metadata: 'option', key });
+          for (const key of reading.illustrations) support.metadata({ investigram: subject.association.investigram, metadata: 'illustration', key });
+        }
+        break;
+      }
       case 'investigram': {
         const owner = ledger.investigram(subject.investigram);
         support.owner(owner.id);
         owner.items.forEach(value => item({ investigram: owner.id, item: value.key }));
         owner.declarations.forEach(value => value.operation === 'withdraw' ? support.change({ investigram: owner.id, declaration: value.key }) : use({ investigram: owner.id, declaration: value.key }));
-        for (const [kind, entries] of [['option', owner.options], ['illustration', owner.illustrations], ['inconsistency', owner.inconsistencies]] as const) {
+        for (const [kind, entries] of [['option', owner.options], ['illustration', owner.illustrations]] as const) {
           entries.forEach(value => support.metadata({ investigram: owner.id, metadata: kind, key: value.key }));
         }
         break;
@@ -63,7 +73,7 @@ export function selectContributionInspection(store: ProgramRecordStore, ledger: 
   }
   const questions = subjects.flatMap(subject => subject.kind === 'result' ? [ledger.invocation(ledger.result(subject.result).origin)] : []);
   const payload: Omit<ContributionInspection, 'id'> = store.capture({ kind: 'contribution-inspection-projection', session: ledger.session,
-    method: methods.contributionInspection, lens: 'inspect', parameters: {}, subjects, mechanical, ...(questions.length ? { questions } : {}), attributes: [...attributes], uses: [...uses.values()], items: [...items.values()],
+    method: ledger.maintained ? methods.maintenanceInspection : methods.contributionInspection, lens: 'inspect', parameters: {}, subjects, mechanical, ...(questions.length ? { questions } : {}), attributes: [...attributes], uses: [...uses.values()], items: [...items.values()],
     support: support.finish(), investigations: [...new Map(subjects.flatMap(subject => subject.kind === 'result' ? ledger.executionsOf(subject.result) : ledger.investigationsOf(subject)).map(invocation => [invocation.id, invocation])).values()],
     coverage: subjects.every(subject => subject.kind === 'entity') ? 'all-retained-associated-uses' : 'exact-selection' });
   // Immutable exact references identify selected content. Hash captured standing,
@@ -74,7 +84,7 @@ export function selectContributionInspection(store: ProgramRecordStore, ledger: 
     subjects: subjects.map(subject => subject.kind === 'result' ? { ...subject, result: ref(subject.result) } : subject.kind === 'book-object' ? { ...subject, object: ref(subject.object) } : subject.kind === 'entity' ? { ...subject, entity: ref(subject.entity) }
       : subject.kind === 'investigram' ? { ...subject, investigram: ref(subject.investigram) }
         : subject.kind === 'content' ? { ...subject, item: address(subject.item) } : { ...subject, association: address(subject.association) }),
-    attributes: payload.attributes.map(value => [ref(value.informand), value.key]),
+    attributes: payload.attributes.map(value => value.maintainer ? [ref(value.informand), value.key, ref(value.maintainer)] : [ref(value.informand), value.key]),
     mechanical: ref(mechanical), uses: payload.uses.map(address), items: payload.items.map(address),
     support: answerSupportIdentity(ledger.session, payload.support), investigations: payload.investigations.map(value => ref(value.id)), coverage: payload.coverage };
   const answer = { ...payload, id: recordId(ledger.session, payload.kind, [identityReference(ledger.session, ledger.session), identity]) };

@@ -542,7 +542,7 @@ test('report-only returns need no placeholder investigram; the observed empty re
     assert.equal(first.execution.outcome.kind, 'accepted');
     const designation = { investigram: first.execution.production.investigrams[0]!, declaration: 'answer' };
     const fresh = invoke(barrel, contract.id, true), position = ledger.position, count = ledger.investigrams().length;
-    const report = { answer: [designation], statement: 'The earlier answer remains adequate.' };
+    const report = { answer: [designation] };
     const finish = (): DialogReply => ({ kind: 'submit', contribution: { report, investigrams: mode === 'repair-to-note'
       ? [{ key: 'review', qualification: caveat, items: [{ key: 'assessment', type: 'prose', body: { text: 'The earlier account remains adequate within its limitations.' } }] }] : [] } });
     const script: Step[] = mode === 'direct' ? [finish] : [

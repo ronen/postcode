@@ -1,4 +1,5 @@
-import { controlledHost, organizing, policy, revision } from './method-revisions.js';
+import { assess } from './assessment-helpers.js';
+import { delegatedRevision, controlledHost, maintainedHost, organizing, policy, revision } from './method-revisions.js';
 import assert from 'node:assert/strict';
 import path from 'node:path';
 import { test } from 'node:test';
@@ -391,7 +392,7 @@ test('reusing the exact provider item under a like-labelled interpretation canno
   assert.deepEqual(answer(), before);
 });
 
-test('a runtime-registration account is discoverable alongside exports with independent revision and conflict history', async () => {
+test('a runtime-registration account is discoverable alongside exports with independent revision and explicit comparisons', async () => {
   const { submit } = await import('./contribution-helpers.js');
   const { ledger, entity, answer } = await exportsSession();
   const before = answer(), snapshot = structuredClone(before), reserved = before.contributions.surface!.uses[0]!.association;
@@ -414,21 +415,125 @@ test('a runtime-registration account is discoverable alongside exports with inde
     { key: 'text', type: 'prose', body: { text: 'Registration at startup.' } }],
     declarations: [{ key: 'update', operation: 'supersede', target, displaces: [use], grounds: { text: 'Narrow the proposed mechanism.' },
       members: [{ kind: 'item', item: { investigram: { local: 'challenge' }, item: 'text' } }] }] }]).use('challenge', 'update');
-  const endpoints = [reserved, revision].map(association => ({ kind: 'association' as const, association }));
-  const report = submit(ledger, agent, [{ key: 'comparison', qualification: caveat,
-    inconsistencies: [{ key: 'scope', endpoints, grounds: { text: 'The accounts imply different available registrations.' } }] }]);
-  const address = { investigram: report.investigram('comparison'), metadata: 'inconsistency' as const, key: 'scope' };
-  for (const association of [revision, reserved]) {
-    const status = ledger.status.association(association);
-    assert.equal(status.standing.state, 'standing');
-    assert.deepEqual(status.inconsistencies, [address]);
+  const targets = [reserved, revision].map(association => ({ kind: 'entry' as const, association }));
+  const comparison = submit(ledger, agent, [{ key: 'comparison', qualification: caveat,
+    items: [{ key: 'scope', type: 'prose', referents: targets, body: { text: 'The accounts imply different available registrations.' } }] }]);
+  for (const target of targets) {
+    assert.equal(ledger.status.association(target.association).standing.state, 'standing');
+    assert.deepEqual(reader().references(target).matches, [{ ...comparison.item('comparison', 'scope'), target }]);
   }
-  assert.deepEqual((reader().metadata(address).value as { endpoints: unknown }).endpoints, endpoints);
   assert.deepEqual(early.pending().map(c => c.change), [{ informand: entity, attribute: definition.key }]);
   assert.deepEqual(exportsOnly.pending(), []);
   for (const observer of [starter, dynamic]) assert.deepEqual(observer.pending().map(c => c.change), [revision]);
   const fresh = answer();
   assert.deepEqual(fresh.contributions.surface!.item, before.contributions.surface!.item);
-  assert.deepEqual(fresh.contributions.support.metadata.map(entry => entry.address), [address]);
+  assert.deepEqual(fresh.contributions.support.metadata, before.contributions.support.metadata);
   assert.deepEqual(before, snapshot);
 });
+
+for (const [a, b] of [['partial', 'full'], ['full', 'partial'], ['failed', 'full'], ['full', 'failed'], ['partial', 'different'], ['reassessed', 'full'], ['withdrawn', 'partial'], ['withdrawn', 'full']] as const) {
+  test('maintained exports keep the exact finding and a single qualified use across ' + a + '-' + b, async () => {
+    const { store, analysis, claims, evaluation } = await discover(fixture('exports'), [], maintainedHost);
+    const ledger = sessionLedger(store, evaluation.session);
+    const barrel = claims.find(claim => claim.information.handle === 'barrel')!.subject;
+    const entity = moduleEntity(store, barrel)!;
+    const discovery = analysis.discover(store, ['exports']);
+    const original = discovery.expansions!.find(value => value.requirement === 'exports' && value.modules.includes(barrel))!;
+    const all = original.claims.filter(id => {
+      const claim = store.get(id);
+      return claim.kind === 'claim' && claim.subject === barrel && claim.information.type === 'export';
+    });
+    assert.ok(all.length > 1);
+    const run = (state: typeof a | typeof b) => {
+      const complete = state === 'full' || state === 'different';
+      const claims = state === 'different' ? all.slice(1) : state === 'full' ? all : !complete && state !== 'failed' ? all.slice(0, 1) : [];
+      const expansion = { ...original, modules: [barrel], claims,
+        materialization: state === 'failed' ? 'none' as const : complete ? 'full' as const : 'partial' as const,
+        execution: state === 'failed' ? 'failed' as const : 'completed' as const, reason: complete ? null : 'Controlled ' + state };
+      const basis = recordModuleEvaluation(store, { ...discovery, expansions: [expansion] });
+      const projection = moduleExports(store, basis, [barrel], 'exports');
+      const surface = projection.contributions.surface!;
+      assert.deepEqual(projection.exports, expansion.claims);
+      assert.equal(resolveModuleExports(store, projection).complete, complete);
+      return { projection, surface, basis };
+    };
+    const before = run(a === 'withdrawn' ? (b === 'partial' ? 'full' : 'partial') : a);
+    const first = ledger.entries(entity, 'exports');
+    const inquiry = ledger.attribute(entity, 'exports').maintainer!;
+    if (a === 'reassessed') {
+      const original = first[0]!;
+      const { target, members } = original.declaration;
+      const owners = [{ key: 'reconsider', qualification: organizing, declarations: [{ key: 'replace', operation: 'supersede' as const,
+        target, members, displaces: [original.address], grounds: { text: 'The incomplete listing warrants only this narrower interpretation.' } }] }];
+      const initial = ledger.assessment(inquiry)!;
+      const independent = revision(ledger, [original.address]);
+      assert.throws(() => ledger.accept([{ production: independent, contribution: { investigrams: owners } }]), UnauthorizedContribution);
+      const producer = delegatedRevision(ledger, original.address);
+      const publish = (assessment: unknown) => ledger.accept([{ production: producer, contribution: { investigrams: owners, assessment } }]);
+      const reviewed = assess(producer, owners, 'Only the selected claim is established. No further answer is needed.');
+      const blind = delegatedRevision(ledger, original.address);
+      assert.throws(() => ledger.accept([{ production: blind, contribution: { investigrams: owners, assessment: reviewed } }]), /review material/);
+      assert.throws(() => publish({ ...reviewed, previous: null }), /prior publication/);
+      assert.throws(() => publish({ ...reviewed, values: reviewed.values.slice(1) }), /Missing assessment/);
+      assert.equal(ledger.assessment(inquiry), initial);
+      publish(reviewed);
+      const revised = ledger.assessment(inquiry)!;
+      assert.equal(revised.previous, initial.id);
+      assert.equal(revised.evaluation, initial.evaluation);
+      assert.equal(revised.production, producer.id);
+      assert.notEqual(revised.production, ledger.investigram(before.surface.item.investigram).production);
+      assert.equal(ledger.production(revised.production).producer.method, methods.moduleExportsPolicy);
+      assert.equal(ledger.standing(original.address).state, 'displaced');
+    }
+    if (a === 'withdrawn') {
+      const old = first[0]!;
+      const withdraw = delegatedRevision(ledger, old.address);
+      const owners = [{ key: 'review', qualification: organizing, declarations: [{ key: 'withdraw', operation: 'withdraw' as const,
+        displaces: [old.address], grounds: { text: 'Check that the change of reporting scope was intentional.' } }] }];
+      ledger.accept([{ production: withdraw, contribution: { investigrams: owners, assessment: assess(withdraw, owners, 'Awaiting scope verification.') } }]);
+      const empty = ledger.assessment(inquiry)!;
+      const later = run(b);
+      assert.notDeepEqual(before.surface.item, later.surface.item);
+      assert.deepEqual(ledger.entries(entity, 'exports'), []);
+      assert.equal(ledger.assessment(inquiry), empty);
+      assert.deepEqual(run(b).surface.item, later.surface.item);
+      assert.deepEqual(ledger.entries(entity, 'exports'), []);
+      const readopt = delegatedRevision(ledger, old.address);
+      const uses = [{ key: 'policy', qualification: organizing, declarations: [{ key: 'restore', operation: 'add' as const,
+        target: old.declaration.target, members: old.declaration.members, grounds: { text: 'The original scope matches the requested module.' } }] }];
+      const restore = (assessment?: unknown) => ledger.accept([{ production: readopt, contribution: { investigrams: uses, assessment } }]);
+      assert.throws(() => restore(), /Missing whole-inquiry assessment/);
+      restore(assess(readopt, uses, 'The policy verified the scope of the original listing.'));
+      assert.equal(ledger.assessment(inquiry)!.previous, empty.id);
+      assert.equal(ledger.standing(old.address).state, 'displaced');
+      assert.deepEqual(ledger.entries(entity, 'exports')[0]!.declaration.members, old.declaration.members);
+      return;
+    }
+    const after = run(b);
+    if (a === 'reassessed') {
+      const history = ledger.assessments(inquiry);
+      assert.equal(history.length, 3);
+      assert.equal(history[2]!.previous, history[1]!.id);
+      assert.notEqual(history[2]!.evaluation, history[1]!.evaluation);
+      assert.equal(ledger.standing(history[1]!.values.find(value => value.target.attribute === 'exports')!.entries[0]!).state, 'displaced');
+    }
+    assert.equal(first.length, a === 'failed' ? 0 : 1);
+    assert.notDeepEqual(before.surface.item, after.surface.item);
+    const current = ledger.entries(entity, 'exports');
+    assert.equal(current.length, 1);
+    const standing = a === 'full' || b === 'different' ? before : after;
+    assert.deepEqual(current[0]!.declaration.members, [{ kind: 'item', item: standing.surface.item }]);
+    for (const { projection, surface } of [before, after]) {
+      assert.ok(projection.contributions.support.items.some(record => record.address.investigram === surface.item.investigram));
+      assert.deepEqual(resolveModuleExports(store, projection).projection.contributions.surface, surface);
+    }
+    if (a === 'partial' && b === 'full') {
+      assert.equal(ledger.standing(first[0]!.address).state, 'displaced');
+      assert.equal(before.surface.uses[0]!.standing, 'standing');
+      assert.equal(moduleExports(store, before.basis, [barrel], 'exports').contributions.surface!.uses[0]!.standing, 'displaced');
+    }
+    const count = ledger.productions().length;
+    assert.deepEqual(run(b).surface.item, after.surface.item);
+    assert.equal(ledger.productions().length, count);
+  });
+}

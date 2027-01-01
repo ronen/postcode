@@ -380,8 +380,7 @@ for (const mode of ['whole', 'parts', 'separate support']) {
           { key: 'use', operation: 'add', target: { kind: 'entity', entity, attribute }, members: [member('sibling')] },
           { key: 'remove', operation: 'withdraw', displaces: [old], grounds: { text: 'No longer applies.' } }],
         options: [{ key: 'follow', meaning: 'Follow up', request: { operation: 'summarize', subjects: [{ subject: { kind: 'entity', entity } }] } }],
-        illustrations: [{ key: 'picture', diagramType: 'test', inputs: [local('table')] }],
-        inconsistencies: [{ key: 'conflict', endpoints: [member('table'), member('sibling')], grounds: { text: 'Disagreement.' } }] }];
+        illustrations: [{ key: 'picture', diagramType: 'test', inputs: [local('table')] }] }];
     }).investigram('source');
     const invocation = ledger.invoke({ operation: 'decomposition', subjects: [{ role: null, subject: { kind: 'investigram', investigram: owner } }],
       context: [], parameters: {}, resultContract: null }).invocation;
@@ -393,23 +392,23 @@ for (const mode of ['whole', 'parts', 'separate support']) {
       }
       assert.ok(first?.tool === 'unavailable' && first.recovery);
       assert.equal(first.recovery.complete, true);
-      assert.equal(first.recovery.entries.length, 8);
+      assert.equal(first.recovery.entries.length, 7);
       const requests = first.recovery.entries.map(part => part.kind === 'examine-item' ? { ...part, excerptCharacters: 42 } : part);
-      const report = requests.find(part => part.kind === 'examine-metadata' && part.address.metadata === 'inconsistency');
-      assert.ok(report?.kind === 'examine-metadata');
+      const illustration = requests.find(part => part.kind === 'examine-metadata' && part.address.metadata === 'illustration');
+      assert.ok(illustration?.kind === 'examine-metadata');
       return { kind: 'tools', requests: [...requests,
-        ...(mode === 'separate support' ? [{ kind: 'metadata', address: report.address }] : [])] };
+        ...(mode === 'separate support' ? [{ kind: 'metadata', address: illustration.address }] : [])] };
     }, input => {
       assert.ok(input.responses.every(response => response.tool === 'contribution'));
-      assert.deepEqual(input.responses.slice(0, 8).map(response => response.purposes), Array(8).fill(['fixed-examination']));
+      assert.deepEqual(input.responses.slice(0, 7).map(response => response.purposes), Array(7).fill(['fixed-examination']));
       return { kind: 'submit', contribution: proseContribution(input) };
     }]);
     const { production } = await conductDialog({ ...offline, ledger, invocation: invocation.id, operation: contributionOperations.decomposition!, agent });
     const answer = production.investigrams[0]!;
     const receipts = ledger.publicationInputs(answer).deliveries;
     const fixed = receipts.filter(receipt => receipt.purposes.includes('fixed-examination'));
-    assert.deepEqual(fixed.map(receipt => receipt.kind).sort(), ['association', 'declaration', 'definition', 'item', 'item', 'metadata', 'metadata', 'metadata']);
-    assert.deepEqual(fixed.flatMap(receipt => receipt.kind === 'metadata' ? [receipt.address.metadata] : []), ['option', 'illustration', 'inconsistency']);
+    assert.deepEqual(fixed.map(receipt => receipt.kind).sort(), ['association', 'declaration', 'definition', 'item', 'item', 'metadata', 'metadata']);
+    assert.deepEqual(fixed.flatMap(receipt => receipt.kind === 'metadata' ? [receipt.address.metadata] : []), ['option', 'illustration']);
     assert.deepEqual(receipts.filter(receipt => receipt.purposes.includes('support')).map(receipt => receipt.kind),
       mode === 'separate support' ? ['metadata'] : []);
     const change = submit(ledger, agentic(), [{ key: 'revision', qualification: caveat,
@@ -650,4 +649,38 @@ for (const operation of ['clarification', 'examination', 'examine-content']) tes
   assert.deepEqual(fixed(), []);
   assert.deepEqual(context(), [direct, indirect]);
   assert.deepEqual(lookup(), [direct, indirect]);
+});
+
+test('an oversized fixed interpretation can recover its grounds and excerpt without widening the selection', async () => {
+  const { ledger, entity } = fixture(), origin = summaryInvocation(ledger, entity);
+  const member = (item: string) => ({ kind: 'item' as const, item: { investigram: { local: 'work' }, item } });
+  const source = submit(ledger, agentic(), [{ key: 'work', qualification: caveat,
+    items: [{ key: 'a', type: 'prose', body: { text: 'Selected material ' + 'x'.repeat(80_000) } },
+      { key: 'b', type: 'prose', body: { text: 'Other material' } }],
+    declarations: [{ key: 'answer', operation: 'add', target: { kind: 'result', result: origin.result.id },
+      members: [member('a'), member('b')], interpretations: ['a', 'b'].map(key =>
+        ({ key, members: [member(key)], grounds: 'Reason for ' + key, limitations: ['Scope of ' + key] })) }] }]);
+  const entry = source.use('work', 'answer'), item = source.item('work', 'a');
+  const invocation = ledger.invoke({ operation: 'examination', subjects: [{ role: null,
+    subject: { kind: 'designation', association: entry, interpretation: 'a' } }], context: [], parameters: {}, resultContract: null }).invocation;
+  const agent = new ScriptedContributionAgent([input => {
+    assert.equal(input.responses[0]!.tool, 'unavailable');
+    return { kind: 'tools', requests: [
+      { kind: 'examine-entry', entry, interpretation: 'a' }, { kind: 'examine-entry', entry },
+      { kind: 'examine-member', entry, item, excerptCharacters: 42 },
+      { kind: 'examine-entry', entry, interpretation: 'b' },
+      { kind: 'examine-member', entry, item: source.item('work', 'b') },
+      { kind: 'references', referent: entity }] };
+  }, input => {
+    assert.deepEqual(input.responses.map(value => value.tool === 'contribution' ? value.purposes : value.tool),
+      [['fixed-examination'], ['fixed-examination'], ['fixed-examination'], 'unavailable', 'unavailable', ['guidance']]);
+    for (const response of input.responses.slice(0, 3)) {
+      assert.match(JSON.stringify(response), /Reason for a/);
+      assert.doesNotMatch(JSON.stringify(response), /Reason for b|Scope of b|Other material/);
+    }
+    return { kind: 'ended' };
+  }]);
+  const { production } = await conductDialog({ ...offline, ledger, invocation: invocation.id, operation: contributionOperations.examination!, agent });
+  assert.deepEqual(production.deliveries.flatMap(value => value.kind === 'association' ? [value.interpretation] : []), ['a', 'a', 'a']);
+  assert.deepEqual(production.deliveries.flatMap(value => value.kind === 'item' ? [value.item] : []), [item]);
 });

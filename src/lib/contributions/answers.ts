@@ -27,6 +27,7 @@ export interface AnswerItem {
 export interface AnswerAlternative {
   readonly domain: InvestigationDomain;
   readonly designation: AssociationAddress;
+  readonly interpretations?: readonly import('./model.js').AnswerInterpretation[];
   readonly producer: Producer;
   readonly qualification: Qualification | null;
   readonly grounds: Grounds | null;
@@ -37,7 +38,6 @@ export interface AnswerAlternative {
   /** Causes through current references of the original selection since publication. */
   readonly membership: readonly Cause[];
   readonly producing: readonly Cause[];
-  readonly inconsistencies: readonly MetadataAddress[];
   /** Requirements of the requested result contract this alternative's own content does not meet. */
   readonly unmet: readonly { readonly requirement: string; readonly reason: string }[];
   /** Follow-up options offered by the contributions this alternative selects. Each stays attached to its owner. */
@@ -55,6 +55,9 @@ export interface ContributionAnswer extends RecordContext {
   readonly subject: RecordId;
   readonly parameters: Readonly<Record<string, string>>;
   /** The question this answers. The invocation that produced or reused it is reporting, not answer identity. */
+  /** Null distinguishes a registered, unassessed answer from an assessed empty value. */
+  readonly settlement?: import('./settlement.js').Settlement;
+  readonly assessment?: import('./assessment.js').Assessment | null;
   readonly question: { readonly result: QueryResultId; readonly request: InvocationRequest };
   readonly alternatives: readonly AnswerAlternative[];
   readonly support: AnswerSupport;
@@ -75,6 +78,7 @@ export function selectContributionAnswer(store: ProgramRecordStore, ledger: Cont
   const fulfillment = selection.contract ? assessFulfillment(ledger, selection.contract, result.id) : null;
   const producer = (address: { readonly investigram: ItemAddress['investigram'] }) => ledger.production(ledger.investigram(address.investigram).production).producer;
   const support = answerSupport(store, ledger);
+  if (ledger.maintained) support.binding(ledger.attribute(result.id, 'answers'));
   if (request.option) support.metadata({ ...request.option, metadata: 'option' });
   const alternatives = ledger.designations(result.id).map((entry): AnswerAlternative => {
     const status = ledger.status.association(entry.address), items = designatedItems(ledger, entry.address);
@@ -87,13 +91,14 @@ export function selectContributionAnswer(store: ProgramRecordStore, ledger: Cont
       for (const option of owner.options) support.metadata({ investigram, metadata: 'option', key: option.key }, true);
       for (const illustration of owner.illustrations) support.metadata({ investigram, metadata: 'illustration', key: illustration.key }, true);
     }
-    return { domain: entry.declaration.domain, designation: entry.address, producer: producer(entry.address), qualification: entry.declaration.qualification ?? entry.owner.qualification, ownerQualification: entry.owner.qualification, uses, grounds: entry.declaration.grounds,
+    return { ...(entry.declaration.interpretations ? { interpretations: entry.declaration.interpretations } : {}),
+      domain: entry.declaration.domain, designation: entry.address, producer: producer(entry.address), qualification: entry.declaration.qualification ?? entry.owner.qualification, ownerQualification: entry.owner.qualification, uses, grounds: entry.declaration.grounds,
       items: items.map(address => {
         const item = ledger.item(address), owner = ledger.investigram(address.investigram);
         return { domain: item.domain, address, type: item.type, body: item.body, qualification: item.qualification, ownerQualification: owner.qualification, producer: producer(address),
           evidence: item.evidence, support: item.support };
       }),
-      membership: status.membership, producing: status.producing, inconsistencies: status.inconsistencies,
+      membership: status.membership, producing: status.producing,
       unmet: fulfillment?.alternatives.find(item => item.designation.investigram === entry.address.investigram && item.designation.declaration === entry.address.declaration)?.unmet ?? [],
       options: owners.flatMap(investigram => ledger.investigram(investigram).options.map(option => ({ address: { investigram, metadata: 'option' as const, key: option.key }, option }))) };
   });
@@ -107,7 +112,8 @@ export function selectContributionAnswer(store: ProgramRecordStore, ledger: Cont
     if (displacedBy.length) support.use(entry.address);
     return displacedBy.length ? [{ designation: entry.address, displacedBy }] : [];
   });
-  const payload: Omit<ContributionAnswer, 'id'> = store.capture({ kind: 'contribution-projection', method: methods.contributionProjection, session, lens: selection.lens,
+  const payload: Omit<ContributionAnswer, 'id'> = store.capture({ kind: 'contribution-projection', method: ledger.maintained ? methods.maintenanceProjection : methods.contributionProjection, session, lens: selection.lens,
+    ...(ledger.maintained ? { settlement: ledger.settlement(result.id), assessment: ledger.assessment(result.id) ?? null } : {}),
     subject: selection.subject, parameters: selection.parameters, question: { result: result.id, request }, alternatives, history, support: support.finish(), fulfillment: fulfillment?.status ?? null });
   // Exact immutable owners identify content, provenance and the question. Only selection and
   // captured derived status need value keys. Normalize reference positions, never literal text
@@ -115,6 +121,7 @@ export function selectContributionAnswer(store: ProgramRecordStore, ledger: Cont
   const ref = (id: RecordId) => identityReference(session, id);
   const address = <T extends { readonly investigram: InvestigramId }>(value: T) => ({ ...value, investigram: ref(value.investigram) });
   const identity = { kind: payload.kind, method: payload.method, lens: payload.lens, subject: ref(payload.subject), parameters: payload.parameters,
+    ...(ledger.maintained ? { basis: payload.settlement!.basis.map(node => [ref(node.inquiry), node.assessment && ref(node.assessment.id), node.local]), assessment: payload.assessment ? ref(payload.assessment.id) : null } : {}),
     question: ref(payload.question.result), alternatives: payload.alternatives.map(alternative => ({ designation: address(alternative.designation),
       uses: alternative.uses.map(address), items: alternative.items.map(item => address(item.address)), options: alternative.options.map(option => address(option.address)), unmet: alternative.unmet })),
     history: payload.history.map(entry => ({ designation: address(entry.designation), displacedBy: entry.displacedBy.map(value => address(value.change)) })),

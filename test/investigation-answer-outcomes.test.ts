@@ -39,13 +39,13 @@ for (const lens of ['summarize', 'state-behavior']) test(`${lens}: attempts, par
         const investigrams = lens === 'state-behavior' ? contribution.investigrams.map(owner => ({ ...owner,
           items: [{ key: 'prose', type: 'state-model', body: { bearer: { role: 'Entry' }, states: [{ key: 'idle', label: 'Idle' }],
             transitions: [], initial: { kind: 'unknown' }, coverage: { states: 'some', transitions: 'unknown' } } }] })) : contribution.investigrams;
-        return { kind: 'submit', contribution: { investigrams, report: { inability: 'SELECTED_SCOPE_LIMIT_SENTINEL', statement: 'Only one scenario was established.' } } };
+        return { kind: 'submit', contribution: { investigrams, report: { inability: 'SELECTED_SCOPE_LIMIT_SENTINEL' } } };
       }
       case 4: return { kind: 'communication-failure', code: 'timeout-fresh', diagnostic: 'FRESH_FAILURE_SENTINEL' };
       default: return { kind: 'submit', contribution: { investigrams: [{ key: 'withdraw', qualification: { limitations: ['Qualified withdrawal.'] }, declarations: [
         { key: 'withdraw', operation: 'withdraw', displaces: [designation], grounds: { text: 'WITHDRAWAL_GROUNDS_SENTINEL' } }] }] } };
     }
-  }]);
+  }, () => ({ kind: 'ended' })], true);
   const opened = await openApplication(fixture(t), { investigation: { agent } }); assert.equal(opened.status, 'opened');
   t.after(() => opened.session.close()); const session = opened.session;
   const request = { kind: 'lens', lens, designation: { kind: 'name', value: 'entry' } } as const;
@@ -72,8 +72,9 @@ for (const lens of ['summarize', 'state-behavior']) test(`${lens}: attempts, par
   assert.match(JSON.stringify(presentation), /SELECTED_SCOPE_LIMIT_SENTINEL/);
   assert.doesNotMatch(JSON.stringify(presentation), /FRESH_FAILURE_SENTINEL|TIMEOUT_ONLY|AUTH_ONLY|UNDESIGNATED_INABILITY/);
   const withdrawn = answer(await session.execute({ ...request, fresh: true }));
-  assert.deepEqual(withdrawn.projection.alternatives, []); assert.notEqual(withdrawn.projection.id, a.projection.id);
-  assert.match(JSON.stringify(withdrawn.projection.history), /WITHDRAWAL_GROUNDS_SENTINEL/);
+  assert.equal(withdrawn.result.failed, true);
+  assert.deepEqual(withdrawn.projection, partial.projection);
+  assert.doesNotMatch(JSON.stringify(withdrawn.projection.history), /WITHDRAWAL_GROUNDS_SENTINEL/);
   assert.deepEqual(answer(await session.execute({ kind: 'present', target: partial.projection.id })).projection, partial.projection);
   const exports = await session.execute({ kind: 'lens', lens: 'modules', designation: { kind: 'configured-project' } });
   assert.equal(exports.kind, 'answer'); assert.equal(exports.answer.content.contract, 'modules');
@@ -85,12 +86,12 @@ for (const lens of ['summarize', 'state-behavior']) test(`${lens}: attempts, par
 for (const scenario of ['inability', 'malformed', 'invalid', 'guard', 'communication', 'configuration'] as const) {
   test(`direct application preserves ${scenario} reporting and separates exact answers`, async t => {
     const step = (): DialogReply => scenario === 'inability'
-      ? { kind: 'submit', contribution: { investigrams: [], report: { inability: 'INABILITY_SENTINEL', statement: 'STATEMENT_SENTINEL' } } }
+      ? { kind: 'submit', contribution: { investigrams: [], report: { inability: 'INABILITY_SENTINEL' } } }
       : scenario === 'malformed' ? { kind: 'malformed' } as unknown as DialogReply
         : scenario === 'invalid' ? { kind: 'submit', contribution: { investigrams: [] } }
           : scenario === 'guard' ? { kind: 'tools', requests: [] }
             : { kind: scenario === 'communication' ? 'communication-failure' : 'configuration-unavailable', code: 'CODE_SENTINEL', diagnostic: 'DIAGNOSTIC_SENTINEL' };
-    const agent = new ScriptedContributionAgent([step, step]);
+    const agent = new ScriptedContributionAgent([step, step], scenario === 'inability');
     const opened = await openApplication(fixture(t), { investigation: { agent, bounds: { ...investigationBounds, calls: scenario === 'guard' ? 1 : investigationBounds.calls } } });
     assert.equal(opened.status, 'opened'); const session = opened.session; t.after(() => session.close());
     const request = { kind: 'lens', lens: 'summarize', designation: { kind: 'name', value: 'entry' } } as const;
@@ -99,7 +100,7 @@ for (const scenario of ['inability', 'malformed', 'invalid', 'guard', 'communica
     assert.equal(repeated.result.reporting!.reused, reusable);
     assert.deepEqual(repeated.result.reporting!.contribution, first.result.reporting!.contribution);
     assert.deepEqual(repeated.projection, first.projection);
-    const expected = { inability: 'accepted', malformed: 'investigation-failure', invalid: 'invalid-submission', guard: 'limit-stop', communication: 'communication-failure', configuration: 'configuration-unavailable' };
+    const expected = { inability: 'contract-shortfall', malformed: 'investigation-failure', invalid: 'invalid-submission', guard: 'limit-stop', communication: 'communication-failure', configuration: 'configuration-unavailable' };
     const outcome = first.result.reporting!.contribution?.outcome ?? first.result.reporting!.unavailable;
     assert.equal(outcome?.kind, expected[scenario]);
     const exact = answer(await session.execute({ kind: 'present', target: first.projection.id }));

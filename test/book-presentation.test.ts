@@ -12,18 +12,21 @@ test('book trial presentation preserves alternatives, grounds and qualifications
       { address: { investigram: 'owner', item: 'label' }, item: { type: 'prose', body: { text: 'Cross-page index' }, qualification } },
       { address: { investigram: 'owner', item: 'relationship' }, item: { type: 'book-relationship-assertion', body: { broader: 'one', narrower: 'two', perspectives: ['tag'], grounds: 'Relationship grounds <unsafe>' }, qualification } },
     ], uses: [], changes: [{ address: { investigram: 'owner', declaration: 'old' }, declaration: { operation: 'withdraw', grounds: { text: 'Withdrawal grounds <unsafe>' }, qualification } }],
-    metadata: [{ address: { investigram: 'owner', metadata: 'inconsistency', key: 'conflict' }, value: { grounds: { text: 'Unresolved disagreement <unsafe>' }, qualification } }],
+    metadata: [],
     evidence: [{ sourceText: 'PRIVATE_SOURCE_SENTINEL' }] };
   const use = (key: string, item: string) => ({ address: { investigram: 'owner', declaration: key }, declaration: { operation: 'add', qualification, grounds: { text: 'Declaration grounds <unsafe>' }, members: [{ kind: 'item', item: { investigram: 'owner', item } }] },
-    status: { standing: { state: 'standing', displacedBy: [] }, membership: [], producing: [{ operation: 'add', change: { investigram: 'later', declaration: 'new' } }], content: [], inconsistencies: [] } });
+    status: { standing: { state: 'standing', displacedBy: [] }, membership: [], producing: [{ operation: 'add', change: { investigram: 'later', declaration: 'new' } }], content: [] } });
   const node = (id: string) => ({ identity: { id, result: `result-${id}` }, inquiry: { request: { operation: 'context', subjects: [{ role: null, subject: { kind: 'scope', scope: 'configured-project' } }], parameters: { perspective: 'State <unsafe>' } } }, associations: [], support });
   const map = { id: 'map', pages: [{ node: node('one'), answers: [], assignments: [] }, { node: node('two'), answers: ['stub-answer'], assignments: [] }],
     tags: [{ identity: { id: 'tag' }, associations: [use('name-a', 'description'), use('name-b', 'description')], support }],
-    relationships: [{ identity: { id: 'edge' }, associations: [use('edge', 'relationship')], support }],
+    relationships: [{ identity: { id: 'one' }, associations: [use('edge', 'relationship')], support }],
     coverage: { omitted: ['Account paths omitted without inferred connections.'] } };
   const rendered = view.map(map, { repertoire: [{ operation: 'context', implementation: 'stub' }], stubAnswerResults: ['result-two'] });
+  assert.equal(rendered.names.get('one'), 'Page 1');
+  assert.match(rendered.html, /Page 1 is broader than Page 2/);
+  assert.match(rendered.html, /Relationship 1/);
   const html = view.document('Controlled <map>', [rendered.html]);
-  for (const expected of ['Tag &lt;script&gt;', 'Description &lt;unsafe&gt;', 'Relationship grounds &lt;unsafe&gt;', 'Declaration grounds &lt;unsafe&gt;', 'Qualification &lt;limit&gt;\\u001b', 'Withdrawal grounds &lt;unsafe&gt;', 'Unresolved disagreement &lt;unsafe&gt;', 'name-a', 'name-b', 'require reconsideration', 'Prospective question', 'STUB answer available', 'Account paths omitted']) assert.ok(html.includes(expected), expected);
+  for (const expected of ['Tag &lt;script&gt;', 'Description &lt;unsafe&gt;', 'Relationship grounds &lt;unsafe&gt;', 'Declaration grounds &lt;unsafe&gt;', 'Qualification &lt;limit&gt;\\u001b', 'Withdrawal grounds &lt;unsafe&gt;', 'name-a', 'name-b', 'require reconsideration', 'Prospective question', 'STUB answer available', 'Account paths omitted']) assert.ok(html.includes(expected), expected);
   const label = use('remaining-label', 'label');
   const missing = view.map({ ...map, tags: [{ ...map.tags[0], hasCurrentDefinition: false,
     associations: [{ ...label, declaration: { ...label.declaration, target: { kind: 'book-object', object: 'tag', role: 'label' } } }] }] });
@@ -41,12 +44,12 @@ test('book answer rendering keeps recommendations distinct and discloses unsuppo
   const view = bookPresentation();
   const html = view.answer({ id: 'answer', fulfillment: 'fulfilled', support: { owners: [], changes: [], metadata: [] }, alternatives: [{
     designation: { investigram: 'owner', declaration: 'answer' }, grounds: { text: 'Answer grounds <unsafe>' }, qualification: null, ownerQualification: null, producing: [], membership: [], unmet: [],
-    items: [{ address: { investigram: 'owner', item: 'situation' }, type: 'page-situation', qualification: null, ownerQualification: null, body: {
-      status: 'limited', changes: [], coverage: 'Only selected contexts.', uncertainties: ['Unexamined alternatives.'], stoppingReason: 'Bound reached.',
-      tags: [{ tag: 'tag', grounds: 'Suggested perspective.' }], destinations: [], relationships: [] } },
+    items: [{ address: { investigram: 'owner', item: 'characterization' }, type: 'node-characterization', qualification: null, ownerQualification: null, body: {
+      summary: 'Only selected contexts.', grounds: ['Bound reached.'], uncertainties: ['Unexamined alternatives.'],
+      recommendations: ['Suggested perspective.'] } },
     { address: { investigram: 'owner', item: 'diagram' }, type: 'state-model', body: { source: 'MUST_NOT_RENDER' }, qualification: null, ownerQualification: null }],
-  }] }, 'Situation');
-  for (const value of ['Answer grounds &lt;unsafe&gt;', 'Suggested tags; not an assignment', 'Only selected contexts.', 'Unexamined alternatives.', 'Bound reached.', 'No candidate reported in the stated searched scope', 'has no rendering here']) assert.ok(html.includes(value), value);
+  }] }, 'Characterization');
+  for (const value of ['Answer grounds &lt;unsafe&gt;', 'Suggested perspective.', 'Only selected contexts.', 'Unexamined alternatives.', 'Bound reached.', 'has no rendering here']) assert.ok(html.includes(value), value);
   assert.ok(!html.includes('MUST_NOT_RENDER'));
 });
 

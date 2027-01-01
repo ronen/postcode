@@ -47,7 +47,7 @@ test('direct Session preserves unknown/anomalous usage and aggregate overflow af
       return { kind: 'tools' as const, requests: [{ kind: 'source' as const, subject: moduleRecord(input) }] };
     }),
     input => ({ kind: 'submit', contribution: proseContribution(input) }),
-  ]);
+  ], true);
   const session = await direct(t, agent), result = await session.execute(summary);
   assert.equal(result.kind, 'answer'); assert.equal(result.reporting!.contribution!.outcome.kind, 'accepted');
   assert.equal(result.usage.calls, 4); assert.equal(result.usage.missingCalls, 1); assert.equal(result.usage.anomalousCalls, 1);
@@ -59,7 +59,7 @@ test('direct Session serializes non-finite usage without erasing distinctions', 
   const session = await direct(t, new ScriptedContributionAgent([(input, _signal, usage) => {
     for (const value of [NaN, Infinity, -Infinity]) usage({ source: 'synthetic', categories: [{ category: 'input', unit: 'tokens', includedIn: null, value }] });
     return { kind: 'submit', contribution: proseContribution(input) };
-  }]));
+  }], true));
   const result = await session.execute(summary), json = JSON.parse(JSON.stringify(result.usage));
   assert.deepEqual(json.nonFiniteReports.map((item: { value: string }) => item.value), ['NaN', 'Infinity', '-Infinity']);
   assert.equal(json.anomalousCalls, 1); assert.deepEqual(json.totals, []);
@@ -69,7 +69,7 @@ test('direct usage arriving after an earlier reply is retained until sealing, an
   const agent = new ScriptedContributionAgent([
     (input, _signal, usage) => { first = () => usage(syntheticUsage); return { kind: 'tools', requests: [{ kind: 'source', subject: moduleRecord(input) }] }; },
     (input, _signal, usage) => { first(); usage(syntheticUsage); return { kind: 'submit', contribution: proseContribution(input) }; },
-  ]);
+  ], true);
   const session = await direct(t, agent), result = await session.execute(summary);
   assert.equal(result.kind, 'answer'); assert.equal(result.answer.content.contract, 'contribution');
   assert.equal(result.usage.calls, 2); assert.equal(result.usage.missingCalls, 0);

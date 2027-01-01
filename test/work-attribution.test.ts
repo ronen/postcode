@@ -115,7 +115,7 @@ test('evidence attribution preserves withheld capture, unavailability, reuse and
       if (input.request.operation === 'functionality') assert.ok(input.responses.every(response => response.tool === 'unavailable' || response.tool === 'evidence' && response.response.status === 'unavailable'));
       return { kind: 'submit', contribution: proseContribution(input) };
     },
-  ]);
+  ], true);
   const bounds = { ...investigationBounds, calls: 4 };
   const opened = await openSession({ configPath: fixture(t, true).configPath }, { investigation: { agent, bounds } });
   assert.equal(opened.status, 'opened'); t.after(() => opened.session.close());
@@ -168,7 +168,7 @@ test('continuations consume an established page without claiming another acquisi
       return { kind: 'tools', requests: [{ kind: 'modules', cursor: response.page.next }] };
     },
     input => ({ kind: 'submit', contribution: proseContribution(input) }),
-  ]);
+  ], true);
   const f = fixture(t, false, true);
   const opened = await openSession({ configPath: f.configPath }, { investigation: { agent } });
   assert.equal(opened.status, 'opened'); t.after(() => opened.session.close());
@@ -211,7 +211,7 @@ test('over-bound common content is withheld while a subsequent bounded excerpt i
       assert.equal(input.responses[0]!.tool, 'contribution');
       return { kind: 'submit', contribution: proseContribution(input, 'An excerpt was available.') };
     },
-  ]);
+  ], true);
   const opened = await openSession({ configPath: fixture(t).configPath }, { investigation: { agent } });
   assert.equal(opened.status, 'opened'); t.after(() => opened.session.close());
   const first = contribution(await opened.session.execute(summary));

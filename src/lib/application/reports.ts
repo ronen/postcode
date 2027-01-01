@@ -2,6 +2,7 @@ import type { RecordId } from '../records.js';
 import type { LookupSupport, SubjectResolution } from '../subject-resolution.js';
 
 export interface ResolutionInformation {
+  readonly blocked?: import('../contributions/required-inputs.js').InputFailure;
   readonly reason: 'shared-stop' | 'prerequisite-not-met' | 'unknown-answer' | 'foreign-answer' | 'unsupported-answer' | 'presentation-unavailable' | 'invalid-parameters' | 'invalid-designation' | 'invalid-request' | Exclude<SubjectResolution['status'], 'resolved'>;
   readonly explanation: string;
   readonly guidance?: string;

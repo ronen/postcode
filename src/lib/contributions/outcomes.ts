@@ -3,21 +3,23 @@ import { SessionInvalidated } from '../execution-errors.js';
 import { SubmissionRepairs } from './partial-retention.js';
 import type { Acceptance, ContributionLedger } from './ledger.js';
 import { InvalidContribution, addressKey, itemKey } from './model.js';
-import type { AssociationAddress, DeclarationAddress, InvocationId, ItemAddress, Producer, Production, ProductionFailure, QueryResultId } from './model.js';
+import type { AssociationAddress, AssociationDeclaration, ContentItem, Declaration, DeclarationAddress, InvocationId, ItemAddress, Producer, Production, ProductionFailure, QueryResultId } from './model.js';
 import type { ProductionHandle } from './production.js';
 
 export function isReusableOutcome(outcome: Production['outcome']): boolean {
   if (outcome.kind === 'accepted') return true;
   if (outcome.kind !== 'no-contribution' && outcome.kind !== 'incomplete') return false;
-  return outcome.failure.kind !== 'shared-stop' && outcome.failure.kind !== 'communication-failure' && outcome.failure.kind !== 'configuration-unavailable';
+  if ('refresh' in outcome.failure && outcome.failure.refresh) return false;
+  return outcome.failure.kind !== 'requires-reassessment-of-support' && outcome.failure.kind !== 'shared-stop' && outcome.failure.kind !== 'communication-failure' && outcome.failure.kind !== 'configuration-unavailable';
 }
 
 /** A requirement of a requested result contract, checked against the actual selected answer. */
 export type Requirement =
   | { readonly kind: 'designated-answer'; readonly description: string }
+  | { readonly kind: 'interpretation'; readonly description: string; readonly unmet: (items: readonly { type: string; body: unknown }[]) => string | null }
   /** Required specialized content. `unmet` explains a shortfall in an item of the type, or returns null when it satisfies the requirement. */
   | { readonly kind: 'content'; readonly description: string; readonly type: string; readonly unmet?: (body: unknown) => string | null };
-export interface ResultContract { readonly id: string; readonly focusedAssessment?: true; readonly requirements: readonly Requirement[] }
+export interface ResultContract { readonly id: string; readonly perInterpretation?: readonly string[]; readonly focusedAssessment?: true; readonly requirements: readonly Requirement[] }
 
 export interface AnswerStanding {
   readonly designation: AssociationAddress;
@@ -60,17 +62,32 @@ export function answerStanding(ledger: ContributionLedger, designation: Associat
 }
 
 /** Items selected by a designation, directly and through declaration membership. */
-export function designatedItems(ledger: Pick<ContributionLedger, 'association' | 'memberAssociations'>, designation: AssociationAddress): readonly ItemAddress[] {
+export function designatedItems(ledger: Pick<ContributionLedger, 'association'>, designation: AssociationAddress, interpretation?: string): readonly ItemAddress[] {
   const items = new Map<string, ItemAddress>();
-  for (const address of [designation, ...ledger.memberAssociations(designation)]) {
-    for (const member of ledger.association(address).declaration.members) if (member.kind === 'item') items.set(itemKey(member.item), member.item);
+  const queue = [designation], seen = new Set<string>();
+  for (const address of queue) {
+    const key = addressKey(address);
+    if (seen.has(key)) continue;
+    seen.add(key);
+    const use = ledger.association(address).declaration;
+    const selected = address === designation && interpretation !== undefined
+      ? use.interpretations?.find(value => value.key === interpretation) : use;
+    if (!selected) throw new InvalidContribution('Unknown interpretation');
+    for (const member of selected.members) {
+      if (member.kind === 'item') items.set(itemKey(member.item), member.item);
+      else queue.push(member.association);
+    }
   }
   return [...items.values()];
 }
 
 export function unmetRequirements(contract: ResultContract, items: readonly { type: string; body: unknown }[]) {
   return contract.requirements.flatMap(requirement => {
-    if (requirement.kind !== 'content') return [];
+    if (requirement.kind === 'designated-answer') return [];
+    if (requirement.kind === 'interpretation') {
+      const reason = requirement.unmet(items);
+      return reason === null ? [] : [{ requirement: requirement.description, reason }];
+    }
     const candidates = items.filter(item => item.type === requirement.type);
     if (!candidates.length) return [{ requirement: requirement.description, reason: `The selected answer contains no ${requirement.type} content.` }];
     const reasons = candidates.map(item => {
@@ -79,6 +96,40 @@ export function unmetRequirements(contract: ResultContract, items: readonly { ty
     });
     return reasons.some(reason => reason === null) ? [] : [{ requirement: requirement.description, reason: reasons[0]! }];
   });
+}
+
+/** Use exactly the same selection for staged acceptance and later inspection.
+ * A nested answer with its own readings contributes each obligation separately.
+ * Ungrouped membership supplies complementary material within the same reading. */
+export function designationRequirements(contract: ResultContract, root: AssociationDeclaration,
+  declaration: (address: AssociationAddress) => Declaration, item: (address: ItemAddress) => ContentItem) {
+  const problems: { requirement: string; reason: string }[] = [];
+  const pending = [root], grouped = new Set<string>();
+  for (const use of pending) {
+    const readings = (contract.perInterpretation ? use.interpretations : undefined) ?? [{ members: use.members, key: null }];
+    for (const reading of readings) {
+      const queue = [...reading.members], seen = new Set<string>(), items: ContentItem[] = [];
+      let nested = false;
+      for (const member of queue) {
+        if (member.kind === 'item') { items.push(item(member.item)); continue; }
+        const key = addressKey(member.association);
+        if (contract.focusedAssessment || seen.has(key)) continue;
+        seen.add(key);
+        const child = declaration(member.association);
+        if (child.operation === 'withdraw') throw new InvalidContribution('A withdrawal cannot be an answer member.');
+        if (contract.perInterpretation && child.interpretations) {
+          nested = true;
+          if (!grouped.has(key)) { pending.push(child); grouped.add(key); }
+        } else queue.push(...child.members);
+      }
+      // Prose beside a nested set of readings explains it. It does not
+      // independently assert another model or a negative finding.
+      if (nested && !items.some(value => contract.perInterpretation?.includes(value.type))) continue;
+      for (const problem of unmetRequirements(contract, items)) problems.push(reading.key === null ? problem
+        : { ...problem, reason: 'Interpretation ' + reading.key + ' — ' + problem.reason });
+    }
+  }
+  return problems;
 }
 
 /**
@@ -92,11 +143,8 @@ export function assessFulfillment(ledger: ContributionLedger, contract: ResultCo
   const known = new Set(all.map(entry => addressKey(entry.address)));
   if (selected.some(address => !known.has(addressKey(address)))) throw new Error('Selected designation does not belong to this Query result');
   const alternatives = selected.map(designation => {
-    const addresses = contract.focusedAssessment
-      ? ledger.association(designation).declaration.members.flatMap(member => member.kind === 'item' ? [member.item] : [])
-      : designatedItems(ledger, designation);
-    const items = addresses.map(address => ledger.item(address));
-    const unmet = unmetRequirements(contract, items);
+    const unmet = designationRequirements(contract, ledger.association(designation).declaration,
+      address => ledger.declaration(address), address => ledger.item(address));
     return { ...answerStanding(ledger, designation), unmet };
   });
   const history = all.flatMap(entry => {
@@ -110,7 +158,7 @@ export function assessFulfillment(ledger: ContributionLedger, contract: ResultCo
 }
 
 /** Shared submission guidance for report-only returns and substantive investigrams. */
-export const contributionSubmissionGuidance = 'investigrams may be empty when a producer report is supplied. For an answer-only return, use { investigrams: [], report: { answer: [address] } }; no placeholder investigram is needed. Every investigram must contribute at least one content item, organizing declaration or qualified metadata entry (option, illustration or inconsistency report). A qualification alone is not a contribution. If you choose to retain an adequacy judgment as content, put it in a qualified prose item; that note does not require a new answer designation.';
+export const contributionSubmissionGuidance = 'investigrams may be empty when a producer report is supplied. For an answer-only return, use { investigrams: [], report: { answer: [address] } }; no placeholder investigram is needed. Every investigram must contribute at least one content item, organizing declaration or qualified metadata entry (option or illustration). A qualification alone is not a contribution. If you choose to retain an adequacy judgment as content, put it in a qualified prose item; that note does not require a new answer designation.';
 
 /** Shared authoring guidance for the producer report's explicit answer selection. */
 export const reportAnswerGuidance = 'report.answer is optional: this submission’s own answer designations already count as its answer, so you need not repeat them. Use report.answer to explicitly return existing answer designations for this invocation, for example when an earlier answer remains adequate and no new designation is needed. Each entry is { investigram: <retained investigram handle>, declaration: <declaration key> }, or { investigram: { local: <investigram key in this submission> }, declaration: <declaration key> } for a designation in this submission. The declaration must be an add or supersede designation of this invocation’s Query result. Reference the owning investigram and declaration key, not an invocation handle, Query result handle or arbitrary dialogue handle. Repeating an own designation here is allowed but unnecessary; do not list the same address twice. Returning an existing designation does not change its standing or clear its reconsideration causes. A withdrawn or superseded designation may be returned with its displaced standing; this is neither endorsement nor re-adoption. Making its content current again requires a new designation declaration.';

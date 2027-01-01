@@ -26,7 +26,7 @@ export class SubmissionIdentities {
 
   book(key: string, object: Record<string, unknown>, resolve: () => void) {
     const requires = object.kind === 'page-node' || object.kind === 'account-node' ? dependencies('inquiry', [object.result])
-      : object.kind === 'book-relationship' ? dependencies('book-object', list(object.endpoints, 'relationship endpoints')) : [];
+      : [];
     this.#add({ family: 'book-object', key, requires, resolve });
   }
 

@@ -1,5 +1,5 @@
 import { selectNativeContributions } from '../contributions/native-selection.js';
-import { completedMaterialization } from '../evaluation-state.js';
+import { completedAvailable } from '../evaluation-state.js';
 import { freezeOwned } from '../immutable.js';
 import { methods, recordId } from '../identity.js';
 import { resolveExport } from '../module-content.js';
@@ -70,6 +70,7 @@ function selectContributions(store: ProgramRecordStore, module: RecordId, discov
   const item = finding ? { investigram: finding, item: 'exports' } : null;
   const surface = item ? { item, uses: ledger.entries(entity, 'exports', 'all')
     .filter(entry => members(entry).some(member => member.investigram === item.investigram && member.item === item.item)).map(entry => useSnapshot(ledger, support, entry, item)) } : null;
+  if (surface && !surface.uses.length) support.item(surface.item);
   return { entity, naming, surface, support: support.finish() };
 }
 
@@ -109,7 +110,7 @@ export function resolveModuleExports(store: Pick<ProgramRecordStore, 'get'>, pro
     return resolveExport(store, exported, documentation.filter(doc => doc.association.record.subject === exported.id || doc.association.record.subject === exported.information.symbol));
   });
   const complete = !projection.outsidePopulation && evaluations.some(item => item.requirement === 'exports')
-    && [basis, ...evaluations.filter(item => item.requirement === 'exports')].every(item => item.applicability === 'applicable' && item.availability === 'available' && completedMaterialization(item));
+    && [basis, ...evaluations.filter(item => item.requirement === 'exports')].every(completedAvailable);
   return freezeOwned({ projection, basis, evaluations, module: qualifiedRecord(store, module as ModuleClaim), exports,
     contexts: projection.contexts.map(id => qualifiedContext(store, id)), complete });
 }

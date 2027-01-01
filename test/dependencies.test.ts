@@ -4,6 +4,12 @@ import { mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSy
 import os from 'node:os';
 import path from 'node:path';
 import { test } from 'node:test';
+import { dependencyBases } from '../src/lib/contributions/dependency-basis.js';
+import { nativeEntity, nativeItem } from '../src/lib/contributions/native.js';
+import { UnauthorizedContribution } from '../src/lib/contributions/model.js';
+import { agentic, caveat, submit } from './contribution-helpers.js';
+import { assess } from './assessment-helpers.js';
+import { delegatedRevision, maintainedHost, organizing, policy, revision } from './method-revisions.js';
 import { normalizeSession, inputBasis } from './helpers.js';
 import { evaluateDependencies } from '../src/lib/dependencies/evaluate.js';
 import type { DependencyCoverageRecord, DependencyEvaluationRecord, DependencyOccurrenceRecord, DependencyRelationshipClaim } from '../src/lib/dependencies/records.js';
@@ -215,14 +221,16 @@ test('ownership respects named modules, namespaces and unresolved augmentations 
   }, { moduleDetection: 'legacy' });
 });
 
+const augmentation = {
+  'entry.ts': "import { T } from 'outside'; export {}; declare module 'outside' { interface Added { t: import('./target').T } }",
+  'target.ts': 'export interface T {}',
+  'node_modules/outside/package.json': '{"types":"index.d.ts"}',
+  'node_modules/outside/index.d.ts': "export interface T { t: import('./other').U }",
+  'node_modules/outside/other.d.ts': 'export interface U {}',
+};
+
 test('external interiors stay opaque and external augmentations do not become enclosing module requests', async () => {
-  await temporary({
-    'entry.ts': "import { T } from 'outside'; export {}; declare module 'outside' { interface Added { t: import('./target').T } }",
-    'target.ts': 'export interface T {}',
-    'node_modules/outside/package.json': '{"types":"index.d.ts"}',
-    'node_modules/outside/index.d.ts': "export interface T { t: import('./other').U }",
-    'node_modules/outside/other.d.ts': 'export interface U {}',
-  }, async root => {
+  await temporary(augmentation, async root => {
     const result = (await analyze(path.join(root, 'tsconfig.json')));
     assert.equal(result.occurrences.length, 1);
     assert.equal(result.relationships.length, 1);
@@ -498,5 +506,123 @@ test('dependency evaluations reject disjoint relationships for one ordered pair 
       assert.deepEqual(store.get(evaluation.id), evaluation);
       assert.deepEqual(store.get(edge.id), edge);
     }
+  });
+});
+
+test('one dependency pass binds separate subjects, distinguishing empty collections from excluded interiors', async () => {
+  await temporary(augmentation, async root => {
+    const opened = await openTypeScriptProject({ configPath: path.join(root, 'tsconfig.json') });
+    assert.equal(opened.status, 'opened');
+    const store = new MemoryProgramRecordStore();
+    const ledger = maintainedHost(store, opened.session);
+    const evaluation = evaluateDependencies(store, opened.analysis);
+    const registration = ledger.registrations();
+    assert.ok(registration.length);
+    assert.ok(ledger.establishments().every(value => value.maintainer && ledger.hasResult(value.maintainer)));
+    const bases = dependencyBases(store, evaluation);
+    assert.equal(bases.length, 2 * evaluation.projectModules.length + 1);
+    assert.equal(new Set(bases.map(value => value.maintainer)).size, bases.length);
+    assert.ok(bases.every(value => value.evaluation === evaluation.id));
+    const external = store.get(evaluation.coverage[0]!);
+    assert.equal(external.kind, 'dependency-coverage');
+    assert.equal(external.outcome, 'external-owner');
+    const excluded = nativeEntity(store, external.owner!)!;
+    const selected = bases.filter(value => value.subject === excluded);
+    assert.equal(selected.length, 1);
+    assert.equal(selected[0]!.maintainer, ledger.attribute(excluded, 'dependency-coverage').maintainer);
+    assert.deepEqual(selected[0]!.values[0]!.findings.map(value => value.record), [external.id]);
+    const empty = bases.filter(value => value.values.length === 2 && value.values.every(entry => !entry.findings.length));
+    assert.equal(empty.length, 1);
+    assert.deepEqual(empty[0]!.values.map(entry => entry.attribute), ['dependency', 'dependency-occurrence']);
+    assert.notEqual(empty[0]!.subject, excluded);
+    const binding = ledger.attribute(excluded, 'dependency').maintainer!;
+    assert.equal(ledger.attribute(excluded, 'dependency-occurrence').maintainer, binding);
+    assert.ok(!bases.some(value => value.maintainer === binding));
+    assert.equal(ledger.attribute(binding, 'answers').maintainer, binding);
+    const question = ledger.invocation(ledger.result(binding).origin);
+    assert.ok(ledger.discovery.page({ kind: 'questions', investigation: question.request.operation }, 'architecture')
+      .entries.some(value => value.identity === binding));
+    assert.throws(() => ledger.begin({ producer: agentic(), invocation: question.id }), UnauthorizedContribution);
+    const entry = ledger.entries(excluded, 'dependency-coverage')[0]!.address;
+    const withdrawal = { key: 'retire', operation: 'withdraw', displaces: [entry], grounds: { text: 'Controlled withdrawal.' } } as const;
+    const { invocation } = ledger.invoke({ operation: 'trial', subjects: [{ subject: { kind: 'scope', scope: 'configured-project' }, role: null }],
+      parameters: {}, context: [], resultContract: null });
+    assert.throws(() => submit(ledger, agentic(), [{ key: 'agent', qualification: caveat, declarations: [withdrawal] }],
+      { invocation: invocation.id }), UnauthorizedContribution);
+    const contribution = { investigrams: [{ key: 'policy', qualification: organizing, declarations: [withdrawal] }] };
+    const granted = revision(ledger, [entry]);
+    const name = ledger.entries(excluded, 'name')[0]!.address;
+    const other = revision(ledger, [name]);
+    const rename = { investigrams: [{ key: 'other', qualification: organizing, declarations: [{ ...withdrawal, displaces: [name] }] }] };
+    // Both grants exist in this pool, on the wrong producers.
+    assert.throws(() => ledger.accept([{ production: other, contribution }, { production: granted, contribution: rename }]),
+      UnauthorizedContribution);
+    assert.equal(ledger.standing(name).state, 'standing');
+    assert.throws(() => ledger.accept([{ production: ledger.begin({ producer: policy }), contribution }]), UnauthorizedContribution);
+    assert.equal(ledger.standing(entry).state, 'standing');
+    assert.throws(() => ledger.accept([{ production: granted, contribution }]), UnauthorizedContribution);
+    const inquiry = ledger.entryAttribute(entry).maintainer!;
+    const before = ledger.assessment(inquiry)!;
+    assert.equal(before.evaluation, evaluation.id);
+    assert.equal(ledger.assessment(binding), undefined);
+    const sender = ledger.begin({ producer: agentic(), invocation: invocation.id });
+    for (const target of [{ informand: binding, attribute: 'answers' }, entry]) {
+      ledger.acquireAssessment(sender, target, 'guidance');
+      const { advisory, disposition } = ledger.advise(sender, { target, grounds: 'Is the external owner covered?' });
+      assert.equal(disposition!.outcome, 'reject');
+      assert.equal(disposition!.position, advisory.position);
+      assert.equal(disposition!.production, null);
+    }
+    ledger.abandon(sender, 'The fixed policy cannot adjudicate the objection.');
+    assert.equal(ledger.assessment(binding), undefined);
+    assert.deepEqual(ledger.assessment(empty[0]!.maintainer)!.values.map(value => value.entries), [[], [], []]);
+    const delegate = delegatedRevision(ledger, entry);
+    assert.throws(() => ledger.accept([{ production: delegate, contribution }]), /Missing whole-inquiry assessment/);
+    const assessment = assess(delegate, contribution.investigrams, 'The external record is outside the project scope. Leave this concern empty.');
+    const commit = (value: typeof assessment) => ledger.accept([{ production: delegate, contribution: { ...contribution, assessment: value } }]);
+    assert.throws(() => commit({ ...assessment, values: assessment.values.slice(1) }), /Missing assessment/);
+    assert.throws(() => commit({ ...assessment, acknowledged: false }), /Acknowledge/);
+    assert.equal(ledger.assessment(inquiry), before);
+    assert.equal(ledger.standing(entry).state, 'standing');
+    commit(assessment);
+    const after = ledger.assessment(inquiry)!;
+    assert.equal(after.previous, before.id);
+    assert.equal(after.production, delegate.id);
+    assert.deepEqual(after.values.map(value => value.entries), [[], []]);
+    const again = evaluateDependencies(store, opened.analysis);
+    assert.deepEqual(dependencyBases(store, again), bases);
+    assert.equal(ledger.standing(entry).state, 'displaced');
+    assert.equal(ledger.registrations().length, registration.length + 1);
+  });
+});
+
+test('maintained recognition keeps partial evidence without obstructing the complete ordered coverage', async () => {
+  await temporary({ 'entry.cts': "export {}; function f(require) { require('./one'); require('./two'); }" }, async root => {
+    const opened = await openTypeScriptProject({ configPath: path.join(root, 'tsconfig.json') });
+    assert.equal(opened.status, 'opened');
+    const store = new MemoryProgramRecordStore();
+    const ledger = maintainedHost(store, opened.session);
+    const limited = () => evaluateDependencies(store, { discover(target, expansions, dependencies) {
+      const result = opened.analysis.discover(target, expansions, dependencies);
+      assert.equal(result.dependencies!.coverage.length, 2);
+      return { ...result, dependencies: { ...result.dependencies!, coverage: result.dependencies!.coverage.slice(0, 1),
+        materialization: 'partial', reason: 'Controlled one-record pass' } };
+    } });
+    const partial = limited();
+    const subject = nativeEntity(store, partial.projectModules[0]!)!;
+    const first = nativeItem(store, partial.coverage[0]!)!;
+    assert.ok(first);
+    const prior = ledger.entries(subject, 'dependency-coverage');
+    const full = evaluateDependencies(store, opened.analysis);
+    assert.deepEqual(prior, []);
+    assert.deepEqual(nativeItem(store, partial.coverage[0]!), first);
+    const current = ledger.entries(subject, 'dependency-coverage');
+    assert.equal(current.length, 1);
+    assert.deepEqual(current[0]!.declaration.members, full.coverage.map(id => ({ kind: 'item', item: nativeItem(store, id) })));
+    const count = ledger.productions().length;
+    limited();
+    evaluateDependencies(store, opened.analysis);
+    assert.deepEqual(ledger.entries(subject, 'dependency-coverage'), current);
+    assert.equal(ledger.productions().length, count);
   });
 });

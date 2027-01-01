@@ -1,3 +1,5 @@
+import { entryReceipts, missingSelection } from './entry-receipts.js';
+import type { AssociationAddress, AssociationDeclaration, Delivery } from './model.js';
 import { addressKey, InvalidContribution } from './model.js';
 import { list, record, text } from './catalog.js';
 import type { ContentTypeContract, ReferenceResolver } from './catalog.js';
@@ -13,27 +15,53 @@ function tagSelection(raw: unknown, resolve: ReferenceResolver) {
 }
 
 /** Atomic organizing values. Qualification and support remain in the common item/use contracts. */
-export const bookContentContracts: readonly ContentTypeContract[] = [
-  { type: 'book-description', method: 'postcode/book-description@1', domain: 'book',
+export interface DescribedReading {
+  readonly entry: AssociationAddress;
+  readonly interpretation: string;
+}
+
+/** A description attributes a fixed reading. It grants no current evidentiary
+ * standing to the described claims. Require the actual selected material. */
+export function checkDescribedReading(reading: DescribedReading, deliveries: readonly Delivery[],
+  entry: (address: AssociationAddress) => AssociationDeclaration) {
+  const root = entry(reading.entry);
+  const chosen = root.interpretations?.find(value => value.key === reading.interpretation);
+  if (!chosen) throw new InvalidContribution('Unknown interpretation in Book description.');
+  const missing = missingSelection(entryReceipts(deliveries), reading.entry, entry, reading.interpretation);
+  if (missing?.kind === 'entry') throw new InvalidContribution('Examine the selected interpretation before describing it.');
+  if (missing) throw new InvalidContribution('Examine the complete selected members before describing an interpretation.');
+}
+
+const descriptionsAndAssignments: readonly ContentTypeContract[] = [
+  { type: 'book-description', method: 'postcode/book-description@2', domain: 'book',
     meaning: 'Qualified name and meaning of a book object.',
-    accept(body) {
-      const value = record(body, ['name', 'description'], 'book description');
-      return { body: { name: text(value.name, 'name'), description: text(value.description, 'description') }, entities: [], content: [], components: [] };
+    accept(body, resolve) {
+      const value = record(body, ['name', 'description', 'reading'], 'book description');
+      const raw = value.reading === undefined ? null : record(value.reading, ['entry', 'interpretation'], 'described reading');
+      const reading = raw && { entry: resolve.association(raw.entry), interpretation: text(raw.interpretation, 'interpretation') };
+      return { body: { name: text(value.name, 'name'), description: text(value.description, 'description'),
+        ...(reading ? { reading } : {}) }, entities: [], content: [], components: [] };
     } },
   { type: 'book-tag-assignment', method: 'postcode/book-tag-assignment@2', domain: 'book',
     meaning: 'One independently revisable assignment of an existing tag to a map node.',
     accept(body, resolve) {
       return { body: tagSelection(body, resolve), entities: [], content: [], components: [] };
     } },
-  { type: 'book-relationship-assertion', method: 'postcode/book-relationship-assertion@2', domain: 'book',
+];
+function linkContract(): ContentTypeContract {
+  return { type: 'book-relationship-assertion', method: 'postcode/book-relationship-assertion@3', domain: 'book',
     meaning: 'A complete broader-than assertion: direction, perspectives and grounds revised as one unit.',
     accept(body, resolve) {
-      const value = record(body, ['type', 'broader', 'narrower', 'perspectives', 'grounds'], 'relationship assertion');
+      const value = record(body, ['type', 'broader', 'narrower', 'perspectives', 'grounds', 'description', 'label'], 'relationship assertion');
       const broader = resolve.bookObject(value.broader), narrower = resolve.bookObject(value.narrower);
       if (value.type !== 'broader-than' || !['page-node', 'account-node'].includes(broader.kind) || !['page-node', 'account-node'].includes(narrower.kind) || broader.id === narrower.id) throw new InvalidContribution('A broader-than assertion requires two distinct nodes');
       const perspectives = list(value.perspectives, 'perspective').map(reference => tagSelection(reference, resolve));
       if (new Set(perspectives.map(entry => entry.tag)).size !== perspectives.length) throw new InvalidContribution('Duplicate relationship perspective');
       return { body: { type: 'broader-than', broader: broader.id, narrower: narrower.id, perspectives,
+        ...(value.description === undefined ? {} : { description: text(value.description, 'link description') }),
+        ...(value.label === undefined ? {} : { label: text(value.label, 'link label') }),
         grounds: text(value.grounds, 'relationship grounds') }, entities: [], content: [], components: [] };
-    } },
-];
+    } };
+}
+
+export const bookContentContracts = [...descriptionsAndAssignments, linkContract()];

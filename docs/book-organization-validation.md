@@ -21,9 +21,9 @@ request and counts failures. Do not reset a partially consumed ledger to retry.
 
 Optional fields:
 
-- `stages`: ordered names `survey`, `local`, `situation`, `fresh-survey`. The default
-  is survey/local/situation; situation needs the real retained local result from
-  this same running Session.
+- `stages`: ordered names `survey`, `local`, `local-survey`, `fresh-survey`.
+  The default runs the first three. The local survey uses the page
+  registered for this Session's local question. Its sole subject is that node.
 - `localRequest`: a supported direct request. The default summarizes the small
   assessment fixture's counter; the representative trial requests state behavior
   of Cockatiel's circuit-breaker-policy module.
@@ -34,8 +34,6 @@ Optional fields:
   `implementation: "stub"` for the trial.
 - `existingPages`: optional valid inquiry requests registered mechanically before
   the first stage. Omit this for a fresh-map survey.
-- `situationNeed`: the identity-bearing organizing need. The default asks for suitable
-  tags and broader or contrasting context without naming expected destinations.
 
 Opening creates no inference. Each stage captures its request, map before/after,
 result, host work and exact accepted uses. Ordinary repeat calls assert reuse without
@@ -62,24 +60,13 @@ Run `node scripts/book-organization/run-account-trial.mjs /absolute/spec.json`.
 It uses the same required specification fields. The `architecture` stage runs
 Architectural Survey. Optional `architectureModule` selects one captured module.
 The `focus` and `node` stages run Organizing Focus and Node Characterization
-on their supplied first answers. Two prospective page questions, two provisional
-tag definitions, one assignment and a tentative broader-than relationship form
-the controlled initial map. The `focus-again` and `node-again` stages reassess
-the same inquiries after the first pair of independent executions. With
-`cancellationPage: true`, a third prospective page asks specifically about
-cancellation and signal ownership. The node trial characterizes that page. An optional `focusBrief` supplies the
-initial organizing concern when testing a specific editorial objective.
-With `alternativePlacement: true`, a second standing characterization selects a
-State assignment for the same node. Compare the exact membership of later answers
-with both alternatives and check any explicit displacements. For a controlled
-two-audience comparison, `placementContext` may supply `stateDefinition`
-and the initial `primary` and `alternative` Node Characterization bodies.
-The archived spec preserves these editorial inputs separately from the hosted
-investigator’s actual submission.
-The `organizer` stage requests an independent project Architectural Survey,
-inspects the result and supplies Book work only. Use the organizing runner
-to exercise the actual Book Survey and Page Situation operations. The
-`legacy` stage exercises module functionality.
+on the registered brief and prospective page. They start without
+placements or supplied judgments. The `focus-again` and `node-again` stages
+reassess those inquiries. With `cancellationPage: true` the runner
+registers an additional question about cancellation and signal ownership
+and characterizes that page. Supply `focusBrief` to set the fixed
+organizing concern. The `organizer` stage runs Global Book Survey.
+The `legacy` stage exercises module functionality.
 
 The account runner retains questions, exact contributions, outcomes, fulfillments
 and program evidence. Check outcomes and semantic adequacy independently: the

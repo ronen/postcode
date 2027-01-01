@@ -232,7 +232,9 @@ for (const route of ['api-key', 'chatgpt-plan']) test(`offline real-adapter appl
     if (calls === 1) return transportResponse(response({ output: [call('request_information', { requests: [{ kind: 'source', subject }] })] }));
     const result = JSON.parse(body.input.find((item: { type: string }) => item.type === 'function_call_output').output)[0];
     assert.equal(result.response.status, 'available');
-    return transportResponse(response({ output: [call('submit_contribution', { investigrams: [{ key: 'answer', qualification: { limitations: ['Offline controlled interpretation.'] }, items: [{ key: 'text', type: 'prose', body: { text: 'Returns seven.' }, evidence: result.response.selected }], declarations: [{ key: 'answer', operation: 'add', target: { kind: 'result', result: JSON.parse(latest.content).request.result }, members: [{ kind: 'item', item: { investigram: { local: 'answer' }, item: 'text' } }] }] }] })] }));
+    return transportResponse(response({ output: [call('submit_contribution', { assessment: { previous: null, acknowledged: true, values: [
+      { target: { informand: JSON.parse(latest.content).request.result, attribute: 'answers' }, scope: 'Entry', grounds: 'Observed return', limitations: [], confirm: [] }] },
+      investigrams: [{ key: 'answer', qualification: { limitations: ['Offline controlled interpretation.'] }, items: [{ key: 'text', type: 'prose', body: { text: 'Returns seven.' }, evidence: result.response.selected }], declarations: [{ key: 'answer', operation: 'add', grounds: { text: 'Observed return' }, target: { kind: 'result', result: JSON.parse(latest.content).request.result }, members: [{ kind: 'item', item: { investigram: { local: 'answer' }, item: 'text' } }] }] }] })] }));
   } });
   const opened = await openSession({ configPath: path.join(root, 'tsconfig.json') }, { investigation: { agent } });
   assert.equal(opened.status, 'opened'); t.after(() => opened.session.close());

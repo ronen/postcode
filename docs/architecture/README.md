@@ -15,10 +15,9 @@ describes broader intended behavior without claiming its implementation.
 
 ## Common contribution mechanism
 
-The [book organization foundation](book-organization.md) adds captured classification,
-qualified book identities and discovery, registration causes, and immutable client
-page maps at the plan's M1–M2 review checkpoint. Organizing and account execution
-remain unimplemented pending the later milestones.
+[Book organization](book-organization.md) supports project and local exploration,
+independently maintained accounts, advisory history and immutable page maps.
+A Local Book Survey can begin on an unanswered page or an account node.
 
 The [common analysis contribution mechanism](contributions.md) is implemented under
 `src/lib/contributions/` and exercised with controlled producers and
@@ -264,7 +263,7 @@ bounded attribution, not a scheduler, history store or captured-program export.
 The [common contribution dialog and Session integration](contributions.md) supplies
 subject-based evidence queries, bounded dialogues and atomic retention for summary,
 explanation, decomposition and examination. Stable references support associated
-account inspection and exact historical access. Fresh selection preserves every standing designation as an independent alternative, with explicit displacement, inconsistency and actual-delivery reconsideration causes. Exact answers retain earlier snapshots without automatic reassessment. Usage remains attributable across success,
+account inspection and exact historical access. Fresh selection preserves every standing designation as an independent alternative, with explicit displacement and actual-delivery reconsideration causes. Exact answers retain earlier snapshots without automatic reassessment. Usage remains attributable across success,
 failure and cancellation.
 
 Hosted work explicitly selects OpenAI API-key billing or Sign in with ChatGPT and

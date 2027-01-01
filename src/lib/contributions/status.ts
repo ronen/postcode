@@ -1,3 +1,4 @@
+import { replaced } from './settlement.js';
 import type { Informand } from './attributes.js';
 import type { EstablishmentAddress } from './model.js';
 import { AssociationCauses } from './association-causes.js';
@@ -6,7 +7,7 @@ import type { RegistrationAddress, RegistrationEvent } from './discovery.js';
 import { compare, methods } from '../identity.js';
 import { freezeOwned } from '../immutable.js';
 import type { AssociationEntry, ContributionLedger } from './ledger.js';
-import type { ItemAddress, AssociationAddress, ChangeAddress, Declaration, DeclarationAddress, Delivery, InvestigramId, MetadataAddress, ProductionId, CauseRoute, EntryRoute } from './model.js';
+import type { ItemAddress, AssociationAddress, ChangeAddress, Declaration, DeclarationAddress, Delivery, InvestigramId, ProductionId, CauseRoute, EntryRoute } from './model.js';
 import { addressKey, dependenciesFor } from './model.js';
 
 /** An association is displaced once an accepted supersession or withdrawal targets it; otherwise it is standing. */
@@ -34,8 +35,7 @@ export interface InvestigramStatus {
   readonly position: number;
   /** Needs-reconsideration causes from the producer's actual inputs. */
   readonly producing: readonly Cause[];
-  /** Inconsistency reports targeting this investigram's exact items or uses. */
-  readonly inconsistencies: readonly MetadataAddress[];
+
 }
 export interface AssociationStatus {
   readonly address: AssociationAddress;
@@ -46,7 +46,6 @@ export interface AssociationStatus {
   readonly membership: readonly Cause[];
   /** Causes of the declaring investigram's production. */
   readonly producing: readonly Cause[];
-  readonly inconsistencies: readonly MetadataAddress[];
 }
 
 /** Exact disclosures account for direct effects only. An address in a listing is insufficient. */
@@ -176,6 +175,23 @@ export class ContributionStatus {
           for (const event of ledger.registrations()) if (event.position > delivery.coverage.capturedAt && (delivery.domain === 'book' || event.domain === 'architecture') && ledger.discovery.matches(delivery.scope, event)) {
             add(event.address, { kind: 'discovery-scope', scope: delivery.scope, effect: 'addition' });
           }
+          if (delivery.scope.kind === 'family-tags') {
+            for (const tag of ledger.bookObjects()) {
+              if (tag.kind !== 'book-tag' || ledger.attribute(tag.id, 'description').maintainer !== delivery.scope.focus) continue;
+              const entries = ledger.associations({ kind: 'book-object', object: tag.id, role: 'description' }, 'all');
+              const starts = new Set(entries.map(entry => entry.owner.position));
+              const ends = new Set(entries.flatMap(entry => this.#changes(entry.address).map(value => value.position)));
+              for (const entry of entries) {
+                const start = entry.owner.position, end = this.#changes(entry.address)[0];
+                if (start > delivery.coverage.capturedAt && !ends.has(start)) {
+                  add(entry.address, { kind: 'discovery-scope', scope: delivery.scope, effect: 'addition' });
+                }
+                if (end && end.position > delivery.coverage.capturedAt && !starts.has(end.position)) {
+                  add(end.change, { kind: 'discovery-scope', scope: delivery.scope, effect: 'removal' });
+                }
+              }
+            }
+          }
           if (delivery.scope.kind === 'nodes-by-tag') {
             const tag = delivery.scope.tag;
             for (const object of ledger.bookObjects()) {
@@ -210,14 +226,32 @@ export class ContributionStatus {
             const association = entry.address;
             const effect = (effect: 'addition' | 'removal') => ({ kind: 'scope' as const, scope, effect, association });
             if (delivery.inventory === 'current-only') this.#standing(edges, entry, capturedAt, { kind: 'value', scope, association }, effect);
-            else if (entry.owner.position > capturedAt) add(association, effect('addition'));
+            else {
+              if (entry.owner.position > capturedAt) add(association, effect('addition'));
+              const end = this.#changes(association)[0];
+              if (ledger.maintained && end && end.position > capturedAt) add(end.change, effect('removal'));
+            }
           }
           break;
         }
         // A notice or a discovery-only handle is not content exposure.
-        case 'notice': case 'registration-notice': case 'restricted-concern-notice': case 'discovery': break;
+        case 'notice': case 'registration-notice': case 'restricted-concern-notice': case 'references': case 'discovery': break;
       }
     }
+  }
+
+  /** Inventory changes are local. Never import historical causes of
+   * the listed owners into the current assessment's supporting basis. */
+  inventoryChanges(production: { readonly id: ProductionId; readonly deliveries: readonly Delivery[] }) {
+    if (this.#graph?.position !== this.#ledger.position) this.#displacements.clear();
+    const events: { acquisition: number; change: ChangeAddress }[] = [];
+    const earlier = replaced(production.deliveries);
+    for (const [acquisition, delivery] of production.deliveries.entries()) {
+      if (earlier.has(acquisition)) continue;
+      if (delivery.kind !== 'scope' && delivery.kind !== 'attribute-catalogue' && delivery.kind !== 'discovery-scope') continue;
+      this.#inputs({ direct: change => events.push({ acquisition, change }), follow() {} }, production.id, [delivery]);
+    }
+    return events;
   }
 
   /** The evolving execution is never memoized. Only immutable published prefixes are shared. */
@@ -229,13 +263,12 @@ export class ContributionStatus {
 
   investigram(id: InvestigramId): InvestigramStatus {
     return freezeOwned({ investigram: id, method: methods.contributionStatus, position: this.#ledger.position,
-      producing: this.#derive(this.#publication(id)), inconsistencies: [...this.#ledger.inconsistenciesWithin(id)] });
+      producing: this.#derive(this.#publication(id)) });
   }
 
   association(address: AssociationAddress): AssociationStatus {
     const ledger = this.#ledger;
     return freezeOwned({ address, method: methods.contributionStatus, position: ledger.position, standing: ledger.standing(address),
-      membership: this.#derive(this.#membership(address)), producing: this.#derive(this.#publication(address.investigram)),
-      inconsistencies: [...ledger.inconsistencies({ kind: 'association', association: address })] });
+      membership: this.#derive(this.#membership(address)), producing: this.#derive(this.#publication(address.investigram)) });
   }
 }
