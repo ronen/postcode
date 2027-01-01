@@ -22,7 +22,7 @@ import { MemoryProgramRecordStore } from '../../_build/src/lib/memory-store.js';
 import { evidenceAccess } from '../../_build/src/lib/evidence-access.js';
 
 const [, , output, file, scenario, consent] = process.argv;
-assert.ok(['module', 'options', 'accounts', 'focused', 'global', 'local', 'nested'].includes(scenario));
+assert.ok(['module', 'options', 'accounts', 'focused', 'global', 'local', 'nested', 'nested-short', 'guidance'].includes(scenario));
 assert.equal(consent, '--send-fixture-to-openai');
 mkdirSync(output, { mode: 0o700 });
 const root = path.resolve(output, 'fixture');
@@ -105,17 +105,69 @@ function scriptedNotes() {
     } }; } };
 }
 
+// Controlled counterpart to an unassisted nested survey. Exercise all three
+// reads even when a short survey would ordinarily skip evaluation. Keep the
+// scripted prefix distinct from the hosted investigator's coverage judgment.
+function guidanceProbe(hosted) {
+  const agent = trialAgent(hosted, exchange => {
+    let review, turn = 0;
+    const responses = [], notices = [];
+    return async (input, ...args) => {
+      if (input.request.operation === 'node-characterization') {
+        const grounds = 'Controlled characterization of the counter page only.';
+        return { kind: 'submit', contribution: {
+          assessment: { previous: null, acknowledged: true, values: input.review.definitions.map(d => ({
+            target: { informand: d.informand, attribute: d.key }, confirm: [], scope: 'Counter', grounds,
+            limitations: ['No wider placement established.'] })) },
+          investigrams: [{ key: 'node', qualification: { limitations: ['Fixture judgment.'] },
+            items: [{ key: 'placement', type: 'node-characterization', body: {
+              summary: 'Start from the counter question.', grounds: [grounds], uncertainties: ['Wider context.'] } }],
+            declarations: [{ key: 'answer', operation: 'add', target: { kind: 'result', result: input.request.result },
+              members: [{ kind: 'item', item: { investigram: { local: 'node' }, item: 'placement' } }], grounds: { text: grounds } }] }] } };
+      }
+      assert.equal(input.request.operation, 'local-book-survey');
+      if (++turn > 4) return exchange(input, ...args);
+      responses.push(...input.responses);
+      notices.push(...input.notices);
+      const tools = (...requests) => ({ kind: 'tools', requests });
+      const first = input.responses[0];
+      if (turn === 1) {
+        review = input.review;
+        return tools({ kind: 'evaluate', request: { operation: 'node-characterization', subjects: [input.request.subjects[0].subject] } });
+      }
+      if (turn === 2) {
+        assert.equal(first.report.outcome, 'accepted');
+        return tools({ kind: 'assessment', target: { informand: first.report.result, attribute: 'answers' } });
+      }
+      if (turn === 3) {
+        assert.deepEqual(first.purposes, ['guidance']);
+        const { address: entry, content } = first.value.entries[0], item = content[0].address;
+        return tools({ kind: 'entry', entry }, { kind: 'member', entry, item }, { kind: 'item', item });
+      }
+      assert.deepEqual(input.responses.map(r => [r.kind, r.purposes]),
+        [['entry', ['guidance']], ['member', ['guidance']], ['item', ['guidance']]]);
+      // One startup for the hosted portion, with the actual responses and
+      // remaining allowance following the scripted requests.
+      return exchange({ ...input, review, responses, notices }, ...args);
+    };
+  });
+  return { ...agent, identity: { provider: 'postcode-test', model: 'controlled-prefix', origin: 'scripted',
+    configuration: { hosted: hosted.identity } } };
+}
+
 async function application(hosted) {
   const fixture = scriptedNotes();
-  const active = () => stage === 'notes' ? fixture : hosted;
+  const participant = scenario === 'guidance' ? guidanceProbe(hosted) : hosted;
+  const active = () => stage === 'notes' ? fixture : participant;
   const agent = { get identity() { return active().identity; }, open: () => active().open() };
   const catalogue = { ...applicationCatalog, repertoire: [{ operation: 'functionality', implementation: 'dialog' }] };
   // Give a Local Book Survey room to commission and inspect the page's characterization.
   // The investigator still decides whether to request the work and how to read it.
-  const nested = scenario === 'nested';
+  const nested = scenario === 'nested' || scenario === 'nested-short';
   if (nested) catalogue.evaluationRepertoires = { 'local-book-survey': ['node-characterization'] };
-  const survey = scenario === 'global' || scenario === 'local' || nested;
-  const investigation = survey ? { agent, sharedCeiling: { ...sharedCeiling, calls: nested ? 22 : 6 } } : { agent };
+  const survey = scenario === 'global' || scenario === 'local' || nested || scenario === 'guidance';
+  const calls = scenario === 'guidance' ? 12 : scenario === 'nested-short' ? 14 : nested ? 22 : 6;
+  const investigation = survey ? { agent, sharedCeiling: { ...sharedCeiling, calls } } : { agent };
   const opened = await openApplication({ configPath }, { investigation }, catalogue);
   assert.equal(opened.status, 'opened');
   const session = opened.session;
@@ -156,7 +208,7 @@ async function application(hosted) {
     } else {
       const request = { kind: scenario === 'global' ? 'global-book-survey' : 'local-book-survey' };
       if (request.kind === 'local-book-survey') {
-        const summary = await run('page', module('summarize', 'counter'));
+        const summary = await run(scenario === 'guidance' ? 'notes' : 'page', module('summarize', 'counter'));
         request.node = (await session.book.registerPage(summary.question.request)).id;
       }
       await run(scenario, request);

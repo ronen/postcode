@@ -176,11 +176,10 @@ that every proposed action succeeded or that a guide was completed.
 
 On 1 January 2027 the human raised the cumulative slice 4 ceiling to 256
 for these Book checks. They use the same fixture, provider, shared reservation
-file and production dialog as above. The wire version is 33, the common
-dialog version is 57, both survey methods started these repeats at version 4 and the focus and
-characterization methods are version 5. The changed instructions concern
-Book investigations. The non-Book prompts and submission requirements
-were unchanged.
+file and production dialog as above. The wire version is 33. The common
+dialog version was 57 through `nested2` and 58 for the final two runs.
+Both surveys started these repeats at version 4 and changed to version 5
+from `global4`. The focus and characterization methods are version 5.
 
 | Run | Requests | Input tokens | Output tokens |
 | --- | --- | ---: | ---: |
@@ -191,7 +190,10 @@ were unchanged.
 | global4 | 209–213 | 131,302 | 1,921 |
 | local3 | 214–220 | 133,151 | 2,337 |
 | nested2 | 221–239 | 496,836 | 6,879 |
-| Book repeats through nested2 | 82 | 1,895,956 | 30,535 |
+| nested-short1 | 240–247 | 152,388 | 2,390 |
+| guidance1 | 248–254 | 176,976 | 2,700 |
+| Book repeats | 97 | 2,225,320 | 35,625 |
+| Slice 4 cumulative | 254 of 256 | 5,583,876 | 95,983 |
 
 - **State ownership and placement.** Using the registered, unanswered
   counter account and the same brief as `focused1`, the focus distinguished
@@ -257,6 +259,44 @@ again. The host still required an eligible entry route. The survey ended
 with a contract shortfall, both reports retained and no coverage
 assessment. This exposed a discrepancy between the stated delivery purpose
 and the actual citation check.
+
+### Direct item repair
+
+Dialog version 58 now returns guidance for an optional direct item read
+in a maintained Session and records that same purpose on its receipt.
+The repair message explains how to replace an ineligible citation or
+obtain support through an eligible entry. The eligibility rule itself,
+fixed examination, the wire schema and operation instructions are unchanged.
+The [attribution test](../../../test/work-attribution.test.ts) previously
+expected support for a direct excerpt. It now checks the response and
+receipt for guidance and verifies that the excerpt has no entry route.
+The [nested tests](../../../test/nested-investigations.test.ts) compare
+direct partial content with a supporting read through an eligible member.
+
+The `nested-short` repeat used a 14-call shared ceiling per request.
+The live survey registered three additional pages and published a progress
+report and settled coverage, but did not request a characterization.
+That run alone did not exercise the corrected lookup.
+
+For a targeted check within the remaining allowance, the `guidance`
+scenario used the runner's counter note as the page answer and a scripted
+characterization limited to that question. A scripted survey prefix
+commissioned the characterization, acquired its answer assessment and
+requested the same item through its entry, member and direct address.
+The runner checked the three purposes and combined the host's actual
+responses and notices with the initial review and remaining allowance
+for the first hosted exchange. The transmitted request showed guidance
+on all three reads. The model received the production survey instructions
+and chose the remaining work and coverage judgment. This controlled
+check cannot establish that a survey would choose those reads unaided.
+
+The first hosted proposal still cited the characterization alongside the
+page item and six program records. The refusal reached the investigator.
+On repair it removed both item citations, preserved the six program
+records on the coverage item and its grounds, and published a settled
+assessment. One progress report and four pages were retained. This shows
+recovery in one controlled case. The first attempt remains a reason to
+check how reliably investigators distinguish guidance from evidence.
 
 ## Scope and verification limits
 
