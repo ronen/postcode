@@ -3,7 +3,7 @@ import { pageEncoder } from '../investigation/paged-input.js';
 import { SharedStop, type RequestBudget, type RequestCeiling } from '../investigation/request-budget.js';
 import type { EvaluationTool, NestedResponse, NestedReport } from './nested.js';
 import type { Informand } from './attributes.js';
-import type { AssessmentInput, DeliveryPurpose, InvestigationDomain, MissingSelection, NoticeRoutes, RejectedCitation } from './model.js';
+import type { AssessmentInput, DeliveryPurpose, InvestigationDomain, MissingEvidence, NoticeRoutes, RejectedCitation } from './model.js';
 import { maximumPageEntries, startupCatalogueLimits, type PageRequest, type PartRequest } from './acquisition.js';
 import { addressKey, itemKey } from './model.js';
 import type { ProductionHandle } from './production.js';
@@ -27,7 +27,7 @@ import type { AgentFailure, AgentIdentity, AttemptReport, CallUsage, ReportedUsa
 import { InvestigationUsage } from '../investigation/usage.js';
 import type { ProgramRecord, ProgramRecordStore, RecordId } from '../records.js';
 import type { Acceptance, ContributionLedger } from './ledger.js';
-import { InvalidAcquisition, InvalidContribution, UnknownReference } from './model.js';
+import { InvalidAcquisition, InvalidContribution, UnknownReference, UnsuppliedEvidence } from './model.js';
 import type { AssociationAddress, BookObjectId, DeclarationAddress, EntityId, InvestigramId, InvocationId, ItemAddress, MetadataAddress, Production, ProductionFailure, QueryResultId,
   SelectionScope, SubjectRef } from './model.js';
 import { moduleExportsKey } from './modules.js';
@@ -102,7 +102,7 @@ export type DialogResponse =
   | ReceiptList & { readonly tool: 'contribution'; readonly purposes?: readonly DeliveryPurpose[]; readonly kind: ContributionTool['kind']; readonly value: unknown }
   | { readonly tool: 'unavailable'; readonly limitations: readonly string[]; readonly recovery?: PartPage }
   /** A rejected submission returned for bounded repair. */
-  | { readonly tool: 'invalid-submission'; readonly problem: string; readonly missing?: readonly MissingSelection[];
+  | { readonly tool: 'invalid-submission'; readonly problem: string; readonly missing?: readonly MissingEvidence[];
       readonly rejectedCitations?: readonly RejectedCitation[] };
 
 /** An exact notice of one accepted change. It delivers no replacement content. */
@@ -935,9 +935,11 @@ export async function conductDialog(options: DialogOptions): Promise<DialogExecu
           if (history.exhausted) return await abandon(failure);
           const issues = failure.kind === 'contract-shortfall' ? failure.problems : [];
           const missing = issues.flatMap(value => value.missing ?? []);
-          const rejectedCitations = issues.flatMap(value => value.rejectedCitation ?? []);
+          const rejectedCitations = error instanceof UnsuppliedEvidence ? error.rejectedCitations
+            : issues.flatMap(value => value.rejectedCitation ?? []);
+          const reason = issues.length ? [...new Set(issues.map(issue => issue.reason))].join(' ') : error.message;
           const problem = missing.some(value => value.kind === 'member' && oversized(value.item))
-            ? error.message + ' ' + tooLargeForSupport : error.message;
+            ? reason + ' ' + tooLargeForSupport : reason;
           responses = [{ tool: 'invalid-submission', problem, ...(missing.length ? { missing } : {}),
             ...(rejectedCitations.length ? { rejectedCitations } : {}) }];
           continue;

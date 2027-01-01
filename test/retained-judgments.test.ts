@@ -735,7 +735,12 @@ test('reselecting undesignated and displaced items checks the original or replac
     target: { kind: 'result' as const, result: ledger.invocation(other.invocation!).result },
     members: [{ kind: 'item' as const, item: detail }], grounds }] };
   assert.throws(() => ledger.accept([{ production: other, contribution: {
-    investigrams: [foreign], assessment: assess(other, [foreign], grounds.text) } }]), /selected external item/);
+    investigrams: [foreign], assessment: assess(other, [foreign], grounds.text) } }]), error => {
+    assert.ok(error instanceof SubmissionShortfall);
+    assert.match(error.message, /selected external item/);
+    assert.deepEqual(error.problems.map(problem => problem.missing), [{ kind: 'external-item', item: detail }]);
+    return true;
+  });
   ledger.abandon(other, 'No independent receipt');
 });
 
@@ -1725,6 +1730,21 @@ test('repair identifies only the ineligible citation on both an item and its dec
     [['guidance'], ['guidance'], ['support']]);
   const peer = ledger.questions('peer')[0]!;
   assert.deepEqual(ledger.assessment(peer.result)!.citations.map(c => c.support), [[allowed], [allowed]]);
+});
+
+test('repair identifies the displaced entry that cannot support a new answer', async () => {
+  const state = populated();
+  state.publish([{ key: 'withdraw', operation: 'withdraw', grounds, displaces: [state.answer] }]);
+  const execution = await peerDialog(state, (input, turn) => {
+    if (turn === 1) return endorse(input, state.answer);
+    const refusal = input.responses[0]!;
+    assert.equal(refusal.tool, 'invalid-submission');
+    assert.match(refusal.problem, /eligible standing entry/);
+    assert.deepEqual(refusal.missing, [{ kind: 'entry', entry: state.answer }]);
+    return emptyAnswer(input);
+  }, { repairs: 1 });
+  assert.equal(execution.outcome.kind, 'accepted');
+  assert.equal(execution.outcome.repairs, 1);
 });
 
 test('adopting a module entry requires a supporting receipt even when its address is known', async () => {

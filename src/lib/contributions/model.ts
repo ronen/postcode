@@ -337,15 +337,16 @@ export type MissingSelection =
   | { readonly kind: 'entry'; readonly entry: AssociationAddress; readonly interpretation?: string }
   | { readonly kind: 'member'; readonly entry: AssociationAddress; readonly item: ItemAddress };
 
-/** A retained item cited on a submitted or previously assessed item or declaration's grounds. */
-export interface RejectedCitation {
-  readonly citedItem: ItemAddress;
+export type MissingEvidence = MissingSelection | { readonly kind: 'external-item'; readonly item: ItemAddress };
+
+/** A citation on a proposed or reviewed item or declaration's grounds. */
+export type RejectedCitation = {
   readonly target: SubmittedItemRef | SubmittedDeclarationRef;
-}
+} & ({ readonly citedItem: ItemAddress } | { readonly record: RecordId });
 
 export interface SubmissionProblem {
   readonly rejectedCitation?: RejectedCitation;
-  readonly missing?: MissingSelection;
+  readonly missing?: MissingEvidence;
   readonly kind: 'coverage' | 'fulfillment';
   readonly result: QueryResultId;
   readonly designation?: DeclarationAddress;
@@ -494,6 +495,11 @@ export interface SubmittedContribution {
 }
 
 export class InvalidContribution extends Error {}
+export class UnsuppliedEvidence extends InvalidContribution {
+  constructor(readonly rejectedCitations: readonly RejectedCitation[]) {
+    super('Evidence must identify program material supplied to this production in this Session. Acquire the indicated records or correct their citations.');
+  }
+}
 export class UnauthorizedContribution extends InvalidContribution {}
 /** A reference to an identity or address this ledger does not retain, or of the wrong kind. */
 export class UnknownReference extends Error {

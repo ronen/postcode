@@ -24,9 +24,9 @@ import type { ContributionOperationCatalog } from '../src/lib/contributions/oper
 import { selectContributionInspection } from '../src/lib/contributions/inspection.js';
 
 function evidenceResponse(value: DialogResponse): EvidenceResponse { assert.equal(value.tool, 'evidence'); return value.response; }
-async function runDialog(f: Awaited<ReturnType<typeof fixture>>, subject: RecordId, options: Omit<DialogOptions, 'ledger' | 'store' | 'invocation' | 'operation'>) {
+async function runDialog(f: Awaited<ReturnType<typeof fixture>>, subject: RecordId, options: Omit<DialogOptions, 'ledger' | 'store' | 'invocation' | 'operation'>, fresh = false) {
   const ledger = sessionLedger(f.store, f.opened.session), entity = moduleEntity(f.store, subject)!;
-  const invocation = ledger.invoke({ operation: 'functionality', subjects: [{ role: null, subject: { kind: 'entity', entity } }], parameters: {}, context: [], resultContract: null });
+  const invocation = ledger.invoke({ operation: 'functionality', subjects: [{ role: null, subject: { kind: 'entity', entity } }], parameters: {}, context: [], resultContract: null }, { fresh });
   return conductDialog({ ledger, store: f.store, invocation: invocation.invocation.id, operation: { id: 'functionality', method: 'test/evidence-dialog@1', objective: 'Inspect the supplied evidence.' }, repairs: 0, ...options });
 }
 
@@ -321,6 +321,60 @@ test('a complete 263-module inventory fits one guarded dialogue with qualified s
   assert.deepEqual(result.production.evidence.filter(id => f.store.get(id).kind === 'source-evidence'), [inspected]);
 });
 
+
+test('new and confirmed answers identify each unsupplied program record and recover through acquisition', async t => {
+  const f = await fixture(t, 0, false, false, 0, false, contributionOperations);
+  const ledger = sessionLedger(f.store, f.opened.session);
+  const subject = f.module('leaf');
+  const records = f.evidence.query({ kind: 'exports', subject }).records
+    .filter(record => record.kind === 'claim' && record.information.type === 'export').map(record => record.id);
+  assert.equal(records.length, 2);
+  for (const fresh of [false, true]) {
+    let evidence: RecordId[];
+    const submit = (input: DialogInput): DialogReply => {
+      const previous = ledger.assessment(input.request.result);
+      if (previous) return { kind: 'submit', contribution: { investigrams: [], assessment: {
+        previous: previous.id, acknowledged: true, values: previous.values.map(value =>
+          ({ target: value.target, confirm: value.entries, reaffirm: 'The source and both exports still agree.' })),
+      } } };
+      const owner = proseContribution(input, 'This module provides leaf and extra.', { evidence }).investigrams[0]!;
+      return { kind: 'submit', contribution: { investigrams: [{ ...owner, declarations: [
+        { ...owner.declarations![0]!, grounds: { text: 'Both functions are exported.', evidence } },
+      ] }] } };
+    };
+    const execution = await runDialog(f, subject, {
+      agent: new ScriptedContributionAgent([
+        () => ({ kind: 'tools', requests: [{ kind: 'source', subject }] }),
+        input => {
+          const source = evidenceResponse(input.responses[0]!).selected[0]!;
+          assert.ok(source);
+          evidence = [source, ...records];
+          return submit(input);
+        },
+        input => {
+          const refusal = input.responses[0]!;
+          assert.equal(refusal.tool, 'invalid-submission');
+          const previous = ledger.assessment(input.request.result);
+          assert.equal(!!previous, fresh);
+          const investigram = previous ? ledger.designations(input.request.result)[0]!.address.investigram : { local: 'answer' };
+          assert.deepEqual(new Set(refusal.rejectedCitations), new Set(records.flatMap(record => [
+            { record, target: { investigram, item: 'prose' } }, { record, target: { investigram, declaration: 'answer' } },
+          ])));
+          assert.ok(!refusal.problem.includes(f.opened.session));
+          if (fresh) assert.equal(refusal.problem, 'Reacquire cited program evidence.');
+          return { kind: 'tools', requests: [{ kind: 'exports', subject }] };
+        },
+        submit,
+      ], true),
+      repairs: 1, evidence: f.evidence, usage: new InvestigationUsage(), check: async () => {},
+    }, fresh);
+    assert.equal(execution.outcome.kind, 'accepted');
+    assert.equal(execution.outcome.repairs, 1);
+    const result = ledger.invocation(execution.production.invocation!).result;
+    assert.deepEqual(ledger.assessment(result)!.citations.map(value => value.evidence), [evidence!, evidence!]);
+    assert.equal(execution.production.investigrams.length, fresh ? 0 : 1);
+  }
+});
 
 test('summaries withheld by the response guard do not grant citation eligibility or exposure', async t => {
   const f = await fixture(t, 2);

@@ -27,11 +27,11 @@ import { freezeOwned, ImmutableCapture } from '../immutable.js';
 import type { RecordId, SessionId } from '../records.js';
 import { ContentCatalog, list, record, text } from './catalog.js';
 import type { IdentifyingName } from './catalog.js';
-import { InvalidAcquisition, InvalidContribution, UnauthorizedContribution, UnknownReference, addressKey, inScope, itemKey, targetKey } from './model.js';
+import { InvalidAcquisition, InvalidContribution, UnauthorizedContribution, UnknownReference, UnsuppliedEvidence, addressKey, inScope, itemKey, targetKey } from './model.js';
 import type { AssociationAddress, AssociationDeclaration, AssociationDependency, AssociationTarget, ContentItem, Declaration, DeclarationAddress, Entity, EntityId,
   EpistemicStatus, FollowUpOption, Grounds, Illustration, Investigram, InvestigramId, Invocation, InvocationId,
   InvocationRequest, ItemAddress, Member, MetadataAddress, NativeIdentity, Producer, ProducerReport, Production, ProductionFailure, ProductionId, Qualification,
-  PartialRetention, SubmissionProblem, BookObject, BookObjectId, BookNodeId, BookTagId, BookRole, InvestigationDomain, QueryResult, QueryResultId, SelectionScope, SubjectRef } from './model.js';
+  PartialRetention, RejectedCitation, SubmissionProblem, BookObject, BookObjectId, BookNodeId, BookTagId, BookRole, InvestigationDomain, QueryResult, QueryResultId, SelectionScope, SubjectRef } from './model.js';
 import { ProductionHandle } from './production.js';
 import { ContributionStatus } from './status.js';
 import type { Standing } from './status.js';
@@ -958,6 +958,7 @@ export class ContributionLedger {
     // Index the immutable submission pool once; native-family batches can contain
     // many findings from the same production and must not rescan its evidence per item.
     const stagedById = new Map([...pool.values()].map(staged => [staged.id, staged]));
+    const unsupplied: RejectedCitation[] = [];
     const suppliedByHandle = new Map([...handles].map(handle => [handle, new Set(handle.evidence)]));
     const providerKeys = new Set<string>();
 
@@ -1167,13 +1168,17 @@ export class ContributionLedger {
       const invocation = handle.invocation ? this.invocation(handle.invocation) : null;
       const domain = invocation?.domain ?? 'architecture';
       const acceptance = (value: unknown) => classify(handle, value);
-      const evidence = (value: unknown): RecordId[] => optional(value, 'evidence').map(entry => {
+      const evidence = (value: unknown, target?: RejectedCitation['target']): RecordId[] => optional(value, 'evidence').map(entry => {
         if (this.maintained && typeof entry === 'number') {
           throw new InvalidContribution('A delivery index cannot be cited. Use acquired program record handles in evidence or exact acquired item addresses in support.');
         }
         const id = text(entry, 'evidence reference') as RecordId;
         // Evidence must identify program material actually supplied to this production; a bare reference is not delivery.
-        if (!supplied.has(id) || !this.#resolvesRecord(id)) fail('Evidence must identify program material supplied to this production in this Session.');
+        if (!this.#resolvesRecord(id)) fail('Unknown program evidence reference');
+        if (!supplied.has(id)) {
+          if (!target) return fail('Evidence must identify program material supplied to this production in this Session.');
+          unsupplied.push({ record: id, target });
+        }
         return id;
       });
       const qualification = (value: unknown): Qualification | null => {
@@ -1214,10 +1219,11 @@ export class ContributionLedger {
         if (!result && !own) fail(`${what} requires attributable qualification.`);
         return result;
       };
-      const grounds = (value: unknown, required: boolean): Grounds | null => {
+      const grounds = (value: unknown, required: boolean, declaration: string): Grounds | null => {
         if (value === undefined || value === null) return required ? fail('Supersession and withdrawal require attributable qualified grounds.') : null;
         const item = record(value, ['text', 'evidence', 'support'], 'grounds');
-        return { text: text(item.text, 'grounds'), evidence: evidence(item.evidence), support: optional(item.support, 'support').map(itemRef) };
+        return { text: text(item.text, 'grounds'), evidence: evidence(item.evidence, { investigram: { local: staged.key }, declaration }),
+          support: optional(item.support, 'support').map(itemRef) };
       };
       const displaced = (value: unknown): AssociationAddress[] => {
         const result = distinct(list(value, 'displaced entry').map(entry => associationRef(entry, true)), addressKey, 'displaced entry');
@@ -1290,13 +1296,14 @@ export class ContributionLedger {
         stagedComponents.set(itemKey({ investigram: staged.id, item: key }), accepted.components);
         return { key, ...classification, type, body: accepted.body,
           referents: referents(item.referents, classification.domain, accepted.entities),
-          evidence: evidence(item.evidence), support: optional(item.support, 'support').map(itemRef), dependencies: [...accepted.content], associationDependencies,
+          evidence: evidence(item.evidence, { investigram: { local: staged.key }, item: key }),
+          support: optional(item.support, 'support').map(itemRef), dependencies: [...accepted.content], associationDependencies,
           components: [...accepted.components], qualification: qualified(item.qualification, 'A content item') };
       });
       const declarations: Declaration[] = [...staged.declarations].map(([key, value]) => {
         if (value.operation === 'withdraw') {
           const item = record(value, ['key', 'operation', 'displaces', 'grounds', 'qualification', 'acceptanceContract'], 'withdrawal');
-          return { key, ...acceptance(item.acceptanceContract), operation: 'withdraw', displaces: displaced(item.displaces), grounds: grounds(item.grounds, true)!, qualification: qualified(item.qualification, 'A declaration') };
+          return { key, ...acceptance(item.acceptanceContract), operation: 'withdraw', displaces: displaced(item.displaces), grounds: grounds(item.grounds, true, key)!, qualification: qualified(item.qualification, 'A declaration') };
         }
         if (value.operation !== 'add' && value.operation !== 'supersede') return fail('Invalid declaration operation.');
         const item = record(value, ['key', 'operation', 'target', 'members', 'interpretations', 'displaces', 'grounds', 'qualification', 'acceptanceContract'], 'declaration');
@@ -1308,10 +1315,10 @@ export class ContributionLedger {
         };
         if (value.operation === 'add') {
           if (item.displaces !== undefined) fail('An addition displaces nothing; use supersession or withdrawal.');
-          return { key, ...acceptance(item.acceptanceContract), operation: 'add', target: use, members, ...readings, grounds: grounds(item.grounds, false), qualification: qualified(item.qualification, 'A declaration') };
+          return { key, ...acceptance(item.acceptanceContract), operation: 'add', target: use, members, ...readings, grounds: grounds(item.grounds, false, key), qualification: qualified(item.qualification, 'A declaration') };
         }
         const displaces = displaced(item.displaces);
-        return { key, ...acceptance(item.acceptanceContract), operation: 'supersede', target: use, members, ...readings, displaces, grounds: grounds(item.grounds, true)!, qualification: qualified(item.qualification, 'A declaration') };
+        return { key, ...acceptance(item.acceptanceContract), operation: 'supersede', target: use, members, ...readings, displaces, grounds: grounds(item.grounds, true, key)!, qualification: qualified(item.qualification, 'A declaration') };
       });
       const options: FollowUpOption[] = [...keyed(raw.options, 'follow-up option')].map(([key, value]) => {
         const item = record(value, ['key', 'meaning', 'request', 'references', 'qualification'], 'follow-up option');
@@ -1349,6 +1356,9 @@ export class ContributionLedger {
         position, ordinal: staged.ordinal, qualification: own, referents: referents(raw.referents, domain),
         items, declarations, options, illustrations });
     }
+    // Report every affected target together. As before, invalid new evidence
+    // disqualifies this entire submission from partial retention.
+    if (unsupplied.length) throw new UnsuppliedEvidence(unsupplied);
 
     if (this.maintained) for (const handle of handles) {
       if (!handle.invocation) continue;

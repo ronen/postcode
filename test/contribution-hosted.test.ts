@@ -638,13 +638,17 @@ test('citation repairs preserve local targets and reuse the exact hosted handles
   const citedItem = { investigram, item: 'source' };
   const local = { investigram: { local: 'draft' }, declaration: 'grounds' };
   const reviewed = { investigram: id('investigram', '9'), item: 'claim' };
-  const first = codec.message({ ...input, responses: [{ tool: 'contribution', kind: 'item', value: { citedItem, reviewed } }] });
-  const { value } = (first.responses as { value: { citedItem: unknown; reviewed: unknown } }[])[0]!;
+  const first = codec.message({ ...input, responses: [{ tool: 'contribution', kind: 'item', value: { citedItem, reviewed, record: claim } }] });
+  const { value } = (first.responses as { value: { citedItem: unknown; reviewed: unknown; record: string } }[])[0]!;
   const repair = codec.message({ ...input, responses: [{ tool: 'invalid-submission', problem: 'Check citations.',
-    rejectedCitations: [{ citedItem, target: local }, { citedItem, target: reviewed }] }] } as unknown as DialogInput);
+    rejectedCitations: [{ citedItem, target: local }, { citedItem, target: reviewed },
+      { record: claim, target: local }, { record: claim, target: reviewed }] }] } as unknown as DialogInput);
   assert.ok(!JSON.stringify(repair.responses).includes(session));
   assert.deepEqual((repair.responses as { rejectedCitations: unknown[] }[])[0]!.rejectedCitations,
-    [{ citedItem: value.citedItem, target: local }, { citedItem: value.citedItem, target: value.reviewed }]);
+    [{ citedItem: value.citedItem, target: local }, { citedItem: value.citedItem, target: value.reviewed },
+      { record: value.record, target: local }, { record: value.record, target: value.reviewed }]);
+  assert.deepEqual(codec.tools({ requests: [{ kind: 'inspect', subject: value.record }] }),
+    { kind: 'tools', requests: [{ kind: 'inspect', subject: claim }] });
   codec.close();
 });
 

@@ -57,7 +57,8 @@ export function validateAssessmentEvidence(handle: ProductionHandle, inquiry: Qu
   const requireEntry = (address: AssociationAddress) => {
     const local = own.has(addressKey(address));
     if (!survives(address)) {
-      gap('Current reference requires an eligible standing entry on the resulting assessment');
+      problems.push({ kind: 'coverage', result: inquiry, missing: { kind: 'entry', entry: address },
+        reason: 'Current reference requires an eligible standing entry on the resulting assessment' });
       return;
     }
     if (local) return;
@@ -104,7 +105,10 @@ export function validateAssessmentEvidence(handle: ProductionHandle, inquiry: Qu
       if (earlier) source = { target, support: earlier.support, evidence: earlier.evidence };
     }
     if (!source) {
-      if (!received.has(id)) gap('Acquire the selected external item as evidence');
+      if (!received.has(id)) problems.push({ kind: 'coverage', result: inquiry,
+        missing: 'item' in target ? { kind: 'external-item', item: target } : { kind: 'entry', entry: target },
+        reason: 'item' in target ? 'Acquire the selected external item as evidence through a supporting entry or member.'
+          : 'Acquire the selected entry grounds as evidence.' });
       return;
     }
     const value = edits.get(id) ?? source;
@@ -136,16 +140,18 @@ export function validateAssessmentEvidence(handle: ProductionHandle, inquiry: Qu
       if ('item' in source.target) withheld.set(id, reason);
       gap(reason, rejectedCitation);
     };
-    for (const record of source.evidence) if (!evidence.has(record)) missing('Reacquire cited program evidence');
+    // Proposed owners have no retained handles. Identify them by submission-local key.
+    const key = localKeys.get(source.target.investigram);
+    const target = key === undefined ? source.target : { ...source.target, investigram: { local: key } };
+    for (const record of source.evidence) if (!evidence.has(record)) {
+      missing('Reacquire cited program evidence.', { record, target });
+    }
     for (const citation of source.support) {
       const ref = itemKey(citation), local = current.get(ref) ?? submitted.get(ref);
       if (local) {
         check(ref, local);
         if (!submitted.has(ref)) withheld.set(id, 'Requires an unpublished reaffirmation');
       } else if (!received.has(ref)) {
-        // A proposed owner has no retained handle. Return its submission-local key.
-        const key = localKeys.get(source.target.investigram);
-        const target = key === undefined ? source.target : { ...source.target, investigram: { local: key } };
         missing('Acquire cited material as eligible evidence through a supporting entry or member. Otherwise remove only the rejected citation at the indicated target and justify that judgment independently. A direct item lookup or guidance cannot supply support.',
           { citedItem: citation, target });
       }
