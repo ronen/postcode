@@ -1,5 +1,5 @@
 /** Human-facing trial Presentation over supplied captures only; no ledger or source access. */
-export const presentationMethod = 'trial/book-organization-html@5';
+export const presentationMethod = 'trial/book-organization-html@6';
 const controls = text => String(text).replace(/[\u0000-\u0008\u000b-\u001f\u007f-\u009f\u202a-\u202e\u2066-\u2069]/g, c => `\\u${c.charCodeAt(0).toString(16).padStart(4, '0')}`);
 const escape = text => controls(text).replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;').replaceAll('"', '&quot;').replaceAll("'", '&#39;');
 const address = value => typeof value === 'string' ? value : Object.entries(value).map(([key, val]) => `${key}: ${val}`).join('; ');
@@ -25,12 +25,30 @@ export function bookPresentation() {
     return support.owners.map(owner => `<section>${ownerReference(owner.investigram, owner.qualification, owner.producer)}${causes(owner.producing, 'Producing account at this capture')}</section>`).join('')
       + support.changes.map(change => `<section>${reference(change.address)}${p('displacement-operation', `Recorded change: ${change.declaration.operation}.`)}${change.declaration.grounds ? p('displacement-grounds', change.declaration.grounds.text) : ''}${qualification(change.declaration.qualification, 'Change qualification')}</section>`).join('');
   }
-  function itemBody(item, names) {
+  function tagSelection(selection, support, names, field, label) {
+    const tag = typeof selection === 'string' ? selection : selection.tag;
+    let html = p(field, `${label} at capture: ${names.get(tag) ?? tag}`);
+    if (!selection.definitions?.length) return html + p('representation-limit', 'This capture has no selected definition reference.');
+    for (const entry of selection.definitions) {
+      const definition = support.uses.find(({ address }) =>
+        address.investigram === entry.investigram && address.declaration === entry.declaration);
+      html += '<h4>Selected tag definition</h4>' + (definition ? use(definition, support, names)
+        : reference(entry) + p('representation-limit', 'Definition content unavailable in this capture.'));
+    }
+    return html;
+  }
+  function itemBody(item, names, support) {
     const name = id => names.get(id) ?? id;
     const body = item.body;
     if (item.type === 'book-description') return `<h4>${text('tag-or-node-name', body.name)}</h4>${p('tag-or-node-description', body.description)}`;
-    if (item.type === 'book-tag-assignment') return p('tag-assignment', `Assigned tag: ${name(body.tag)}.`);
-    if (item.type === 'book-relationship-assertion') return p('relationship', `${name(body.broader)} is broader than ${name(body.narrower)} for the stated perspective(s).`) + list('relationship-perspective', body.perspectives.map(entry => name(typeof entry === 'string' ? entry : entry.tag))) + p('relationship-grounds', body.grounds);
+    if (item.type === 'book-tag-assignment') return tagSelection(body, support, names, 'tag-assignment', 'Assigned tag');
+    if (item.type === 'book-relationship-assertion') return (body.label ? p('relationship-label', body.label) : '')
+      + p('relationship', `${name(body.broader)} is broader than ${name(body.narrower)}.`)
+      + (body.description ? p('relationship-description', body.description) : '')
+      + (body.perspectives.length
+        ? body.perspectives.map(entry => tagSelection(entry, support, names, 'relationship-perspective', 'Perspective')).join('')
+        : p('relationship-perspective', 'No perspective specified.'))
+      + p('relationship-grounds', body.grounds);
     if (item.type === 'prose') return p('account-prose', body.text);
     if (item.type === 'statelessness') return p('account-prose', body.explanation) + p('account-grounds', body.grounds);
     const fields = {
@@ -53,7 +71,7 @@ export function bookPresentation() {
       if (member.kind !== 'item') { html += p('representation-limit', 'Nested qualified use is retained in machine evidence; this map view does not expand its meaning.'); continue; }
       const selected = support.items.find(value => address(value.address) === address(member.item));
       if (!selected) throw new Error('Missing supplied item support');
-      html += itemBody(selected.item, names) + qualification(selected.item.qualification, 'Selected item qualification');
+      html += itemBody(selected.item, names, support) + qualification(selected.item.qualification, 'Selected item qualification');
     }
     return html + '</section>';
   }
@@ -91,7 +109,7 @@ export function bookPresentation() {
     for (const alternative of projection.alternatives) {
       html += `<article>${reference(alternative.designation)}${qualification(alternative.qualification, 'Answer qualification')}${ownerReference(alternative.designation.investigram, alternative.ownerQualification)}${causes(alternative.producing, 'Producing account')}${causes(alternative.membership, 'Selected membership')}`;
       if (alternative.grounds) html += p('answer-grounds', alternative.grounds.text);
-      for (const item of alternative.items) html += reference(item.address) + itemBody(item, names) + qualification(item.qualification, 'Selected item qualification') + ownerReference(item.address.investigram, item.ownerQualification);
+      for (const item of alternative.items) html += reference(item.address) + itemBody(item, names, projection.support) + qualification(item.qualification, 'Selected item qualification') + ownerReference(item.address.investigram, item.ownerQualification);
       html += list('unmet-result', alternative.unmet.map(value => `${value.requirement}: ${value.reason}`)) + '</article>';
     }
     return html + supportQualifications(projection.support);

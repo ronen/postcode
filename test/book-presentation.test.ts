@@ -39,6 +39,37 @@ test('book trial presentation preserves alternatives, grounds and qualifications
   assert.ok(view.exposed.some((entry: { field: string }) => entry.field === 'relationship-grounds'));
 });
 
+test('archived assignments and parallel links identify the selected definition separately from the current tag name', async () => {
+  const { bookPresentation } = await import(renderer.href);
+  const view = bookPresentation();
+  const entry = (key: string) => ({ address: { investigram: 'owner', declaration: key },
+    declaration: { operation: 'add', members: [{ kind: 'item', item: { investigram: 'owner', item: key } }] },
+    status: { standing: { state: key === 'original' ? 'superseded' : 'standing' } } });
+  const item = (key: string, type: string, body: unknown) => ({ address: { investigram: 'owner', item: key }, item: { type, body } });
+  const selection = { tag: 'tag', definitions: [{ declaration: 'original', investigram: 'owner' }] };
+  const link = { broader: 'one', narrower: 'two', perspectives: [selection], grounds: 'Scope' };
+  const support = { owners: [], changes: [], uses: [entry('original')], items: [
+    item('current', 'book-description', { name: 'Current name', description: 'Revised meaning' }),
+    item('assignment', 'book-tag-assignment', selection),
+    item('original', 'book-description', { name: 'Earlier name', description: 'Selected meaning' }),
+    item('first', 'book-relationship-assertion', { ...link, label: 'First <link>', description: 'One <description>' }),
+    item('second', 'book-relationship-assertion', { ...link, label: 'Second', description: 'Another' }),
+    item('unscoped', 'book-relationship-assertion', { ...link, perspectives: [] }),
+  ] };
+  const { html } = view.map({ id: 'map', coverage: { omitted: [] },
+    pages: [{ node: { identity: { id: 'one' }, inquiry: { request: { operation: 'guide', subjects: [], parameters: {} } },
+      associations: [entry('assignment')], support }, answers: [] }],
+    tags: [{ identity: { id: 'tag' }, associations: [entry('current')], support }],
+    relationships: ['first', 'second', 'unscoped'].map(key => ({ identity: { id: 'one' }, associations: [entry(key)], support })),
+  });
+  for (const value of ['declaration: original', 'Earlier name', 'Selected meaning']) {
+    assert.equal(html.split(value).length - 1, 3, value);
+  }
+  assert.ok(html.includes('Current name'));
+  assert.ok(html.includes('No perspective specified.'));
+  for (const value of ['First &lt;link&gt;', 'One &lt;description&gt;', 'Second', 'Another']) assert.ok(html.includes(value), value);
+});
+
 test('book answer rendering keeps recommendations distinct and discloses unsupported selected content', async () => {
   const { bookPresentation } = await import(renderer.href);
   const view = bookPresentation();
