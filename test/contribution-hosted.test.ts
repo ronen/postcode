@@ -631,6 +631,17 @@ test('hosted Book descriptions and options preserve exact interpretation keys wh
   codec.close();
 });
 
+test('repair supplies reusable handles for an item and its exact entry without exposing Session identities', () => {
+  const codec = contributionProtocol.codec();
+  const member = { kind: 'member', entry: { investigram, declaration: 'answer' }, item: { investigram: id('investigram', 'd'), item: 'detail' } } as const;
+  const message = codec.message({ ...input, responses: [{ tool: 'invalid-submission', problem: 'Incomplete member.',
+    missing: [member] }] } as unknown as DialogInput);
+  assert.ok(!JSON.stringify(message.responses).includes(session));
+  const requests = (message.responses as { missing: unknown[] }[])[0]!.missing;
+  assert.deepEqual(codec.tools({ requests }), { kind: 'tools', requests: [member] });
+  codec.close();
+});
+
 test('reverse discovery uses the same scoped Entity handle on both sides of a match', () => {
   const codec = contributionProtocol.codec();
   const value = { target: entity, matches: [{ investigram, item: 'claim', target: entity }] };

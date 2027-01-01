@@ -424,6 +424,14 @@ member content through each entry and any nested uses. A shared item
 can be read once on that entry. Each reading's grounds and limitations
 still have to reach the investigator.
 
+A refusal identifies the missing entry, interpretation or member through
+its exact address. Reading an outer entry with `content: true` supplies
+only its direct items. Acquire each nested entry separately. When an
+answer exceeds the 60,000-character dialog response limit, individual
+member reads may still fit. If any required member cannot be delivered
+in full through its entry, the answer cannot be adopted whole in that
+dialog. Excerpts cannot complete the read.
+
 <a id="request-coordination"></a>
 ## Coordination inside one request
 

@@ -55,12 +55,26 @@ export function validateAssessmentEvidence(handle: ProductionHandle, inquiry: Qu
   const own = new Set(selected.map(addressKey));
   const requireEntry = (address: AssociationAddress) => {
     const local = own.has(addressKey(address));
-    if (!survives(address) || (!local && !entries.has(addressKey(address)))) {
+    if (!survives(address)) {
       gap('Current reference requires an eligible standing entry on the resulting assessment');
-    } else if (!local && ledger.association(address).declaration.target.kind === 'result'
-      && missingSelection(entries, address, entry => ledger.association(entry).declaration)) {
-      gap('Acquire the whole answer or all its interpretations with complete selected members as eligible support.');
+      return;
     }
+    if (local) return;
+    if (!entries.has(addressKey(address))) {
+      problems.push({ kind: 'coverage', result: inquiry, missing: { kind: 'entry', entry: address },
+        reason: `Acquire standing entry ${JSON.stringify(address.declaration)} as eligible support.` });
+      return;
+    }
+    if (ledger.association(address).declaration.target.kind !== 'result') return;
+    const missing = missingSelection(entries, address, entry => ledger.association(entry).declaration);
+    if (!missing) return;
+    const entry = JSON.stringify(missing.entry.declaration);
+    const reason = missing.kind === 'member'
+      ? `Adopting the whole answer requires the complete item ${JSON.stringify(missing.item.item)} through entry ${entry} as support. An excerpt is insufficient. If the member cannot fit in one response, the answer cannot be adopted whole.`
+      : missing.interpretation !== undefined
+        ? `To adopt the whole answer, acquire interpretation ${JSON.stringify(missing.interpretation)} of entry ${entry} and its members as support.`
+        : `To adopt the whole answer, acquire nested entry ${entry} and its members as support.`;
+    problems.push({ kind: 'coverage', result: inquiry, reason, missing });
   };
   const prior = new Map(ledger.assessment(inquiry)?.citations.map(value => [attributionKey(value.target), value]));
   const edits = changes(replacements, itemRef, resolves);

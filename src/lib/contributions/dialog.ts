@@ -2,7 +2,7 @@ import { pageEncoder } from '../investigation/paged-input.js';
 import { SharedStop, type RequestBudget, type RequestCeiling } from '../investigation/request-budget.js';
 import type { EvaluationTool, NestedResponse, NestedReport } from './nested.js';
 import type { Informand } from './attributes.js';
-import type { DeliveryPurpose, InvestigationDomain, NoticeRoutes } from './model.js';
+import type { DeliveryPurpose, InvestigationDomain, MissingSelection, NoticeRoutes } from './model.js';
 import { maximumPageEntries, startupCatalogueLimits, type PageRequest, type PartRequest } from './acquisition.js';
 import { addressKey, itemKey } from './model.js';
 import type { ProductionHandle } from './production.js';
@@ -103,7 +103,7 @@ export type DialogResponse =
   | ReceiptList & { readonly tool: 'contribution'; readonly purposes?: readonly DeliveryPurpose[]; readonly kind: ContributionTool['kind']; readonly value: unknown }
   | { readonly tool: 'unavailable'; readonly limitations: readonly string[]; readonly recovery?: PartPage }
   /** A rejected submission returned for bounded repair. */
-  | { readonly tool: 'invalid-submission'; readonly problem: string };
+  | { readonly tool: 'invalid-submission'; readonly problem: string; readonly missing?: readonly MissingSelection[] };
 
 /** An exact notice of one accepted change. It delivers no replacement content. */
 export type ChangeNotice = (ReturnType<ProductionHandle['notifyEstablishment']> | {
@@ -337,6 +337,10 @@ export async function conductDialog(options: DialogOptions): Promise<DialogExecu
     return JSON.stringify(response).length <= responseCharacters ? response
       : wrap({ ...page, entries: [], complete: false, omitted: 'One part address exceeds the response bound.' });
   };
+  // Every complete delivery includes the item itself. A large aggregate alone
+  // proves nothing about whether an individual member can fit.
+  const oversized = (address: ItemAddress) => JSON.stringify(ledger.item(address)).length > responseCharacters;
+  const tooLargeForSupport = `A required item alone exceeds the ${responseCharacters}-character response limit.`;
   /** Run an acquisition; if its response cannot be delivered within the response bound, record nothing for it. */
   const bounded = (acquire: () => DialogResponse, fixedWhole?: InvestigramId): DialogResponse => {
     const mark = handle.checkpoint();
@@ -350,7 +354,12 @@ export async function conductDialog(options: DialogOptions): Promise<DialogExecu
     }
     const size = JSON.stringify(response).length;
     if (size <= responseCharacters) return response;
+    const tooLarge = ledger.maintained && response.tool === 'contribution' && response.purposes?.includes('support')
+      && (response.kind === 'entry' || response.kind === 'member')
+      && handle.deliveries.slice(mark.deliveries).some(value => value.kind === 'item' && value.route
+        && ledger.association(value.route).declaration.target.kind === 'result' && oversized(value.item));
     handle.discard(mark);
+    if (tooLarge) return { tool: 'unavailable', limitations: [`Response omitted. Nothing was delivered. ${tooLargeForSupport} The answer cannot be adopted whole in this dialog. Excerpts are for inspection only.`] };
     if (fixedWhole) return partResponse(handle.parts(fixedWhole), recovery => ({ tool: 'unavailable', recovery,
       limitations: [`Whole contribution exceeds the ${responseCharacters}-character bound. Only recovery addresses are supplied. Request individual parts or item excerpts within the bound.`] }));
     return { tool: 'unavailable', limitations: [`Response omitted: ${size} serialized characters exceed the ${responseCharacters}-character bound. Nothing was delivered. Request a narrower item, an excerpt or a single entry.`] };
@@ -941,7 +950,10 @@ export async function conductDialog(options: DialogOptions): Promise<DialogExecu
           if (!(error instanceof InvalidContribution)) throw error;
           const failure = history.reject(error);
           if (history.exhausted) return await abandon(failure);
-          responses = [{ tool: 'invalid-submission', problem: error.message }];
+          const missing = failure.kind === 'contract-shortfall' ? failure.problems.flatMap(value => value.missing ?? []) : [];
+          const problem = missing.some(value => value.kind === 'member' && oversized(value.item))
+            ? error.message + ' ' + tooLargeForSupport : error.message;
+          responses = [{ tool: 'invalid-submission', problem, ...(missing.length ? { missing } : {}) }];
           continue;
         }
         history.accepted();

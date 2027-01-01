@@ -329,7 +329,12 @@ export interface ProducerReport {
   readonly answer: readonly AssociationAddress[];
 }
 
+export type MissingSelection =
+  | { readonly kind: 'entry'; readonly entry: AssociationAddress; readonly interpretation?: string }
+  | { readonly kind: 'member'; readonly entry: AssociationAddress; readonly item: ItemAddress };
+
 export interface SubmissionProblem {
+  readonly missing?: MissingSelection;
   readonly kind: 'coverage' | 'fulfillment';
   readonly result: QueryResultId;
   readonly designation?: DeclarationAddress;

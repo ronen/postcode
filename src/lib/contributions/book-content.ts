@@ -28,7 +28,7 @@ export function checkDescribedReading(reading: DescribedReading, deliveries: rea
   const chosen = root.interpretations?.find(value => value.key === reading.interpretation);
   if (!chosen) throw new InvalidContribution('Unknown interpretation in Book description.');
   const missing = missingSelection(entryReceipts(deliveries), reading.entry, entry, reading.interpretation);
-  if (missing === 'entry') throw new InvalidContribution('Examine the selected interpretation before describing it.');
+  if (missing?.kind === 'entry') throw new InvalidContribution('Examine the selected interpretation before describing it.');
   if (missing) throw new InvalidContribution('Examine the complete selected members before describing an interpretation.');
 }
 

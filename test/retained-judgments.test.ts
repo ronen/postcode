@@ -951,9 +951,9 @@ test('a delivery index in place of a program citation gives repair guidance and 
 });
 
 function peerDialog({ ledger, store }: ReturnType<typeof setup>, respond: (input: DialogInput, turn: number) => DialogReply,
-  options: Partial<Pick<import('../src/lib/contributions/dialog.js').DialogOptions, 'evaluate' | 'work' | 'bounds'>> = {}) {
+  options: Partial<Pick<import('../src/lib/contributions/dialog.js').DialogOptions, 'evaluate' | 'work' | 'bounds' | 'repairs'>> = {}) {
   let turn = 0;
-  return conductDialog({ ledger, store, ...options, repairs: 0,
+  return conductDialog({ ledger, store, repairs: 0, ...options,
     evidence: { lookup: id => store.lookup(id), query() { throw new Error('Unexpected program read'); } },
     operation: { id: 'peer', method: 'test/peer@1', objective: 'Review recovery.' },
     invocation: ledger.invoke(request('peer'), { fresh: true }).invocation.id, check: async () => {},
@@ -1592,12 +1592,12 @@ test('history includes failures without reports and preserves earlier pages acro
   ledger.abandon(reader, 'History checked');
 });
 
-function interpretedAnswer(shared: boolean) {
+function interpretedAnswer(shared: boolean, detailText = 'Requests may time out.', accountText = 'Requests wait.') {
   const state = setup();
   const detail = { kind: 'item', item: { investigram: { local: 'work' }, item: 'detail' } } as const;
   const first = submit(state.ledger, agentic(), [{ key: 'work', qualification: caveat,
-    items: [{ key: 'account', type: 'prose', body: { text: 'Requests wait.' } },
-      { key: 'detail', type: 'prose', body: { text: 'Requests may time out.' } }],
+    items: [{ key: 'account', type: 'prose', body: { text: accountText } },
+      { key: 'detail', type: 'prose', body: { text: detailText } }],
     declarations: [{ key: 'answer', operation: 'add', target: state.target, grounds,
       members: shared ? [account] : [account, detail], interpretations: [
         { key: 'a', members: [account], grounds: 'Normal operation.', limitations: ['Default settings.'] },
@@ -1605,6 +1605,78 @@ function interpretedAnswer(shared: boolean) {
       ] }] }], { invocation: state.invocation });
   return { ...state, entry: first.use('work', 'answer'), detail: first.item('work', 'detail') };
 }
+
+function endorse(input: DialogInput, entry: ReturnType<typeof interpretedAnswer>['entry']): DialogReply {
+  const result = input.request.result;
+  return { kind: 'submit', contribution: { investigrams: [{ key: 'endorse', qualification: caveat,
+    declarations: [{ key: 'answer', operation: 'add', target: { kind: 'result', result }, grounds,
+      members: [{ kind: 'association', association: entry }] }] }],
+    assessment: { previous: null, acknowledged: true, values: [{ target: { informand: result, attribute: 'answers' },
+      scope: 'Requests', confirm: [], grounds: grounds.text, limitations: [] }] } } };
+}
+
+test('repair identifies the missing nested answer and acquiring it completes support', async () => {
+  const state = interpretedAnswer(false);
+  const { ledger, entry } = state;
+  const wrapper = ledger.invoke(request('required')).invocation;
+  const outer = submit(ledger, agentic(), handle => {
+    handle.association(entry, { content: true });
+    return [{ key: 'wrapper', qualification: caveat, declarations: [{ key: 'outer', operation: 'add',
+      target: { kind: 'result', result: wrapper.result }, grounds, members: [{ kind: 'association', association: entry }] }] }];
+  }, { invocation: wrapper.id }).use('wrapper', 'outer');
+  const execution = await peerDialog(state, (input, turn) => {
+    if (turn === 1) return { kind: 'tools', requests: [{ kind: 'entry', entry: outer, content: true }] };
+    if (turn === 3) {
+      const response = input.responses[0]!;
+      assert.equal(response.tool, 'invalid-submission');
+      assert.match(response.problem, /nested entry "answer"/);
+      assert.deepEqual(response.missing, [{ kind: 'entry', entry }]);
+      return { kind: 'tools', requests: [{ ...response.missing![0], content: true }] };
+    }
+    return endorse(input, outer);
+  }, { repairs: 1 });
+  assert.equal(execution.outcome.kind, 'accepted');
+  assert.equal(execution.outcome.repairs, 1);
+});
+
+test('an oversized answer can still be adopted when individual readings fit', async () => {
+  const state = interpretedAnswer(false, 'x'.repeat(32_000), 'y'.repeat(32_000));
+  const { entry } = state;
+  const execution = await peerDialog(state, (input, turn) => {
+    if (turn === 1) return { kind: 'tools', requests: [{ kind: 'entry', entry, content: true }] };
+    if (turn === 2) {
+      const response = input.responses[0]!;
+      assert.equal(response.tool, 'unavailable');
+      assert.doesNotMatch(response.limitations.join(' '), /cannot be adopted/);
+      return { kind: 'tools', requests: ['a', 'b'].map(interpretation => ({ kind: 'entry', entry, interpretation, content: true })) };
+    }
+    return endorse(input, entry);
+  });
+  assert.equal(execution.outcome.kind, 'accepted');
+});
+
+test('an oversized member prevents whole adoption even after an excerpt', async () => {
+  const state = interpretedAnswer(false, 'x'.repeat(80_000));
+  const { entry, detail } = state;
+  const execution = await peerDialog(state, (input, turn) => {
+    if (turn === 1) return { kind: 'tools', requests: [{ kind: 'entry', entry, content: true }] };
+    const response = input.responses[0]!;
+    if (turn === 2) {
+      assert.equal(response.tool, 'unavailable');
+      assert.match(response.limitations.join(' '), /cannot be adopted whole/);
+      return { kind: 'tools', requests: [{ kind: 'entry', entry, interpretation: 'a', content: true },
+        { kind: 'member', entry, item: detail, interpretation: 'b', excerptCharacters: 12 }] };
+    }
+    if (turn === 3) return endorse(input, entry);
+    assert.equal(response.tool, 'invalid-submission');
+    assert.match(response.problem, /item "detail".*entry "answer".*cannot be adopted whole.*exceeds the 60000-character/);
+    assert.deepEqual(response.missing, [{ kind: 'member', entry, item: detail }]);
+    return emptyAnswer(input);
+  }, { repairs: 1 });
+  assert.equal(execution.outcome.kind, 'accepted');
+  assert.equal(execution.outcome.repairs, 1);
+  assert.equal(state.ledger.designations(state.ledger.invoke(request('peer')).result.id).length, 0);
+});
 
 test('guidance and excerpts cannot complete supporting coverage of an answer', () => {
   const { ledger, entry, detail } = interpretedAnswer(false);
@@ -1645,18 +1717,17 @@ for (const shared of [true, false]) {
           assert.deepEqual((value.value as { omittedInterpretations: string[] }).omittedInterpretations, ['b']);
           assert.doesNotMatch(JSON.stringify(value), /Alternative explanation|Deadline configured|Requests may time out/);
         }
-        const result = input.request.result;
-        return { kind: 'submit', contribution: { investigrams: [{ key: 'endorse', qualification: caveat,
-          declarations: [{ key: 'answer', operation: 'add', target: { kind: 'result', result }, grounds,
-            members: [{ kind: 'association', association: entry }] }] }],
-          assessment: { previous: null, acknowledged: true, values: [{ target: { informand: result, attribute: 'answers' },
-            scope: 'Requests', confirm: [], grounds: grounds.text, limitations: [] }] } } };
+        return endorse(input, entry);
       });
       const accepted = mode === 'both' || mode === 'whole';
       const peer = ledger.invoke(request('peer')).result.id;
       assert.equal(ledger.designations(peer).length, Number(accepted), JSON.stringify(execution.outcome));
       assert.equal(!!ledger.assessment(peer), accepted);
       if (!accepted) assert.match(JSON.stringify(execution.outcome), /whole answer/);
+      if (mode === 'one') {
+        assert.equal(execution.outcome.kind, 'contract-shortfall');
+        assert.deepEqual(execution.outcome.problems[0]!.missing, { kind: 'entry', entry, interpretation: 'b' });
+      }
     }
   });
 
