@@ -1,3 +1,5 @@
+import { recordId } from '../src/lib/identity.js';
+import { nativeCoverage } from '../src/lib/contributions/native-coverage.js';
 import { contributionOperations } from '../src/lib/contributions/operations.js';
 import { blockedInput } from '../src/lib/contributions/required-inputs.js';
 import { temporaryDirectory } from './temporary-directory.js';
@@ -183,6 +185,13 @@ test('maintained expansions and organization assess exactly the tasks each retai
   assert.equal(blockedInput(ledger, reader), undefined);
   assert.equal(assessment(value, 'module-placement')!.evaluation, layout.id);
   assert.ok(layout.groups.length >= 2);
+  // A partial layout can already contain positive findings. Even these
+  // groups cannot establish task coverage before the pass is complete.
+  const partial = recordId(layout.session, 'organization-evaluation', 'controlled partial layout');
+  store.put([{ ...layout, id: partial, materialization: 'partial', reason: 'Incomplete layout inspection.' }]);
+  const incomplete = store.get(partial);
+  assert.equal(incomplete.kind, 'organization-evaluation');
+  assert.deepEqual([...nativeCoverage(store, incomplete)], []);
   for (const group of layout.groups) {
     const direct = assessment(group, 'group-containment')!;
     assert.equal(direct.evaluation, layout.id);

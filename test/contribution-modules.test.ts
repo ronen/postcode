@@ -459,6 +459,11 @@ for (const [a, b] of [['partial', 'full'], ['full', 'partial'], ['failed', 'full
     };
     const before = run(a === 'withdrawn' ? (b === 'partial' ? 'full' : 'partial') : a);
     const first = ledger.entries(entity, 'exports');
+    const individual = ledger.attribute(entity, 'export').maintainer!;
+    if (a === 'failed') {
+      assert.equal(ledger.assessment(individual), undefined);
+      assert.deepEqual(ledger.entries(entity, 'export'), []);
+    }
     const inquiry = ledger.attribute(entity, 'exports').maintainer!;
     if (a === 'reassessed') {
       const original = first[0]!;
@@ -510,6 +515,10 @@ for (const [a, b] of [['partial', 'full'], ['full', 'partial'], ['failed', 'full
       return;
     }
     const after = run(b);
+    if (a === 'failed') {
+      assert.ok(ledger.assessment(individual));
+      assert.equal(ledger.entries(entity, 'export').length, all.length);
+    }
     if (a === 'reassessed') {
       const history = ledger.assessments(inquiry);
       assert.equal(history.length, 3);

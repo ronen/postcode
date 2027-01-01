@@ -1727,6 +1727,22 @@ test('repair identifies only the ineligible citation on both an item and its dec
   assert.deepEqual(ledger.assessment(peer.result)!.citations.map(c => c.support), [[allowed], [allowed]]);
 });
 
+test('adopting a module entry requires a supporting receipt even when its address is known', async () => {
+  const state = populated();
+  const { entry } = state;
+  const execution = await peerDialog(state, (input, turn) => {
+    if (turn === 2) {
+      const refusal = input.responses[0]!;
+      assert.equal(refusal.tool, 'invalid-submission');
+      assert.deepEqual(refusal.missing, [{ kind: 'entry', entry }]);
+      return { kind: 'tools', requests: [{ kind: 'entry', entry, content: true }] };
+    }
+    return endorse(input, entry);
+  }, { repairs: 1 });
+  assert.equal(execution.outcome.kind, 'accepted');
+  assert.equal(execution.outcome.repairs, 1);
+});
+
 test('repair identifies the missing nested answer and acquiring it completes support', async () => {
   const state = interpretedAnswer(false);
   const { ledger, entry } = state;
