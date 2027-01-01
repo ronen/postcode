@@ -2,6 +2,7 @@
  * node scripts/book-organization/run-organizing-trial.mjs spec.json
  * Spec: { id, project, output, budget, stages?, repertoire?, destinationOperations?, localRequest?, existingPages? }. Output must be new; budget is a finite request ledger.
  */
+import { trialAgent } from '../trial-agent.mjs';
 import assert from 'node:assert/strict';
 import { appendFileSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
@@ -39,9 +40,11 @@ try {
     },
     onExchange: exchange => { append('exchanges.jsonl', { stage, attempt, ordinal, ...exchange }); if (ordinal) budget.record(ordinal, { status: 'response', stage, usage: exchange.response?.usage ?? null }); },
   });
-  const agent = { identity: hosted.identity, open() { const conversation = hosted.open(); return { close: () => conversation.close(), exchange(input, signal, usage) {
-    attempt = input.attempt; append('inputs.jsonl', { stage, input }); return conversation.exchange(input, signal, usage);
-  } }; } };
+  const agent = trialAgent(hosted, exchange => (input, signal, usage) => {
+    attempt = input.attempt;
+    append('inputs.jsonl', { stage, input });
+    return exchange(input, signal, usage);
+  });
   const opened = await openApplication({ configPath: spec.project, excludedOutputDirectories: [spec.output] }, { investigation: { agent,
     onReport: report => append('attempts.jsonl', { stage, report }) } }, definitions);
   assert.equal(opened.status, 'opened'); session = opened.session;

@@ -1,5 +1,6 @@
 /** Slice 4 verification. Keep the input, output and finite request ledger separate.
  * No investigator receives trial-only instructions or a prepared answer. */
+import { trialAgent } from '../trial-agent.mjs';
 import assert from 'node:assert/strict';
 import { appendFileSync, cpSync, mkdirSync } from 'node:fs';
 import { execFileSync } from 'node:child_process';
@@ -57,16 +58,13 @@ try {
     },
   });
   log({ methods, contributionWireProtocol, identity: hosted.identity });
-  const agent = { identity: hosted.identity, open() {
-    const conversation = hosted.open();
-    return { close: () => conversation.close(), async exchange(input, signal, usage) {
-      operation = input.request.operation;
-      log({ input });
-      const reply = await conversation.exchange(input, signal, usage);
-      log({ operation, reply });
-      return reply;
-    } };
-  } };
+  const agent = trialAgent(hosted, exchange => async (input, signal, usage) => {
+    operation = input.request.operation;
+    log({ input });
+    const reply = await exchange(input, signal, usage);
+    log({ operation, reply });
+    return reply;
+  });
   if (scenario === 'accounts' || scenario === 'focused') await accounts(agent);
   else await application(agent);
 } finally {

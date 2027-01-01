@@ -1,5 +1,6 @@
 /** Isolated controlled contracts. Only the investigator supplies judgments, references and revisions.
  * Run after build with a fresh output directory and the path to a finite shared request ledger. */
+import { trialAgent } from '../trial-agent.mjs';
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
 import { appendFileSync, cpSync, mkdirSync } from 'node:fs';
@@ -103,13 +104,12 @@ try {
       if (!ordinal) throw new Error('Request limit reached');
       return fetch(...args);
     }, onExchange: e => { if (ordinal) budget.record(ordinal, { status: e.failure?.code ?? 'response', model: e.response?.model, usage: e.response?.usage ?? null }); } });
-    const agent = { identity: hosted.identity, open() {
-      const conversation = hosted.open();
+    const agent = trialAgent(hosted, exchange => {
       let unavailable = 0;
-      return { close: () => conversation.close(), async exchange(input, ...args) {
+      return async (input, ...args) => {
         unavailable = input.responses.length && input.responses.every(r => r.tool === 'unavailable') ? unavailable + 1 : 0;
         if (unavailable >= 3) return { kind: 'ended' };
-        const reply = await conversation.exchange(input, ...args);
+        const reply = await exchange(input, ...args);
         log({ ordinal, input, reply });
         if (name === 'review-update' && reply.kind === 'submit' && !registeredDuringSubmission) {
           // Change the earlier supporting inventory between proposal and
@@ -120,8 +120,8 @@ try {
         }
         console.log(stage, ordinal, reply.kind, reply.code ?? '', input.responses.filter(r => r.tool === 'invalid-submission' || r.tool === 'unavailable'));
         return reply;
-      } };
-    } };
+      };
+    });
     const result = await conductDialog({ ledger, store, agent, evidence, invocation: invocation.id, operations, check,
       operation: { ...operation, contract: bookAccountResults.find(c => c.id === original.request.resultContract), guidance: common + '\n' + guidance } });
     await check();

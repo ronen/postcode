@@ -9,7 +9,7 @@ import { hostedAgent } from './adapter.js';
 import type { OpenAIExchange, WireProtocol } from './adapter.js';
 import { InvestigatorReferences } from './references.js';
 
-export const contributionWireProtocol = 'postcode/contribution-dialog-wire@31';
+export const contributionWireProtocol = 'postcode/contribution-dialog-wire@32';
 
 /**
  * Reference positions of the contribution dialog. A string at one of these keys is an exact
@@ -35,7 +35,7 @@ function translate(value: unknown, key: string, path: string, map: (value: strin
     return { ...translate(rest, key, path, map, special, direction, depth + 1) as object, origin: map(origin, path + '.origin') };
   }
   if ('id' in value && ('contentOmitted' in value || 'inquiry' in value || 'citations' in value || 'recipient' in value ||
-      'kind' in value && ['invocation', 'query-result', 'page-node', 'account-node', 'book-tag'].includes(String(value.kind)))) {
+      'kind' in value && ['invocation', 'query-result', 'book', 'page-node', 'account-node', 'book-tag'].includes(String(value.kind)))) {
     const { id, ...rest } = value;
     return { ...translate(rest, key, path, map, special, direction, depth + 1) as object, id: typeof id === 'string' ? map(id, `${path}.id`) : id };
   }

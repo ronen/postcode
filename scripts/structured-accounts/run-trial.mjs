@@ -16,6 +16,7 @@
  * Captures hold sanitized exchanges, the delivered answers and rendered diagrams; they can contain
  * repository source, so inspect them before committing anything.
  */
+import { trialAgent } from '../trial-agent.mjs';
 import { appendFileSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { openApplication } from '../../_build/src/lib/application/index.js';
@@ -54,11 +55,8 @@ try {
       if (ordinal) budget.record(ordinal, { status: exchange.failure ? 'failed' : 'response-received', usage: exchange.response?.usage ?? null, failure: exchange.failure?.code ?? null });
     },
   });
-  const agent = { identity: hosted.identity, open() {
-    const conversation = hosted.open();
-    return { close: () => conversation.close(),
-      exchange: (input, signal, usage) => conversation.exchange(elicit ? { ...input, instructions: `${input.instructions}\n${elicit}` } : input, signal, usage) };
-  } };
+  const agent = trialAgent(hosted, exchange => (input, signal, usage) =>
+    exchange(elicit ? { ...input, instructions: `${input.instructions}\n${elicit}` } : input, signal, usage));
   // Only the trial's own output is excluded from evidence. The ledger file lives outside the analyzed project.
   const opened = await openApplication({ configPath: spec.project, excludedOutputDirectories: [spec.output] },
     { investigation: { dialogAgent: agent, onReport: report => append('attempts.jsonl', JSON.stringify(report) + '\n') } });

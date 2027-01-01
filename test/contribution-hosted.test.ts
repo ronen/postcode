@@ -405,6 +405,20 @@ test('real retained export bodies supply usable handles and copy back without ch
   ledger.abandon(production, 'Offline wire regression completed.');
 });
 
+test('a Book identity round-trips through the same hosted handle as its brief informand', () => {
+  const codec = contributionProtocol.codec();
+  const book = id('book', '4');
+  const message = codec.message({ ...input, domain: 'book', responses: [
+    { tool: 'contribution', kind: 'book-object', value: { identity: { kind: 'book', id: book }, definition: { informand: book } } },
+  ] });
+  const [{ value }] = message.responses as [{ value: { identity: { id: string }; definition: { informand: string } } }];
+  assert.notEqual(value.identity.id, book);
+  assert.equal(value.identity.id, value.definition.informand);
+  assert.deepEqual(codec.tools({ requests: [{ kind: 'book-object', object: value.identity.id }] }),
+    { kind: 'tools', requests: [{ kind: 'book-object', object: book }] });
+  codec.close();
+});
+
 test('book registration, discovery and typed bodies translate exact references while preserving literal keys and prose', () => {
   const codec = contributionProtocol.codec();
   const page = id('book-node', '3'), tag = id('book-tag', '4');

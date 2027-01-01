@@ -1512,11 +1512,16 @@ test('a hosted reassessment reads a late qualification and answers an advisory w
       { type: 'function_call', id: 'fc_' + pages, call_id: 'call_' + pages, status: 'completed',
         name: review ? 'submit_contribution' : 'request_information', arguments: JSON.stringify(args) }] });
   } });
-  const execution = await conductDialog({ ledger, store, agent, invocation: ledger.invoke(request('survey'), { fresh: true }).invocation.id,
+  const { trialAgent } = await import(new URL('../../scripts/trial-agent.mjs', import.meta.url).href);
+  let logged = 0;
+  const instrumented = trialAgent(agent, (exchange: ReturnType<typeof agent.open>['exchange']) =>
+    (...args: Parameters<typeof exchange>) => { logged++; return exchange(...args); });
+  const execution = await conductDialog({ ledger, store, agent: instrumented, invocation: ledger.invoke(request('survey'), { fresh: true }).invocation.id,
     operation: { id: 'survey', objective: 'Check cancellation.', method: 'test/survey@1' }, repairs: 0,
     check: async () => {}, evidence: { lookup: id => store.lookup(id), query() { throw new Error('Unexpected program read'); } } });
   assert.equal(execution.outcome.kind, 'accepted', JSON.stringify(execution.outcome).slice(0, 500));
   assert.ok(pages >= 3);
+  assert.equal(logged, pages);
   assert.equal(execution.production.deliveries.filter(receipt => receipt.kind === 'review-page').length, pages);
   assert.deepEqual(ledger.assessment(result)!.responses, [{ advisory: advisory.id, outcome: 'reject', reason }]);
 });
