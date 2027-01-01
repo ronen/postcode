@@ -70,6 +70,7 @@ test('all maintained Book dialogs teach the discovery scopes and the applicable 
     if (id.endsWith('book-survey')) {
       assert.match(instructions, /"operation":"functionality","subjectKind":"module"/);
       assert.ok(instructions.includes('subjects:[{kind:"entity",entity:moduleEntityHandle}]'));
+      assert.ok(instructions.includes('report:{kind:"book-survey",territory:string,perspectives:[string],limitations:[string],acquisitions:[number]}'));
     }
     if (id === 'organizing-focus') assert.ok(instructions.includes('target:{kind:"book-object",object:definition.informand,role:definition.key}'));
   }
