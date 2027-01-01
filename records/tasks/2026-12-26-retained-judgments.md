@@ -51,6 +51,10 @@ First Copilot review is ready
 
 Raise the slice 4 cap to 256
 
+*After Book review round 2, the agent requested a higher cumulative cap for Book and shared citation checks on the same isolated module-investigation-assessment fixture, derived analysis, instructions and judgments through OpenAI on the ChatGPT plan. Slice 4 had used 254 of 256 requests.*
+
+Raise the slice 4 cap to 320 for these checks
+
 ## Outcome
 
 ## Verification
