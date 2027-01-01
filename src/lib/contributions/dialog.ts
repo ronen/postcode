@@ -3,7 +3,7 @@ import { pageEncoder } from '../investigation/paged-input.js';
 import { SharedStop, type RequestBudget, type RequestCeiling } from '../investigation/request-budget.js';
 import type { EvaluationTool, NestedResponse, NestedReport } from './nested.js';
 import type { Informand } from './attributes.js';
-import type { AssessmentInput, DeliveryPurpose, InvestigationDomain, MissingSelection, NoticeRoutes } from './model.js';
+import type { AssessmentInput, DeliveryPurpose, InvestigationDomain, MissingSelection, NoticeRoutes, RejectedCitation } from './model.js';
 import { maximumPageEntries, startupCatalogueLimits, type PageRequest, type PartRequest } from './acquisition.js';
 import { addressKey, itemKey } from './model.js';
 import type { ProductionHandle } from './production.js';
@@ -102,7 +102,8 @@ export type DialogResponse =
   | ReceiptList & { readonly tool: 'contribution'; readonly purposes?: readonly DeliveryPurpose[]; readonly kind: ContributionTool['kind']; readonly value: unknown }
   | { readonly tool: 'unavailable'; readonly limitations: readonly string[]; readonly recovery?: PartPage }
   /** A rejected submission returned for bounded repair. */
-  | { readonly tool: 'invalid-submission'; readonly problem: string; readonly missing?: readonly MissingSelection[] };
+  | { readonly tool: 'invalid-submission'; readonly problem: string; readonly missing?: readonly MissingSelection[];
+      readonly rejectedCitations?: readonly RejectedCitation[] };
 
 /** An exact notice of one accepted change. It delivers no replacement content. */
 export type ChangeNotice = (ReturnType<ProductionHandle['notifyEstablishment']> | {
@@ -216,7 +217,7 @@ export function dialogInstructions(operation: DialogOperation, domain: Investiga
     'Consider review.changes before confirming or revising your prior judgments. Check how each changed input or inventory affects them. Acquisition numbers in review.changes refer to the previous execution. Acquire any evidence you need in this execution.',
     'When refreshes arrive, reconsider your reasoning, references and citations against the new supporting values. Context describes displacement only. Set assessment.reconsidered to the last refresh acquisition index.',
     'For reviewPage concatenate JSON excerpts in order. Request {kind:"continue-review",continuation:next} alone until next is null. reviewContinuation identifies the missing offset. Partial review cannot authorize publication.',
-    'Use the initial review and any subsequent review updates or newAdvisories. Delivery indices are numbers used only for reports and refresh acknowledgment. Never cite a number. Use evidence only for acquired program record handles. To credit a retained judgment use support with exact {investigram,item} addresses from the acquired entries. Omit evidence when you have no program records.',
+    'Use the initial review and any subsequent review updates or newAdvisories. Delivery indices are numbers used only for reports and refresh acknowledgment. Never cite a number. Use evidence only for acquired program record handles. For items and declaration grounds, cite retained {investigram,item} addresses in support only after receiving complete items through entries or members whose purposes include "support". Direct item reads and the items in a whole contribution cannot justify citations. In rejectedCitations, each citedItem is ineligible at its target (item or declaration grounds). Keep valid citations. Omit evidence when you have no program records.',
     'Review all bindings, prior entries and advisories. Supply an acknowledged assessment of every resulting value, including empty values and explicit confirmations. Use eligible evidence for judgments. Review, discovery, reports and advice are guidance. Publish once. If a submission was set aside, reconsider it using the updates and resubmit for publication.'].filter(Boolean).join('\n')
   const introduceEntities = domain === 'architecture';
   const destinations = operations?.[operation.id]?.destinations;
@@ -931,10 +932,13 @@ export async function conductDialog(options: DialogOptions): Promise<DialogExecu
           if (!(error instanceof InvalidContribution)) throw error;
           const failure = history.reject(error);
           if (history.exhausted) return await abandon(failure);
-          const missing = failure.kind === 'contract-shortfall' ? failure.problems.flatMap(value => value.missing ?? []) : [];
+          const issues = failure.kind === 'contract-shortfall' ? failure.problems : [];
+          const missing = issues.flatMap(value => value.missing ?? []);
+          const rejectedCitations = issues.flatMap(value => value.rejectedCitation ?? []);
           const problem = missing.some(value => value.kind === 'member' && oversized(value.item))
             ? error.message + ' ' + tooLargeForSupport : error.message;
-          responses = [{ tool: 'invalid-submission', problem, ...(missing.length ? { missing } : {}) }];
+          responses = [{ tool: 'invalid-submission', problem, ...(missing.length ? { missing } : {}),
+            ...(rejectedCitations.length ? { rejectedCitations } : {}) }];
           continue;
         }
         history.accepted();

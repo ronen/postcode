@@ -52,6 +52,8 @@ export interface DeliveredOwner {
 }
 
 export interface DeliveredItem {
+  /** In maintained dialogs a whole contribution can contain items with a narrower purpose. */
+  readonly purposes?: readonly DeliveryPurpose[];
   readonly withheld: readonly string[];
   readonly domain: InvestigationDomain;
   readonly address: ItemAddress;
@@ -258,7 +260,7 @@ export class ProductionHandle {
   }
 
   /** The record is an owned immutable capture of what arrived; later changes to a caller's objects cannot rewrite it. */
-  #record(delivery: DeliveryRecord): void {
+  #record(delivery: DeliveryRecord): readonly DeliveryPurpose[] {
     if (this.#closed) throw new Error('Production has concluded');
     // A literal item has no assessed entry route, even if it also appears in a standing answer.
     const guidance = this.#ledger.maintained && this.#purposes.includes('support')
@@ -266,7 +268,9 @@ export class ProductionHandle {
     const purposes = guidance ? ['guidance' as const] : this.#purposes;
     const assessments = delivery.kind === 'scope' && purposes.includes('support')
       ? this.#ledger.inventoryBasis(this, delivery.scope, delivery.inventory === 'all-history') : undefined;
-    this.#deliveries.push(this.#ledger.capture({ ...delivery, ...(assessments ? { assessments } : {}), purposes }));
+    const receipt = this.#ledger.capture({ ...delivery, ...(assessments ? { assessments } : {}), purposes });
+    this.#deliveries.push(receipt);
+    return receipt.purposes;
   }
 
   /**
@@ -403,11 +407,11 @@ export class ProductionHandle {
         ownerQualification: this.#allowed(source.owner.domain) ? source.owner.qualification : null };
     });
     const disclosed = new Map(associationDependencies.flatMap(dependency => dependency.standing.displacedBy.map(change => [addressKey(change), change] as const)));
-    this.#record({ kind: 'item', position: this.#ledger.position, item: address, route, coverage, ...(component ? { component } : {}), causes: changes(owner.causes),
+    const purposes = this.#record({ kind: 'item', position: this.#ledger.position, item: address, route, coverage, ...(component ? { component } : {}), causes: changes(owner.causes),
       excerpt: bounded ? { deliveredCharacters: excerptCharacters, omittedCharacters: serialized.length - excerptCharacters } : null });
     const dependencyDisplacements = [...disclosed.values()].filter(change => this.#allowed(this.#ledger.declaration(change).domain))
       .map(change => this.#change(change));
-    return { domain: item.domain, address, owner, route, coverage, type: item.type, qualification: item.qualification,
+    return { ...(this.#ledger.maintained ? { purposes } : {}), domain: item.domain, address, owner, route, coverage, type: item.type, qualification: item.qualification,
       withheld: [],
       referents: item.referents, evidence: item.evidence, support: item.support, dependencies: item.dependencies, associationDependencies, dependencyDisplacements, item: bounded ? null : item,
       excerpt: bounded ? { text: serialized.slice(0, excerptCharacters), omittedCharacters: serialized.length - excerptCharacters! } : null };

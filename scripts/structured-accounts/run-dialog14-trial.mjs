@@ -17,7 +17,7 @@ import { requestBudget } from '../module-investigation/request-budget.mjs';
 const spec = JSON.parse(readFileSync(process.argv[2], 'utf8'));
 const offline = process.argv.includes('--offline');
 for (const field of ['id', 'project', 'output', 'budget']) assert.ok(typeof spec[field] === 'string' && spec[field]);
-assert.ok(Array.from({ length: 58 - 14 + 1 }, (_, index) => 'postcode/contribution-dialog@' + (14 + index)).includes(methods.contributionDialog));
+assert.ok(Array.from({ length: 59 - 14 + 1 }, (_, index) => 'postcode/contribution-dialog@' + (14 + index)).includes(methods.contributionDialog));
 mkdirSync(spec.output, { recursive: false, mode: 0o700 });
 const save = (name, value) => writeFileSync(path.join(spec.output, name), JSON.stringify(value, null, 2) + '\n', { mode: 0o600 });
 const append = (name, value) => appendFileSync(path.join(spec.output, name), JSON.stringify(value) + '\n', { mode: 0o600 });

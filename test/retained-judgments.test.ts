@@ -611,7 +611,12 @@ test('confirmation reviews and reaffirms local citations on fresh support with p
   const retry = assess(fresh, [], grounds.text);
   const confirm = (citations: unknown[]) => ledger.accept([{ production: fresh,
     contribution: { investigrams: [], assessment: { ...retry, citations } } }]);
-  assert.throws(() => confirm([]), /Acquire cited material/);
+  assert.throws(() => confirm([]), error => {
+    assert.ok(error instanceof SubmissionShortfall);
+    assert.deepEqual(error.problems.map(problem => problem.rejectedCitation),
+      [{ citedItem: item, target: { investigram: owner, item: 'detail' } }]);
+    return true;
+  });
   const claim = { investigram: owner, item: 'account' };
   assert.throws(() => confirm([{ target: claim, evidence: [], support: [claim] }]), /Circular/);
   assert.throws(() => confirm([{ target: item, evidence: [], support: [] }]), /reviewed/);
@@ -1622,6 +1627,53 @@ function endorse(input: DialogInput, entry: ReturnType<typeof interpretedAnswer>
     assessment: { previous: null, acknowledged: true, values: [{ target: { informand: result, attribute: 'answers' },
       scope: 'Requests', confirm: [], grounds: grounds.text, limitations: [] }] } } };
 }
+
+test('repair identifies only the ineligible citation on both an item and its declaration grounds', async () => {
+  const state = interpretedAnswer(false);
+  const { entry, detail, ledger } = state;
+  const allowed = { investigram: entry.investigram, item: 'account' };
+  const execution = await peerDialog(state, (input, turn) => {
+    if (turn === 1) return { kind: 'tools', requests: [
+      { kind: 'contribution', investigram: entry.investigram },
+      { kind: 'member', entry, item: allowed, interpretation: 'a' },
+    ] };
+    if (turn === 2) {
+      const [whole, member] = input.responses;
+      assert.equal(whole!.tool, 'contribution');
+      assert.deepEqual(whole!.purposes, ['support']);
+      type Item = import('../src/lib/contributions/production.js').DeliveredItem;
+      assert.deepEqual((whole!.value as { items: Item[] }).items.map(item => [item.address, item.purposes]),
+        [[allowed, ['guidance']], [detail, ['guidance']]]);
+      assert.equal(member!.tool, 'contribution');
+      assert.deepEqual((member!.value as { item: Item }).item.purposes, ['support']);
+    } else {
+      assert.equal(turn, 3);
+      const refusal = input.responses[0]!;
+      assert.equal(refusal.tool, 'invalid-submission');
+      const investigram = { local: 'work' };
+      assert.deepEqual(new Set(refusal.rejectedCitations), new Set([
+        { citedItem: detail, target: { investigram, item: 'account' } },
+        { citedItem: detail, target: { investigram, declaration: 'answer' } },
+      ]));
+    }
+    const support = turn === 2 ? [allowed, detail] : [allowed];
+    const result = input.request.result;
+    return { kind: 'submit', contribution: {
+      investigrams: [{ key: 'work', qualification: caveat,
+        items: [{ key: 'account', type: 'prose', body: { text: 'Requests wait.' }, support }],
+        declarations: [{ key: 'answer', operation: 'add', target: { kind: 'result', result },
+          members: [account], grounds: { ...grounds, support } }] }],
+      assessment: { previous: null, acknowledged: true, values: [{ target: { informand: result, attribute: 'answers' },
+        scope: 'Requests', confirm: [], grounds: grounds.text, limitations: [] }] },
+    } };
+  }, { repairs: 1 });
+  assert.equal(execution.outcome.kind, 'accepted');
+  assert.equal(execution.outcome.repairs, 1);
+  assert.deepEqual(execution.production.deliveries.flatMap(d => d.kind === 'item' ? [d.purposes] : []),
+    [['guidance'], ['guidance'], ['support']]);
+  const peer = ledger.questions('peer')[0]!;
+  assert.deepEqual(ledger.assessment(peer.result)!.citations.map(c => c.support), [[allowed], [allowed]]);
+});
 
 test('repair identifies the missing nested answer and acquiring it completes support', async () => {
   const state = interpretedAnswer(false);

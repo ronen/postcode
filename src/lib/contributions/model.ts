@@ -337,7 +337,14 @@ export type MissingSelection =
   | { readonly kind: 'entry'; readonly entry: AssociationAddress; readonly interpretation?: string }
   | { readonly kind: 'member'; readonly entry: AssociationAddress; readonly item: ItemAddress };
 
+/** A retained item cited on a submitted or previously assessed item or declaration's grounds. */
+export interface RejectedCitation {
+  readonly citedItem: ItemAddress;
+  readonly target: SubmittedItemRef | SubmittedDeclarationRef;
+}
+
 export interface SubmissionProblem {
+  readonly rejectedCitation?: RejectedCitation;
   readonly missing?: MissingSelection;
   readonly kind: 'coverage' | 'fulfillment';
   readonly result: QueryResultId;

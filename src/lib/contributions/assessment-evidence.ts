@@ -5,7 +5,7 @@ import { list, record, text } from './catalog.js';
 import type { ProductionHandle } from './production.js';
 import type { RecordId } from '../records.js';
 import { addressKey, itemKey, InvalidContribution } from './model.js';
-import type { AssociationAddress, ContentItem, Declaration, Investigram, ItemAddress, QueryResultId, SubmissionProblem } from './model.js';
+import type { AssociationAddress, ContentItem, Declaration, Investigram, ItemAddress, QueryResultId, RejectedCitation, SubmissionProblem } from './model.js';
 
 export function attributionKey(target: Attribution['target']) {
   return 'item' in target ? itemKey(target) : 'grounds ' + addressKey(target);
@@ -41,7 +41,8 @@ export function validateAssessmentEvidence(handle: ProductionHandle, inquiry: Qu
   resolves: (id: RecordId) => boolean, declared: (address: AssociationAddress) => Declaration, survives: (entry: AssociationAddress) => boolean,
   problems: SubmissionProblem[], withheld: Map<string, string>): Attribution[] {
   const ledger = handle.ledger;
-  const gap = (reason: string) => problems.push({ kind: 'coverage', result: inquiry, reason });
+  const gap = (reason: string, rejectedCitation?: RejectedCitation) =>
+    problems.push({ kind: 'coverage', result: inquiry, reason, ...(rejectedCitation ? { rejectedCitation } : {}) });
   const evidence = new Set(handle.evidence);
   const received = new Set<string>();
   const deliveries = handle.deliveries, earlier = replaced(deliveries);
@@ -125,14 +126,15 @@ export function validateAssessmentEvidence(handle: ProductionHandle, inquiry: Qu
   }
   if (edits.size) throw new InvalidContribution('Replace citations only on reviewed or reselected items or grounds');
 
+  const localKeys = new Map(owners.map(owner => [owner.id, owner.key]));
   const checking = new Set<string>(), checked = new Set<string>();
   const check = (id: string, source: Attribution) => {
     if (checked.has(id)) return;
     if (checking.has(id)) throw new InvalidContribution('Circular local citations cannot supply evidence');
     checking.add(id);
-    const missing = (reason: string) => {
+    const missing = (reason: string, rejectedCitation?: RejectedCitation) => {
       if ('item' in source.target) withheld.set(id, reason);
-      gap(reason);
+      gap(reason, rejectedCitation);
     };
     for (const record of source.evidence) if (!evidence.has(record)) missing('Reacquire cited program evidence');
     for (const citation of source.support) {
@@ -141,7 +143,11 @@ export function validateAssessmentEvidence(handle: ProductionHandle, inquiry: Qu
         check(ref, local);
         if (!submitted.has(ref)) withheld.set(id, 'Requires an unpublished reaffirmation');
       } else if (!received.has(ref)) {
-        missing('Acquire cited material as eligible evidence in this execution through a supporting entry or member. A direct item lookup or guidance cannot supply support. Otherwise remove the citation from items and grounds and justify the judgment independently.');
+        // A proposed owner has no retained handle. Return its submission-local key.
+        const key = localKeys.get(source.target.investigram);
+        const target = key === undefined ? source.target : { ...source.target, investigram: { local: key } };
+        missing('Acquire cited material as eligible evidence through a supporting entry or member. Otherwise remove only the rejected citation at the indicated target and justify that judgment independently. A direct item lookup or guidance cannot supply support.',
+          { citedItem: citation, target });
       }
     }
     checking.delete(id);

@@ -633,6 +633,21 @@ test('repair supplies reusable handles for an item and its exact entry without e
   codec.close();
 });
 
+test('citation repairs preserve local targets and reuse the exact hosted handles for retained items', () => {
+  const codec = contributionProtocol.codec();
+  const citedItem = { investigram, item: 'source' };
+  const local = { investigram: { local: 'draft' }, declaration: 'grounds' };
+  const reviewed = { investigram: id('investigram', '9'), item: 'claim' };
+  const first = codec.message({ ...input, responses: [{ tool: 'contribution', kind: 'item', value: { citedItem, reviewed } }] });
+  const { value } = (first.responses as { value: { citedItem: unknown; reviewed: unknown } }[])[0]!;
+  const repair = codec.message({ ...input, responses: [{ tool: 'invalid-submission', problem: 'Check citations.',
+    rejectedCitations: [{ citedItem, target: local }, { citedItem, target: reviewed }] }] } as unknown as DialogInput);
+  assert.ok(!JSON.stringify(repair.responses).includes(session));
+  assert.deepEqual((repair.responses as { rejectedCitations: unknown[] }[])[0]!.rejectedCitations,
+    [{ citedItem: value.citedItem, target: local }, { citedItem: value.citedItem, target: value.reviewed }]);
+  codec.close();
+});
+
 test('reverse discovery uses the same scoped Entity handle on both sides of a match', () => {
   const codec = contributionProtocol.codec();
   const value = { target: entity, matches: [{ investigram, item: 'claim', target: entity }] };

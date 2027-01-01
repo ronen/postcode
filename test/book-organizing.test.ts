@@ -67,6 +67,8 @@ test('all maintained Book dialogs teach the discovery scopes and the applicable 
   for (const id of ['global-book-survey', 'local-book-survey', 'organizing-focus', 'node-characterization']) {
     const instructions = dialogInstructions(operations[id]!, 'book', operations);
     for (const scope of scopes) assert.ok(instructions.includes(scope), id + ' needs ' + scope);
+    assert.ok(instructions.includes('entries or members whose purposes include "support"'));
+    assert.ok(instructions.includes('rejectedCitations'));
     if (id.endsWith('book-survey')) {
       assert.match(instructions, /"operation":"functionality","subjectKind":"module"/);
       assert.ok(instructions.includes('subjects:[{kind:"entity",entity:moduleEntityHandle}]'));

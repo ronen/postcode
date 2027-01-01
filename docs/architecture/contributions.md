@@ -453,6 +453,21 @@ member content through each entry and any nested uses. A shared item
 can be read once on that entry. Each reading's grounds and limitations
 still have to reach the investigator.
 
+An optional direct `item` read supplies guidance. The items included
+in a whole `contribution` read also arrive without an entry route.
+Each item's `purposes` reports its own receipt, even when the enclosing
+response includes supporting entries. To cite retained content as
+evidence, acquire the complete item through an eligible entry or member
+whose purposes include `support`. A fixed examination preserves its own
+role. See the [literal data rules](../decisions/evidence-and-guidance.md#literal-data).
+
+For an ineligible item citation, `rejectedCitations` pairs the exact
+`citedItem` with each affected `target`. The target names the item or
+the declaration whose grounds cite it. Proposed owners use submission-local
+keys. Reviewed targets and retained sources use their existing handles.
+This lets the investigator correct a citation while preserving independent
+support on the same claim.
+
 A refusal identifies the missing entry, interpretation or member through
 its exact address. Reading an outer entry with `content: true` supplies
 only its direct items. Acquire each nested entry separately. When an
