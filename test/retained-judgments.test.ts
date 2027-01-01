@@ -1628,6 +1628,23 @@ function endorse(input: DialogInput, entry: ReturnType<typeof interpretedAnswer>
       scope: 'Requests', confirm: [], grounds: grounds.text, limitations: [] }] } } };
 }
 
+test('missing declaration diagnostics keep canonical addresses out of investigator prose', async () => {
+  const state = populated();
+  const entry = { ...state.entry, declaration: 'use' };
+  assert.throws(() => state.ledger.association(entry), error =>
+    error instanceof Error && error.message.includes(entry.investigram));
+  const execution = await peerDialog(state, (input, turn) => {
+    if (turn === 1) return { kind: 'tools', requests: [{ kind: 'entry', entry }] };
+    const refusal = input.responses[0]!;
+    assert.equal(refusal.tool, 'unavailable');
+    assert.match(refusal.limitations.join(' '), /Missing declaration/);
+    assert.ok(!JSON.stringify(refusal).includes(session));
+    return emptyAnswer(input);
+  });
+  assert.equal(execution.outcome.kind, 'accepted');
+  assert.ok(!execution.production.deliveries.some(d => d.kind === 'association'));
+});
+
 test('repair identifies only the ineligible citation on both an item and its declaration grounds', async () => {
   const state = interpretedAnswer(false);
   const { entry, detail, ledger } = state;

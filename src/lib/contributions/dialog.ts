@@ -362,7 +362,8 @@ export async function conductDialog(options: DialogOptions): Promise<DialogExecu
     try { response = acquire(); } catch (error) {
       handle.discard(mark);
       if (error instanceof InvalidAcquisition || error instanceof UnknownReference || error instanceof InvalidContribution) {
-        return { tool: 'unavailable', limitations: [`The request could not be satisfied: ${error.message} This does not establish an empty result.`] };
+        const reason = error instanceof UnknownReference ? error.explanation : error.message;
+        return { tool: 'unavailable', limitations: [`The request could not be satisfied: ${reason} This does not establish an empty result.`] };
       }
       throw error;
     }

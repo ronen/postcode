@@ -554,7 +554,7 @@ export class ContributionLedger {
   productions(): readonly Production[] { return [...this.#productions.values(), ...[...this.#continuing.keys()].map(id => this.production(id))]; }
   invocation(id: InvocationId): Invocation { return this.#invocations.get(id) ?? this.#missing('invocation', id); }
   result(id: QueryResultId): QueryResult { return this.#results.get(id) ?? this.#missing('Query result', id); }
-  #missing(what: string, id: string): never { throw new UnknownReference(`Missing ${what}: ${id}`); }
+  #missing(what: string, id: string): never { throw new UnknownReference(`Missing ${what}`, id); }
 
   /** Accepted displacements of one exact association, in acceptance enumeration order. */
   displacements(address: AssociationAddress): readonly { readonly change: DeclarationAddress; readonly position: number }[] {
@@ -762,7 +762,7 @@ export class ContributionLedger {
     try {
       validated = this.#validatedRequest(parseInquiry(this, input, resolveBook), basis);
     } catch (error) {
-      if (error instanceof UnknownReference) throw new InvalidContribution(error.message);
+      if (error instanceof UnknownReference) throw new InvalidContribution(error.explanation);
       throw error;
     }
     const { owned, domain, contract } = validated;

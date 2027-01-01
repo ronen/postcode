@@ -496,7 +496,12 @@ export interface SubmittedContribution {
 export class InvalidContribution extends Error {}
 export class UnauthorizedContribution extends InvalidContribution {}
 /** A reference to an identity or address this ledger does not retain, or of the wrong kind. */
-export class UnknownReference extends Error {}
+export class UnknownReference extends Error {
+  /** The diagnostic can contain a canonical identity. Only the explanation is dialog text. */
+  constructor(readonly explanation: string, reference?: string) {
+    super(reference === undefined ? explanation : `${explanation}: ${reference}`);
+  }
+}
 /** A malformed acquisition request. Nothing is delivered or recorded for it. */
 export class InvalidAcquisition extends Error {}
 
