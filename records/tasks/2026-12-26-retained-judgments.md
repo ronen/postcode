@@ -47,6 +47,10 @@ seems to me that it would make sense to do them one at a time, so that any chang
 
 First Copilot review is ready
 
+*After Book review round 1, the agent requested a higher cumulative cap for Book checks on the same isolated fixture, derived analysis, instructions and judgments through OpenAI on the ChatGPT plan. Slice 4 had used 157 of 160 requests.*
+
+Raise the slice 4 cap to 256
+
 ## Outcome
 
 ## Verification
