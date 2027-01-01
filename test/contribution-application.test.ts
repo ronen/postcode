@@ -341,6 +341,45 @@ test('cancellation reports already dispatched usage and accepts no late contribu
   assert.equal(opened.session.usage().attempts.length, 1);
 });
 
+test('selected-content Lenses reassess the displaced selection and preserve both answer captures', async t => {
+  const respond: Step = input => {
+    const prior = input.review!.assessment;
+    assert.equal(!!prior, input.request.fresh);
+    if (input.request.operation !== 'functionality') {
+      const selected = input.responses.find(response => response.tool === 'contribution'
+        && response.purposes?.includes('fixed-examination'));
+      assert.ok(selected);
+      assert.match(JSON.stringify(selected), /original module note/);
+    }
+    return { kind: 'submit', contribution: proseContribution(input,
+      input.request.operation === 'functionality' ? (prior ? 'replacement module note' : 'original module note')
+        : input.request.operation + (prior ? ' reassessed' : ' initial')) };
+  };
+  const agent = new ScriptedDialogs(Array.from({ length: 8 }, () => [respond]));
+  const opened = await openApplication(fixture(t), { investigation: { dialogAgent: agent } });
+  assert.equal(opened.status, 'opened');
+  if (opened.status !== 'opened') return;
+  const session = opened.session;
+  t.after(() => session.close());
+  const initial = { kind: 'lens', lens: 'summarize', designation: { kind: 'name', value: 'breaker' } } as const;
+  const original = answer(await session.execute(initial)).projection;
+  const owner = original.alternatives[0]!.designation.investigram;
+  const replaced = answer(await session.execute({ ...initial, fresh: true })).projection;
+  assert.notEqual(replaced.alternatives[0]!.designation.investigram, owner);
+  for (const lens of ['explain', 'decompose', 'examine'] as const) {
+    const request = { kind: 'lens', lens, designation: { kind: 'reference', value: owner } } as const;
+    const first = answer(await session.execute(request)).projection;
+    const next = answer(await session.execute({ ...request, fresh: true })).projection;
+    assert.equal(next.question.result, first.question.result);
+    assert.equal(next.alternatives.length, 1);
+    assert.notDeepEqual(next.alternatives[0]!.designation, first.alternatives[0]!.designation);
+    assert.deepEqual(answer(await session.execute(request)).projection, next);
+    assert.deepEqual(answer(await session.execute({ kind: 'present', target: first.id })).projection, first);
+    assert.equal((await session.book.inquiry(next.question.result)).assessments.length, 2);
+  }
+  assert.equal(agent.inputs.length, 8);
+});
+
 test('failed attempts with different diagnostics preserve identical empty answer identity', async t => {
   const agent = new ScriptedDialogs([[() => ({ kind: 'ended' })],
     [() => ({ kind: 'communication-failure', code: 'timeout', diagnostic: 'Different failure reason.' })],

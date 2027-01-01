@@ -16,12 +16,10 @@ export type InvestigationDomain = 'architecture' | 'book';
 export type BookObjectId = RecordId & { readonly bookObjectId: unique symbol };
 export type BookNodeId = BookObjectId & { readonly bookNodeId: unique symbol };
 export type BookTagId = BookObjectId & { readonly bookTagId: unique symbol };
-export type BookRelationshipId = BookObjectId & { readonly bookRelationshipId: unique symbol };
 export type BookObject =
   | { readonly kind: 'book'; readonly id: BookObjectId; readonly position: number }
   | { readonly kind: 'page-node' | 'account-node'; readonly id: BookNodeId; readonly result: QueryResultId; readonly position: number }
-  | { readonly kind: 'book-tag'; readonly id: BookTagId; readonly position: number }
-  | { readonly kind: 'book-relationship'; readonly id: BookRelationshipId; readonly endpoints: readonly [BookNodeId, BookNodeId]; readonly position: number };
+  | { readonly kind: 'book-tag'; readonly id: BookTagId; readonly position: number };
 export type BookRole = `brief-${string}` | 'description' | 'tag-assignment' | 'relationship' | 'label';
 
 export type EntityId = RecordId & { readonly entityId: unique symbol };
@@ -458,7 +456,6 @@ export interface SubmittedInvestigram {
   readonly bookObjects?: readonly (
     | { readonly key: string; readonly kind: 'book-tag' }
     | { readonly key: string; readonly kind: 'page-node' | 'account-node'; readonly result: QueryResultId | { readonly local: string } }
-    | { readonly key: string; readonly kind: 'book-relationship'; readonly endpoints: readonly [BookObjectId | { readonly local: string }, BookObjectId | { readonly local: string }] }
   )[];
   readonly referents?: readonly SubmittedReferent[];
   readonly items?: readonly {

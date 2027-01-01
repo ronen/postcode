@@ -33,7 +33,7 @@ export function closedContent(owners: readonly Investigram[], limitation: (owner
   }), excluded: [...excluded.values()] };
 }
 
-/** One bounded repair conversation. A successful interim commit consumes all earlier candidates. */
+/** One bounded repair conversation. Successful publication consumes all earlier candidates. */
 export class SubmissionRepairs {
   readonly problems: string[] = [];
   constructor(readonly limit: number) {

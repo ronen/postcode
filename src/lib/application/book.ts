@@ -20,7 +20,7 @@ export interface BookMapProjection {
   readonly kind: 'book-map-projection';
   readonly id: RecordId;
   readonly session: ContributionLedger['session'];
-  readonly method: 'postcode/book-map@3' | 'postcode/book-map@4';
+  readonly method: 'postcode/book-map@4';
   readonly lens: 'book-map';
   readonly subject: 'configured-project';
   readonly parameters: Readonly<Record<string, never>>;
@@ -93,27 +93,21 @@ export function bookAccess(store: ProgramRecordStore, ledger: ContributionLedger
         if (node.kind !== 'page-node') throw new Error('Expected PageNode');
         const assignments = ledger.associations({ kind: 'book-object', object: node.id, role: 'tag-assignment' }, 'current');
         assignments.forEach(entry => entry.declaration.members.forEach(member => { if (member.kind === 'item') tags.add((ledger.item(member.item).body as { tag: BookTagId }).tag); }));
-        return { node: inspect(node.id, false, address => !ledger.maintained || ledger.entryAttribute(address).key !== 'relationship'), assignments: assignments.map(entry => entry.address), answers: ledger.designations(node.result).map(entry => entry.address) };
+        return { node: inspect(node.id, false, address => ledger.entryAttribute(address).key !== 'relationship'), assignments: assignments.map(entry => entry.address), answers: ledger.designations(node.result).map(entry => entry.address) };
       });
-      const relationships = ledger.maintained ? pageNodes.flatMap(node =>
+      const relationships = pageNodes.flatMap(node =>
         ledger.associations({ kind: 'book-object', object: node.id, role: 'relationship' }, 'current').flatMap(({ address }) => {
           const link = relationship(ledger, address);
           if (!pageIds.has(link.broader) || !pageIds.has(link.narrower)) return [];
           link.perspectives.forEach(entry => tags.add(entry.tag));
           return [inspect(node.id, false, candidate => canonical(candidate) === canonical(address))];
-        })) : objects.filter(object => object.kind === 'book-relationship' && object.endpoints.every(endpoint => pageIds.has(endpoint)))
-        .map(object => {
-          for (const entry of ledger.associations({ kind: 'book-object', object: object.id, role: 'relationship' }, 'current')) {
-            for (const member of entry.declaration.members) if (member.kind === 'item') (ledger.item(member.item).body as { perspectives: readonly { tag: BookTagId }[] }).perspectives.forEach(entry => tags.add(entry.tag));
-          }
-          return inspect(object.id);
-        });
+        }));
       const referencedTags = objects.filter(object => object.kind === 'book-tag' && tags.has(object.id)).map(object => {
         const tag = inspect(object.id);
         const hasCurrentDefinition = tag.associations.some(({ declaration }) => declaration.target.kind === 'book-object' && declaration.target.role === 'description');
         return { ...tag, hasCurrentDefinition };
       });
-      const payload = { kind: 'book-map-projection' as const, session: ledger.session, method: ledger.maintained ? 'postcode/book-map@4' as const : 'postcode/book-map@3' as const, lens: 'book-map' as const,
+      const payload = { kind: 'book-map-projection' as const, session: ledger.session, method: 'postcode/book-map@4' as const, lens: 'book-map' as const,
         subject: 'configured-project' as const, parameters: {}, pages, tags: referencedTags, relationships,
         coverage: { complete: true as const, population: 'all-page-nodes' as const, omitted: ['AccountNodes and relationships involving them; tags unused by included assignments and relationship perspectives. No omitted path is interpreted as an edge.'] } };
       const captured = ledger.capture({ ...payload, id: recordId(ledger.session, 'book-map-projection', [payload]) });

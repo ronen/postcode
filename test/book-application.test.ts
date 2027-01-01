@@ -3,7 +3,14 @@ import path from 'node:path';
 import test from 'node:test';
 import { openApplication, SessionClosed } from '../src/lib/application/index.js';
 import type { InvocationRequest } from '../src/lib/application/index.js';
-import { applicationCatalog } from '../src/lib/application/catalog.js';
+import { applicationCatalog, captureApplicationCatalog } from '../src/lib/application/catalog.js';
+
+for (const name of ['global-book-survey', 'local-book-survey'] as const) {
+  test(`application assembly protects the ` + name + ` route`, () => {
+    const operations = { ...applicationCatalog.operations, [name]: { ...applicationCatalog.operations[name]!, resultContracts: [null] } };
+    assert.throws(() => captureApplicationCatalog({ ...applicationCatalog, operations }), /survey contract/);
+  });
+}
 
 /** A prospective human-facing binding; registration and inspection must not execute it. */
 const catalog = { ...applicationCatalog, operations: { ...applicationCatalog.operations,
@@ -37,7 +44,7 @@ test('direct application book access registers without inference and exposes exa
     const second = await session.book.registerPage(question('interactions'));
     assert.ok(second.kind === 'page-node');
     assert.equal('establishRelationship' in session.book, false);
-    await assert.rejects(session.book.discover({ kind: 'relationships', endpoint: second.id, other: first.id }), /one endpoint/);
+    await assert.rejects(session.book.discover({ kind: 'relationships', endpoint: second.id, other: first.id } as never), /one endpoint/);
     assert.deepEqual((await session.book.discover({ kind: 'relationships', endpoint: second.id })).entries, []);
     const current = await session.book.map();
     assert.equal(current.pages.length, 2); assert.equal(current.relationships.length, 0);

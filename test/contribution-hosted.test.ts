@@ -405,34 +405,30 @@ test('real retained export bodies supply usable handles and copy back without ch
   ledger.abandon(production, 'Offline wire regression completed.');
 });
 
-test('book registration, discovery, receipts and typed bodies translate exact references while preserving literal keys and prose', () => {
+test('book registration, discovery and typed bodies translate exact references while preserving literal keys and prose', () => {
   const codec = contributionProtocol.codec();
-  const page = id('book-node', '3'), tag = id('book-tag', '4'), relationship = id('book-relationship', '5');
-  const receipt = { position: 4, productions: [{ production: input.attempt, investigrams: { key: investigram }, entities: { subject: entity }, bookObjects: { tag, page, relationship } }] };
+  const page = id('book-node', '3'), tag = id('book-tag', '4');
   const values = [
     { kind: 'page-node', id: page, result, position: 2 },
-    { kind: 'book-relationship', id: relationship, endpoints: [page, id('book-node', '6')], position: 3 },
+    { kind: 'account-node', id: id('book-node', '6'), result, position: 3 },
     { key: 'assignment', type: 'book-tag-assignment', body: { tag, definitions: [{ investigram, declaration: 'meaning' }] } },
     { key: 'edge', type: 'book-relationship-assertion', body: { type: 'broader-than', broader: page, narrower: id('book-node', '6'), perspectives: [{ tag, definitions: [{ investigram, declaration: 'meaning' }] }], grounds: literal } },
   ];
   const message = codec.message({ ...input, responses: [
-    { tool: 'accepted-submission', acceptance: receipt as never },
     { tool: 'contribution', kind: 'discovery', value: { entries: [{ identity: result, question: { kind: 'invocation', id: input.request.invocation, result } }], next: id('continuation', '7'), population: id('population', '8') } },
     { tool: 'contribution', kind: 'book-object', value: values },
   ] });
   const responses = message.responses as any[];
-  const encoded = responses[2].value;
-  assert.notEqual(encoded[0].id, page); assert.equal(encoded[0].id, responses[0].acceptance.productions[0].bookObjects.page);
-  assert.notEqual(responses[0].acceptance.productions[0].investigrams.key, investigram);
-  assert.notEqual(responses[1].value.entries[0].question.id, input.request.invocation);
+  const encoded = responses[1].value;
+  assert.notEqual(encoded[0].id, page);
+  assert.notEqual(responses[0].value.entries[0].question.id, input.request.invocation);
   assert.equal(encoded[3].body.grounds, literal);
-  assert.equal(encoded[3].body.perspectives[0].definitions[0].investigram, responses[0].acceptance.productions[0].investigrams.key);
-  assert.deepEqual(codec.tools({ requests: [{ kind: 'discovery', scope: { kind: 'relationships', endpoint: encoded[0].id, other: encoded[1].endpoints[1] }, continuation: responses[1].value.next }] }),
-    { kind: 'tools', requests: [{ kind: 'discovery', scope: { kind: 'relationships', endpoint: page, other: id('book-node', '6') }, continuation: id('continuation', '7') }] });
-  const contribution = { investigrams: [{ key: 'literal-key', qualification: { limitations: [literal] }, bookObjects: [{ key: 'new', kind: 'account-node', result: responses[1].value.entries[0].identity }], items: encoded.slice(2) }] };
-  const decoded = codec.submission({ ...contribution, continue: true }, false);
+  assert.equal(encoded[3].body.perspectives[0].definitions[0].investigram, encoded[2].body.definitions[0].investigram);
+  assert.deepEqual(codec.tools({ requests: [{ kind: 'discovery', scope: { kind: 'relationships', endpoint: encoded[0].id }, continuation: responses[0].value.next }] }),
+    { kind: 'tools', requests: [{ kind: 'discovery', scope: { kind: 'relationships', endpoint: page }, continuation: id('continuation', '7') }] });
+  const contribution = { investigrams: [{ key: 'literal-key', qualification: { limitations: [literal] }, bookObjects: [{ key: 'new', kind: 'account-node', result: responses[0].value.entries[0].identity }], items: encoded.slice(2) }] };
+  const decoded = codec.submission(contribution, false);
   assert.equal(decoded.kind, 'submit'); if (decoded.kind !== 'submit') return;
-  assert.equal(decoded.intermediate, true);
   assert.deepEqual(decoded.contribution, { investigrams: [{ ...contribution.investigrams[0], bookObjects: [{ key: 'new', kind: 'account-node', result }], items: values.slice(2) }] });
   codec.close();
 });

@@ -105,7 +105,7 @@ for (const name of ['global-book-survey', 'local-book-survey']) {
       assert.equal(ledger.designations(result).length, 0);
     }
     assert.throws(() => ledger.accept([{ production: organizer, contribution: { investigrams: [] } }], { intermediate: true }), /final publication/);
-    assert.throws(() => ledger.establishRelationship([page.id, page.id]), /unavailable/);
+    assert.equal('establishRelationship' in ledger, false);
     assert.ok(ledger.result(architecture));
   });
 }

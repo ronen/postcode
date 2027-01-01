@@ -19,9 +19,12 @@ test('book trial presentation preserves alternatives, grounds and qualifications
   const node = (id: string) => ({ identity: { id, result: `result-${id}` }, inquiry: { request: { operation: 'context', subjects: [{ role: null, subject: { kind: 'scope', scope: 'configured-project' } }], parameters: { perspective: 'State <unsafe>' } } }, associations: [], support });
   const map = { id: 'map', pages: [{ node: node('one'), answers: [], assignments: [] }, { node: node('two'), answers: ['stub-answer'], assignments: [] }],
     tags: [{ identity: { id: 'tag' }, associations: [use('name-a', 'description'), use('name-b', 'description')], support }],
-    relationships: [{ identity: { id: 'edge' }, associations: [use('edge', 'relationship')], support }],
+    relationships: [{ identity: { id: 'one' }, associations: [use('edge', 'relationship')], support }],
     coverage: { omitted: ['Account paths omitted without inferred connections.'] } };
   const rendered = view.map(map, { repertoire: [{ operation: 'context', implementation: 'stub' }], stubAnswerResults: ['result-two'] });
+  assert.equal(rendered.names.get('one'), 'Page 1');
+  assert.match(rendered.html, /Page 1 is broader than Page 2/);
+  assert.match(rendered.html, /Relationship 1/);
   const html = view.document('Controlled <map>', [rendered.html]);
   for (const expected of ['Tag &lt;script&gt;', 'Description &lt;unsafe&gt;', 'Relationship grounds &lt;unsafe&gt;', 'Declaration grounds &lt;unsafe&gt;', 'Qualification &lt;limit&gt;\\u001b', 'Withdrawal grounds &lt;unsafe&gt;', 'name-a', 'name-b', 'require reconsideration', 'Prospective question', 'STUB answer available', 'Account paths omitted']) assert.ok(html.includes(expected), expected);
   const label = use('remaining-label', 'label');

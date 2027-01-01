@@ -71,8 +71,8 @@ test('maintenance is captured for the entire Session and registration binds answ
   const { ledger, result } = setup();
   const { maintenance: _, ...legacy } = survey;
   assert.throws(() => captureInvestigations({ ...investigations, other: { ...legacy, id: 'other' } }), /Incompatible/);
-  assert.throws(() => captureInvestigations({ survey: { ...survey, firstAnswer: 'required' } }), /Incompatible/);
-  assert.throws(() => captureInvestigations({ survey: { ...survey, outputs: ['survey'] } }), /Incompatible/);
+  assert.throws(() => captureInvestigations({ survey: { ...survey, firstAnswer: 'required' } as never }), /Incompatible/);
+  assert.throws(() => captureInvestigations({ survey: { ...survey, outputs: ['survey'] } as never }), /Incompatible/);
   assert.throws(() => ledger.invoke(request('uncaptured')), UnauthorizedContribution);
   assert.throws(() => ledger.registerPage(request('survey')), UnauthorizedContribution);
   assert.equal(ledger.invoke(request('survey')).result.id, result);

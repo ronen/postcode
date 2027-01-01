@@ -48,11 +48,11 @@ const descriptionsAndAssignments: readonly ContentTypeContract[] = [
       return { body: tagSelection(body, resolve), entities: [], content: [], components: [] };
     } },
 ];
-function linkContract(whole: boolean): ContentTypeContract {
-  return { type: 'book-relationship-assertion', method: whole ? 'postcode/book-relationship-assertion@3' : 'postcode/book-relationship-assertion@2', domain: 'book',
+function linkContract(): ContentTypeContract {
+  return { type: 'book-relationship-assertion', method: 'postcode/book-relationship-assertion@3', domain: 'book',
     meaning: 'A complete broader-than assertion: direction, perspectives and grounds revised as one unit.',
     accept(body, resolve) {
-      const value = record(body, ['type', 'broader', 'narrower', 'perspectives', 'grounds', ...(whole ? ['description', 'label'] : [])], 'relationship assertion');
+      const value = record(body, ['type', 'broader', 'narrower', 'perspectives', 'grounds', 'description', 'label'], 'relationship assertion');
       const broader = resolve.bookObject(value.broader), narrower = resolve.bookObject(value.narrower);
       if (value.type !== 'broader-than' || !['page-node', 'account-node'].includes(broader.kind) || !['page-node', 'account-node'].includes(narrower.kind) || broader.id === narrower.id) throw new InvalidContribution('A broader-than assertion requires two distinct nodes');
       const perspectives = list(value.perspectives, 'perspective').map(reference => tagSelection(reference, resolve));
@@ -64,5 +64,4 @@ function linkContract(whole: boolean): ContentTypeContract {
     } };
 }
 
-export const bookContentContracts = [...descriptionsAndAssignments, linkContract(false)];
-export const maintainedBookContent = [...descriptionsAndAssignments, linkContract(true)];
+export const bookContentContracts = [...descriptionsAndAssignments, linkContract()];

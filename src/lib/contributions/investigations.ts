@@ -20,16 +20,11 @@ export interface InvestigationContract {
   };
   /** Controlled composition fixture only. No production operation opts in. */
   readonly placementAdvice?: true;
-  readonly firstAnswer?: 'required';
-  /** Restricts this producer's additions and displacements of result designations. */
-  readonly answerDesignationScope?: 'own-inquiry';
-  readonly parameters: Readonly<Record<string, { readonly meaning: string; readonly kind?: 'page-answers'; readonly choices?: readonly string[] }>>;
+  readonly parameters: Readonly<Record<string, { readonly meaning: string; readonly choices?: readonly string[] }>>;
   readonly resultContracts: readonly (string | null)[];
   readonly authority?: 'book-organizer' | 'book-account';
   /** Account inquiries the organizer may register, including bundled establishment. */
   readonly registrations?: readonly string[];
-  /** Explicit contracts whose outputs this producer may supply without executing their inquiries. */
-  readonly outputs?: readonly string[];
   readonly destinations?: readonly string[];
 }
 export type InvestigationCatalog = Readonly<Record<string, InvestigationContract>>;
@@ -38,15 +33,14 @@ export function captureInvestigations(catalog: InvestigationCatalog): Investigat
   const captured = freezeOwned(structuredClone(catalog));
   const maintained = Object.values(captured).some(entry => entry.maintenance !== undefined);
   for (const [id, entry] of Object.entries(captured)) {
-    if (maintained && (!entry.maintenance || !['required', 'may-be-empty'].includes(entry.maintenance.answers)
-      || typeof entry.maintenance.dynamic !== 'boolean' || entry.firstAnswer || entry.outputs?.length
+    if ('answerDesignationScope' in entry || 'firstAnswer' in entry || 'outputs' in entry || maintained && (!entry.maintenance || !['required', 'may-be-empty'].includes(entry.maintenance.answers)
+      || typeof entry.maintenance.dynamic !== 'boolean'
       || entry.id.startsWith('method/'))) throw new Error('Incompatible maintenance contracts or supplied-answer permissions');
     if (id !== entry.id || !id || !['human-facing', 'agent-facing'].includes(entry.audience)
       || !['architecture', 'book', 'subjects'].includes(entry.domain)
       || !['none', 'one', 'unordered-nonempty'].includes(entry.cardinality) || (entry.cardinality === 'none') !== (entry.subjects.length === 0)
       || entry.cardinality === 'none' && (entry.domain === 'subjects' || entry.identity !== 'explicit')
-      || entry.identity !== undefined && entry.identity !== 'explicit' || entry.firstAnswer !== undefined && entry.firstAnswer !== 'required'
-      || entry.answerDesignationScope !== undefined && entry.answerDesignationScope !== 'own-inquiry'
+      || entry.identity !== undefined && entry.identity !== 'explicit'
       || entry.subjects.some(kind => !['entity', 'module', 'scope', 'content', 'designation', 'investigram', 'book-object', 'book-node'].includes(kind))
       || !entry.resultContracts.length) throw new Error('Invalid investigation contract');
     if (entry.placementAdvice !== undefined && (!maintained || entry.placementAdvice !== true
@@ -59,20 +53,17 @@ export function captureInvestigations(catalog: InvestigationCatalog): Investigat
         || parameter.choices.some(choice => typeof choice !== 'string' || !choice.trim()))) throw new Error('Invalid investigation parameter guidance');
     }
     for (const destination of entry.destinations ?? []) if (entry.authority !== 'book-organizer' || captured[destination]?.audience !== 'human-facing') throw new Error('Invalid organizer destination repertoire');
-    for (const parameter of Object.values(entry.parameters)) if (parameter.kind !== undefined) throw new Error('Unsupported parameter kind');
-    for (const names of [entry.registrations, entry.outputs]) {
-      if (names === undefined) continue;
+    for (const parameter of Object.values(entry.parameters)) if ('kind' in parameter) throw new Error('Unsupported parameter kind');
+    if (entry.registrations !== undefined) {
+      const names = entry.registrations;
       if (!Array.isArray(names) || new Set(names).size !== names.length) throw new Error('Invalid account permission list');
       for (const name of names) {
         const contract = typeof name === 'string' && Object.hasOwn(captured, name) ? captured[name] : undefined;
-        if (maintained && entry.id === 'node-characterization' && entry.domain === 'book' && names === entry.registrations
+        if (maintained && entry.id === 'node-characterization' && entry.domain === 'book'
           && contract?.id === 'local-book-survey' && contract.authority === 'book-organizer' && contract.subjects.includes('book-node')) continue;
         if (entry.authority !== 'book-organizer' || contract?.audience !== 'agent-facing' || contract.authority !== 'book-account'
           || contract.domain === 'subjects') throw new Error('Account permissions require a fixed-domain agent-facing book-account contract');
       }
-    }
-    for (const name of entry.outputs ?? []) {
-      if (captured[name]!.domain !== entry.domain) throw new Error('Output contracts must share the producing Domain');
     }
   }
   return captured;

@@ -172,7 +172,7 @@ for (const branch of ['logging', 'recovery', 'definition', 'direct', 'advice', '
   const family: SubmittedInvestigram = { key: 'work', qualification: caveat, bookObjects: [{ key: 'isolation', kind: 'book-tag' }],
     referents: [{ kind: 'book-object', object: { local: 'isolation' } }],
     items: [{ key: 'brief', type: 'prose', body: { text: 'Group accounts of isolated state.' } },
-      { key: 'answer', type: 'organizing-focus', body: { title: 'Isolation', brief: 'Group accounts of isolated state.', summary: 'Guide readers to state boundaries.',
+      { key: 'answer', type: 'organizing-focus', body: { title: 'Isolation', summary: 'Guide readers to state boundaries.',
         decisions: ['Identify isolation'], grounds: ['The project separates state.'], alternatives: ['Group by file.'], uncertainties: ['Runtime isolation'] } },
       { key: 'definition', type: 'book-description', body: { name: 'Isolation', description: 'State kept private to a component.' } }],
     declarations: [{ key: 'brief', operation: 'add', target: { kind: 'book-object', object: brief.informand as typeof page.id, role: brief.key as BookRole },
@@ -205,7 +205,7 @@ for (const branch of ['logging', 'recovery', 'definition', 'direct', 'advice', '
         open: () => ({ close() {}, async exchange(input): Promise<DialogReply> {
           if (input.review) return { kind: 'tools', requests: [
             { kind: 'support-discovery', scope: { kind: 'nodes-by-tag', tag: target.object } },
-            { kind: 'support-discovery', scope: { kind: 'relationships', endpoint: page.id, other: null } },
+            { kind: 'support-discovery', scope: { kind: 'relationships', endpoint: page.id } },
             { kind: 'assessment', target: a0 },
           ] };
           for (const response of input.responses.slice(0, 2)) {
@@ -585,7 +585,7 @@ test('full review capacity across a growing tag family, accumulating objections 
     const tags = Array.from({ length: size - count }, (_, i) => 'tag' + (i + count));
     const work: SubmittedInvestigram = { key: 'work', qualification: caveat,
       bookObjects: tags.map(key => ({ kind: 'book-tag', key })),
-      items: [{ key: 'answer', type: 'organizing-focus', body: { title: 'Isolation', brief: 'Counter state',
+      items: [{ key: 'answer', type: 'organizing-focus', body: { title: 'Isolation',
         summary: 'Find private state.', decisions: ['Separate lifetimes'], grounds: [reason], alternatives: ['Group by file'], uncertainties: ['Restarts'] } },
         { key: 'brief', type: 'prose', body: { text: 'Counter state' } },
         ...tags.map(key => ({ key, type: 'book-description', body: { name: key, description: 'Lifetime of ' + key + '. ' + 'x'.repeat(padding) + decisive } }))],
@@ -705,7 +705,7 @@ test('whole links project by owning endpoint and only accepted placement changes
   const before = access.discover(inbound, { limit: 1 });
   assert.deepEqual(before.placementCoverage!.unassessed, [storage.id]);
   assert.ok(before.next);
-  assert.throws(() => access.discover({ ...inbound, other: storage.id }), InvalidAcquisition);
+  assert.throws(() => access.discover({ ...inbound, other: storage.id } as never), InvalidAcquisition);
   assert.ok(access.inspect(storage.id).maintenance!.every(value => value.inquiry === owner && value.assessment === null));
   const history = (result: typeof owner) => ledger.advisoryHistory(result, 'book').entries;
   const target = { kind: 'book-object', object: storage.id, role: 'relationship' } as const;

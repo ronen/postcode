@@ -9,7 +9,7 @@ export function answerSupportIdentity(session: SessionId, support: AnswerSupport
   const ref = (id: RecordId) => identityReference(session, id);
   const address = <T extends { readonly investigram: InvestigramId }>(value: T) => ({ ...value, investigram: ref(value.investigram) });
   const standing = (value: Standing | null) => value && ({ ...value, displacedBy: value.displacedBy.map(address) });
-  const scope = (value: import('./discovery.js').DiscoveryScope) => value.kind === 'relationships' ? { ...value, endpoint: ref(value.endpoint), other: value.other && ref(value.other) }
+  const scope = (value: import('./discovery.js').DiscoveryScope) => value.kind === 'relationships' ? { ...value, endpoint: ref(value.endpoint) }
     : value.kind === 'family-tags' ? { ...value, focus: ref(value.focus) }
     : value.kind === 'nodes-by-tag' ? { ...value, tag: ref(value.tag) } : value;
   const event = (value: import('./discovery.js').RegistrationEvent) => ({ ...value, address: { registration: ref(value.address.registration) }, production: value.production && ref(value.production),

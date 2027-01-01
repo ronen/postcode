@@ -18,7 +18,7 @@ export const contributionWireProtocol = 'postcode/contribution-dialog-wire@31';
  * descriptions are never searched or substituted, even when they contain an identity.
  */
 const referenceKeys = new Set(['session', 'informand', 'owner', 'from', 'introducedBy', 'entity', 'investigram', 'production', 'result', 'invocation', 'attempt', 'record', 'moduleRecord', 'target', 'referent', 'claim',
-  'referents', 'evidence', 'contexts', 'exports', 'subject', 'cursor', 'object', 'endpoint', 'other', 'endpoints', 'tag', 'identity', 'population', 'next', 'continuation', 'registration',
+  'referents', 'evidence', 'contexts', 'exports', 'subject', 'cursor', 'object', 'endpoint', 'tag', 'identity', 'population', 'next', 'continuation', 'registration',
   'inquiry', 'maintainer', 'recipient', 'assessment', 'previous', 'evaluation', 'advisory', 'report', 'after', 'focus',
   'unassessed', 'broader', 'narrower', 'broaderAssessment', 'narrowerAssessment', 'applicable', 'current', 'path']);
 const depthLimit = 64;
@@ -34,15 +34,8 @@ function translate(value: unknown, key: string, path: string, map: (value: strin
     const { origin, ...rest } = value;
     return { ...translate(rest, key, path, map, special, direction, depth + 1) as object, origin: map(origin, path + '.origin') };
   }
-  if ('production' in value && 'investigrams' in value && 'entities' in value && 'bookObjects' in value) {
-    const { investigrams, entities, bookObjects, inquiries, attributes, ...rest } = value as Record<string, unknown>;
-    const receipt = (entries: unknown, field: string) => entries && typeof entries === 'object' && !Array.isArray(entries)
-      ? Object.fromEntries(Object.entries(entries).map(([name, reference]) => [name, typeof reference === 'string' ? map(reference, `${path}.${field}.${name}`) : reference])) : entries;
-    return { ...translate(rest, key, path, map, special, direction, depth + 1) as object,
-      ...(attributes ? { attributes } : {}), investigrams: receipt(investigrams, 'investigrams'), entities: receipt(entities, 'entities'), bookObjects: receipt(bookObjects, 'bookObjects'), ...(inquiries ? { inquiries: receipt(inquiries, 'inquiries') } : {}) };
-  }
   if ('id' in value && ('contentOmitted' in value || 'inquiry' in value || 'citations' in value || 'recipient' in value ||
-      'kind' in value && ['invocation', 'query-result', 'page-node', 'account-node', 'book-tag', 'book-relationship'].includes(String(value.kind)))) {
+      'kind' in value && ['invocation', 'query-result', 'page-node', 'account-node', 'book-tag'].includes(String(value.kind)))) {
     const { id, ...rest } = value;
     return { ...translate(rest, key, path, map, special, direction, depth + 1) as object, id: typeof id === 'string' ? map(id, `${path}.id`) : id };
   }
@@ -128,8 +121,7 @@ function functionsForDomain(domain: DialogInput['domain'], maintained = false): 
     ...(maintained ? domain === 'book' ? { bookObjects: { type: 'array', items: { type: 'object',
       additionalProperties: false, required: ['key', 'kind'], properties: { key: { type: 'string' }, kind: { const: 'book-tag' } } } } } : {} : {
     bookObjects: { type: 'array', items: { type: 'object', required: ['key', 'kind'], properties: {
-      key: { type: 'string' }, kind: { type: 'string', enum: ['page-node', 'account-node', 'book-tag', 'book-relationship'] }, result: reference,
-      endpoints: { type: 'array', items: reference, minItems: 2, maxItems: 2 } } } } }),
+      key: { type: 'string' }, kind: { type: 'string', enum: ['page-node', 'account-node', 'book-tag' ] }, result: reference } } } }),
     ...(domain === 'architecture' ? { entities: { type: 'array', items: { type: 'object', additionalProperties: false, required: ['key', 'entityKind'], properties: { key: { type: 'string' }, entityKind: { type: 'string' } } } } } : {}),
     attributes: { type: 'array', items: attribute },
     referents: { type: 'array', items: referent },
@@ -192,9 +184,6 @@ function functionsForDomain(domain: DialogInput['domain'], maintained = false): 
     { type: 'function', name: 'submit_contribution', strict: false,
       description: 'Submit the complete contribution for atomic validation, in the shapes the instructions give. Copy supplied handles exactly; refer to content of this same submission with { investigram: { local: <key> }, item | declaration }. A rejected submission can be returned for bounded repair. Correct every proposed declaration and satisfy each designated result contract. Schema conformance establishes neither valid references nor truth.',
       parameters: { type: 'object', additionalProperties: false, required: maintained ? ['investigrams', 'assessment'] : ['investigrams'], properties: {
-        ...(!maintained ? {
-        continue: { type: 'boolean', description: 'Only an organizing investigation may set true to retain this atomic submission and continue the same conversation. Omit or set false for the final submission.' },
-        inquiries: { type: 'array', items: { type: 'object', required: ['key', 'request'], properties: { key: { type: 'string' }, request: inquiry } } } } : {}),
         investigrams: { type: 'array', description: maintained ? 'One final publication by the maintaining inquiry. Supply an empty array for confirmation alone.' : contributionSubmissionGuidance, items: investigram },
         ...(maintained ? { assessment, advice: { type: 'array', items: { ...advice, properties: { ...advice.properties, tag: reference } } } } : {}),
         report: { type: 'object', additionalProperties: false, properties: { inability: { type: 'string' }, answer: { type: 'array', description: reportAnswerGuidance,
@@ -284,9 +273,7 @@ export const contributionProtocol: WireProtocol<DialogInput, DialogReply> = {
       // An unparseable submission is still a submission: validation rejects it and bounded repair applies.
       submission: (args, malformed) => {
         if (malformed || !args || typeof args !== 'object' || Array.isArray(args)) return { kind: 'submit', contribution: null };
-        const { continue: intermediate, ...contribution } = args as Record<string, unknown>;
-        if (intermediate !== undefined && typeof intermediate !== 'boolean') return { kind: 'submit', contribution: null };
-        return { kind: 'submit', ...(intermediate === undefined ? {} : { intermediate }), contribution: decode(contribution, '$') };
+        return { kind: 'submit', contribution: decode(args, '$') };
       },
       audit: () => references.audit(), close: () => { pages = undefined; references.close(); },
     };

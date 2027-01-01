@@ -16,17 +16,14 @@ import { bookAccountOperations, bookAccountResults } from './book-accounts.js';
 export interface ContributionOperation extends Omit<DialogOperation, 'contract'> {
   readonly audience: InvestigationAudience;
   readonly domain: InvestigationDomain | 'subjects';
-  readonly subject: 'module' | 'selected-content' | 'project' | 'architecture-set' | 'book-set' | 'node' | 'page' | 'none';
+  readonly subject: 'module' | 'selected-content' | 'project' | 'architecture-set' | 'book-set' | 'node' | 'none';
   readonly identity?: InvestigationContract['identity'];
   readonly maintenance?: InvestigationContract['maintenance'];
   readonly placementAdvice?: true;
-  readonly firstAnswer?: InvestigationContract['firstAnswer'];
-  readonly answerDesignationScope?: InvestigationContract['answerDesignationScope'];
   readonly parameters?: InvestigationContract['parameters'];
   readonly resultContracts?: InvestigationContract['resultContracts'];
   readonly authority?: InvestigationContract['authority'];
   readonly registrations?: readonly string[];
-  readonly outputs?: readonly string[];
   readonly destinations?: readonly string[];
   /** Independent of registration, destination selection and output authority. */
   readonly evaluations?: readonly string[];
@@ -35,18 +32,20 @@ export interface ContributionOperation extends Omit<DialogOperation, 'contract'>
   readonly implementation?: 'dialog' | 'stub';
 }
 export function operationContracts(operations: ContributionOperationCatalog): InvestigationCatalog {
+  for (const operation of Object.values(operations)) {
+    if ('answerDesignationScope' in operation || 'outputs' in operation || 'firstAnswer' in operation) throw new Error('Incompatible supplied-answer permissions');
+  }
   return Object.fromEntries(Object.values(operations).map(operation => [operation.id, {
     id: operation.id, audience: operation.audience, domain: operation.domain,
     ...(operation.placementAdvice ? { placementAdvice: true as const } : {}),
     ...(operation.maintenance ? { maintenance: operation.maintenance } : {}),
-    ...(operation.identity ? { identity: operation.identity } : {}), ...(operation.firstAnswer ? { firstAnswer: operation.firstAnswer } : {}),
-    ...(operation.answerDesignationScope ? { answerDesignationScope: operation.answerDesignationScope } : {}),
+    ...(operation.identity ? { identity: operation.identity } : {}),
     subjects: operation.subject === 'none' ? [] : operation.subject === 'module' ? ['module'] : operation.subject === 'project' ? ['scope']
-      : operation.subject === 'architecture-set' ? ['entity', 'scope'] : operation.subject === 'node' ? ['book-node'] : ['book-set', 'page'].includes(operation.subject) ? ['book-object'] : ['content', 'designation', 'investigram'],
+      : operation.subject === 'architecture-set' ? ['entity', 'scope'] : operation.subject === 'node' ? ['book-node'] : operation.subject === 'book-set' ? ['book-object'] : ['content', 'designation', 'investigram'],
     cardinality: operation.subject === 'none' ? 'none' : operation.subject.endsWith('-set') ? 'unordered-nonempty' : 'one',
     parameters: operation.parameters ?? {}, resultContracts: operation.resultContracts ?? [null, stateDiagramContract.id],
     ...(operation.registrations ? { registrations: operation.registrations } : {}),
-    ...(operation.authority ? { authority: operation.authority } : {}), ...(operation.outputs ? { outputs: operation.outputs } : {}), ...(operation.destinations ? { destinations: operation.destinations } : {}),
+    ...(operation.authority ? { authority: operation.authority } : {}), ...(operation.destinations ? { destinations: operation.destinations } : {}),
   } satisfies InvestigationContract]));
 }
 export type ContributionOperationCatalog = Readonly<Record<string, ContributionOperation>>;

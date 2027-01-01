@@ -4,16 +4,18 @@ This describes the implemented common contribution mechanism under `src/lib/cont
 
 ## Current integration status
 
-The supported contracts below still allow supplied answers and competing
-standing entries. During the [retained judgments transition](../plans/retained-judgments.md#delivery)
-the host can assemble a separate controlled Session. The ledger captures
-one set of contracts for its lifetime and rejects mixed authority. In
-these trials each registered inquiry maintains its answers. Dynamic
+The [application catalog](../../src/lib/application/catalog.ts) requires a
+maintenance declaration for every investigation. Each Session captures
+its catalog before opening. The [retained judgments plan](../plans/retained-judgments.md#delivery)
+switches all supported operations together. Each registered inquiry
+maintains its own answers concern. A concern has at most one standing
+entry. Competing readings share the same designation, with explicit
+interpretations where their membership or qualifications differ. Dynamic
 Entity attributes bind to their authorized producing inquiry. Native
 attributes bind to per-subject method inquiries at establishment while
 the actual finding and organizing policy keep their separate provenance.
 
-In the controlled Session, organizer registration checks the page's
+During registration the organizer checks the page's
 prerequisites before registering its inquiry. Acceptance refuses interim
 publication. A replacement that names a historical entry must include
 any standing successor, even after a move or several replacements in a
@@ -41,7 +43,7 @@ identifies the separate finding producer on its evaluation basis.
 [Assessment history](../../src/lib/contributions/assessment.ts) retains
 the previous assessment identity, scope, grounds, limitations, changes,
 confirmations, selected entries and supporting assessment receipts.
-In controlled dialogs, review supplies the local items cited by the
+In investigation dialogs, review supplies the local items cited by the
 selected judgments alongside the entries and their original citations.
 The assessment records the applicable sources for each reaffirmed
 item and each entry's grounds. A maintainer can replace either list
@@ -92,7 +94,7 @@ The ledger derives local obligations for missing work, objections,
 active review, changed inventories and lost or revised inputs. They
 propagate to all readers over the remaining eligible edges. The graph
 retains immediate dependencies and a path to each reachable origin.
-The controlled application's inquiry inspection returns this capture
+The application's inquiry inspection returns this capture
 alongside assessments, attempts and report and advisory history. Earlier
 captures keep their original status. No inquiry runs during inspection.
 
@@ -125,7 +127,7 @@ read loses eligibility before dispatch, the host withholds its response
 and retains the work record. Other responses keep their original
 captures. See the [controlled observations](../../records/validation/retained-judgments/status-and-renewal.md).
 
-In the controlled Book trial the application accepts an explicitly
+For [Book organization](book-organization.md) the application accepts an explicitly
 assembled catalog. Global Book Survey can register an organizing brief
 on the Session book and a prospective page. Registration binds the
 focus and characterization respectively. The focus publishes its brief
@@ -134,7 +136,7 @@ brief. Characterization can use the exact tag definition in a placement.
 The [trial history and limits](../../records/validation/retained-judgments/advisory-and-assessment.md)
 distinguish the application call from the separate internal executions.
 
-The controlled characterization can resolve a Local Book Survey for
+Node Characterization can resolve a Local Book Survey for
 a PageNode or AccountNode. Survey identity depends on the node alone.
 The survey can inspect placement and global coverage as guidance while
 the calling characterization and global survey are active. Both surveys
@@ -457,8 +459,8 @@ empty history solely because of that original flag. A dialog has a
 Production and an AttemptReport keyed by its attempt ID.
 A configuration failure can leave a Production with no conversation or
 inference usage. A nested refusal before dispatch creates neither.
-An accepted intermediate publication keeps the prefix of inputs it actually
-received even if its execution later fails.
+An execution can publish one final assessment. Independently registered
+effects retain their own history if the execution later fails.
 
 The Request Evaluation Outcome is the `ApplicationResult` with its
 `WorkReport` in `attribution`. The report records work and the covered
@@ -500,10 +502,9 @@ inventory reads record the current scope even for an empty listing.
 
 The `partialRetention` indicator means the execution supplied no answer
 and retained visible items, either by acceptance or after a submission
-shortfall. An accepted interim submission can designate an answer or
-explicitly return an existing one. Either counts on execution and reuse
-even if the dialog later fails. In that case the report keeps the failure
-and leaves fulfillment unassessed.
+shortfall. A production can publish one complete assessment.
+Independent registrations, reports, advice and separate nested outcomes
+can survive a failure before publication.
 
 Once the caller receives an execution or reuse report, `partial-items`
 can list that production's item addresses in pages of at most 32. The
@@ -514,8 +515,7 @@ if this execution explicitly returned it.
 
 Opening an item, member or excerpt records that delivery under the
 acquiring producer. The owner carries any inability reported with the
-submission that supplied it. An interim publication keeps its own
-limitations even if the final submission reports a different scope.
+submission that supplied it.
 The same attribution applies to the client's retained answer support.
 No source acquisitions transfer between producers.
 A batch captures each read at its own position and computes
@@ -528,9 +528,9 @@ evaluation repertoire. Admission examines the captured bindings, including
 the same public follow-up eligibility used for instructions and execution.
 Only controlled catalogs declare `possiblePrerequisites` for admission.
 There is currently no route that runs a prerequisite investigation.
-Page Situation checks retained coverage without executing Book Survey.
-Book Survey and Page Situation each permit only Architectural Survey as
-a nested target. Architectural Survey has no evaluation targets. A direct
+Both Book surveys permit Architectural Survey, Organizing Focus and
+Node Characterization. A characterization can evaluate Local Book Survey.
+Architectural Survey and Organizing Focus have no evaluation targets. A direct
 account run therefore retains its individual guards, while a nested run
 also draws on the originating request's shared remainder. A future
 executable prerequisite route must supply its possible bindings at admission.
@@ -616,14 +616,12 @@ referents and program record mappings supply no catalogue or value.
 
 The host assigns purposes. A selected item, component in its enclosing
 item, designation or whole contribution is a fixed object of examination.
-Page Situation also receives the exact outer and intermediate entries on
-a route to its selected content. Earlier answers of the same inquiry and
-their membership are historical review. The host fixes those populations
-before startup paging. This includes an ordinary Book Survey retry after
-an interrupted attempt published interim coverage. Page Situation receives
-the survey as support. The review and examination tools check eligibility
-even when a response was too large to deliver. Ordinary acquisitions,
-additional context and invoked option metadata supply support.
+Selected context has the same role. Option metadata and the inquiry's
+own review material provide guidance. Required inputs bind either a fixed
+assessment for examination or a current settled assessment for support.
+The host preserves even an assessed empty value. It blocks execution
+when a required current input is unsettled or cannot be delivered.
+For Book previews and authoritative publication see [Book organization](book-organization.md).
 
 When a selected whole contribution exceeds the response bound, the
 dialog rolls back its deliveries. The unavailable response supplies
@@ -681,11 +679,14 @@ An Entity record carries identity only: its kind, modality, optional provider-na
 
 A submitted Entity uses a submission-local key. One with a provider-native identity resolves through the combination of provider, identity rule, basis scope and native key; an existing mapping yields the retained Entity and no new identification is required. The same native key under another scope is a different Entity. One without a native identity is always new. Its introducing investigram supplies qualification and may leave it unnamed and without attributes. Common IDs are Session-scoped digests, derived from the scoped native tuple or from the introducing investigram and local key. They never equal a native key and establish no equivalence across Sessions or scopes.
 
-An ordinary inquiry uses its operation, effective subjects, parameters, selected context and result contract for identity. Operations can also declare explicit establishment. Each deliberate creation receives a Session-local Query result, even when two first answers contain identical prose. Internal evaluation can select that result for a fresh invocation. Selection checks the fixed request, and qualified changes to an answer preserve the inquiry.
+An ordinary inquiry uses its operation, effective subjects, parameters, selected context, assessment inputs, option identity and result contract for identity. Operations can also declare explicit establishment. Each deliberate creation receives a Session-local Query result, even when two first answers contain identical prose. Internal evaluation can select that result for a fresh invocation. Selection checks the fixed request, and qualified changes to an answer preserve the inquiry.
 
-Inquiry and book-object keys are scoped to one acceptance pool. Investigram keys must remain unique across accepted submissions from the same production. A continuing production can reuse a local key in a later submission to establish a distinct explicit inquiry. A single producer can supply a submission key to recover the original receipt on exact replay. A transport that retries a submission must reuse its original submission key to recover that receipt.
-
-Within the pool, a book node can name its supporting inquiry by local key, and another inquiry can name that node as a subject. Acceptance resolves these references regardless of declaration order and rejects missing or circular references. It checks each bundled first designation against the new inquiry’s captured result contract and enforces operations that require a first designation. A different producer in the pool can supply the designation. Registration and answer attribution stay with their respective producers, and discovery and registration events become visible when the pool commits. Registered-investigation discovery and exact result inspection continue to identify the question after withdrawal. Inspection reports concluded invocations separately from registration and supplied answers. [Inquiry establishment decision](../decisions/inquiry-establishment-and-answer-acceptance.md#inquiry-identity-and-establishment)
+Register Book inquiries independently before submitting judgments. The
+host establishes a node and its characterization together. A focus can
+introduce tags with submission-local keys. The ledger resolves references
+and validates the entire publication before making those tags visible.
+A producer can supply a submission key to recover the original receipt
+on exact replay. The key cannot be reused for another body.
 
 ## Contributions and declarations
 
@@ -747,8 +748,7 @@ A production records deliveries of exact content items (complete, or as an excer
 The ledger enumerates associations within a scope in acceptance order. That is repeatable for the same retained information and independent of identifiers, but it depends on arrival order and is not a semantic order. Ordering the content of a mechanical answer belongs to the Lens method's own semantic keys.
 
 Each investigram has a publication boundary within its own production.
-The ledger preserves all earlier acquisitions, including those shared
-with previous submissions. A later read, notice or attempted repair
+The ledger preserves all earlier acquisitions. A later read, notice or attempted repair
 cannot enlarge an earlier submission's inputs. Terminal partial retention
 uses the chosen candidate's evidence and delivery cutoff. Only support
 receipts contribute acquisition paths. Historical review and fixed
@@ -767,10 +767,9 @@ population. A current reference in published data starts at publication.
 Both follow the selected judgment's later displacement, producing context
 and membership, even after displacement. The exact selection stays fixed.
 
-- For a concern, follow the other alternatives while they stand. A change
-  reaching an alternative can affect a reader without affecting its siblings.
-  The route retains the selected entry and identifies the alternative in
-  `via`.
+- For a concern, follow the sole standing entry and its selected members.
+  Alternative interpretations within that entry can share material.
+  Changing its membership requires a new designation.
 - For a collection, selecting a member follows that member. A current
   inventory follows the standing population, including omitted members.
   Additions and first removals change that population. An all-history
@@ -819,7 +818,16 @@ A shared stop during repair or during the final validity check also preserves el
 
 The host retains qualified items whose typed references, evidence and support survive together. It excludes items requiring withheld identities or declarations and propagates exclusions through item references and support. Each retained item keeps its owner and production. A partial provider finding belongs to its execution so that a subsequent complete result can establish the provider key. Attempt reporting identifies the chosen submission, its knowledge boundary, retained addresses, exclusions, unapplied declarations and mechanical shortfalls. The producer’s reported inability is recorded separately. The owning production preserves all actual deliveries. Cancellation and Session invalidation end the execution before terminal publication.
 
-Fulfillment has two distinct subjects. An attempt's fulfillment is assessed over the answers that attempt supplied: the designations it declared for its invocation's Query result and any exact existing designations it reported as its answer, which must belong to that result. An earlier answer that still stands does not fulfill a later attempt that neither designated nor returned an answer. Production instructions and the hosted report schema explain that own designations already count, so repeating them in `report.answer` is optional. Explicit report entries name retained owning investigram handles and declaration keys, or submission-local investigram keys and declaration keys; each must be an add or supersede designation of the invocation’s Query result. Invocation and Query-result handles are not investigram references. Reporting an existing designation neither creates a new designation nor changes its standing or reconsideration causes. A withdrawn or superseded designation remains eligible to be returned: that is neither endorsement nor re-adoption. Making its content current again requires a new declaration. Fulfillment alternatives capture their designation standing and exact displacing changes with their operations when assessed; a returned withdrawn designation can fulfill the attempt while the question separately has no current answer. A report-only return may submit an empty `investigrams` array. Each supplied investigram must contribute content, declarations or qualified metadata; qualification alone is insufficient. An optional adequacy judgment may instead be retained as a qualified prose item without a new answer designation. Production instructions and the hosted array description state these alternatives. The Query result as a whole is assessed separately, against every current designation or an explicitly selected alternative, and distinguishes a result that never had a designation from one whose designations were all displaced.
+Attempt fulfillment considers the designations declared for that inquiry
+and any exact answer designations returned through `report.answer`.
+A returned address names its owning investigram and declaration key.
+A historical designation can fulfill a return with its displaced standing.
+Reporting it never restores standing. Current fulfillment separately
+checks the current designation and its interpretations. A producer can
+confirm an unchanged judgment without new investigrams. A report alone
+cannot establish an assessment. Each assessed value requires the applicable
+disposition and support checks. An empty value is meaningful only where
+the contract allows it and the assessment explains it.
 
 ## Deliberate limits at this stage
 
@@ -840,11 +848,11 @@ The representative Lenses below are answered from contributions and visible in t
 | `state-behavior` | One discovered module, by name or reference | The state-behavior operation with the conditional state-behavior result contract | A contribution answer |
 | `follow-up` | One retained contribution, by its exact identity, with the option key as a parameter | The investigation the option proposes, under the option's own result contract | A contribution answer |
 
-Evaluation resolves the request to its invocation and Query result. An ordinary request reports the most recently concluded reusable attempt for that question and compatible producing method. Both accepted attempts and reusable failures count, including a terminal contract shortfall with no eligible items. A later transient failure leaves the previous reusable report available. A failed revision can therefore appear alongside an earlier standing answer. Reuse returns the selected attempt’s diagnostics and retained addresses. A fresh execution can supply a new outcome for the same inquiry. For retry startup, the host looks back to the latest concluded attempt on the inquiry that retained an investigram or produced a reusable outcome. If that attempt retained partial content, startup lists up to 32 visible item references and their total count. A transient failure before submission therefore preserves the previous listing. This applies to explicit fresh executions and ordinary retries after a transient failure. The investigator can acquire these items with their qualifications. Communication failures, configuration failures and shared budget stops are not reusable. An explicit `fresh` request always runs a new producing attempt; it is refused for mechanical Lenses. The investigation Lenses accept it through the application API.
+Evaluation resolves the request to its invocation and Query result. An ordinary request reports the most recently concluded reusable attempt for that question and compatible producing method. Both accepted attempts and reusable failures count, including a terminal contract shortfall with no eligible items. A later transient failure leaves the previous reusable report available. A failed revision can therefore appear alongside an earlier standing answer. Reuse returns the selected attempt’s diagnostics and retained addresses. A fresh execution can supply a new outcome for the same inquiry. For retry startup, the host looks back to the latest concluded attempt on the inquiry that retained an investigram or produced a reusable outcome. If that attempt retained partial content, startup lists up to 32 visible item references and their total count. A transient failure before submission therefore preserves the previous listing. This applies to explicit fresh executions and ordinary retries after a transient failure. The investigator can acquire these items with their qualifications. Communication failures, configuration failures and shared budget stops are not reusable. An explicit `fresh` request asks for a new producing attempt subject to the current prerequisites. Mechanical Lenses refuse it. The investigation Lenses accept it through the application API.
 
 Invoking a follow-up option includes its exact owner and key in the question identity, as directed in the task follow-up for review finding R4-F1. Distinct options remain distinct questions even with identical operation, subjects and result contract. An ordinary invocation can reuse that same option’s outcome; a fresh invocation adds answers only to that option’s Query result. The defining option and its meaning are retained in fixed answer support and identified in attempt reporting. The option must name a supported operation and satisfy that operation's subject signature, otherwise the request is refused without running anything. Follow-up requests undergo prospective Presentation and supported-expansion checks before evaluation, so an already incompatible request cannot run a dialog or accept organizing changes. Production instructions enumerate the supported operations, their subject signatures and optional result-contract identities from the invocation catalogs. The option itself is delivered to the dialog as substantive input, and the exact selected content it names is the dialog's subject.
 
-The answer is a retained record that selects the current designated answers of the question: every standing alternative, in stable enumeration with no preference. It captures each alternative's content items with their own and their owners' qualification and producer, its membership and producing-context causes, the requirements of the requested result contract its content does not meet, and the follow-up options it offers. It also captures displaced designations with their grounds and the fulfillment of the request as a whole. The fixed support retains the exact member-use graph, owner and declaration qualifications, already-displaced members with qualified grounds, precise item/use conflicts, source reports, selected owners’ illustrations with their qualified exact inputs, recursively required item support, and resolved program evidence and Claim contexts. Shared support records are captured once per answer, and unrelated Session positions do not enter answer identity. Historical designations retain their original content as fixed support. Because the record carries its selected content, exact presentation follows only that record and needs neither the ledger nor a producer. A later declaration yields a different answer on the next request and leaves this one unchanged.
+The answer records the current designation, if present, and its interpretations in stable order. It captures each alternative's content items with their own and their owners' qualification and producer, its membership and producing-context causes, the requirements of the requested result contract its content does not meet, and the follow-up options it offers. It also captures displaced designations with their grounds and the fulfillment of the request as a whole. The fixed support retains the exact member-use graph, owner and declaration qualifications, already-displaced members with qualified grounds, explicit comparisons, source reports, selected owners’ illustrations with their qualified exact inputs, recursively required item support, and resolved program evidence and Claim contexts. Shared support records are captured once per answer, and unrelated Session positions do not enter answer identity. Historical designations retain their original content as fixed support. Because the record carries its selected content, exact presentation follows only that record and needs neither the ledger nor a producer. A later declaration yields a different answer on the next request and leaves this one unchanged.
 
 Trial support under `scripts/structured-accounts/support/` turns a supplied contribution answer into explanation with pictures: for each alternative its qualifications, prose, a diagram for every state model that supports one, or the reason none can be drawn. Qualification groups identify exact sources: selected content and uses, supporting items, bearer identifications, displacements and reconsideration changes. Each group separates its source’s statements from its owner’s qualification and report. Displayed changes carry the captured producing warnings of the judgments that supplied their grounds. A literal item from the same owner carries provenance alone. Result-contract shortfalls remain attributed to the selected designation. Fixed support captures identifying names and their origins through each content type’s identifying-name contract, including mechanical module names and generated handles; their source bodies retain detailed handle provenance. Diagrams use those captured names or handles for each Entity bearer, or the model’s scoped role; exact Entity references stay in the structured content, not the rendered labels. Each selected item not rendered is explicitly listed by exact address and type; every incompatible state model also carries its bearer, full model and reason, including when other models in that alternative can be drawn. When state labels collide, including after truncation, consistent state mnemonics distinguish nodes, entry, text and transition endpoints, with a full state legend. The arrangement states when alternatives are shown separately and when only some can be drawn, and reports the no-current-answer condition with the withdrawal history. Each supersession or withdrawal in that history shows its own declaration and owner qualifications and any producing warning captured with its grounds. Each standalone SVG/text diagram identifies the trial answer, its alternative's position and exact designation, and the selected state-model item's exact address. Multiple alternatives carry their count, equal standing and unreconciled status; the position implies no preference. Each diagram visibly carries only that alternative's supplied interpretation status and applicable owner limitations. The SVG includes the existing entry, coverage, applicability and unsupported-content notes and explicitly refers to the companion text artifact with the same basename for the full state and transition legend. Word wrapping preserves the supplied text without truncation. This rendering-only disclosure does not change the structured answer. Arrangement has no ledger/store access and adds no program claim.
 

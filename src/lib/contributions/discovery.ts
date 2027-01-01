@@ -10,7 +10,7 @@ export type DiscoveryScope =
   | { readonly kind: 'family-tags'; readonly focus: QueryResultId }
   | { readonly kind: 'questions'; readonly investigation: string }
   | { readonly kind: 'book-objects'; readonly objectKind: 'nodes' | 'tags' }
-  | { readonly kind: 'relationships'; readonly endpoint: BookNodeId; readonly other?: BookNodeId | null }
+  | { readonly kind: 'relationships'; readonly endpoint: BookNodeId }
   | { readonly kind: 'nodes-by-tag'; readonly tag: BookTagId };
 export interface RegistrationAddress { readonly registration: RecordId }
 export interface RegistrationEvent {
@@ -94,11 +94,9 @@ export class DiscoveryIndex {
     if (scope.kind === 'book-objects' && ['nodes', 'tags'].includes(scope.objectKind)) return { kind: 'book-objects', objectKind: scope.objectKind };
     if (scope.kind === 'nodes-by-tag' && this.ledger.bookObject(scope.tag).kind === 'book-tag') return { kind: 'nodes-by-tag', tag: scope.tag };
     if (scope.kind === 'relationships') {
-      if (this.ledger.maintained && scope.other != null) throw new InvalidAcquisition('Inspect relationships by one endpoint');
-      for (const endpoint of [scope.endpoint, ...(scope.other == null ? [] : [scope.other])]) {
-        if (!['page-node', 'account-node'].includes(this.ledger.bookObject(endpoint).kind)) throw new InvalidAcquisition('Relationship discovery requires node endpoints');
-      }
-      return { kind: 'relationships', endpoint: scope.endpoint, other: scope.other ?? null };
+      if ('other' in scope) throw new InvalidAcquisition('Inspect relationships by one endpoint');
+      if (!['page-node', 'account-node'].includes(this.ledger.bookObject(scope.endpoint).kind)) throw new InvalidAcquisition('Relationship discovery requires a node endpoint');
+      return { kind: 'relationships', endpoint: scope.endpoint };
     }
     throw new InvalidAcquisition('Invalid discovery scope');
   }
@@ -114,7 +112,7 @@ export class DiscoveryIndex {
         && this.ledger.attribute(value.id, 'description').maintainer === focus)?.id === object.id;
     }
     if (scope.kind === 'book-objects') return scope.objectKind === 'tags' ? object.kind === 'book-tag' : object.kind === 'page-node' || object.kind === 'account-node';
-    return object.kind === 'book-relationship' && object.endpoints.includes(scope.endpoint) && (scope.other == null || object.endpoints.includes(scope.other));
+    return false; // Relationships are judgments, never registrations.
   }
   #assessment(node: BookNodeId, key: 'relationship' | 'tag-assignment') {
     return this.ledger.assessment(this.ledger.attribute(node, key).maintainer!)?.id ?? null;

@@ -14,13 +14,12 @@ const aspects = {
 } as const;
 
 export const bookAccountContent: readonly ContentTypeContract[] = Object.entries(aspects).map(([type, fields]) => ({
-  type, method: `postcode/content-${type}@1`, domain: type === 'architectural-survey' ? 'architecture' : 'book',
+  type, method: `postcode/content-${type}@${type === 'organizing-focus' ? 2 : 1}`, domain: type === 'architectural-survey' ? 'architecture' : 'book',
   meaning: type === 'architectural-survey' ? 'A qualified architectural account of an identified subject set.' : type === 'organizing-focus' ? 'A continuing organizing brief and its qualified rationale.' : 'A qualified assessment of one node’s description, complete tag selection and local relationships.',
   accept(body) {
     const focus = type === 'organizing-focus', focused = isFocusedInvestigation(type);
-    const value = record(body, ['summary', ...fields, ...(focus ? ['title', 'brief'] : []), ...(focused ? ['recommendations'] : [])], type);
+    const value = record(body, ['summary', ...fields, ...(focus ? ['title'] : []), ...(focused ? ['recommendations'] : [])], type);
     return { body: { summary: text(value.summary, 'account summary'), ...(focus && value.title !== undefined ? { title: text(value.title, 'focus title') } : {}),
-      ...(focus && value.brief !== undefined ? { brief: text(value.brief, 'organizing brief') } : {}),
       ...(focused ? { recommendations: list(value.recommendations ?? [], 'unapplied recommendations').map(entry => text(entry, 'recommendation')) } : {}),
       ...Object.fromEntries(fields.map(field => [field,
       value[field] === undefined ? [] : list(value[field], field).map(entry => text(entry, field))])) }, entities: [], content: [], components: [] };
@@ -34,7 +33,7 @@ export const bookAccountResults: readonly ResultContract[] = Object.entries(aspe
       unmet(body) {
         const value = body as Record<string, unknown>;
         const missing: string[] = fields.filter(field => !Array.isArray(value[field]) || !value[field].length);
-        if (type === 'organizing-focus') for (const key of ['title']) if (!value[key]) missing.push(key);
+        if (type === 'organizing-focus' && !value.title) missing.push('title');
         return missing.length ? `Missing account aspects: ${missing.join(', ')}. State limitations where an aspect could not be established.` : null;
       } },
   ],
@@ -52,12 +51,12 @@ export const bookAccountOperations: ContributionOperationCatalog = {
     objective: 'Explain the architecture of this unordered set of established Entities or configured project. Assess responsibilities, interactions, structural context and uncertainty independently.',
     guidance: [organizingPrinciples, 'Inspect program evidence afresh. Use explicit referents for things included in the account. Use {kind:"modules"} to locate module record handles, then {kind:"source",subject:record} for code. Associate findings with relevant Entities through your own dynamic attributes where useful. Keep Book judgments outside the account.', shapeGuidance('architectural-survey')].join('\n') },
   'organizing-focus': { ...account, id: 'organizing-focus', domain: 'book', subject: 'none', identity: 'explicit',
-    resultContracts: [bookAccountResults[1]!.id], method: `${methods.contributionDialog} postcode/organizing-focus@3`,
+    resultContracts: [bookAccountResults[1]!.id], method: `${methods.contributionDialog} postcode/organizing-focus@4`,
     objective: 'Which organizing principle addresses the fixed concern in your brief definition? Explain the rationale and maintain a coherent family of tags if warranted.',
     guidance: [organizingPrinciples, 'Use the brief attribute meaning as the fixed question. Maintain its current framing as one prose item on that attribute. The host links your answer to the resulting brief. Revise the answer whenever you change the framing. Explain tradeoffs and alternative arrangements. Recommend changes to nodes separately.', shapeGuidance('organizing-focus')].join('\n') },
   'node-characterization': { ...account, id: 'node-characterization', domain: 'book', subject: 'node',
     registrations: ['local-book-survey'], evaluations: ['local-book-survey'],
-    resultContracts: [bookAccountResults[2]!.id], method: `${methods.contributionDialog} postcode/node-characterization@3`,
+    resultContracts: [bookAccountResults[2]!.id], method: `${methods.contributionDialog} postcode/node-characterization@4`,
     objective: 'How should this node fit into the book? Assess its description, label, complete tag selection and relationships even before a prospective page has an answer.',
-    guidance: [organizingPrinciples, 'Acquire relevant vocabulary and architecture on demand. Justify empty selections and distinguish tentative placements. Use existing tags and nodes. Recommend gaps to their maintainers. Page content and navigation are outside this judgment.', shapeGuidance('node-characterization')].join('\n') },
+    guidance: [organizingPrinciples, 'Start with the represented question, established accounts and direct program evidence. Acquire relevant vocabulary and architecture on demand. Request a Local Book Survey only for an important unresolved gap needing wider exploration. Avoid sending work back to a waiting survey. A qualified assessment can identify missing context and leave leads. Justify empty selections and distinguish tentative placements. Use existing tags and nodes. Recommend gaps to their maintainers. Page content and navigation are outside this judgment.', shapeGuidance('node-characterization')].join('\n') },
 };

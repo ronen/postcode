@@ -92,7 +92,6 @@ interface ReceiptList {
 export type DialogResponse =
   | { readonly tool: 'evaluation'; readonly report: NestedReport }
   | { readonly tool: 'prior-partial-content'; readonly items: readonly ItemAddress[]; readonly total: number }
-  | { readonly tool: 'accepted-submission'; readonly acceptance: Acceptance }
   | ReceiptList & { readonly tool: 'evidence'; readonly purposes?: readonly DeliveryPurpose[]; readonly response: EvidenceResponse;
     /** Host identity mapping from native records to common Entities. Not content. */
     readonly entities: readonly { readonly record: RecordId; readonly entity: EntityId }[];
@@ -207,6 +206,8 @@ export function dialogInstructions(operation: DialogOperation, domain: Investiga
       'Follow-up options belong to an investigram. Supply {key,meaning,request:{operation,subjects:[{subject}],context?,inputs?,resultContract?}}. Optional inputs bind existing assessments with {kind:"fixed",target:{informand,attribute},assessment:id} or require a settled value with {kind:"current",target:{informand,attribute}}.',
       followUpInstructions(operations),
     ].join('\n') : undefined,
+    operations?.[operation.id]?.subject === 'selected-content' ?
+      'CITATION CHECK for items and declaration grounds. A response with purposes:["fixed-examination"] lets you quote or discuss that input in prose. Never list its address in support unless separately acquired with purposes:["support"]. This also applies when comparing two versions. Only cite the current supporting version and program evidence. Use referents for exact historical references.' : undefined,
     'The exact subject and context are fixed for examination. They can be historical. For each request.inputs binding the host separately supplies the fixed assessment as guidance or the current settled value as support, including assessed empty values. Compare them without treating historical claims as current evidence.',
     'Only request additional inventories when needed. For registered inquiry counts use {kind:"support-discovery",scope:{kind:"questions",investigation:operationName}}. For a module’s visible attributes use support-catalogue alone.',
     'Browse catalogues as guidance. Use support-catalogue with informand for catalogue evidence. Use report-source with a source-relevance report id to inspect the earlier receipt as guidance. Acquire evidence afresh.',
@@ -382,7 +383,7 @@ export async function conductDialog(options: DialogOptions): Promise<DialogExecu
   let unguardedStartup = 0;
   const chargeTool = () => {
     alive();
-    const guarded = !startup || isFocusedInvestigation(operation.id) || isBookSurvey(operation.id) || operation.id === 'page-situation';
+    const guarded = !startup || isFocusedInvestigation(operation.id) || isBookSurvey(operation.id);
     if (guarded && toolCalls >= bounds.toolCalls) {
       budget?.require('steps');
       budget?.require('toolCalls');
@@ -396,7 +397,7 @@ export async function conductDialog(options: DialogOptions): Promise<DialogExecu
     if (startup) chargeTool();
     else alive();
   };
-  // Fix the review population before startup paging or interim publication.
+  // Fix the review population before startup paging.
   // Only answer membership extends it. A citation or a later answer never does.
   const reviewable = new Set<string>();
   const fixedOwners = new Set<InvestigramId>();
@@ -936,10 +937,6 @@ export async function conductDialog(options: DialogOptions): Promise<DialogExecu
           continue;
         }
         history.accepted();
-        if (reply.intermediate) {
-          responses = [{ tool: 'accepted-submission', acceptance }];
-          continue;
-        }
         const production = ledger.production(handle.id);
         const fulfillment = operation.contract ? assessFulfillment(ledger, operation.contract, invocation.result, attemptAnswers(ledger, production, invocation.result)) : null;
         return conclude({ kind: 'accepted', acceptance, repairs: problems.length, fulfillment, reportedInability: production.report?.inability ?? null }, production);

@@ -22,7 +22,7 @@ import { answerStanding, assessFulfillment, attemptAnswers, isReusableOutcome } 
 export interface ContributionAttemptResult {
   readonly outcome: Exclude<DialogOutcome, { readonly kind: 'accepted' }> | { readonly kind: 'accepted' };
   /** Exact designations and standing captured for this report, even without a result contract.
-   * Accepted interim answers survive a later failure. */
+   * A failed attempt leaves any earlier assessment intact. */
   readonly answers: readonly AnswerStanding[];
   readonly fulfillment: import('./outcomes.js').Fulfillment | null;
   readonly report: ProducerReport | null;
