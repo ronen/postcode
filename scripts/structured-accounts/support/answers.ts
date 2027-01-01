@@ -1,6 +1,6 @@
-import type { ContributionAnswer, ContributionAnswerContent } from '../../../src/lib/contributions/answers.js';
+import type { AnswerAlternative, ContributionAnswer, ContributionAnswerContent } from '../../../src/lib/contributions/answers.js';
 import type { AnswerSupport } from '../../../src/lib/contributions/answer-support.js';
-import type { AssociationAddress, DeclarationAddress, InvestigramId, ItemAddress, MetadataAddress, Producer, Qualification } from '../../../src/lib/contributions/model.js';
+import type { AnswerInterpretation, AssociationAddress, DeclarationAddress, InvestigramId, ItemAddress, MetadataAddress, Producer, Qualification } from '../../../src/lib/contributions/model.js';
 import { addressKey, itemKey } from '../../../src/lib/contributions/model.js';
 import type { RecordId } from '../../../src/lib/records.js';
 import type { Cause } from '../../../src/lib/contributions/status.js';
@@ -47,6 +47,47 @@ export interface ContributionAnswerView {
   readonly alternatives: readonly ArrangedAlternative[];
   readonly notices: readonly string[];
 }
+type ReadingPath = readonly { address: AssociationAddress; reading: AnswerInterpretation }[];
+
+/** Ordinary members provide shared material. At an interpreted use follow
+ * its readings independently, carrying the enclosing selections with them.
+ * Sibling uses do not imply a cross product of their interpretations. */
+function selectedReadings(answer: AnswerAlternative, support: ReadonlyMap<string, AnswerSupport['uses'][number]>) {
+  const result: { alternative: AnswerAlternative; path: ReadingPath }[] = [];
+  const pending = [{ address: answer.designation, path: [] as ReadingPath, uses: new Set<string>(), items: new Set<string>() }];
+  const groupedOwners = new Set(answer.uses.filter(address => support.get(addressKey(address))!.declaration.interpretations)
+    .map(address => address.investigram));
+  if (!groupedOwners.size) return [{ alternative: answer, path: [] as ReadingPath }];
+  for (const current of pending) {
+    const { address } = current;
+    const declaration = support.get(addressKey(address))!.declaration;
+    for (const reading of declaration.interpretations ?? [null]) {
+      const path = reading ? [...current.path, { address, reading }] : current.path;
+      const uses = new Set(current.uses).add(addressKey(address)), items = new Set(current.items);
+      const nested = new Map<string, AssociationAddress>();
+      const queue = [...(reading ?? declaration).members];
+      for (const member of queue) {
+        if (member.kind === 'item') { items.add(itemKey(member.item)); continue; }
+        const key = addressKey(member.association);
+        if (uses.has(key)) continue;
+        const child = support.get(key)!.declaration;
+        if (child.interpretations) nested.set(key, member.association);
+        else { uses.add(key); queue.push(...child.members); }
+      }
+      for (const child of nested.values()) pending.push({ address: child, path, uses, items });
+      if (nested.size) continue;
+      const selectedUses = answer.uses.filter(use => uses.has(addressKey(use)));
+      const selectedItems = answer.items.filter(item => items.has(itemKey(item.address)));
+      const owners = new Set([...selectedUses.map(use => use.investigram), ...selectedItems.map(item => item.address.investigram)]);
+      result.push({ path, alternative: { ...answer, items: selectedItems, uses: selectedUses,
+        options: answer.options.filter(({ address }) => groupedOwners.has(address.investigram)
+          ? path.some(value => value.address.investigram === address.investigram && value.reading.options.includes(address.key))
+          : owners.has(address.investigram)) } });
+    }
+  }
+  return result;
+}
+
 const statusPhrase: Readonly<Record<Qualification['status'], string>> = { 'mechanically-derived': 'Mechanically derived', 'recorded-assertion': 'Recorded assertion',
   observation: 'Observation', interpretation: 'Interpretation', 'organizing-policy': 'Organizing policy' };
 
@@ -78,22 +119,10 @@ export function arrangeContributionAnswer(content: ContributionAnswerContent, ti
   const changeGroup = (change: AnswerSupport['changes'][number], kind: 'displacement' | 'reconsideration', label: string) =>
     group(kind, { kind: 'declaration', address: change.address }, label,
       [...qualify(change.declaration.qualification), `${change.declaration.operation}: ${change.declaration.grounds?.text ?? ''}`]);
-  const readings = projection.alternatives.flatMap(answer => (answer.interpretations ?? [null]).map(reading => {
-    if (!reading) return { alternative: answer, reading };
-    const uses = new Set([addressKey(answer.designation)]), items = new Set<string>(), queue = [...reading.members];
-    for (const member of queue) {
-      if (member.kind === 'item') { items.add(itemKey(member.item)); continue; }
-      const key = addressKey(member.association);
-      if (uses.has(key)) continue;
-      uses.add(key);
-      queue.push(...useSupport.get(key)!.declaration.members);
-    }
-    return { reading, alternative: { ...answer, items: answer.items.filter(item => items.has(itemKey(item.address))),
-      uses: answer.uses.filter(use => uses.has(addressKey(use))),
-      options: answer.options.filter(({ address }) => address.investigram === answer.designation.investigram && reading.options.includes(address.key)) } };
-  }));
-  const multipleReadings = readings.some(value => value.reading);
-  const alternatives = readings.map(({ alternative, reading }, index): ArrangedAlternative => {
+  const readings = projection.alternatives.flatMap(answer => selectedReadings(answer, useSupport));
+  const multipleReadings = readings.some(value => value.path.length);
+  const alternatives = readings.map(({ alternative, path }, index): ArrangedAlternative => {
+    const reading = path.at(-1)?.reading;
     const modelItems = alternative.items.filter(item => item.type === 'state-model');
     const models = modelItems.map(item => item.body as StateModel);
     const drawable = modelItems.filter(item => stateDiagramIncompatibility(item.body as StateModel) === null);
@@ -129,8 +158,8 @@ export function arrangeContributionAnswer(content: ContributionAnswerContent, ti
     const options = alternative.options.map(({ address, option }) => ({ address, meaning: option.meaning, operation: option.request.operation,
       resultContract: option.request.resultContract, qualification: group('follow-up-option', { kind: 'metadata', address }, `Follow-up option: ${address.key}`, qualify(option.qualification)) }));
     const qualifications: ArrangedQualification[] = [
-      ...(reading ? [group('selected-use', { kind: 'association', address: alternative.designation },
-        'Interpretation ' + reading.key, [reading.grounds, ...reading.limitations])] : []),
+      ...path.map(({ address, reading }) => group('selected-use', { kind: 'association', address },
+        'Interpretation ' + reading.key, [reading.grounds, ...reading.limitations])),
       ...options.map(option => option.qualification),
       ...selectedItems.map(item => group(selectedKeys.has(itemKey(item.address)) ? 'selected-content' : 'supporting-item',
         { kind: 'item', address: item.address }, `${selectedKeys.has(itemKey(item.address)) ? 'Selected content' : 'Supporting item'}: ${item.item.key}`, qualify(item.item.qualification))),
@@ -188,5 +217,5 @@ export function arrangeContributionAnswer(content: ContributionAnswerContent, ti
         : 'No answer has been designated for this question.' },
     notices: [...(multipleReadings ? ['Each interpretation is shown with its own grounds and limitations. Standing belongs to the answer designation.']
       : alternatives.length > 1 ? [`${alternatives.length} equally standing alternative answers are shown separately. Their order implies no preference, and they are not reconciled.`] : []),
-      ...(alternatives.length > 1 && drawn > 0 && drawn < alternatives.length ? [`A diagram can be drawn for ${drawn} of ${alternatives.length} alternatives.${unmet ? ` The requested result is unmet for ${unmet} of ${alternatives.length} alternatives; see their qualifications.` : ''}`] : [])] });
+      ...(alternatives.length > 1 && drawn > 0 && drawn < alternatives.length ? [`A diagram can be drawn for ${drawn} of ${alternatives.length} alternatives.${unmet ? ` See the designation qualifications for unmet requirements.` : ''}`] : [])] });
 }

@@ -429,5 +429,20 @@ test('one designation covers multiple readings, with independent diagram obligat
   assert.equal(assessFulfillment(ledger, stateBehaviorContract, wrapper.id).status, 'fulfilled');
   assert.deepEqual(assessFulfillment(ledger, stateDiagramContract, wrapper.id).alternatives[0]!.unmet,
     explicit.alternatives[0]!.unmet);
+  const wrapped = selectContributionAnswer(store, ledger, { lens: 'test-answer', subject: wrapper.id,
+    parameters: {}, result: wrapper.id, contract: null });
+  const rendered = arrangeContributionAnswer(resolveContributionAnswer(store, wrapped), 'Wrapped');
+  assert.deepEqual(rendered.alternatives.map(value => [value.interpretation, value.diagrams.length, value.options.map(option => option.address.key)]),
+    [['mutable', 1, []], ['pure', 0, ['check']]]);
+  for (const alternative of rendered.alternatives) {
+    assert.deepEqual(alternative.designation, wrapped.alternatives[0]!.designation);
+    assert.ok(alternative.prose.includes('One persistent flag.'));
+    const selected = alternative.qualifications.find(group => group.label === 'Interpretation ' + alternative.interpretation)!;
+    assert.deepEqual(selected.source.address, entry);
+    assert.deepEqual(selected.statements, alternative.interpretation === 'pure'
+      ? ['No write survives.', 'Without persistence.'] : ['Reads a retained flag.', 'With persistence.']);
+  }
+  assert.ok(!JSON.stringify(rendered.alternatives[0]).includes('No write survives.'));
+  assert.ok(!JSON.stringify(rendered.alternatives[1]).includes('Reads a retained flag.'));
   ledger.abandon(reader, 'Selection inspected');
 });
