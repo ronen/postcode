@@ -57,7 +57,7 @@ projects stay outside version control.
 | local1 | 57 / 31 | 151–157 | 113,553 | 2,299 |
 | Total |  | 157 | 3,358,556 | 60,358 |
 
-Token totals exclude interrupted request 84, for which usage was unavailable. All reservations count against the 160-request limit. No per-request monetary cost was reported.
+Token totals exclude interrupted request 84, for which usage was unavailable. These reservations counted against the original 160-request limit. The Book review repeats below use the same counter. No per-request monetary cost was reported.
 
 The version columns abbreviate `postcode/contribution-dialog` and
 `postcode/contribution-dialog-wire`. The first successful module and
@@ -172,6 +172,92 @@ inventories. A refusal conveys no evidence of absence. Survey success
 here means an accepted coverage assessment. The trials do not show
 that every proposed action succeeded or that a guide was completed.
 
+## Book repeats after [round 1](../../reviews/retained-judgments/2027-01-01-book-switch-round-1-claude-findings.md)
+
+On 1 January 2027 the human raised the cumulative slice 4 ceiling to 256
+for these Book checks. They use the same fixture, provider, shared reservation
+file and production dialog as above. The wire version is 33, the common
+dialog version is 57, both survey methods started these repeats at version 4 and the focus and
+characterization methods are version 5. The changed instructions concern
+Book investigations. The non-Book prompts and submission requirements
+were unchanged.
+
+| Run | Requests | Input tokens | Output tokens |
+| --- | --- | ---: | ---: |
+| focused2 | 158–180 | 488,555 | 9,428 |
+| global3 | 181–184 | 118,533 | 2,121 |
+| local2 | 185–191 | 95,013 | 2,094 |
+| nested1 | 192–208 | 432,566 | 5,755 |
+| global4 | 209–213 | 131,302 | 1,921 |
+| local3 | 214–220 | 133,151 | 2,337 |
+| nested2 | 221–239 | 496,836 | 6,879 |
+| Book repeats through nested2 | 82 | 1,895,956 | 30,535 |
+
+- **State ownership and placement.** Using the registered, unanswered
+  counter account and the same brief as `focused1`, the focus distinguished
+  mutable state from argument-only computation. It used the correct Book
+  object and brief role on the first submission. It also tried to label
+  and describe the account node. The host refused that authority and the
+  repair retained just the answer and framing. The focus established no
+  tags. An attempt to advise the architectural inquiry was refused.
+  The characterization published an answer, label and description with
+  empty assignment and relationship collections. It listed nodes, tags
+  and links successfully. Its grounds for omitting links cited the single
+  visible node and distinguished re-export from a broader-than relationship.
+  Both fresh runs confirmed the earlier entries without new investigrams.
+  A fresh member request used a bare item key and failed. None of the
+  discovery requests in these four executions failed.
+- **Global exploration.** With six calls available the survey inspected all
+  four modules and registered four functionality pages on the first try.
+  It supplied the module entities as subjects and omitted parameters.
+  Two progress report requests failed, one for the perspectives array
+  and one for an acquisition reference. Coverage was accepted. The map
+  had four prospective pages and no tags or links.
+- **Local exploration.** With the same six-call allowance, the local
+  survey checked the counter page answer against source and distinguished
+  the private number from its re-export. An unsupported `inspection`
+  request failed. The survey published coverage and left the single
+  page without assignments or links.
+- **Reading nested work.** The `nested` scenario repeated the local
+  question with a shared allowance of 22 calls and Node Characterization
+  as the only evaluation available to the survey. The live survey chose
+  to commission that work. After the characterization was accepted,
+  the survey requested the `answers` assessment on the reported result.
+  It received one entry with guidance as its only purpose. It registered
+  three more functionality pages and published coverage. Two progress
+  requests came before pending acquisitions were delivered. A third
+  failed because it supplied a single perspective string. The next
+  report used a list and succeeded.
+
+Both `global3` and `nested1` supplied a string for `perspectives`.
+The global survey also used record handles for acquisition indices.
+Version 5 of both surveys spells out the report fields, requires a
+list with at least one perspective and directs the caller to use
+numeric indices in a separate exchange after delivery.
+
+In `global4` and `local3` the first progress requests succeeded. Each
+history contained one Book survey report and a settled coverage assessment.
+Each map had four functionality pages. The global survey registered all
+four with empty parameters, and the local survey added three to its
+starting page without supplying parameters. Both distinguished the
+counter's state from the entry module's re-export. Neither attempted
+a nested evaluation under the six-call limit.
+
+In `nested2` the survey registered three more pages before commissioning
+the counter characterization. The characterization listed all four nodes.
+It explained that the entry module's re-export and a shared directory did
+not establish a conceptual hierarchy. The survey obtained its answer as
+guidance and recorded two progress reports.
+
+The survey then cited the characterization on both its coverage item and
+its grounds. The host refused both citations. During repair the survey
+read the entry and member as guidance, but a direct `item` lookup marked
+the same content as support. The survey offered the same two citations
+again. The host still required an eligible entry route. The survey ended
+with a contract shortfall, both reports retained and no coverage
+assessment. This exposed a discrepancy between the stated delivery purpose
+and the actual citation check.
+
 ## Scope and verification limits
 
 The accepted live trials establish feasibility on this fixture. The
@@ -181,8 +267,16 @@ coverage does not establish a useful finished guide. Larger populations,
 downstream navigation and independent judgments of quality belong to the
 subsequent evaluation slice.
 
-`npm run check` and `npm test` passed using Node 26.13.0, with 790 tests
-and no skips. The authentication tests used local loopback access.
-The Book and retained judgment runners also passed syntax checks.
-These results include the final survey guidance. No hosted calls are
-needed for the offline suite.
+The original switch passed 790 offline tests. After the supplemental
+and Book review corrections, `npm run check` and `npm test` passed
+using Node 26.13.0 with 795 tests and no skips. The authentication
+tests used local loopback access. The Book and retained judgment runners
+also passed syntax checks. No hosted calls are needed for the offline suite.
+
+The Book regressions check both directions of guidance-only nested work
+and the continued refusal of supporting inventory, reuse of a page outside
+the supplied destinations, and the 90,000-character startup bound with
+omission notices, withheld receipts and continuation. The
+[archive tests](../../../test/book-presentation.test.ts) distinguish
+parallel links by wording and check assignments and perspectives against
+the exact earlier definition after the tag name changes.

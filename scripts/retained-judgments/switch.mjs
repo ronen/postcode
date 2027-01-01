@@ -22,7 +22,7 @@ import { MemoryProgramRecordStore } from '../../_build/src/lib/memory-store.js';
 import { evidenceAccess } from '../../_build/src/lib/evidence-access.js';
 
 const [, , output, file, scenario, consent] = process.argv;
-assert.ok(['module', 'options', 'accounts', 'focused', 'global', 'local'].includes(scenario));
+assert.ok(['module', 'options', 'accounts', 'focused', 'global', 'local', 'nested'].includes(scenario));
 assert.equal(consent, '--send-fixture-to-openai');
 mkdirSync(output, { mode: 0o700 });
 const root = path.resolve(output, 'fixture');
@@ -110,8 +110,12 @@ async function application(hosted) {
   const active = () => stage === 'notes' ? fixture : hosted;
   const agent = { get identity() { return active().identity; }, open: () => active().open() };
   const catalogue = { ...applicationCatalog, repertoire: [{ operation: 'functionality', implementation: 'dialog' }] };
-  const survey = scenario === 'global' || scenario === 'local';
-  const investigation = survey ? { agent, sharedCeiling: { ...sharedCeiling, calls: 6 } } : { agent };
+  // Give a Local Book Survey room to commission and inspect the page's characterization.
+  // The investigator still decides whether to request the work and how to read it.
+  const nested = scenario === 'nested';
+  if (nested) catalogue.evaluationRepertoires = { 'local-book-survey': ['node-characterization'] };
+  const survey = scenario === 'global' || scenario === 'local' || nested;
+  const investigation = survey ? { agent, sharedCeiling: { ...sharedCeiling, calls: nested ? 22 : 6 } } : { agent };
   const opened = await openApplication({ configPath }, { investigation }, catalogue);
   assert.equal(opened.status, 'opened');
   const session = opened.session;
@@ -150,8 +154,8 @@ async function application(hosted) {
       for (const lens of ['examine', 'decompose']) await run(lens, { kind: 'lens', lens,
         designation: { kind: 'reference', value: designation.investigram } });
     } else {
-      const request = { kind: scenario + '-book-survey' };
-      if (scenario === 'local') {
+      const request = { kind: scenario === 'global' ? 'global-book-survey' : 'local-book-survey' };
+      if (request.kind === 'local-book-survey') {
         const summary = await run('page', module('summarize', 'counter'));
         request.node = (await session.book.registerPage(summary.question.request)).id;
       }
