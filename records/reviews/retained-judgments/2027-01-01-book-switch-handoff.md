@@ -2,8 +2,8 @@ Record type: handoff
 Prepared: 2027-01-01
 Task: [Maintenance and revision of retained judgments](../../tasks/2026-12-26-retained-judgments.md)
 Review gate: Slice 4 Book migration
-Review target: `3edab042ee69690b8162435049d45653fdd87a51`
-Baseline or diff range: `483041aa5cceacbb074606a1908887818a23337a..3edab042ee69690b8162435049d45653fdd87a51`
+Review target: `07d1f0ea619a4dda2ca1919ed81010272d8e326f`
+Baseline or diff range: `483041aa5cceacbb074606a1908887818a23337a..07d1f0ea619a4dda2ca1919ed81010272d8e326f`
 Branch: `codex/retained-judgments`
 Worktree: `../app-worktrees/retained-judgments`
 Pull request: [#23](https://github.com/ronen/postcode/pull/23)
@@ -46,7 +46,13 @@ Automatic settlement and production Page Composition remain out of scope.
 
 ## Verification already performed
 
-Type checking and all 790 offline tests passed with Node 26.13.0.
+Type checking and all 792 offline tests passed with Node 26.13.0.
+The [supplemental review disposition](2027-01-01-pr-switch-disposition.md)
+describes the corrections included before this review begins. Recheck
+Book identity handles and paged reviews through the trial helper, and
+the distinction between assessed and unavailable provider inputs.
+The final corrections were checked offline. The earlier live trials
+used wire version 31. The Book identity correction uses version 32.
 See [trial evidence and limitations](../../validation/retained-judgments/supported-contracts.md).
 The live authorization is limited to the implementing trials. Do not
 make further provider requests as part of review.
