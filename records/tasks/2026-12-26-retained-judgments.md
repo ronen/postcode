@@ -35,6 +35,10 @@ Authorize up to 160 requests for slice 4 on that fixture.
 
 ok continue slice 4
 
+*Following round 2 of the intermediate exact selections and hosted delivery review and its correction, the human directed continuation of slice 4.*
+
+ok continue slice 4
+
 ## Outcome
 
 ## Verification
