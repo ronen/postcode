@@ -109,7 +109,7 @@ Judge whether the approach is ready to develop into a draft planning package. Wh
 Assess whether the draft package is ready for human approval and promotion. When the package follows a reviewed proposal, compare them for omissions or unintended changes. Also assess the package on its own merits, reading the plan, decisions, and canonical revisions together. The comparison and the assessment may be combined in one review or requested separately.
 
 - Assess whether the success criteria and proposed verification would establish the intended outcome. Test feasibility against the proposed sequence, dependencies, and material risks.
-- Check that consequential choices are explicit, supported by reasoning, and recorded in the appropriate documents.
+- Check that consequential choices are explicit, supported by reasoning, and recorded in the appropriate documents. Where the boundary might otherwise be unclear, check that the plan distinguishes settled requirements from choices left to implementation judgment.
 - Read the decisions and governing documents as they would stand after promotion, including unchanged passages affected by the proposal. Look for inconsistencies, material gaps, obsolete instructions, and incomplete supersession. Check that the package accounts for any known gap between the adopted requirements and the implementation.
 - Check that the promoted documents would stand on their own once draft context, working notes, and temporary steering labels are gone.
 

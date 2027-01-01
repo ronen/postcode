@@ -69,7 +69,7 @@ Pre-existing or trivial inconsistencies do not all require investigation. Releva
 
 The responsibilities below supplement the plans, task records, review records, validation records, and other artifacts prescribed by their respective workflows. Use the [documentation guide](../docs/README.md) to locate the appropriate repository documentation.
 
-Do not leave durable rationale only in chat, commit messages, or an agent's final response. Put it in the appropriate repository document when later work will depend on it.
+Do not leave durable rationale only in chat, commit messages, or an agent's final response. Preserve reasoning that future maintainers will need to understand non-obvious implementation choices, such as why apparently similar mechanisms remain separate or why a particular ordering of operations is necessary. Record localized rationale alongside the relevant code and broader rationale in descriptive architecture documentation. Follow the decision-record requirements for consequential choices.
 
 <a id="application-specification"></a>
 ### Application specification
