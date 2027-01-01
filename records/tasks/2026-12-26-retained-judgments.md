@@ -55,6 +55,10 @@ Raise the slice 4 cap to 256
 
 Raise the slice 4 cap to 320 for these checks
 
+*After the second Book review and verification of its corrections, the human directed the move to the non-Book review.*
+
+ok, let's move on to the non-book review
+
 ## Outcome
 
 ## Verification
