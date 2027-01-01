@@ -55,9 +55,17 @@ type ReadingPath = readonly { address: AssociationAddress; reading: AnswerInterp
 function selectedReadings(answer: AnswerAlternative, support: ReadonlyMap<string, AnswerSupport['uses'][number]>) {
   const result: { alternative: AnswerAlternative; path: ReadingPath }[] = [];
   const pending = [{ address: answer.designation, path: [] as ReadingPath, uses: new Set<string>(), items: new Set<string>() }];
-  const groupedOwners = new Set(answer.uses.filter(address => support.get(addressKey(address))!.declaration.interpretations)
-    .map(address => address.investigram));
-  if (!groupedOwners.size) return [{ alternative: answer, path: [] as ReadingPath }];
+  // Only options explicitly assigned to a reading are restricted to
+  // that reading. Other options travel with their selected owner.
+  const assigned = new Map<InvestigramId, Set<string>>();
+  for (const address of answer.uses) {
+    const readings = support.get(addressKey(address))!.declaration.interpretations;
+    if (!readings) continue;
+    const keys = assigned.get(address.investigram) ?? new Set<string>();
+    for (const reading of readings) for (const key of reading.options) keys.add(key);
+    assigned.set(address.investigram, keys);
+  }
+  if (!assigned.size) return [{ alternative: answer, path: [] as ReadingPath }];
   for (const current of pending) {
     const { address } = current;
     const declaration = support.get(addressKey(address))!.declaration;
@@ -80,7 +88,7 @@ function selectedReadings(answer: AnswerAlternative, support: ReadonlyMap<string
       const selectedItems = answer.items.filter(item => items.has(itemKey(item.address)));
       const owners = new Set([...selectedUses.map(use => use.investigram), ...selectedItems.map(item => item.address.investigram)]);
       result.push({ path, alternative: { ...answer, items: selectedItems, uses: selectedUses,
-        options: answer.options.filter(({ address }) => groupedOwners.has(address.investigram)
+        options: answer.options.filter(({ address }) => assigned.get(address.investigram)?.has(address.key)
           ? path.some(value => value.address.investigram === address.investigram && value.reading.options.includes(address.key))
           : owners.has(address.investigram)) } });
     }

@@ -390,7 +390,9 @@ test('one designation covers multiple readings, with independent diagram obligat
     ],
     declarations: [{ key: 'answer', operation: 'add', target: { kind: 'result', result: result.id }, members: [model, plain, prose], interpretations }],
     options: [{ key: 'check', meaning: 'Check the pure case.', request: { operation: 'examination',
-      subjects: [{ subject: { kind: 'designation', association: { investigram: { local: 'states' }, declaration: 'answer' }, interpretation: option } }] } }],
+      subjects: [{ subject: { kind: 'designation', association: { investigram: { local: 'states' }, declaration: 'answer' }, interpretation: option } }] } },
+      { key: 'both', meaning: 'Compare the configurations.', request: { operation: 'examination',
+        subjects: [{ subject: { kind: 'designation', association: { investigram: { local: 'states' }, declaration: 'answer' } } }] } }],
     illustrations: [{ key: 'draw', diagramType: 'state-transition', inputs: [model.item] }],
   }]);
   assert.throws(() => publish(readings, 'other'), /Unknown interpretation/);
@@ -403,7 +405,7 @@ test('one designation covers multiple readings, with independent diagram obligat
   assert.equal(answer.alternatives.length, 1);
   const view = arrangeContributionAnswer(resolveContributionAnswer(store, answer), 'State');
   assert.deepEqual(view.alternatives.map(value => [value.interpretation, value.diagrams.length, value.options.map(option => option.address.key)]),
-    [['mutable', 1, []], ['pure', 0, ['check']]]);
+    [['mutable', 1, ['both']], ['pure', 0, ['check', 'both']]]);
   assert.ok(!JSON.stringify(view.alternatives[0]).includes('No write survives.'));
   assert.ok(view.alternatives[1]!.qualifications.flatMap(statements).includes('No write survives.'));
   const explicit = assessFulfillment(ledger, stateDiagramContract, result.id);
@@ -433,7 +435,7 @@ test('one designation covers multiple readings, with independent diagram obligat
     parameters: {}, result: wrapper.id, contract: null });
   const rendered = arrangeContributionAnswer(resolveContributionAnswer(store, wrapped), 'Wrapped');
   assert.deepEqual(rendered.alternatives.map(value => [value.interpretation, value.diagrams.length, value.options.map(option => option.address.key)]),
-    [['mutable', 1, []], ['pure', 0, ['check']]]);
+    [['mutable', 1, ['both']], ['pure', 0, ['check', 'both']]]);
   for (const alternative of rendered.alternatives) {
     assert.deepEqual(alternative.designation, wrapped.alternatives[0]!.designation);
     assert.ok(alternative.prose.includes('One persistent flag.'));
