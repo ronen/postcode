@@ -229,6 +229,22 @@ An addressable relationship or assertion does not become an Entity. Findings who
 subject is a non-Entity record remain addressable through their owning contribution;
 no filler identification or invented Entity is needed to retain them.
 
+[Subject coverage](../../src/lib/contributions/native-coverage.ts) for
+module expansions and organization comes from the retained evaluations.
+After the findings and identities are established the native policy can
+assess each covered task once, even where there is no organizing use.
+A complete composition check can assess an empty value. An incomplete
+check leaves the task open. A documentation expansion covers the module
+and resolved exported symbols, and also carries individual export claims.
+An export pass alone supplies no documentation assessment.
+
+Direct group containment, artifact placement and documentation share
+a layout assessment per group. Group properties have a distinct assessment
+and can report unknown presence if placement is incomplete. Assess
+known placements on their own merits, including multiple and unplaced
+results. An external module or one with unavailable placement can have
+an addressable provider record without a placement assessment.
+
 The module identification and exports content contracts resolve every
 claim reference against the Session store and check its claim family.
 This also applies to items selected under an interpreted attribute. An
@@ -853,6 +869,12 @@ Evaluation resolves the request to its invocation and Query result. An ordinary 
 Invoking a follow-up option includes its exact owner and key in the question identity, as directed in the task follow-up for review finding R4-F1. Distinct options remain distinct questions even with identical operation, subjects and result contract. An ordinary invocation can reuse that same option’s outcome; a fresh invocation adds answers only to that option’s Query result. The defining option and its meaning are retained in fixed answer support and identified in attempt reporting. The option must name a supported operation and satisfy that operation's subject signature, otherwise the request is refused without running anything. Follow-up requests undergo prospective Presentation and supported-expansion checks before evaluation, so an already incompatible request cannot run a dialog or accept organizing changes. Production instructions enumerate the supported operations, their subject signatures and optional result-contract identities from the invocation catalogs. The option itself is delivered to the dialog as substantive input, and the exact selected content it names is the dialog's subject.
 
 The answer records the current designation, if present, and its interpretations in stable order. It captures each alternative's content items with their own and their owners' qualification and producer, its membership and producing-context causes, the requirements of the requested result contract its content does not meet, and the follow-up options it offers. It also captures displaced designations with their grounds and the fulfillment of the request as a whole. The fixed support retains the exact member-use graph, owner and declaration qualifications, already-displaced members with qualified grounds, explicit comparisons, source reports, selected owners’ illustrations with their qualified exact inputs, recursively required item support, and resolved program evidence and Claim contexts. Shared support records are captured once per answer, and unrelated Session positions do not enter answer identity. Historical designations retain their original content as fixed support. Because the record carries its selected content, exact presentation follows only that record and needs neither the ledger nor a producer. A later declaration yields a different answer on the next request and leaves this one unchanged.
+
+When a designation includes another answer with interpretations, the
+trial presentation follows each nested reading separately. Shared
+wrapper material stays available to those readings. The grounds and
+limitations identify the declaring use and option keys resolve on its
+owner. The wrapper designation retains standing.
 
 Trial support under `scripts/structured-accounts/support/` turns a supplied contribution answer into explanation with pictures: for each alternative its qualifications, prose, a diagram for every state model that supports one, or the reason none can be drawn. Qualification groups identify exact sources: selected content and uses, supporting items, bearer identifications, displacements and reconsideration changes. Each group separates its source’s statements from its owner’s qualification and report. Displayed changes carry the captured producing warnings of the judgments that supplied their grounds. A literal item from the same owner carries provenance alone. Result-contract shortfalls remain attributed to the selected designation. Fixed support captures identifying names and their origins through each content type’s identifying-name contract, including mechanical module names and generated handles; their source bodies retain detailed handle provenance. Diagrams use those captured names or handles for each Entity bearer, or the model’s scoped role; exact Entity references stay in the structured content, not the rendered labels. Each selected item not rendered is explicitly listed by exact address and type; every incompatible state model also carries its bearer, full model and reason, including when other models in that alternative can be drawn. When state labels collide, including after truncation, consistent state mnemonics distinguish nodes, entry, text and transition endpoints, with a full state legend. The arrangement states when alternatives are shown separately and when only some can be drawn, and reports the no-current-answer condition with the withdrawal history. Each supersession or withdrawal in that history shows its own declaration and owner qualifications and any producing warning captured with its grounds. Each standalone SVG/text diagram identifies the trial answer, its alternative's position and exact designation, and the selected state-model item's exact address. Multiple alternatives carry their count, equal standing and unreconciled status; the position implies no preference. Each diagram visibly carries only that alternative's supplied interpretation status and applicable owner limitations. The SVG includes the existing entry, coverage, applicability and unsupported-content notes and explicitly refers to the companion text artifact with the same basename for the full state and transition legend. Word wrapping preserves the supplied text without truncation. This rendering-only disclosure does not change the structured answer. Arrangement has no ledger/store access and adds no program claim.
 

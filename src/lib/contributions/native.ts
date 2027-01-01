@@ -1,10 +1,13 @@
+import { nativeCoverage } from './native-coverage.js';
+import type { OrganizationEvaluationRecord } from '../organization/records.js';
+import type { ContributionLedger } from './ledger.js';
 import { completedAvailable } from '../evaluation-state.js';
 import type { DependencyEvaluationRecord } from '../dependencies/records.js';
 import type { MethodPass } from './method-authority.js';
 import { providerPublisher } from './method-authority.js';
 import { nativeIdentity, nativeRecordEntity, programProviderIdentityAuthority } from './native-identity.js';
 import { digest, identityReference, methods, recordId } from '../identity.js';
-import type { ClaimContextRecord, ProgramRecord, ProgramRecordStore, RecordId, SessionId } from '../records.js';
+import type { ClaimContextRecord, EvaluationRecord, ProgramRecord, ProgramRecordStore, RecordId, SessionId } from '../records.js';
 import { sessionLedger } from './modules.js';
 import type { EntityId, ItemAddress, SubmittedInvestigram } from './model.js';
 import type { ProductionHandle } from './production.js';
@@ -227,8 +230,9 @@ export function contributeNativeFindings(store: ProgramRecordStore, session: Ses
     producer.investigrams.push(item);
     if (!entity) continue;
     const attribute = identification ? 'name' : value.kind === 'claim' ? value.information.type : value.kind;
-    // Incidental records remain available as findings. They cannot attest
-    // to a population that this pass did not inspect.
+    // Identification establishes the Entity here. Other expansion and
+    // organization tasks are assessed from explicit coverage once all
+    // identities exist, including those with no positive finding.
     if (ledger.maintained && !identification) continue;
     // A new native finding does not implicitly amend an occupied concern.
     if (ledger.maintained && typeof entity === 'string' && ledger.attribute(entity, attribute).type === 'concern'
@@ -240,6 +244,46 @@ export function contributeNativeFindings(store: ProgramRecordStore, session: Ses
       declarations: [{ key: 'use', operation: 'add', target: { kind: 'entity', entity, attribute },
       members: [{ kind: 'item', item: { investigram: { local: key(value.id) }, item: 'finding' } }] }] });
   }
+  publish(ledger, organizing, assessments, productions.values());
+}
+
+/** After identities and findings have been retained, publish the method
+ * assessments together, including subjects with no positive finding. */
+export function assessNativeEvaluations(store: ProgramRecordStore, session: SessionId,
+  evaluations: readonly (EvaluationRecord | OrganizationEvaluationRecord)[]) {
+  const ledger = sessionLedger(store, session);
+  if (!ledger.maintained) return;
+  const organizing: SubmittedInvestigram[] = [];
+  const assessments: MethodPass[] = [];
+  const seen = new Set<string>();
+  for (const pass of evaluations) {
+    if (pass.session !== session) throw new Error('Expected evaluations in this Session');
+    for (const task of nativeCoverage(store, pass)) {
+      const entity = nativeEntity(store, task.subject);
+      if (!entity) throw new Error('Expected the covered native subject');
+      const inquiry = ledger.attribute(entity, task.attribute).maintainer!;
+      // Several exports can reach the same symbol. An already assessed
+      // value, even an empty one, requires the maintainer's revision policy.
+      if (seen.has(inquiry) || ledger.assessment(inquiry)) continue;
+      seen.add(inquiry);
+      assessments.push({ subject: { inquiry }, evaluation: task.evaluation, scope: task.scope, limitations: task.limitations });
+      for (const id of task.claims) {
+        const claim = store.get(id), item = nativeItem(store, id);
+        if (claim.kind !== 'claim' || !item) throw new Error('Expected an established native claim');
+        const providerKey = 'use ' + nativeFindingKey(store, id);
+        organizing.push({ key: providerKey, providerKey,
+          qualification: { status: 'organizing-policy', limitations: ['Selection on the assessed provider population.'] },
+          declarations: [{ key: 'use', operation: 'add', target: { kind: 'entity', entity, attribute: claim.information.type },
+            members: [{ kind: 'item', item }] }] });
+      }
+    }
+  }
+  if (assessments.length) publish(ledger, organizing, assessments, []);
+}
+
+function publish(ledger: ContributionLedger, organizing: SubmittedInvestigram[], assessments: MethodPass[],
+  productions: Iterable<{ production: ProductionHandle; investigrams: SubmittedInvestigram[] }>) {
+  const { session } = ledger;
   const policy = organizing.length || assessments.length ? ledger.begin({ producer: { mechanism: 'mechanical', method: methods.nativeFindingPolicy, agent: null },
     id: recordId(session, 'production', [methods.nativeFindingPolicy, organizing.map(owner => owner.key), ...(ledger.maintained ? [
       assessments.map(({ subject, evaluation, ...reasons }) => ({ ...reasons,
@@ -247,7 +291,7 @@ export function contributeNativeFindings(store: ProgramRecordStore, session: Ses
         evaluation: identityReference(session, evaluation) })),
     ] : [])]) }) : null;
   publisher.publish(ledger, [
-    ...[...productions.values()].map(value => ({ production: value.production, contribution: { investigrams: value.investigrams } })),
+    ...[...productions].map(value => ({ production: value.production, contribution: { investigrams: value.investigrams } })),
     ...(policy ? [{ production: policy, assessments, contribution: { investigrams: organizing } }] : []),
   ]);
 }
