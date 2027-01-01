@@ -1,3 +1,4 @@
+import { blockedInput, InputUnavailable, type InputFailure } from './required-inputs.js';
 import { captureCeiling, RequestBudget, sharedCeiling, type RequestCeiling } from '../investigation/request-budget.js';
 import { nestedEvaluation, type Parent } from './nested.js';
 import { subjectOwner } from './subjects.js';
@@ -28,6 +29,7 @@ export interface ContributionAttemptResult {
   readonly partial?: NonNullable<Production['partial']>;
 }
 export interface ContributionEvaluated {
+  readonly blocked?: InputFailure;
   readonly attemptResult: ContributionAttemptResult | null;
   readonly invocation: Invocation;
   readonly result: QueryResultId;
@@ -97,6 +99,13 @@ export function contributionEvaluation(store: ProgramRecordStore, ledger: Contri
         return { invocation, result: result.id, reused: true, execution: null, attempt, unavailable: null, attemptResult };
       }
     }
+    const blocked = (failure: InputFailure): ContributionEvaluated => {
+      (parent?.scope ?? options.work?.scope('Prepare the required assessment inputs.', result.id))?.record('interpretation', 'unavailable',
+        { records: [result.id, ...failure.path], limitations: [failure.reason, failure.explanation] });
+      return { invocation, result: result.id, reused: false, execution: null, attempt: null, unavailable: null, attemptResult: null, blocked: failure };
+    };
+    const prerequisite = blockedInput(ledger, invocation);
+    if (prerequisite) return blocked(prerequisite);
     const select = () => dependencies.selectDialogAgent!(invocation.request);
     const agent = operation.implementation === 'stub' ? stubInvestigation : dependencies.selectDialogAgent
       ? await (budget ? budget.wait(select, signal) : untilAborted(select, signal)) : dependencies.dialogAgent ?? dependencies.agent;
@@ -129,13 +138,18 @@ export function contributionEvaluation(store: ProgramRecordStore, ledger: Contri
           subject: !subject ? parent.selected! : subject.kind === 'scope' ? ledger.session : subjectOwner(subject),
           ...(options.work ? { work: options.work } : {}) }, budget, parent);
       }) : undefined;
-    const execution = await conductDialog({ ledger, store, evidence, operation: { ...operation, method, contract }, invocation: invocation.id, fresh, agent, ...(options.work ? { work: options.work } : {}), ...(dependencies.operations ? { operations: dependencies.operations } : {}), usage, check, signal,
+    let execution: DialogExecution;
+    try { execution = await conductDialog({ ledger, store, evidence, operation: { ...operation, method, contract }, invocation: invocation.id, fresh, agent, ...(options.work ? { work: options.work } : {}), ...(dependencies.operations ? { operations: dependencies.operations } : {}), usage, check, signal,
       ...(budget ? { budget } : {}), ...(evaluate ? { evaluate } : {}),
       onReport: value => {
         if (parent) parent.progress.attempt = value.attempt;
         dependencies.onReport?.(report(value));
       }, onProgress: value => dependencies.onProgress?.(report(value)),
-      bounds: operationBounds(operation.id, dependencies.bounds), ...(options.context ? { context: options.context } : {}) });
+      bounds: operationBounds(operation.id, dependencies.bounds), ...(options.context ? { context: options.context } : {}) }); }
+    catch (error) {
+      if (error instanceof InputUnavailable) return blocked(error.failure);
+      throw error;
+    }
     if (signal.aborted) throw signal.reason;
     const { outcome } = execution;
     const attemptResult: ContributionAttemptResult = { outcome: outcome.kind === 'accepted' ? { kind: 'accepted' } : outcome,

@@ -9,7 +9,7 @@ import { hostedAgent } from './adapter.js';
 import type { OpenAIExchange, WireProtocol } from './adapter.js';
 import { InvestigatorReferences } from './references.js';
 
-export const contributionWireProtocol = 'postcode/contribution-dialog-wire@28';
+export const contributionWireProtocol = 'postcode/contribution-dialog-wire@29';
 
 /**
  * Reference positions of the contribution dialog. A string at one of these keys is an exact
@@ -151,6 +151,8 @@ function functionsForDomain(domain: DialogInput['domain'], maintained = false): 
       key: { type: 'string' }, meaning: { type: 'string' },
       request: { type: 'object', additionalProperties: false, required: ['operation', 'subjects'], properties: {
         operation: { type: 'string' }, subjects: { type: 'array', items: { type: 'object', additionalProperties: false, required: ['subject'], properties: { subject } } }, context: { type: 'array', description: 'Optional additional selected input, distinct from the investigation subjects. Omit when unnecessary. Entries are subject references directly, without a subject wrapper; a scope alone supplies no retained content.', items: subject },
+        ...(maintained ? { inputs: { type: 'array', items: { type: 'object', additionalProperties: false, required: ['kind', 'target'],
+          properties: { kind: { enum: ['fixed', 'current'] }, target: binding, assessment: exact } } } } : {}),
         resultContract: { type: 'string' } } },
       references: { type: 'array', items: member }, qualification } } },
     illustrations: { type: 'array', items: { type: 'object', additionalProperties: false, required: ['key', 'diagramType', 'inputs'], properties: {

@@ -4,7 +4,7 @@ import { canonical } from '../identity.js';
 import { freezeOwned } from '../immutable.js';
 import type { ContributionLedger } from './ledger.js';
 import { InvalidContribution } from './model.js';
-import type { BookObjectId, InvestigationAudience, InvestigationDomain, InvocationRequest, SubjectRef } from './model.js';
+import type { AssessmentInput, EstablishmentAddress, BookObjectId, InvestigationAudience, InvestigationDomain, InvocationRequest, SubjectRef } from './model.js';
 
 /** Host-captured inquiry declarations. Authority belongs to the registered contract, never to a submitted domain label. */
 export interface InvestigationContract {
@@ -79,6 +79,30 @@ export function captureInvestigations(catalog: InvestigationCatalog): Investigat
   return captured;
 }
 
+// A current requirement always names a stable binding. It can only point
+// to an already registered maintainer, so adding a new question cannot
+// create a cycle of mandatory prerequisites.
+export function assessmentInputs(ledger: ContributionLedger, raw: unknown, domain: InvestigationDomain): readonly AssessmentInput[] {
+  if (!ledger.maintained) throw new InvalidContribution('Assessment inputs require maintenance');
+  return list(raw, 'assessment inputs').map(input => {
+    const value = record(input, ['kind', 'target', 'assessment'], 'assessment input');
+    const ref = record(value.target, ['informand', 'attribute'], 'required attribute');
+    const target = { informand: text(ref.informand, 'informand') as EstablishmentAddress['informand'], attribute: text(ref.attribute, 'attribute') };
+    const definition = ledger.visibleAttribute(target.informand, target.attribute, domain);
+    if (!definition?.maintainer) throw new InvalidContribution('Required attribute unavailable');
+    if (value.kind === 'current') {
+      record(input, ['kind', 'target'], 'current requirement');
+      return { kind: 'current', target };
+    }
+    if (value.kind !== 'fixed') throw new InvalidContribution('Expected a fixed or current assessment input');
+    const assessment = ledger.assessments(definition.maintainer).find(item => item.id === value.assessment);
+    if (!assessment?.values.some(field => field.target.informand === target.informand && field.target.attribute === target.attribute)) {
+      throw new InvalidContribution('The selected assessment does not contain the required attribute');
+    }
+    return { kind: 'fixed', target, assessment: assessment.id };
+  });
+}
+
 export type InquiryBasis = Pick<ContributionLedger, 'bookObject' | 'entity' | 'item' | 'association' | 'investigram' | 'memberAssociations'>;
 
 export function subjectDomain(ledger: InquiryBasis, subject: SubjectRef): InvestigationDomain {
@@ -118,6 +142,9 @@ export function normalizeInquiry(ledger: InquiryBasis, request: InvocationReques
     if (rule.kind === 'page-answers') continue;
     const value = request.parameters[key];
     if (typeof value !== 'string' || !value.trim() || rule.choices && !rule.choices.includes(value)) fail('Unsupported investigation parameter value');
+  }
+  if (request.inputs !== undefined && (!contract.maintenance || contract.authority || contract.id.startsWith('method/'))) {
+    fail('This investigation does not accept additional assessment inputs');
   }
   if (contract.id === 'book-survey' && (request.context.length || request.subjects[0]?.role !== null)) fail('Book survey has only the configured project subject, without additional selected context or roles');
   if (contract.id === 'local-book-survey' && (request.subjects[0]?.role !== null || request.context.length)) {

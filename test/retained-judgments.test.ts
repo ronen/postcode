@@ -1749,3 +1749,90 @@ for (const shared of [true, false]) {
     ledger.abandon(peer, 'Comparison complete');
   });
 }
+
+function compareInputs({ ledger, store }: ReturnType<typeof setup>) {
+  const seen: DialogInput[] = [];
+  const evaluator = contributionEvaluation(store, ledger, { lookup: id => store.lookup(id),
+    query() { throw new Error('Unexpected evidence request'); } }, new InvestigationUsage(), {
+    agent: { identity: { provider: 'test', model: 'controlled', origin: 'scripted', configuration: {} },
+      open: () => ({ close() {}, async exchange(input) { seen.push(input); return emptyAnswer(input); } }) },
+  }, async () => {}, new AbortController().signal);
+  const evaluate = (question: InvocationRequest, fresh = false) => evaluator.evaluate(question,
+    { ...investigations.peer, subject: 'project', method: 'test/peer@1', objective: 'Compare the supplied judgments.' },
+    null, { subject: session, fresh });
+  return { seen, evaluate };
+}
+
+test('a retained option preserves fixed context and assessment while current support follows the binding', async () => {
+  const state = interpretedAnswer(false);
+  const { ledger, result, entry } = state;
+  const { seen, evaluate } = compareInputs(state);
+  const alpha = ledger.assessment(result)!;
+  const target = { informand: result, attribute: 'answers' };
+  const fixed = { kind: 'fixed', target, assessment: alpha.id } as const;
+  const current = { kind: 'current', target } as const;
+  const optionRequest = { ...request('peer'), context: [{ kind: 'designation' as const, association: entry }], inputs: [fixed, current] };
+  const options = (question: InvocationRequest) => submit(ledger, agentic(), [{ key: 'options', qualification: caveat,
+    options: [{ key: 'compare', meaning: 'Compare original and current judgments.', request: question }] }],
+    { invocation: ledger.invoke(request('peer')).invocation.id });
+  assert.throws(() => options({ ...optionRequest, inputs: [{ kind: 'current', target: entry } as never] }), /required attribute/);
+  assert.throws(() => options({ ...optionRequest, inputs: [{ ...fixed, assessment: evidenceRecord }] }), /selected assessment/);
+  const owner = options(optionRequest).investigram('options');
+  const option = { investigram: owner, key: 'compare' };
+  const question = { ...ledger.investigram(owner).options[0]!.request, option };
+  assert.throws(() => ledger.invoke({ ...question, inputs: [fixed] }), /differs from the retained option/);
+  const initial = await evaluate(question);
+  assert.equal(initial.execution?.outcome.kind, 'accepted');
+  const inputReads = (input: DialogInput) => input.responses.flatMap(response =>
+    response.tool === 'contribution' && response.kind === 'assessment'
+      ? [{ purposes: response.purposes, value: response.value as ReturnType<typeof ledger.acquireAssessment> }] : []);
+  const first = inputReads(seen[0]!);
+  assert.deepEqual(first.map(read => [read.purposes, read.value.assessment]), [[['fixed-examination'], alpha.id], [['support'], alpha.id]]);
+  assert.deepEqual(ledger.assessment(initial.result)!.support.map(value => value.target), [target]);
+  const critic = ledger.begin({ invocation: ledger.invoke(request('peer')).invocation.id, producer: agentic() });
+  ledger.acquireAssessment(critic, target, 'guidance');
+  const { advisory } = ledger.advise(critic, { target, grounds: 'Recheck the timeout explanation.' });
+  ledger.abandon(critic, 'Asked for review');
+  assert.equal((await evaluate(question)).reused, true);
+  const blocked = await evaluate(question, true);
+  assert.equal(blocked.blocked?.reason, 'automatic-settlement-not-implemented');
+  assert.deepEqual(blocked.blocked?.path, [result]);
+  assert.equal(ledger.executionsOf(initial.result).length, 1);
+  assert.equal(seen.length, 1);
+  const fixedOnly = await evaluate({ ...optionRequest, inputs: [fixed] });
+  assert.equal(fixedOnly.execution?.outcome.kind, 'accepted');
+  assert.deepEqual(ledger.assessment(fixedOnly.result)!.support, []);
+  const producer = ledger.begin({ invocation: ledger.invoke(request('survey'), { fresh: true }).invocation.id, producer: agentic() });
+  const work: SubmittedInvestigram = { key: 'withdraw', qualification: caveat,
+    declarations: [{ key: 'remove', operation: 'withdraw', displaces: [entry], grounds }] };
+  ledger.accept([{ production: producer, contribution: { investigrams: [work], assessment: {
+    ...assess(producer, [work], 'The earlier explanation is unsupported.'), responses: [
+      { advisory: advisory.id, outcome: 'accept', reason: 'Withdraw the account.' },
+    ] } } }]);
+  const revised = await evaluate(question, true);
+  assert.equal(revised.execution?.outcome.kind, 'accepted');
+  const [historical, present] = inputReads(seen.at(-1)!);
+  assert.equal(historical!.value.assessment, alpha.id);
+  assert.equal(historical!.value.entries[0]!.status.standing.state, 'displaced');
+  assert.equal(present!.value.assessment, ledger.assessment(result)!.id);
+  assert.deepEqual(present!.value.entries, []);
+  assert.deepEqual(ledger.assessment(initial.result)!.support.map(value => value.assessment), [present!.value.assessment]);
+  assert.deepEqual(initial.execution!.production.deliveries.filter(d => d.kind === 'association').map(d => d.purposes),
+    [['fixed-examination'], ['fixed-examination'], ['support']]);
+});
+
+test('a required fixed assessment that exceeds delivery limits leaves no target execution', async () => {
+  const state = interpretedAnswer(false, 'x'.repeat(80_000));
+  const { ledger, result } = state;
+  const { evaluate, seen } = compareInputs(state);
+  const question: InvocationRequest = { ...request('peer'), inputs: [{ kind: 'fixed',
+    target: { informand: result, attribute: 'answers' }, assessment: ledger.assessment(result)!.id }] };
+  const blocked = await evaluate(question);
+  assert.equal(blocked.blocked?.reason, 'input-unavailable');
+  assert.equal(seen.length, 0);
+  assert.deepEqual(ledger.executionsOf(blocked.result), []);
+  const bypass = ledger.begin({ invocation: blocked.invocation.id, producer: agentic() });
+  const assessment = assess(bypass, [], 'No decision.');
+  assert.throws(() => ledger.accept([{ production: bypass, contribution: { investigrams: [], assessment } }]), /required fixed and current/);
+  ledger.abandon(bypass, 'Missing receipt');
+});

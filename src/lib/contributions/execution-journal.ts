@@ -303,21 +303,34 @@ export class ExecutionJournal {
     return this.ledger.assessments(inquiry).findLast(value => this.#field(value, entry));
   }
 
-  acquire(handle: ProductionHandle, target: Advice['target'], support: boolean) {
+  receivedInputs(handle: ProductionHandle) {
+    const deliveries = handle.deliveries;
+    const receipts = this.#received.get(handle)?.filter(value => deliveries[value.acquisition] === value.last) ?? [];
+    return this.ledger.invocation(handle.invocation!).request.inputs?.every(input =>
+      receipts.some(value => addressKey(value.target) === addressKey(input.target)
+        && (input.kind === 'current' ? value.support : value.assessment === input.assessment
+          && value.last.purposes.includes('fixed-examination')))) ?? true;
+  }
+
+  acquire(handle: ProductionHandle, target: Advice['target'], support: boolean, fixed?: RecordId) {
     const exact = 'investigram' in target;
     const definition = exact ? this.ledger.entryAttribute(target) : this.ledger.attribute(target.informand, target.attribute);
     if (!definition.maintainer || !visible(handle.domain, definition.domain)) throw new InvalidAcquisition('Assessment unavailable');
     const inquiry = definition.maintainer;
-    const assessment = exact ? this.#lastAssessment(inquiry, target) : this.ledger.assessment(inquiry);
+    if (fixed !== undefined && (exact || support)) throw new InvalidAcquisition('Fixed assessments require a binding and supply guidance only');
+    const assessment = fixed !== undefined ? this.ledger.assessments(inquiry).find(value => value.id === fixed)
+      : exact ? this.#lastAssessment(inquiry, target) : this.ledger.assessment(inquiry);
     if (exact && !assessment) throw new InvalidAcquisition('Entry unavailable through an assessment');
     if (support && (!assessment || this.ledger.assessment(inquiry) !== assessment || !this.#eligible(handle, inquiry))) {
       throw new InvalidAcquisition('Assessment unavailable for current support');
     }
     const field = assessment?.values.find(value => addressKey(value.target) === addressKey(binding(definition)));
+    if (fixed !== undefined && !field) throw new InvalidAcquisition('Fixed assessment unavailable');
     const first = handle.deliveries.length;
-    const material = handle.forPurposes([support ? 'support' : 'guidance'], () => {
-      const attribute = handle.definition(definition.informand, definition.key);
-      const entries = (exact ? [target] : field?.entries ?? []).map(address => handle.association(address, { content: true }));
+    const material = handle.forPurposes([support ? 'support' : fixed !== undefined ? 'fixed-examination' : 'guidance'], () => {
+      const attribute = handle.definition(definition.informand, definition.key, assessment?.id);
+      const entries = (exact ? [target] : field?.entries ?? []).map(address =>
+        handle.association(address, { content: true, ...(fixed !== undefined ? { fixed } : {}) }));
       const blocked = this.#blocked(inquiry);
       const path = blocked.filter(id => visible(handle.domain, this.ledger.invocation(this.ledger.result(id).origin).domain));
       return { attribute, assessment: assessment?.id ?? null, value: field ?? null, entries,
@@ -332,9 +345,11 @@ export class ExecutionJournal {
     return this.ledger.capture(material);
   }
 
-  checkEntry(handle: ProductionHandle, entry: AssociationAddress, support: boolean, members: readonly Member[]) {
+  checkEntry(handle: ProductionHandle, entry: AssociationAddress, support: boolean, members: readonly Member[], fixed?: RecordId) {
     const inquiry = this.ledger.entryAttribute(entry).maintainer;
-    const assessment = inquiry && (support ? this.ledger.assessment(inquiry) : this.#lastAssessment(inquiry, entry));
+    if (support && fixed !== undefined) throw new InvalidAcquisition('Historical assessments cannot supply current support');
+    const assessment = inquiry && (fixed !== undefined ? this.ledger.assessments(inquiry).find(value => value.id === fixed)
+      : support ? this.ledger.assessment(inquiry) : this.#lastAssessment(inquiry, entry));
     const field = this.#field(assessment, entry);
     if (!inquiry || !assessment || !field || support && !this.#eligible(handle, inquiry)) {
       throw new InvalidAcquisition('An eligible current assessment is required for supporting access');

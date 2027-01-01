@@ -458,7 +458,7 @@ export class ProductionHandle {
   }
 
   /** An exact use with its grounds, standing and known displacement context; optionally its item members' content. */
-  association(address: AssociationAddress, options: { readonly content?: boolean; readonly interpretation?: string } = {}): DeliveredAssociation {
+  association(address: AssociationAddress, options: { readonly content?: boolean; readonly interpretation?: string; readonly fixed?: RecordId } = {}): DeliveredAssociation {
     address = { investigram: address.investigram, declaration: address.declaration };
     const originalDeclaration = this.#ledger.association(address).declaration;
     this.#access(originalDeclaration.domain);
@@ -474,7 +474,7 @@ export class ProductionHandle {
     const first = this.#deliveries.length;
     const support = this.#purposes.includes('support');
     const assessment = support || this.#purposes.includes('fixed-examination') || this.#purposes.includes('guidance')
-      ? this.#ledger.checkDelivery(this, address, support, declaration.members) : undefined;
+      ? this.#ledger.checkDelivery(this, address, support, declaration.members, options.fixed) : undefined;
     this.#record({ kind: 'association', position: this.#ledger.position, association: address, disclosed, ...(reading ? { interpretation: reading.key } : {}),
       ...(assessment ? { assessment: assessment.id } : {}),
       causes: changes([...status.membership, ...status.producing]) });
@@ -504,9 +504,9 @@ export class ProductionHandle {
     if (!definition) throw new InvalidAcquisition('Attribute unavailable');
     return definition;
   }
-  definition(informand: Informand, attribute: string) {
+  definition(informand: Informand, attribute: string, assessment?: RecordId) {
     const value = this.#definition(informand, attribute);
-    this.#record({ kind: 'definition', informand, attribute, position: this.#ledger.position, domain: this.domain });
+    this.#record({ kind: 'definition', informand, attribute, ...(assessment ? { assessment } : {}), position: this.#ledger.position, domain: this.domain });
     return value;
   }
   #pageRole() {

@@ -19,7 +19,7 @@ import { designationRequirements } from './outcomes.js';
 import type { ResultContract } from './outcomes.js';
 import { DiscoveryIndex } from './discovery.js';
 import type { RegistrationAddress, RegistrationEvent } from './discovery.js';
-import { captureInvestigations, inquiryDomain, normalizeInquiry, parseInquiry, subjectDomain } from './investigations.js';
+import { assessmentInputs, captureInvestigations, inquiryDomain, normalizeInquiry, parseInquiry, subjectDomain } from './investigations.js';
 import type { InquiryBasis, InvestigationCatalog, InvestigationContract } from './investigations.js';
 import { randomUUID } from 'node:crypto';
 import { canonical, digest, identityReference, methods, recordId } from '../identity.js';
@@ -193,9 +193,9 @@ export class ContributionLedger {
     return this.#journal.role(handle, target);
   }
 
-  acquireAssessment(handle: ProductionHandle, target: Advice['target'], role: 'guidance' | 'support') {
+  acquireAssessment(handle: ProductionHandle, target: Advice['target'], role: 'guidance' | 'support', fixed?: RecordId) {
     this.#owns(handle);
-    return this.#journal.acquire(handle, target, role === 'support');
+    return this.#journal.acquire(handle, target, role === 'support', fixed);
   }
 
   advise(handle: ProductionHandle, input: Advice) {
@@ -252,8 +252,8 @@ export class ContributionLedger {
   }
 
   checkSupport(handle: ProductionHandle) { this.#journal.checkSupport(handle); }
-  checkDelivery(handle: ProductionHandle, entry: AssociationAddress, support: boolean, members: readonly Member[]) {
-    if (this.maintained && handle.invocation) return this.#journal.checkEntry(handle, entry, support, members);
+  checkDelivery(handle: ProductionHandle, entry: AssociationAddress, support: boolean, members: readonly Member[], fixed?: RecordId) {
+    if (this.maintained && handle.invocation) return this.#journal.checkEntry(handle, entry, support, members, fixed);
   }
 
   attribution(entry: AssociationAddress) {
@@ -689,7 +689,14 @@ export class ContributionLedger {
     const domain = inquiryDomain(basis, owned, contract?.domain ?? 'architecture');
     if (domain === 'architecture' && [...owned.subjects.map(entry => entry.subject), ...owned.context].some(subject => subjectDomain(basis, subject) === 'book')) throw new InvalidContribution('Architecture investigations cannot select book-domain input');
     owned.subjects.forEach(item => this.#subject(item.subject, basis)); owned.context.forEach(item => this.#subject(item, basis));
-    if (owned.option) this.metadata({ ...owned.option, metadata: 'option' });
+    if (owned.inputs !== undefined) assessmentInputs(this, owned.inputs, domain);
+    if (owned.option) {
+      const { option, ...question } = owned;
+      const retained = this.metadata({ ...option, metadata: 'option' });
+      if (this.maintained && (!('request' in retained) || canonical(retained.request) !== canonical(question))) {
+        throw new InvalidContribution('Follow-up question differs from the retained option');
+      }
+    }
     return { owned, domain, contract };
   }
 
@@ -1327,10 +1334,11 @@ export class ContributionLedger {
       });
       const options: FollowUpOption[] = [...keyed(raw.options, 'follow-up option')].map(([key, value]) => {
         const item = record(value, ['key', 'meaning', 'request', 'references', 'qualification'], 'follow-up option');
-        const request = record(item.request, ['operation', 'subjects', 'parameters', 'context', 'resultContract'], 'option request');
+        const request = record(item.request, ['operation', 'subjects', 'parameters', 'context', 'inputs', 'resultContract'], 'option request');
         const parameters = request.parameters === undefined ? {} : record(request.parameters, Object.keys(request.parameters as object ?? {}), 'option parameters');
         return { key, domain, meaning: text(item.meaning, 'option meaning'), references: optional(item.references, 'reference').map(member),
           request: { operation: text(request.operation, 'option operation'),
+            ...(request.inputs === undefined ? {} : { inputs: assessmentInputs(this, request.inputs, domain) }),
             subjects: list(request.subjects, 'option subject').map(entry => {
               const role = record(entry, ['role', 'subject'], 'option subject');
               return { role: role.role === undefined || role.role === null ? null : text(role.role, 'subject role'), subject: subject(role.subject) };

@@ -23,7 +23,7 @@ export interface EvaluationTool {
 
 export type NestedReport =
   | { readonly disposition: 'declined'; readonly reason: 'invalid-request' | 'outside-repertoire' | 'domain' | 'active-chain' | 'prerequisite' | 'mandatory-input';
-      readonly result?: QueryResultId; readonly path?: readonly QueryResultId[]; readonly restricted?: boolean }
+      readonly failure?: import('./required-inputs.js').InputFailure; readonly result?: QueryResultId; readonly path?: readonly QueryResultId[]; readonly restricted?: boolean }
   | { readonly disposition: 'reused' | 'executed' | 'unavailable'; readonly result: QueryResultId; readonly production: ProductionId;
       readonly outcome: NonNullable<ContributionEvaluated['attemptResult']>['outcome']['kind'];
       readonly fulfillment: 'fulfilled' | 'unfulfilled' | 'no-answer-supplied' | null;
@@ -60,6 +60,8 @@ export interface Parent {
 
 /** Only fixed host vocabulary and opaque identities cross this boundary. Never project current standing here. */
 function operationalReport(evaluation: ContributionEvaluated, caller: ProductionHandle): NestedReport {
+  if (evaluation.blocked) return { disposition: 'declined', reason: 'mandatory-input', result: evaluation.result,
+    failure: evaluation.blocked, path: evaluation.blocked.path, restricted: evaluation.blocked.restricted };
   const attempt = evaluation.attemptResult!;
   const production = evaluation.execution?.production ?? evaluation.attempt!;
   const fulfillment = attempt.fulfillment?.status;

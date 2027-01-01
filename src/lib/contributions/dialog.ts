@@ -1,8 +1,9 @@
+import { blockedInput, InputUnavailable } from './required-inputs.js';
 import { pageEncoder } from '../investigation/paged-input.js';
 import { SharedStop, type RequestBudget, type RequestCeiling } from '../investigation/request-budget.js';
 import type { EvaluationTool, NestedResponse, NestedReport } from './nested.js';
 import type { Informand } from './attributes.js';
-import type { DeliveryPurpose, InvestigationDomain, MissingSelection, NoticeRoutes } from './model.js';
+import type { AssessmentInput, DeliveryPurpose, InvestigationDomain, MissingSelection, NoticeRoutes } from './model.js';
 import { maximumPageEntries, startupCatalogueLimits, type PageRequest, type PartRequest } from './acquisition.js';
 import { addressKey, itemKey } from './model.js';
 import type { ProductionHandle } from './production.js';
@@ -124,7 +125,7 @@ export interface DialogInput {
   readonly instructions: string;
   readonly request: { readonly invocation: InvocationId; readonly result: QueryResultId; readonly operation: string; readonly fresh: boolean;
     readonly option?: { readonly investigram: InvestigramId; readonly key: string };
-    readonly subjects: readonly unknown[]; readonly context: readonly SubjectRef[]; readonly parameters: Readonly<Record<string, unknown>>; readonly resultContract: string | null };
+    readonly inputs?: readonly AssessmentInput[]; readonly subjects: readonly unknown[]; readonly context: readonly SubjectRef[]; readonly parameters: Readonly<Record<string, unknown>>; readonly resultContract: string | null };
   readonly responses: readonly DialogResponse[];
   readonly notices: readonly ChangeNotice[];
   readonly evaluationRepertoire?: readonly string[];
@@ -259,6 +260,7 @@ export async function conductDialog(options: DialogOptions): Promise<DialogExecu
     isBookSurvey(operation.id)
       ? 'Optional vocabulary previews are guidance. Request {kind:"discovery",scope:{kind:"tag-families"}} or {kind:"discovery",scope:{kind:"family-tags",focus}}. A listing supplies no content.'
       : undefined,
+    'The exact subject and context are fixed for examination. They can be historical. For each request.inputs binding the host separately supplies the fixed assessment as guidance or the current settled value as support, including assessed empty values. Compare them without treating historical claims as current evidence.',
     'Only request additional inventories when needed. For registered inquiry counts use {kind:"support-discovery",scope:{kind:"questions",investigation:operationName}}. For a module’s visible attributes use support-catalogue alone.',
     'Browse catalogues as guidance. Use support-catalogue with informand for catalogue evidence. Use report-source with a source-relevance report id to inspect the earlier receipt as guidance. Acquire evidence afresh.',
     'To retain a reviewed value exactly, including its scope, grounds, limitations and membership (even empty), give { target, confirm: [all exact standing entries], reaffirm: explanation of why it still holds }. Review it completely first. Revise changed values explicitly.',
@@ -366,7 +368,7 @@ export async function conductDialog(options: DialogOptions): Promise<DialogExecu
   };
   let deliveryWork: EvidenceWorkHandle[] = [];
   const pendingWork = new Map<number, EvidenceWorkHandle>();
-  let startup = true;
+  let startup = true, preparationFailed = false;
   let unguardedStartup = 0;
   const chargeTool = () => {
     alive();
@@ -404,7 +406,7 @@ export async function conductDialog(options: DialogOptions): Promise<DialogExecu
   };
   const bindingDeliveries = new Map<DialogResponse, () => DialogResponse>();
   const contribution = (tool: ContributionTool, roles: readonly DeliveryPurpose[] = ['support'], component?: string,
-    startupLimit?: number): DialogResponse => {
+    startupLimit?: number, required?: AssessmentInput): DialogResponse => {
     startupAcquisition();
     const work = options.work?.evidence({ kind: 'contribution', request: tool }, attempt), start = handle.checkpoint();
     let purposes: readonly DeliveryPurpose[] = tool.kind === 'references' || ledger.maintained && (['history', 'advisory-history', 'reports', 'execution-report', 'advise', 'establish-account-node', 'establish-brief',
@@ -489,7 +491,7 @@ export async function conductDialog(options: DialogOptions): Promise<DialogExecu
         : tool.kind === 'reports' ? ledger.reports(handle.domain, tool.selection)
         : tool.kind === 'advisory-history' ? ledger.advisoryHistory(tool.inquiry, handle.domain, tool.after, tool.limit)
         : tool.kind === 'establish-account-node' ? ledger.establishAccountNode(handle, tool.result)
-        : tool.kind === 'assessment' ? ledger.acquireAssessment(handle, tool.target, purposes.includes('support') ? 'support' : 'guidance')
+        : tool.kind === 'assessment' ? ledger.acquireAssessment(handle, tool.target, purposes.includes('support') ? 'support' : 'guidance', required?.kind === 'fixed' ? required.assessment : undefined)
         : tool.kind === 'discovery' || tool.kind === 'support-discovery' ? handle.discoverScope(tool.scope, { ...(tool.limit === undefined ? {} : { limit: tool.limit }), ...(tool.continuation === undefined ? {} : { continuation: tool.continuation }) })
         : tool.kind === 'register-inquiry' ? registerBookInquiry(ledger, handle, tool.request)
         : tool.kind === 'book-object' ? handle.bookObject(tool.object)
@@ -513,7 +515,7 @@ export async function conductDialog(options: DialogOptions): Promise<DialogExecu
     };
     const response = bounded(() => {
       if (tool.kind === 'support-discovery' && handle.discoveryGuidance(tool.scope)) purposes = ['guidance'];
-      if (tool.kind === 'assessment') purposes = [ledger.assessmentRole(handle, tool.target)];
+      if (tool.kind === 'assessment') purposes = required ? roles : [ledger.assessmentRole(handle, tool.target)];
       // Optional selections follow the whole judgment's eligibility. Startup
       // selections retain their fixed examination or required context roles.
       if (ledger.maintained && !startup && (tool.kind === 'entry' || tool.kind === 'member')) {
@@ -718,7 +720,7 @@ export async function conductDialog(options: DialogOptions): Promise<DialogExecu
       input.purposes.add(purpose);
       initial.set(key, input);
     };
-    for (const { subject } of invocation.request.subjects) {
+    const includeSelection = (subject: SubjectRef) => {
       if (subject.kind === 'content') fixedItems.add(itemKey(subject.item));
       if (subject.kind === 'designation') {
         if (subject.interpretation === undefined) examine(subject.association);
@@ -733,8 +735,12 @@ export async function conductDialog(options: DialogOptions): Promise<DialogExecu
       }
       include(subject, subject.kind === 'content' || subject.kind === 'designation' || subject.kind === 'investigram'
         ? 'fixed-examination' : 'support');
+    };
+    for (const { subject } of invocation.request.subjects) includeSelection(subject);
+    if (operation.id !== 'page-situation') for (const subject of invocation.request.context) {
+      if (ledger.maintained) includeSelection(subject);
+      else include(subject, 'support');
     }
-    if (operation.id !== 'page-situation') for (const subject of invocation.request.context) include(subject, 'support');
     const entities = [...initial.values()].flatMap(({ subject }) => subject.kind === 'entity' ? [subject.entity] : []);
     const catalogueLimits = startupCatalogueLimits(entities, id => ledger.attributes(id, handle.domain));
     let responses: DialogResponse[] = [...initial.values()].map(({ subject, purposes }) => {
@@ -863,6 +869,16 @@ export async function conductDialog(options: DialogOptions): Promise<DialogExecu
         }
       }
     }
+    // Resolve each required binding at dispatch, after any awaited startup work.
+    const blocked = blockedInput(ledger, invocation);
+    if (blocked) throw new InputUnavailable(blocked);
+    for (const input of invocation.request.inputs ?? []) {
+      const response = contribution({ kind: 'assessment', target: input.target },
+        [input.kind === 'fixed' ? 'fixed-examination' : 'support'], undefined, undefined, input);
+      if (response.tool === 'unavailable') throw new InputUnavailable({ input, reason: 'input-unavailable',
+        path: [], restricted: false, explanation: response.limitations.join(' ') });
+      responses.push(response);
+    }
     startup = false;
     alive();
     conversation = options.agent.open();
@@ -899,6 +915,7 @@ export async function conductDialog(options: DialogOptions): Promise<DialogExecu
         ...(refreshes.length ? { refreshes } : {}),
         ...(ledger.maintained ? { maintained: true as const, ...ledger.reviewUpdate(handle, reviewOffset, pageEncoder(conversation)) } : {}),
         request: { invocation: invocation.id, result: invocation.result, operation: operation.id, fresh, subjects, context: invocation.request.context,
+          ...(invocation.request.inputs ? { inputs: invocation.request.inputs } : {}),
           parameters: invocation.request.parameters, resultContract: invocation.request.resultContract,
           ...(invocation.request.option ? { option: invocation.request.option } : {}) },
         ...(budget ? { evaluationRepertoire: options.operations?.[operation.id]?.evaluations ?? [] } : {}),
@@ -1030,6 +1047,11 @@ export async function conductDialog(options: DialogOptions): Promise<DialogExecu
     }
     // Acquisitions never dispatched to the agent were not delivered.
     if (!handle.closed) handle.discard(undelivered);
+    if (error instanceof InputUnavailable) {
+      preparationFailed = true;
+      deliveryWork.forEach(work => work.withheld(error.message));
+      throw error;
+    }
     if (error instanceof SupportLost) return await abandon(error.failure);
     if (ledger.maintained && error instanceof InvalidAcquisition) return await abandon({ kind: 'investigation-failure',
       reason: error.message, ...(refreshing ? { refresh: true } : {}) });
@@ -1047,7 +1069,7 @@ export async function conductDialog(options: DialogOptions): Promise<DialogExecu
     controller.abort();
     const failures: import('../execution-errors.js').ShutdownFailure[] = [];
     try { conversation?.close(); } catch (cause) { failures.push({ phase: 'participant-cleanup', cause }); }
-    try { options.onReport?.({ ...report(), termination, contributionDeliveries: handle.deliveries, suppliedEvidence: handle.evidence }); }
+    try { if (!preparationFailed) options.onReport?.({ ...report(), termination, contributionDeliveries: handle.deliveries, suppliedEvidence: handle.evidence }); }
     catch (cause) { failures.push({ phase: 'attempt-report', cause }); }
     if (failures.length) {
       if (options.signal?.aborted) throw new TerminalFinalizationError(options.signal.reason, [...nestedFailures, ...failures]);

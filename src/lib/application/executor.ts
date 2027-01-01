@@ -156,6 +156,9 @@ export function requestExecutor(store: ProgramRecordStore, analysis: ModuleAnaly
       }
       const evaluated: ContributionEvaluated = await contributions.evaluate(invocation, operation, contract, { ...(request.fresh ? { fresh: true } : {}), subject, work });
       answerWork.check();
+      if (evaluated.blocked) return refusal({ reason: 'prerequisite-not-met', blocked: evaluated.blocked,
+        explanation: evaluated.blocked.explanation, prerequisites: evaluated.blocked.path,
+        candidates: [], criteria: ['Required assessment inputs'], qualifications: [evaluated.blocked.reason], retainedAnswers: [] });
       const content: QualifiedContent = { contract: 'contribution', value: resolveContributionAnswer(store, selectContributionAnswer(store, ledger,
         { lens: request.lens, subject, parameters, result: evaluated.result, contract })) };
       const outcome = evaluated.execution?.outcome ?? null;

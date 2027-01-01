@@ -87,7 +87,13 @@ export type SubjectRef =
   /** A non-Entity subject designation, such as the configured project. */
   | { readonly kind: 'scope'; readonly scope: string };
 
+export type AssessmentInput =
+  | { readonly kind: 'fixed'; readonly target: EstablishmentAddress; readonly assessment: RecordId }
+  | { readonly kind: 'current'; readonly target: EstablishmentAddress };
+
 export interface InvocationRequest {
+  /** Required value selections. Only a current selection follows reassessment. */
+  readonly inputs?: readonly AssessmentInput[];
   /** Exact retained option delegating this question; different owner/key pairs are different questions. */
   readonly option?: { readonly investigram: InvestigramId; readonly key: string };
   readonly operation: string;
@@ -296,7 +302,7 @@ export type DeliveryRecord =
   | (NoticeRoutes & { readonly kind: 'establishment-notice'; readonly position: number; readonly change: EstablishmentAddress })
   | { readonly kind: 'attribute-catalogue'; readonly informand: Informand; readonly position: number; readonly domain: InvestigationDomain;
       readonly listed: readonly string[]; readonly compact: readonly string[]; readonly coverage: Coverage }
-  | { readonly kind: 'definition'; readonly informand: Informand; readonly attribute: string; readonly position: number; readonly domain: InvestigationDomain }
+  | { readonly kind: 'definition'; readonly assessment?: RecordId; readonly informand: Informand; readonly attribute: string; readonly position: number; readonly domain: InvestigationDomain }
   | { readonly kind: 'restricted-concern-notice'; readonly position: number; readonly notice: RestrictedConcernNotice }
   | { readonly kind: 'discovery-scope'; readonly position: number; readonly coverage: Coverage; readonly withheld: number; readonly scope: DiscoveryScope; readonly domain: InvestigationDomain; readonly population: RecordId; readonly listed: readonly (QueryResultId | BookObjectId)[]; readonly assignments: readonly AssociationAddress[]; readonly relationships?: readonly AssociationAddress[]; readonly complete: boolean }
   | (NoticeRoutes & { readonly kind: 'registration-notice'; readonly position: number; readonly change: RegistrationAddress })
@@ -463,7 +469,7 @@ export interface SubmittedInvestigram {
   readonly options?: readonly {
     readonly key: string; readonly meaning: string;
     readonly request: { readonly operation: string; readonly subjects: readonly { readonly role?: string | null; readonly subject: SubmittedSubject }[];
-      readonly parameters?: Readonly<Record<string, unknown>>; readonly context?: readonly SubmittedSubject[]; readonly resultContract?: string | null };
+      readonly parameters?: Readonly<Record<string, unknown>>; readonly context?: readonly SubmittedSubject[]; readonly inputs?: readonly AssessmentInput[]; readonly resultContract?: string | null };
     readonly references?: readonly SubmittedMember[]; readonly qualification?: SubmittedQualification | null;
   }[];
   readonly illustrations?: readonly { readonly key: string; readonly diagramType: string; readonly inputs: readonly SubmittedItemRef[];

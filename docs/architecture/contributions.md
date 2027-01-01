@@ -417,6 +417,17 @@ support. If startup cannot fit the reading, `examine-entry` and
 of that entry. A typed Book description of a reading requires receipt
 of its grounds and complete selected members, including nested uses.
 
+In a maintained Session, exact subjects and additional retained context
+are fixed examination material. A follow-up can also specify an ordered
+list of required assessment inputs. Each names a stable attribute by
+informand and key. A fixed input additionally names the assessment
+whose value and citations to examine. A current input requires the
+settled value, even if empty. Only the latter contributes a supporting
+edge. Ordinary reuse preserves the original receipts. Reopening a
+question resolves its current inputs again. If support needs settlement
+or a required assessment cannot be delivered, the request reports the
+blocked input without retaining a target execution.
+
 An ordinary supporting read can supply evidence from the selected
 reading. Adopting another inquiry's whole answer requires supporting
 receipt of the whole designation or every reading, including complete
