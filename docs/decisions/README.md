@@ -113,6 +113,8 @@ Use the [lifecycle reading rules](investigation-lifecycle-and-outcomes.md#readin
 - [Coordinate Views while preserving qualified results](coordinated-views-and-qualified-results.md) — partially superseded; see the record’s heading mappings.
 - [Hosted authentication and billing routes](hosted-authentication-and-billing.md)
 - [Private investigator reference transport](investigator-reference-transport.md)
+- [Generated-output boundary resolution](generated-output-boundaries.md)
+- [Graph kernel delegation](graph-kernel-delegation.md)
 - [Investigator execution and evidence access](investigator-execution-and-evidence-access.md) — partially superseded; see the record’s heading mappings.
 - [Reference lifetime disclosure](reference-lifetime-disclosure.md)
 - [Transient analysis sessions](transient-analysis-sessions.md) — partially superseded; see the record’s heading mappings.
@@ -130,6 +132,7 @@ Use the [lifecycle reading rules](investigation-lifecycle-and-outcomes.md#readin
 - [Subject-kind standard expansion decision](subject-kind-standard-expansion-decision.md)
 - [Lens application, request outcomes and qualified answer identity](lens-application-and-request-outcomes.md) — partially superseded; see the record’s heading mappings.
 - [Qualified construction under the request model](qualified-construction-under-the-request-model.md) — partially superseded; see the record’s heading mappings.
+- [Unordered collection inspection and explicit embedded empty detail](unordered-collection-inspection.md)
 - [Experimental structured outputs during early development](experimental-structured-outputs.md)
 
 ## Suggested Contents
