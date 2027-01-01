@@ -1,6 +1,6 @@
 import { reviewProjection } from './review-projection.js';
 import type { ProgramRecord } from '../../records.js';
-import { contributionSubmissionGuidance, reportAnswerGuidance } from '../../contributions/outcomes.js';
+import { contributionSubmissionGuidance, nestedBookAcquisition, reportAnswerGuidance } from '../../contributions/outcomes.js';
 import { componentSelectorGuidance } from '../../contributions/catalog.js';
 import type { FunctionTool } from 'openai/resources/responses/responses.js';
 import type { DialogAgent, DialogInput, DialogReply } from '../../contributions/dialog.js';
@@ -9,7 +9,7 @@ import { hostedAgent } from './adapter.js';
 import type { OpenAIExchange, WireProtocol } from './adapter.js';
 import { InvestigatorReferences } from './references.js';
 
-export const contributionWireProtocol = 'postcode/contribution-dialog-wire@32';
+export const contributionWireProtocol = 'postcode/contribution-dialog-wire@33';
 
 /**
  * Reference positions of the contribution dialog. A string at one of these keys is an exact
@@ -169,7 +169,8 @@ function functionsForDomain(domain: DialogInput['domain'], maintained = false): 
         'For a fixed whole contribution, recovery.entries gives requests including examine-definition, examine-declaration and examine-metadata. Use { kind: "examine-parts", investigram, continuation?, limit? } with recovery.next as continuation. Addresses alone deliver no content. Follow continuations within this dialog.',
         '{ kind: "contribution", investigram } for a whole contribution; { kind: "designations", result, content?: true } for the current answers of a question; { kind: "metadata", address: { investigram, metadata: "option" | "illustration", key } }; { kind: "referents", entity } for handles of content that names a thing.',
         'An inventory, a handle or a notice is not the content it refers to. Unavailable or omitted information is not evidence of absence.',
-        'Only for operations in evaluationRepertoire, request { kind: "evaluate", request: { operation, subjects, parameters?, resultContract? }, fresh?: true }. Requests run in order against the shared allowance. Acquire findings separately via inventory and entry. For partial retention use { kind: "partial-items", production, offset? } from a delivered report, then item.',
+        'Only for operations in evaluationRepertoire, request { kind: "evaluate", request: { operation, subjects, parameters?, resultContract? }, fresh?: true }. Requests run in order against the shared allowance.',
+        maintained && domain === 'book' ? nestedBookAcquisition : 'Acquire findings separately via inventory and entry. For partial retention use { kind: "partial-items", production, offset? } from a delivered report, then item.',
         'Book/account capabilities, when authorized by the inquiry: { kind: "book-object", object }; { kind: "discovery", scope, limit?, continuation? }; { kind: "register-inquiry", request: { operation, subjects, parameters?, resultContract? } }. Follow the operation guidance and captured declarations. Registration retains identity only; it never executes the registered question.',
       ].join(' '),
       parameters: { type: 'object', additionalProperties: false, required: ['requests'], properties: { requests: { type: 'array', items: { type: 'object', additionalProperties: true, required: ['kind'],

@@ -569,7 +569,7 @@ test('a stopped survey keeps the registrations and note without exposing undispa
   assert.deepEqual(ledger.reports('book', { production: execution.production.id }).entries.map(report => report.kind), ['work-note']);
 });
 
-test('full review capacity across a growing tag family, accumulating objections and a late qualification', async t => {
+async function growingFamily() {
   const { store, evaluation } = await discover(path.join(source, 'tsconfig.json'), [], (store, session) => sessionLedger(store, session, operations));
   const ledger = sessionLedger(store, evaluation.session);
   const survey = ledger.begin({ producer: agentic(), invocation: ledger.invoke(request('global-book-survey')).invocation.id });
@@ -600,6 +600,53 @@ test('full review capacity across a growing tag family, accumulating objections 
     ledger.accept([{ production: handle, contribution: { investigrams: [work], assessment } }]);
     count = size;
   }
+  return { store, ledger, survey, focus, other, start, grow, decisive, reason };
+}
+
+test('a bounded survey preview retains only delivered vocabulary and can continue discovery', async () => {
+  const { store, ledger, survey, grow } = await growingFamily();
+  grow(9, 16_000);
+  ledger.abandon(survey, 'Vocabulary ready');
+  const scope = { kind: 'book-objects', objectKind: 'tags' } as const;
+  const calls: DialogInput[] = [];
+  const result = await conductDialog({ ledger, store, check: async () => {},
+    invocation: ledger.invoke(request('global-book-survey'), { fresh: true }).invocation.id,
+    operation: { ...operations['global-book-survey']!, contract: surveyContract },
+    evidence: { lookup: id => store.lookup(id), query: () => ({ status: 'available', selected: [], records: [], limitations: [] }) },
+    agent: { identity: { provider: 'test', model: 'controlled', configuration: {}, origin: 'scripted' },
+      open: () => ({ close() {}, async exchange(input): Promise<DialogReply> {
+        calls.push(input);
+        if (calls.length > 1) return { kind: 'ended' };
+        const listing = input.responses.find(r => r.tool === 'contribution' && r.kind === 'discovery'
+          && (r.value as { scope: { kind: string } }).scope.kind === scope.kind);
+        assert.ok(listing?.tool === 'contribution');
+        const page = listing.value as import('../src/lib/contributions/discovery.js').DiscoveryPage;
+        assert.equal(page.entries.length, 8);
+        assert.ok(page.next);
+        return { kind: 'tools', requests: [{ kind: 'discovery', scope, continuation: page.next }] };
+      } }) } });
+  const startup = calls[0]!.responses;
+  assert.ok(startup.some(r => r.tool === 'unavailable' && r.limitations.some(s => s.includes('Startup content omitted'))));
+  const size = startup.reduce((sum, r) => sum + (r.tool === 'unavailable' ? 0 : JSON.stringify(r).length), 0);
+  assert.ok(size <= 90_000, String(size));
+  const delivered = startup.flatMap(r => {
+    if (r.tool !== 'contribution' || r.kind !== 'assessment') return [];
+    const { attribute } = r.value as { attribute: Attribute };
+    return attribute.key === 'description' ? [attribute.informand] : [];
+  });
+  assert.ok(delivered.length > 0 && delivered.length < 8);
+  assert.deepEqual(result.production.deliveries.flatMap(d => d.kind === 'definition' && d.attribute === 'description'
+    ? [d.informand] : []), delivered);
+  const rest = calls[1]!.responses[0]!;
+  assert.equal(rest.tool, 'contribution');
+  const page = rest.value as import('../src/lib/contributions/discovery.js').DiscoveryPage;
+  assert.equal(page.offset, 8);
+  assert.equal(page.entries.length, 1);
+  assert.equal(page.next, null);
+});
+
+test('full review capacity across a growing tag family, accumulating objections and a late qualification', async t => {
+  const { store, ledger, survey, focus, other, start, grow, decisive, reason } = await growingFamily();
   function object(times: number, width = 0) {
     const target = ledger.assessment(focus)!.values.findLast(v => v.target.attribute === 'description')!.entries[0]!;
     for (const author of [survey, ledger.begin({ producer: agentic(), invocation: ledger.result(other).origin })]) {
@@ -636,6 +683,7 @@ test('full review capacity across a growing tag family, accumulating objections 
           submission = JSON.stringify(reply).length;
           return reply;
         } }) } });
+    const count = prior.values.filter(v => v.target.attribute === 'description').length;
     t.diagnostic(JSON.stringify({ count, mode, characters, calls, delivery, submission, outcome: result.outcome.kind }));
     if (mode === 'complete') {
       assert.equal(result.outcome.kind, 'accepted', JSON.stringify(result.outcome).slice(0, 500));
@@ -798,6 +846,18 @@ test('a local survey can advise a suspended characterization before any page or 
   execFileSync('git', ['init', '--quiet', root]);
   const calls: DialogInput[] = [];
   let page: import('../src/lib/contributions/model.js').BookNodeId;
+  function readChild(input: DialogInput): DialogReply {
+    const response = input.responses.find(value => value.tool === 'evaluation');
+    assert.ok(response);
+    assert.equal(response.report.disposition, 'executed');
+    const { acquisition, result } = response.report;
+    assert.ok(acquisition.includes('{kind:"assessment",target:{informand:result,attribute:"answers"}}'));
+    assert.match(acquisition, /partial-items/);
+    return { kind: 'tools', requests: [
+      { kind: 'assessment', target: { informand: result, attribute: 'answers' } },
+      { kind: 'inventory', scope: { kind: 'result', result }, inventory: 'current-only' },
+    ] };
+  }
   const nodeRequest = (operation: string) => ({ operation, subjects: [{ kind: 'book-object', object: page }] });
   const agent: DialogAgent = { identity: { provider: 'test', model: 'controlled', configuration: {}, origin: 'scripted' },
     open() {
@@ -810,6 +870,7 @@ test('a local survey can advise a suspended characterization before any page or 
         turn++;
         if (operation === 'global-book-survey') {
           if (turn === 1) return { kind: 'tools', requests: [{ kind: 'evaluate', request: nodeRequest('node-characterization') }] };
+          if (turn === 2) return readChild(input);
           return { kind: 'ended' };
         }
         const local = operation === 'local-book-survey';
@@ -831,7 +892,9 @@ test('a local survey can advise a suspended characterization before any page or 
           return { kind: 'tools', requests: [{ kind: 'evaluate', request: survey, fresh: true,
             advice: { target, grounds: 'Check recovery context for the prospective page.' } }] };
         }
-        const objections = local ? review.advisories : input.newAdvisories!;
+        if (!local && turn === 3) return readChild(input);
+        const objections = local ? review.advisories : calls.flatMap(turn =>
+          turn.request.result === result ? turn.newAdvisories ?? [] : []);
         const assessment = { previous: null, acknowledged: true,
           responses: objections.map(advice => ({ advisory: advice.id, outcome: 'accept', reason: 'Limit placement claims to initialization.' })),
           values: review.definitions.map(definition => ({ target: binding(definition), scope: 'Counter initialization', confirm: [],
@@ -867,6 +930,16 @@ test('a local survey can advise a suspended characterization before any page or 
     assert.equal(refusal.tool, 'evaluation');
     assert.equal(refusal.report.disposition, 'declined');
     assert.equal(refusal.report.reason, 'active-chain');
+    const global = calls.filter(input => input.request.operation === 'global-book-survey');
+    for (const [reader, child] of [[caller[3]!, local[0]!], [global[2]!, caller[0]!]] as const) {
+      const [read, inventory] = reader.responses;
+      assert.equal(read!.tool, 'contribution');
+      assert.deepEqual(read!.purposes, ['guidance']);
+      const value = read!.value as { attribute: Attribute; entries: unknown[] };
+      assert.equal(value.attribute.informand, child.request.result);
+      assert.equal(value.entries.length, 1);
+      assert.equal(inventory!.tool, 'unavailable');
+    }
     assert.equal(caller[2]!.newAdvisories![0]!.grounds, 'Distinguish recovery from initialization.');
     for (const input of [local[0]!, caller[0]!]) {
       const history = await session.book.inquiry(input.request.result);

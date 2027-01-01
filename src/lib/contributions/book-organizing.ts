@@ -42,10 +42,10 @@ const survey = {
 export function organizingOperations(destinations: readonly string[]): ContributionOperationCatalog {
   return {
     'global-book-survey': { ...survey, destinations, id: 'global-book-survey', subject: 'project',
-      method: `${methods.contributionDialog} postcode/global-book-survey@3`,
+      method: `${methods.contributionDialog} postcode/global-book-survey@4`,
       objective: 'Survey the configured project. Develop a useful guide across pages, pursuing important gaps within the shared allowance. Explain what the project-wide exploration warrants.' },
     'local-book-survey': { ...survey, destinations, id: 'local-book-survey', subject: 'node',
-      method: `${methods.contributionDialog} postcode/local-book-survey@3`,
+      method: `${methods.contributionDialog} postcode/local-book-survey@4`,
       objective: 'Survey the architectural territory around this node and develop useful context wherever it leads. Start from its represented question even when no answer or global guide exists.' },
   };
 }

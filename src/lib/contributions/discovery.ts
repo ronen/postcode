@@ -12,6 +12,12 @@ export type DiscoveryScope =
   | { readonly kind: 'book-objects'; readonly objectKind: 'nodes' | 'tags' }
   | { readonly kind: 'relationships'; readonly endpoint: BookNodeId }
   | { readonly kind: 'nodes-by-tag'; readonly tag: BookTagId };
+export const bookDiscoveryScopes = [
+  '{kind:"book-objects",objectKind:"nodes"|"tags"}', '{kind:"relationships",endpoint}', '{kind:"nodes-by-tag",tag}',
+  '{kind:"tag-families"}', '{kind:"family-tags",focus}', '{kind:"questions",investigation}',
+  'Use a node handle for endpoint, a tag handle for tag, an organizing-focus result handle for focus and an operation name for investigation.',
+].join(' ');
+
 export interface RegistrationAddress { readonly registration: RecordId }
 export interface RegistrationEvent {
   readonly address: RegistrationAddress;
@@ -78,7 +84,8 @@ export class DiscoveryIndex {
   readonly #populations = new Map<string, Population>();
   constructor(readonly ledger: ContributionLedger) {}
   scope(scope: DiscoveryScope, domain: InvestigationDomain): DiscoveryScope {
-    if (!scope || typeof scope !== 'object') throw new InvalidAcquisition('Invalid discovery scope');
+    const invalid = domain === 'book' && this.ledger.maintained ? `Invalid discovery scope. Use ${bookDiscoveryScopes}` : 'Invalid discovery scope';
+    if (!scope || typeof scope !== 'object') throw new InvalidAcquisition(invalid);
     if (scope.kind === 'questions') {
       const contract = this.ledger.investigation(scope.investigation);
       if (!contract) throw new InvalidAcquisition('Unknown registered investigation');
@@ -98,7 +105,7 @@ export class DiscoveryIndex {
       if (!['page-node', 'account-node'].includes(this.ledger.bookObject(scope.endpoint).kind)) throw new InvalidAcquisition('Relationship discovery requires a node endpoint');
       return { kind: 'relationships', endpoint: scope.endpoint };
     }
-    throw new InvalidAcquisition('Invalid discovery scope');
+    throw new InvalidAcquisition(invalid);
   }
   matches(scope: DiscoveryScope, event: RegistrationEvent): boolean {
     if (scope.kind === 'questions') return event.subject.kind === 'question' && event.subject.investigation === scope.investigation;

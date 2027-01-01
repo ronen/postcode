@@ -650,6 +650,10 @@ test('hosted tools advertise reverse discovery in both catalogues and reserve as
     const tools = contributionProtocol.functions({ ...input, domain, ...(maintained ? { maintained: true as const } : {}) });
     const information = tools.find(tool => tool.name === 'request_information')!;
     assert.match(information.description!, /"references"/);
+    if (domain === 'book' && maintained) {
+      assert.ok(information.description!.includes('{kind:"assessment",target:{informand:result,attribute:"answers"}}'));
+      assert.doesNotMatch(information.description!, /Acquire findings separately via inventory/);
+    }
     for (const kind of ['history', 'assessment', 'advise', 'continue-review', 'advisory-history', 'reports', 'execution-report']) {
       assert.equal(information.description!.includes(JSON.stringify(kind)), maintained, kind);
     }

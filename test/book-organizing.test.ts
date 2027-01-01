@@ -10,6 +10,7 @@ import { openApplication, CommandInterrupted } from '../src/lib/application/inde
 import { applicationCatalog, captureApplicationCatalog } from '../src/lib/application/catalog.js';
 import type { ApplicationCatalog } from '../src/lib/application/catalog.js';
 import type { ApplicationResult, ApplicationSession } from '../src/lib/application/index.js';
+import { dialogInstructions } from '../src/lib/contributions/dialog.js';
 import type { DialogAgent, DialogInput, DialogReply } from '../src/lib/contributions/dialog.js';
 import { contributionEvaluation } from '../src/lib/contributions/evaluation.js';
 import { sessionLedger } from '../src/lib/contributions/modules.js';
@@ -59,6 +60,24 @@ async function origin(session: ApplicationSession) {
   return { page: page.id as BookNodeId, answers: value.alternatives.map(answer => ({ designation: answer.designation })), value };
 }
 
+test('all maintained Book dialogs teach the discovery scopes and the applicable submission shapes', () => {
+  const { operations } = captureApplicationCatalog({ ...applicationCatalog, repertoire: [{ operation: 'functionality', implementation: 'dialog' }] });
+  const scopes = ['{kind:"book-objects",objectKind:"nodes"|"tags"}', '{kind:"relationships",endpoint}', '{kind:"nodes-by-tag",tag}',
+    '{kind:"tag-families"}', '{kind:"family-tags",focus}', '{kind:"questions",investigation}'];
+  for (const id of ['global-book-survey', 'local-book-survey', 'organizing-focus', 'node-characterization']) {
+    const instructions = dialogInstructions(operations[id]!, 'book', operations);
+    for (const scope of scopes) assert.ok(instructions.includes(scope), id + ' needs ' + scope);
+    if (id.endsWith('book-survey')) {
+      assert.match(instructions, /"operation":"functionality","subjectKind":"module"/);
+      assert.ok(instructions.includes('subjects:[{kind:"entity",entity:moduleEntityHandle}]'));
+    }
+    if (id === 'organizing-focus') assert.ok(instructions.includes('target:{kind:"book-object",object:definition.informand,role:definition.key}'));
+  }
+  const ledger = sessionLedger(new MemoryProgramRecordStore(), sessionId, operations);
+  assert.throws(() => ledger.discovery.scope({ kind: 'nodes' } as never, 'book'), (error: Error) =>
+    scopes.every(scope => error.message.includes(scope)));
+});
+
 test('repertoires are captured before opening and bindings execute independently without selecting destinations by inference', async () => {
   for (const names of [['guide'], ['overview', 'perspective']]) {
     const definitions = configured(names);
@@ -73,7 +92,13 @@ test('repertoires are captured before opening and bindings execute independently
     const organizer = ledger.invoke(request('global-book-survey', {}, surveyContract.id)).invocation;
     const handle = ledger.begin({ producer: agentic(), invocation: organizer.id });
     assert.throws(() => ledger.registerInquiry(handle, request(name, { perspective: 'invented' })), /parameter/);
-    assert.throws(() => ledger.registerInquiry(handle, request('outside', { perspective: 'responsibilities' })), /repertoire/);
+    const outside = request('outside', { perspective: 'responsibilities' });
+    assert.throws(() => ledger.registerInquiry(handle, outside), /repertoire/);
+    const existing = ledger.registerPage(outside);
+    const count = ledger.bookObjects().length;
+    assert.equal(ledger.registerInquiry(handle, outside).node?.id, existing.id);
+    assert.equal(ledger.bookObjects().length, count);
+    assert.throws(() => ledger.registerInquiry(handle, request('outside', { perspective: 'interactions' })), /repertoire/);
     const page = ledger.registerInquiry(handle, request(name, { perspective: 'responsibilities' })).node;
     assert.ok(page); assert.equal(ledger.productions().filter(production => production.outcome.kind !== 'running').length, 1);
     handle.close();

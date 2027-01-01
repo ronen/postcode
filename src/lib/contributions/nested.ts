@@ -6,6 +6,7 @@ import { canonical } from '../identity.js';
 import { record } from './catalog.js';
 import { dialogInstructions } from './dialog.js';
 import type { ContributionEvaluated } from './evaluation.js';
+import { nestedBookAcquisition } from './outcomes.js';
 import { parseInquiry } from './investigations.js';
 import type { ContributionLedger } from './ledger.js';
 import { InvalidContribution, UnknownReference } from './model.js';
@@ -58,7 +59,7 @@ export interface Parent {
 }
 
 /** Only fixed host vocabulary and opaque identities cross this boundary. Never project current standing here. */
-function operationalReport(evaluation: ContributionEvaluated, caller: ProductionHandle): NestedReport {
+function operationalReport(evaluation: ContributionEvaluated, caller: ProductionHandle, maintained: boolean): NestedReport {
   if (evaluation.blocked) return { disposition: 'declined', reason: 'mandatory-input', result: evaluation.result,
     failure: evaluation.blocked, path: evaluation.blocked.path, restricted: evaluation.blocked.restricted };
   const attempt = evaluation.attemptResult!;
@@ -72,7 +73,8 @@ function operationalReport(evaluation: ContributionEvaluated, caller: Production
     reportedInability: attempt.report?.inability != null,
     // An accepted submission can supply findings without designating an answer.
     partialRetention: !attempt.answers.length && caller.retainedItems(production.id, 0, 1).listed.length > 0,
-    acquisition: 'Use inventory on the result for current answers, then entry and member. For retained partial findings use partial-items with production, then item.',
+    acquisition: maintained && caller.domain === 'book' ? nestedBookAcquisition
+      : 'Use inventory on the result for current answers, then entry and member. For retained partial findings use partial-items with production, then item.',
   };
 }
 
@@ -143,7 +145,7 @@ export function nestedEvaluation(ledger: ContributionLedger, operations: Contrib
         }
       }
       const evaluated = await run(request, target, fresh, { caller, chain, progress, ...(ledger.maintained && existing ? { selected: existing.result } : {}), reusable: selected, ...(scope ? { scope } : {}) });
-      return finish(operationalReport(evaluated, caller));
+      return finish(operationalReport(evaluated, caller, ledger.maintained));
     } catch (error) {
       const cause = error instanceof TerminalFinalizationError ? error.terminal : error;
       const reason = cause instanceof SharedStop ? 'shared-stop' : cause instanceof CommandInterrupted ? 'interrupted'

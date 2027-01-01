@@ -6,6 +6,8 @@ import { InvalidContribution, addressKey, itemKey } from './model.js';
 import type { AssociationAddress, AssociationDeclaration, ContentItem, Declaration, DeclarationAddress, InvocationId, ItemAddress, Producer, Production, ProductionFailure, QueryResultId } from './model.js';
 import type { ProductionHandle } from './production.js';
 
+export const nestedBookAcquisition = 'Use {kind:"assessment",target:{informand:result,attribute:"answers"}} with the returned result handle, then entry and member as needed. Check purposes. Guidance can inform advice. Only supporting acquisitions can justify publication. For retained partial findings use {kind:"partial-items",production,offset?} from the report, then item.';
+
 export function isReusableOutcome(outcome: Production['outcome']): boolean {
   if (outcome.kind === 'accepted') return true;
   if (outcome.kind !== 'no-contribution' && outcome.kind !== 'incomplete') return false;
