@@ -116,6 +116,12 @@ const deny = (message: string): never => { throw new UnauthorizedContribution(me
 const optional = (value: unknown, what: string): unknown[] => value === undefined || value === null ? [] : list(value, what);
 const statuses: readonly EpistemicStatus[] = ['mechanically-derived', 'recorded-assertion', 'observation', 'interpretation', 'organizing-policy'];
 const memberKey = (member: Member): string => member.kind === 'item' ? `item ${itemKey(member.item)}` : `association ${addressKey(member.association)}`;
+function submittedReference<T>(resolve: () => T): T {
+  try { return resolve(); } catch (error) {
+    if (error instanceof UnknownReference) throw new InvalidContribution(error.explanation);
+    throw error;
+  }
+}
 function distinct<T>(values: readonly T[], key: (value: T) => string, what: string): T[] {
   if (new Set(values.map(key)).size !== values.length) fail(`Duplicate ${what}.`);
   return [...values];
@@ -758,14 +764,7 @@ export class ContributionLedger {
   }
 
   #proposedInquiry(handle: ProductionHandle, input: unknown, basis: InquiryBasis, resolveBook: (value: unknown) => BookObjectId) {
-    let validated;
-    try {
-      validated = this.#validatedRequest(parseInquiry(this, input, resolveBook), basis);
-    } catch (error) {
-      if (error instanceof UnknownReference) throw new InvalidContribution(error.explanation);
-      throw error;
-    }
-    const { owned, domain, contract } = validated;
+    const { owned, domain, contract } = submittedReference(() => this.#validatedRequest(parseInquiry(this, input, resolveBook), basis));
     const origin = handle.invocation ? this.invocation(handle.invocation) : null;
     const source = origin && this.investigation(origin.request.operation);
     if (source?.authority === 'book-organizer') {
@@ -1038,14 +1037,14 @@ export class ContributionLedger {
     identities.resolve();
     for (const [production, proposals] of proposedAdvice) {
       for (const advice of proposals) {
-        bundled.push(this.#journal.prepare(production, advice as Advice, 'publication', bundled.length, reference => {
+        bundled.push(submittedReference(() => this.#journal.prepare(production, advice as Advice, 'publication', bundled.length, reference => {
           const tag = bookRef(reference);
           if (production.domain !== 'book' || tag.kind !== 'book-tag'
             || createdBooks.has(tag.id) && createdBookProducers.get(tag.id) !== production.id) {
             return deny('Expected a retained Book tag or a tag published by this investigator');
           }
           return tag.id;
-        }));
+        })));
       }
     }
 

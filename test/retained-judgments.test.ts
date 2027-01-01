@@ -1628,6 +1628,41 @@ function endorse(input: DialogInput, entry: ReturnType<typeof interpretedAnswer>
       scope: 'Requests', confirm: [], grounds: grounds.text, limitations: [] }] } } };
 }
 
+test('unknown bundled advice targets allow repair without publishing the answer or earlier advice', async () => {
+  for (const mistake of ['attribute', 'declaration', 'proposed']) {
+    const state = populated();
+    const { ledger, result, answer } = state;
+    const advice = { target: answer, grounds: 'Clarify the scope of recovery.' };
+    const execution = await peerDialog(state, (input, turn) => {
+      if (turn === 1) return { kind: 'tools', requests: [{ kind: 'assessment', target: answer }] };
+      if (turn === 3) {
+        const refusal = input.responses[0]!;
+        assert.equal(refusal.tool, 'invalid-submission');
+        assert.match(refusal.problem, mistake === 'attribute' ? /Missing attribute/ : /Missing declaration/);
+        assert.ok(!refusal.problem.includes(session));
+        assert.deepEqual(ledger.advisoryHistory(result, 'architecture').entries, []);
+        assert.equal(ledger.assessment(input.request.result), undefined);
+      }
+      const target = mistake === 'attribute' ? { informand: result, attribute: 'answer' }
+        : mistake === 'declaration' ? { ...answer, declaration: 'answers' }
+        : { investigram: { local: 'work' }, declaration: 'answer' };
+      return { kind: 'submit', contribution: {
+        investigrams: [{ key: 'work', qualification: caveat,
+          items: [{ key: 'account', type: 'prose', body: { text: 'Recovery remains uncertain.' } }],
+          declarations: [{ key: 'answer', operation: 'add', target: { kind: 'result', result: input.request.result },
+            members: [account], grounds }] }],
+        assessment: { previous: null, acknowledged: true, values: [{ target: { informand: input.request.result, attribute: 'answers' },
+          scope: 'Recovery', confirm: [], grounds: grounds.text, limitations: [] }] },
+        advice: turn === 2 ? [advice, { ...advice, target }] : [advice],
+      } };
+    }, { repairs: 1 });
+    assert.equal(execution.outcome.kind, 'accepted');
+    assert.equal(execution.outcome.repairs, 1);
+    assert.equal(ledger.designations(ledger.questions('peer')[0]!.result).length, 1);
+    assert.equal(ledger.advisoryHistory(result, 'architecture').entries.length, 1);
+  }
+});
+
 test('missing declaration diagnostics keep canonical addresses out of investigator prose', async () => {
   const state = populated();
   const entry = { ...state.entry, declaration: 'use' };
