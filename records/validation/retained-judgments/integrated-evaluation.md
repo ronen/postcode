@@ -339,3 +339,106 @@ The revised repair message names the same boundary. A prior item
 can remain in use via another entry or citation even after displacement.
 The [regression cases](../../../test/retained-judgments.test.ts) exercise
 that distinction. No evidence requirement was relaxed.
+
+### Correction repeats
+
+The [queued repeat](integration/queue2.json) used 383–431. All three
+revisions passed on the first submission. At 411 the focus accepted
+`fbca1d1ab8a5`, changed the account and definition, reaffirmed the brief
+and label and submitted no citation replacements. At 417 the node
+changed its placement against that definition and replaced the
+account citation alone. At 431 it retained the first placement, added
+the second and replaced its answer, with no separate citation edits.
+The three node executions each acquired four files (25,753 characters).
+Their assessments had eight, six and ten supporting inputs.
+
+The first focus independently advised the unassessed Book survey and
+node (guidance 9 and 18, delivery 396, `b17186d2b015` and
+`4d96b6f0560c`). The node accepted at 403. The second focus checked
+both histories at 421 and bundled advice to the survey and node
+(guidance 15 and 6–8). The node accepted `9c25c73c11fe`. Cancellation
+and bounded overflow warrant separate leads. Both focuses and the
+node finished settled. The survey was never executed. The missing
+attribute responses at 390 and 407 and the refusal of an unsettled
+inventory at 428 did not supply evidence of absence.
+
+In the [retry repeat](integration/reciprocal2.json), 432–468, the
+focus included the decision to schedule another attempt. The node
+therefore warranted a placement under this definition, unlike the
+narrower original. At 444 the focus obtained independent registrations
+for the survey and node (`3ce44d7eabb6` and `f31817367949`, guidance
+10 and 29). The node accepted at 451. The scripted interruption
+produced `fe8a59dd6f2e`. At 460 the focus accepted it, clarified
+scheduling versus invocation and confirmed the label. At 468 the node
+confirmed the label and description, replaced the account and
+assignment and retained one tag. It used eight file deliveries
+(48,545 characters) against four (22,634) initially. Neither fresh
+assessment edited any old citation. Both settled.
+
+**Repeated advice.** At 459 the same focus again advised the
+unassessed survey (`83ef0d0dc1ba`, guidance 47, delivery 460).
+It supplied a more specific bulkhead rationale but repeated much
+of its own still-open coverage request about bulkhead, breaker and
+timeout. Neither execution checked the target's advisory history as
+[the tool instructions request](../../../src/lib/investigation/openai/contribution-protocol.ts).
+There was no disposition to overturn. I would count the second
+registration as avoidable work. It adds one mandatory disposition
+to the same recipient without blocking an additional settled consumer.
+The host can check authority and acquisition. It does not decide
+whether two recommendations have the same meaning. Contrast the
+separate queue concerns and the scripted capacity cases that deliberately
+accumulate repeats from different senders.
+
+The four corresponding revisions across the two repeats all passed
+without the prior citation error. These are new executions with changed
+judgments and inputs. They do not establish an error rate or isolate
+the effect of wording. The correction checks were inspected directly,
+outside the independent readers' packets.
+
+## Cost and limits for acceptance
+
+| Work | Requests | Input tokens | Cached input | Output tokens |
+| --- | ---: | ---: | ---: | ---: |
+| Guide and extension | 190 | 10,035,352 | 6,787,072 | 76,551 |
+| Retry and cooperation | 52 | 2,138,476 | 1,064,576 | 22,525 |
+| Disputed readings | 25 | 690,781 | 358,272 | 7,395 |
+| Queued work | 53 | 2,238,805 | 1,185,152 | 28,147 |
+| Focus repeats | 46 | 1,803,077 | 1,027,072 | 16,253 |
+| Independent readings | 16 | 758,396 | 31,232 | 15,667 |
+| Queued correction | 49 | 1,814,786 | 965,248 | 19,994 |
+| Retry correction | 37 | 1,581,616 | 877,952 | 15,431 |
+| **Total** | **468** | **21,061,289** | **12,296,576** | **201,963** |
+
+All 468 reservations received responses. Repairs count. The local
+allocation stop occurred before dispatch. The two correction runs
+used 86 requests, leaving 12 of the authorized 480 unused. Offline
+controls, inspection and sequencing did not use hosted inference.
+
+The mechanism supported a useful breaker answer, several distinct
+reader routes and explicit reassessment. The cost of the initial
+survey leaves little room for another substantial nested investigation
+under its shared call limit. The [capacity controls](integrated-controls.md#reciprocal-decisions-and-review-capacity)
+show real loss of access to settled support at synthetic extremes.
+No representative useful family repeatedly failed full review here.
+Keep full review. Revisit its design if ordinary families repeatedly
+cannot fit. No accepted live submission introduced a new Entity, so
+the naming requirement still lacks a positive live example in this study.
+
+The following limits need human consideration before acceptance.
+
+- Independent reassessment corrected a controlled error. It did not
+  guarantee discovery of conflicting accounts or prevent a misleading
+  cancellation summary. Test a reader tracing an abort during backoff
+  through the completed guide before depending on that route.
+- The reciprocal interruption used an explicit sender. The no-advice
+  comparison used matched controls. Neither proves spontaneous
+  discovery, live restraint in repeated objections or automatic return
+  to blocked work. No settlement substitute was used.
+- For automatic settlement, start with the two outstanding timing
+  placements and the repeated coverage notices. Track each originating
+  obligation once, expose the blocked consumers and preserve each
+  required disposition. Measure work avoided by renewal separately
+  from new executions, reacquired evidence, repeated recommendations
+  and work lost to interruption. Compare the explicit sequences above
+  before assuming that automatic retries will improve coverage or cost.
+  Keep the guard against publishing on unsettled inputs.
