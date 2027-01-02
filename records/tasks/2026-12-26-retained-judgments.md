@@ -84,6 +84,10 @@ Raise the slice 4 cap to 448 for these checks
 
 ok we'll follow that plan --  go ahead and move on to slice 5
 
+*The agent requested a separate slice 5 allowance for live trials and independent assessments using selected public Cockatiel source and documentation at 80b5ed67, the small module fixture, derived analysis, instructions, judgments, controlled errors and evidence sent to OpenAI through the ChatGPT plan. The estimate was 180–300 requests, with failures, repairs and second assessments included in the ceiling.*
+
+Authorize up to 384 requests for slice 5
+
 ## Outcome
 
 ## Verification
