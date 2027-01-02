@@ -1,4 +1,6 @@
 import assert from 'node:assert/strict';
+import { componentSelectorGuidance } from '../src/lib/contributions/catalog.js';
+import { reportAnswerGuidance } from '../src/lib/contributions/outcomes.js';
 import { test } from 'node:test';
 import type { DialogInput } from '../src/lib/contributions/dialog.js';
 import { chatGPTIdentity, openAIIdentity } from '../src/lib/investigation/openai/adapter.js';
@@ -12,7 +14,7 @@ const session = 'session:33333333-3333-4333-8333-333333333333';
 const id = (kind: string, n: string) => `${session}:${kind}:${n.repeat(64)}`;
 const entity = id('entity', 'a'), investigram = id('investigram', 'b'), module = id('module', 'c'), claim = id('claim', 'd'), result = id('query-result', 'e');
 const literal = `The account mentions ${entity} in prose.`;
-const input = { domain: 'architecture', attempt: id('production', 'f') as RecordId, instructions: 'Explain the state-dependent behavior.',
+const input = { maintained: true, domain: 'architecture', attempt: id('production', 'f') as RecordId, instructions: 'Explain the state-dependent behavior.',
   request: { invocation: id('invocation', '1'), result, operation: 'state-behavior', fresh: false, parameters: {}, resultContract: 'postcode/state-diagram-answer@1',
     subjects: [{ role: null, subject: { kind: 'entity', entity }, moduleRecord: module }] },
   notices: [{ change: { investigram, declaration: 'use' }, operation: 'withdraw', displaces: [{ investigram, declaration: 'old' }], establishes: null, routes: [], omittedRoutes: 0 }],
@@ -59,12 +61,25 @@ test('hosted submission tools follow the resolved Domain on each conversation', 
     const conversation = agent.open();
     await conversation.exchange({ ...input, domain, request: { ...input.request, operation: 'clarification' } }, new AbortController().signal, () => {});
     conversation.close();
-    const schema = sent.at(-1)!.tools.find((tool: { name: string }) => tool.name === 'submit_contribution').parameters.properties;
+    const submission = sent.at(-1)!.tools.find((tool: { name: string }) => tool.name === 'submit_contribution').parameters;
+    assert.deepEqual(submission.required, ['investigrams', 'assessment']);
+    const schema = submission.properties;
+    assert.deepEqual(schema.assessment.required, ['previous', 'acknowledged', 'values']);
+    assert.deepEqual(schema.assessment.properties.values.items.required, ['target', 'confirm']);
+    assert.ok(schema.assessment.properties.values.items.properties.reaffirm);
+    assert.match(schema.investigrams.description, /empty array for confirmation alone/);
+    assert.equal(schema.investigrams.minItems ?? 0, 0);
     assert.equal('statement' in schema.report.properties, false);
     const fields = schema.investigrams.items.properties;
     assert.equal('entities' in fields, domain === 'architecture');
     assert.equal(JSON.stringify(schema).includes('entityKind'), domain === 'architecture');
-    assert.ok(fields.bookObjects && fields.attributes && fields.declarations);
+    assert.equal('bookObjects' in fields, domain === 'book');
+    assert.ok(fields.attributes && fields.declarations);
+    assert.equal(fields.attributes.items.properties.itemType.type, 'string');
+    for (const field of [fields.attributes, fields.items, fields.declarations]) {
+      assert.equal('acceptanceContract' in field.items.properties, false);
+    }
+    assert.deepEqual(fields.declarations.items.properties.interpretations.items.required, ['key', 'members', 'grounds', 'limitations']);
     if (domain === 'book') {
       assert.equal(fields.attributes.items.properties.entity.type, 'string');
       for (const refs of [fields.items.items.properties.referents, fields.referents]) {
@@ -73,6 +88,30 @@ test('hosted submission tools follow the resolved Domain on each conversation', 
       }
     }
   }
+});
+
+test('hosted submissions describe component selectors and exact answer designations', () => {
+  const tools = contributionProtocol.functions(input);
+  const schema = tools.find(tool => tool.name === 'submit_contribution')!.parameters as Record<string, any>;
+  const subjects = schema.properties.investigrams.items.properties.options.items.properties.request.properties.subjects;
+  const content = subjects.items.properties.subject.anyOf.find((shape: any) => shape.properties.kind.const === 'content');
+  assert.deepEqual(content.required, ['kind', 'item']);
+  assert.deepEqual(content.properties.component, { type: 'string', description: componentSelectorGuidance });
+  const report = schema.properties.report, answer = report.properties.answer;
+  assert.equal(report.required?.includes('answer') ?? false, false);
+  assert.equal(answer.description, reportAnswerGuidance);
+  assert.deepEqual(answer.items.required, ['investigram', 'declaration']);
+  assert.equal(answer.items.additionalProperties, false);
+  assert.deepEqual(answer.items.properties.investigram.anyOf, [{ type: 'string' },
+    { type: 'object', additionalProperties: false, required: ['local'], properties: { local: { type: 'string' } } }]);
+  assert.match(answer.items.properties.investigram.description, /retained investigram handle owning the answer designation/);
+  assert.match(answer.items.properties.investigram.description, /local: <investigram key in this submission>/);
+  assert.match(answer.items.properties.declaration.description, /add or supersede answer-designation/);
+  assert.match(answer.description, /own answer designations already count/);
+  assert.match(answer.description, /earlier answer remains adequate and no new designation is needed/);
+  assert.match(answer.description, /not an invocation handle, Query result handle or arbitrary dialogue handle/);
+  assert.match(answer.description, /Repeating an own designation here is allowed but unnecessary/);
+  assert.match(answer.description, /does not change its standing or clear its reconsideration causes/);
 });
 
 test('the hosted transport carries the contribution dialog with exact handles and literal content', async () => {
@@ -666,7 +705,8 @@ test('reverse discovery uses the same scoped Entity handle on both sides of a ma
 
 test('hosted tools advertise reverse discovery in both catalogues and reserve assessment tools for maintenance', () => {
   for (const domain of ['architecture', 'book'] as const) for (const maintained of [true, false]) {
-    const tools = contributionProtocol.functions({ ...input, domain, ...(maintained ? { maintained: true as const } : {}) });
+    const { maintained: _, ...base } = input;
+    const tools = contributionProtocol.functions({ ...base, domain, ...(maintained ? { maintained: true as const } : {}) });
     const information = tools.find(tool => tool.name === 'request_information')!;
     assert.match(information.description!, /"references"/);
     if (domain === 'book' && maintained) {

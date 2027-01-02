@@ -1,4 +1,5 @@
 import { organizing, revision, revisionPolicy } from './method-revisions.js';
+import { applicationCatalog, captureApplicationCatalog } from '../src/lib/application/catalog.js';
 import { resultContract } from '../src/lib/contributions/operations.js';
 import { openAIDialogAgent } from '../src/lib/investigation/openai/contribution-protocol.js';
 import type { ReportedUsage } from '../src/lib/investigation/contracts.js';
@@ -222,7 +223,6 @@ test('dialog outcomes separate repair, exhausted repair, limits, ended dialogs a
   assert.deepEqual(partial.execution.outcome.kind === 'accepted' && [partial.execution.outcome.fulfillment?.status, partial.execution.outcome.reportedInability], ['no-answer-supplied', 'No answer could be established.']);
   // A producer defect propagates and its production accepts nothing afterwards.
   await assert.rejects(run([() => { throw new TypeError('agent defect'); }], request().invocation), TypeError);
-  assert.match(dialogInstructions(operation, 'architecture'), /MAINTAIN IDENTITY DELIBERATELY/);
 });
 
 for (const oversized of [false, true]) test(`export evidence selects only current method entries (${oversized ? 'omitted' : 'ordinary'} surface)`, async () => {
@@ -278,19 +278,17 @@ for (const oversized of [false, true]) test(`export evidence selects only curren
 
 test('the instructions state the exact submission shapes that live agents got wrong, and those shapes are rejected', async () => {
   const { ledger, entity, invoke, account } = await setup();
-  const text = dialogInstructions(operation, 'architecture'), barrel = entity('barrel'), { result } = invoke(barrel);
+  const text = productionInstructions('functionality'), barrel = entity('barrel'), { result } = invoke(barrel);
   // Observed in the first live trials: grounds with a statement field, an option with its request at top level,
   // and unsupported semantics as one string. Each shape is stated exactly.
-  assert.match(text, /grounds: \{ text: string, evidence\?: \[program record handle\], support\?: \[content address\] \}/);
-  assert.match(text, /option: \{ key, meaning: string, request: \{ operation, subjects: \[\{ subject \}\]/);
-  assert.match(text, /The operation and subjects go inside request/);
-  assert.match(text, /context\?: \[subject\]/);
+  assert.match(text, /grounds:\{text:string\}/);
+  assert.match(text, /key,meaning,request:\{operation,subjects:\[\{subject\}\],context\?/);
   assert.match(text, /Context does not change what is being investigated/);
   assert.match(text, /not required on every option/);
   assert.match(text, /without the \{ subject \} wrapper/);
   // Observed in the second live trials: prose bodies given as bare strings, and a report placed inside an investigram.
-  assert.match(text, /for type "prose" it is \{ text: string \}/);
-  assert.match(text, /The report belongs to the whole contribution, never inside an investigram/);
+  assert.match(text, /For prose use body:\{text:string\}/);
+  // The hosted schema places the report on the whole submission.
   const { stateBehaviorGuidance } = await import('../src/lib/contributions/state-model.js');
   assert.match(stateBehaviorGuidance, /unsupported is a list of strings/);
   // Retained regression cases: each observed shape is rejected with a message naming the problem, and the stated shape is accepted.
@@ -388,10 +386,35 @@ test('retained failures preserve their domain kind and details when evaluation i
   }
 });
 
-test('every production operation advertises supported follow-up signatures and result contracts without trial elicitation', async () => {
-  const { contributionOperations } = await import('../src/lib/contributions/operations.js');
-  for (const operation of Object.values(contributionOperations)) {
-    const instructions = dialogInstructions(operation, operation.domain === 'subjects' ? 'architecture' : operation.domain);
+const production = captureApplicationCatalog(applicationCatalog).operations;
+function productionInstructions(id: string) {
+  const operation = production[id]!;
+  return dialogInstructions(operation, operation.domain === 'subjects' ? 'architecture' : operation.domain, production);
+}
+
+test('production dialogs teach designation, assessment, competing readings and evidence repair', () => {
+  for (const operation of Object.values(production)) {
+    const instructions = productionInstructions(operation.id);
+    assert.match(instructions, /operation:"add",target:\{kind:"result",result:request.result\},members/);
+    assert.match(instructions, /assessment:\{previous:review.assessment\?\.id or null,acknowledged:true,values:/);
+    assert.match(instructions, /Include every review definition and respond to every pending advisory/);
+    assert.match(instructions, /single answer and give interpretations:\[\{key,members,grounds:string,limitations:/);
+    assert.match(instructions, /target, confirm, scope, grounds, limitations/);
+    assert.match(instructions, /confirm:\[all exact standing entries\], reaffirm:/);
+    assert.match(instructions, /Never include scope, grounds or limitations alongside reaffirm/);
+    assert.match(instructions, /rejectedCitations, citedItem .*record identifies program evidence/);
+    if (operation.domain === 'architecture' && operation.maintenance!.dynamic) {
+      assert.match(instructions, /label "name" and itemType "identification"/);
+      assert.match(instructions, /type "identification" with body \{name:string, nameOrigin:"system-under-study" or "assigned", designation:string\}/);
+      assert.match(instructions, /name:null and omit nameOrigin/);
+    } else assert.doesNotMatch(instructions, /nameOrigin/);
+  }
+});
+
+test('human-facing operations advertise supported follow-up signatures and result contracts', () => {
+  for (const operation of Object.values(production)) {
+    if (operation.audience !== 'human-facing') continue;
+    const instructions = productionInstructions(operation.id);
     assert.match(instructions, /state-behavior: one discovered module Entity/);
     assert.match(instructions, /examine-content: one exact content item/);
     assert.match(instructions, /kind: "designation"/);
@@ -402,12 +425,11 @@ test('every production operation advertises supported follow-up signatures and r
 });
 
 test('production component guidance matches schema and contract validation; the observed body-field selector gets normal repair', async () => {
-  const { contributionOperations } = await import('../src/lib/contributions/operations.js');
   const { componentSelectorGuidance } = await import('../src/lib/contributions/catalog.js');
   const { stateDiagramContract } = await import('../src/lib/contributions/state-model.js');
-  const { contributionFunctions } = await import('../src/lib/investigation/openai/contribution-protocol.js');
-  for (const operation of Object.values(contributionOperations)) {
-    const instructions = dialogInstructions(operation, operation.domain === 'subjects' ? 'architecture' : operation.domain);
+  for (const operation of Object.values(production)) {
+    if (operation.audience !== 'human-facing') continue;
+    const instructions = productionInstructions(operation.id);
     assert.ok(instructions.includes(componentSelectorGuidance));
     assert.match(instructions, /locally addressable part of a content item, not a separate Entity/);
     assert.match(instructions, /declared by the content-type contract and listed in the retained item’s components array/);
@@ -415,14 +437,6 @@ test('production component guidance matches schema and contract validation; the 
     assert.match(instructions, /omit component and target the whole item/);
     assert.match(instructions, /state:<key> for each state key and transition:<key> for each transition key/);
   }
-  // The wire schema permits an optional string. Membership in a particular item's
-  // contract-defined component list is checked by domain validation, not a global enum.
-  const schema = contributionFunctions.architecture.find(tool => tool.name === 'submit_contribution')!.parameters as Record<string, any>;
-  const subjects = schema.properties.investigrams.items.properties.options.items.properties.request.properties.subjects;
-  const content = subjects.items.properties.subject.anyOf.find((shape: any) => shape.properties.kind.const === 'content');
-  assert.deepEqual(content.required, ['kind', 'item']);
-  assert.deepEqual(content.properties.component, { type: 'string', description: componentSelectorGuidance });
-
   for (const badComponent of ['unsupported', 'HalfOpen concurrency and deferred-decision semantics']) {
     const { ledger, entity, run } = await setup(), barrel = entity('barrel');
     const request = ledger.invoke({ operation: 'state-behavior', subjects: [{ role: null, subject: { kind: 'entity', entity: barrel } }],
@@ -447,7 +461,7 @@ test('production component guidance matches schema and contract validation; the 
         assert.equal(ledger.position, position, 'the invalid option does not partially accept its account');
         return { kind: 'submit', contribution: { investigrams: [account([undefined, 'state:open', 'transition:trip'])] } };
       },
-    ], request.invocation, { operation: { ...contributionOperations['state-behavior']!, contract: stateDiagramContract } });
+    ], request.invocation, { operation: { ...production['state-behavior']!, contract: stateDiagramContract } });
     assert.equal(execution.outcome.kind, 'accepted');
     if (execution.outcome.kind !== 'accepted') return;
     assert.equal(execution.outcome.repairs, 1);
@@ -462,32 +476,6 @@ test('production component guidance matches schema and contract validation; the 
     const whole = options[0]!.request;
     assert.throws(() => ledger.invoke({ ...whole, subjects: [{ role: null, subject: { kind: 'content', item: { investigram: owner, item: 'model' }, component: badComponent } }] }), /Unknown content component/);
   }
-});
-
-test('report.answer instructions and hosted schema describe the accepted designation reference forms', async () => {
-  const { reportAnswerGuidance } = await import('../src/lib/contributions/outcomes.js');
-  const { contributionOperations } = await import('../src/lib/contributions/operations.js');
-  const { contributionFunctions } = await import('../src/lib/investigation/openai/contribution-protocol.js');
-  for (const operation of Object.values(contributionOperations)) {
-    const instructions = dialogInstructions(operation, operation.domain === 'subjects' ? 'architecture' : operation.domain);
-    assert.ok(instructions.includes(reportAnswerGuidance));
-    assert.match(instructions, /own answer designations already count/);
-    assert.match(instructions, /earlier answer remains adequate and no new designation is needed/);
-    assert.match(instructions, /not an invocation handle, Query result handle or arbitrary dialogue handle/);
-    assert.match(instructions, /Repeating an own designation here is allowed but unnecessary/);
-    assert.match(instructions, /does not change its standing or clear its reconsideration causes/);
-  }
-  const schema = contributionFunctions.architecture.find(tool => tool.name === 'submit_contribution')!.parameters as Record<string, any>;
-  const report = schema.properties.report, answer = report.properties.answer;
-  assert.equal(report.required?.includes('answer') ?? false, false);
-  assert.equal(answer.description, reportAnswerGuidance);
-  assert.deepEqual(answer.items.required, ['investigram', 'declaration']);
-  assert.equal(answer.items.additionalProperties, false);
-  assert.deepEqual(answer.items.properties.investigram.anyOf, [{ type: 'string' },
-    { type: 'object', additionalProperties: false, required: ['local'], properties: { local: { type: 'string' } } }]);
-  assert.match(answer.items.properties.investigram.description, /retained investigram handle owning the answer designation/);
-  assert.match(answer.items.properties.investigram.description, /local: <investigram key in this submission>/);
-  assert.match(answer.items.properties.declaration.description, /add or supersede answer-designation/);
 });
 
 test('the observed invocation-as-investigram report reference is rejected atomically and normally repaired', async () => {
@@ -520,19 +508,7 @@ test('the observed invocation-as-investigram report reference is rejected atomic
 });
 
 test('report-only returns need no placeholder investigram; the observed empty review is rejected and repaired normally', async () => {
-  const { contributionSubmissionGuidance, attemptAnswers } = await import('../src/lib/contributions/outcomes.js');
-  const { contributionOperations } = await import('../src/lib/contributions/operations.js');
-  const { contributionFunctions } = await import('../src/lib/investigation/openai/contribution-protocol.js');
-  for (const operation of Object.values(contributionOperations)) {
-    assert.ok(dialogInstructions(operation, operation.domain === 'subjects' ? 'architecture' : operation.domain).includes(contributionSubmissionGuidance));
-  }
-  assert.match(contributionSubmissionGuidance, /investigrams may be empty when a producer report is supplied/);
-  assert.match(contributionSubmissionGuidance, /Every investigram must contribute at least one content item, organizing declaration or qualified metadata entry/);
-  assert.match(contributionSubmissionGuidance, /qualification alone is not a contribution/);
-  const schema = contributionFunctions.architecture.find(tool => tool.name === 'submit_contribution')!.parameters as Record<string, any>;
-  assert.equal(schema.properties.investigrams.description, contributionSubmissionGuidance);
-  assert.equal(schema.properties.investigrams.minItems ?? 0, 0);
-
+  const { attemptAnswers } = await import('../src/lib/contributions/outcomes.js');
   const contract: ResultContract = { id: 'test/report-only@1', requirements: [{ kind: 'content', type: 'prose', description: 'An account.' }] };
   for (const mode of ['direct', 'repair-to-report', 'repair-to-note']) {
     const { ledger, entity, invoke, run, account } = await setup([contract]), barrel = entity('barrel');

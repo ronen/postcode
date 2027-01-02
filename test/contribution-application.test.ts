@@ -706,6 +706,10 @@ test('a dialog cannot claim native identity and can repair with an independently
   const owner = seed.projection.alternatives[0]!.designation.investigram;
   const selected = seed.projection.alternatives[0]!.options[0]!.option.request.subjects[0]!.subject;
   assert.equal(selected.kind, 'entity'); if (selected.kind !== 'entity') return;
+  const byName = await session.execute({ kind: 'lens', lens: 'inspect', designation: { kind: 'name', value: 'Distinct module' } });
+  assert.equal(byName.kind, 'answer');
+  assert.equal(byName.answer.content.contract, 'contribution-inspection');
+  assert.deepEqual(byName.answer.content.value.projection.subjects, [selected]);
   const inspection = await session.execute({ kind: 'lens', lens: 'inspect', designation: { kind: 'selection', subject: selected } });
   assert.equal(inspection.kind, 'answer');
   if (inspection.kind !== 'answer') return;
