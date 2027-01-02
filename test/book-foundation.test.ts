@@ -379,7 +379,9 @@ test('a subject-dependent operation hides Book registrations from Architecture d
   const explain = (item: ReturnType<typeof book.item>) =>
     ledger.invoke(request('explain', [{ kind: 'content', item, component: null }])).result.id;
   const hidden = explain(book.item('guide', 'book'));
+  assert.deepEqual(ledger.status.pending(reader), []);
   assert.deepEqual(reader.pending(), []);
+  assert.equal(reader.notifyRestricted(), null);
   const visible = explain(result.item('independent', 'architecture'));
   const page = reader.discoverScope(scope);
   assert.equal(page.withheld, 1);
