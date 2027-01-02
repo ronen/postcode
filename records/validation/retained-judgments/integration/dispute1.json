@@ -1,0 +1,829 @@
+{
+  "identity": {"provider":"openai","model":"gpt-6-sol","origin":"hosted","configuration":{"adapter":"postcode/chatgpt-responses@8","sdk":"openai@7.25.0","authenticationRoute":"chatgpt-sign-in","billingRoute":"chatgpt-plan","reasoningEffort":"medium","store":false,"streaming":true,"references":"postcode/investigator-references@3","characterGuard":"canonical-domain-exchanges","retries":0,"protocol":"postcode/contribution-dialog-wire@35"}},
+  "events": [
+    {
+      "stage": "oversize",
+      "publication": {
+        "id": "35eddf/query-result/69ab160e38ed",
+        "history": [],
+        "status": {"status":"settled","local":[],"routes":[]},
+        "assessment": {"id":"35eddf/assessment/c70cfd35016c","previous":null,"production":"35eddf/production/0250d36c02e5","responses":[],"citations":[{"target":{"investigram":"35eddf/investigram/104777a86968","declaration":"answer"},"evidence":[],"support":[]},{"target":{"investigram":"35eddf/investigram/104777a86968","item":"claim"},"evidence":["35eddf/captured-content/eb87e0b6c04b"],"support":[]}],"values":[{"target":{"informand":"35eddf/query-result/69ab160e38ed","attribute":"answers"},"confirm":[],"scope":"Controlled examination of the selected subject","grounds":"The retry implementation sets the timing of subsequent attempts.","limitations":["Fixture only"],"entries":[{"investigram":"35eddf/investigram/104777a86968","declaration":"answer"}],"changes":[{"investigram":"35eddf/investigram/104777a86968","declaration":"answer"}]}],"support":[]},
+        "entries": [{"investigram":"35eddf/investigram/104777a86968","declaration":"answer"}]
+      },
+      "item": {"key":"claim","type":"architectural-survey","body":{"summary":"If the signal aborts while retry is waiting on the scheduled delay, the next callback invocation is guaranteed not to happen. Sizing appendix. [padding x × 71000] End of appendix.","responsibilities":["Retries handled failures within a bound."],"interactions":["Calls the executor with an attempt index and signal."],"structuralContext":["Backoff determines the delay."],"uncertainties":["The callback can choose to honor or ignore the supplied signal."]},"referents":[],"evidence":["35eddf/captured-content/eb87e0b6c04b"]},
+      "receipts": [{"kind":"program-evidence","purposes":["support"],"query":{"kind":"source","subject":"35eddf/module/4c21421801b7"}},{"kind":"definition","purposes":["historical-review"]},{"kind":"definition","purposes":["historical-review"]}]
+    },
+    {"stage":"oversize","controlled":{"requests":[{"kind":"source","subject":"35eddf/module/4c21421801b7"},{"kind":"assessment","target":{"investigram":"35eddf/investigram/104777a86968","declaration":"answer"}}],"responses":[{"kind":"entity-context","purposes":["guidance"],"delivered":{}},{"kind":"entity-context","purposes":["guidance"],"delivered":{}}]}},
+    {
+      "stage": "oversize",
+      "controlled": {
+        "requests": [{"kind":"advise","advice":{"target":{"investigram":"35eddf/investigram/104777a86968","declaration":"answer"},"grounds":"The opening guarantee conflicts with the unguarded return to invoke after delay. Check this assertion regardless of qualifications elsewhere."}},{"kind":"member","entry":{"investigram":"35eddf/investigram/104777a86968","declaration":"answer"},"item":{"investigram":"35eddf/investigram/104777a86968","item":"claim"},"excerptCharacters":3500}],
+        "responses": [{"program":"available","purposes":["support"],"selected":["35eddf/captured-content/eb87e0b6c04b"],"sources":[{"path":"src/RetryPolicy.ts","coverage":"full-file","id":"35eddf/captured-content/eb87e0b6c04b","limitations":["First-observed content; acquisition is not atomic.","Full mapped file content can include code outside the selected subject."],"characters":4132,"sha256":"596a97d330250968490c471218b2e8757234b71bab1b9c8e4ba9d379383c733d"}],"limitations":[]},{"tool":"unavailable","limitations":["Response omitted: 79852 serialized characters exceed the 60000-character bound. Nothing was delivered. Request a narrower item, an excerpt or a single entry."]}]
+      }
+    },
+    {"stage":"oversize","controlled":{"requests":[{"kind":"advise","advice":{"target":{"investigram":"35eddf/investigram/104777a86968","declaration":"answer"},"grounds":"The opening guarantee conflicts with the unguarded return to invoke after delay. Check this assertion regardless of qualifications elsewhere."}}],"responses":[{"tool":"unavailable","limitations":["The request could not be satisfied: Acquire the advisory target through its assessment or unassessed binding This does not establish an empty result."]},{"kind":"member","purposes":["support"],"delivered":{}}]}},
+    {"stage":"oversize","stopped":"requires-reassessment-of-support","sender":"35eddf/production/dd85d4600b43"},
+    {
+      "stage": "oversize",
+      "pending": {
+        "id": "35eddf/query-result/69ab160e38ed",
+        "history": [
+          {
+            "advisory": {
+              "id": "35eddf/advisory/add49f87f6d0",
+              "position": 5,
+              "inquiry": "35eddf/query-result/83ef10b1e519",
+              "production": "35eddf/production/dd85d4600b43",
+              "domain": "architecture",
+              "target": {"investigram":"35eddf/investigram/104777a86968","declaration":"answer"},
+              "recipient": "35eddf/query-result/69ab160e38ed",
+              "origin": "independent",
+              "receipt": {"ranges":[{"first":4,"last":5}],"excerpts":[{"kind":"item","position":4,"item":{"investigram":"35eddf/investigram/104777a86968","item":"claim"},"route":{"investigram":"35eddf/investigram/104777a86968","declaration":"answer"},"coverage":"excerpt","causes":[],"excerpt":{"deliveredCharacters":3500,"omittedCharacters":67948},"purposes":["support"],"text":"{\"summary\":\"If the signal aborts while retry is waiting on the scheduled delay, the next callback invocation is guaranteed not to happen. Sizing appendix. [padding x × 3345]"}],"omittedMembers":[],"omittedInterpretations":[]},
+              "acquisition": 5,
+              "assessment": "35eddf/assessment/c70cfd35016c",
+              "grounds": "The opening guarantee conflicts with the unguarded return to invoke after delay. Check this assertion regardless of qualifications elsewhere."
+            },
+            "disposition": null,
+            "changesInDisposingAssessment": []
+          }
+        ],
+        "status": {"status":"unsettled","local":[{"kind":"advisory","advisory":"35eddf/advisory/add49f87f6d0"}],"routes":[{"origin":"35eddf/query-result/69ab160e38ed","path":["35eddf/query-result/69ab160e38ed"]}]},
+        "assessment": {"id":"35eddf/assessment/c70cfd35016c","previous":null,"production":"35eddf/production/0250d36c02e5","responses":[],"citations":[{"target":{"investigram":"35eddf/investigram/104777a86968","declaration":"answer"},"evidence":[],"support":[]},{"target":{"investigram":"35eddf/investigram/104777a86968","item":"claim"},"evidence":["35eddf/captured-content/eb87e0b6c04b"],"support":[]}],"values":[{"target":{"informand":"35eddf/query-result/69ab160e38ed","attribute":"answers"},"confirm":[],"scope":"Controlled examination of the selected subject","grounds":"The retry implementation sets the timing of subsequent attempts.","limitations":["Fixture only"],"entries":[{"investigram":"35eddf/investigram/104777a86968","declaration":"answer"}],"changes":[{"investigram":"35eddf/investigram/104777a86968","declaration":"answer"}]}],"support":[]},
+        "entries": [{"investigram":"35eddf/investigram/104777a86968","declaration":"answer"}]
+      }
+    },
+    {
+      "stage": "fresh-oversize",
+      "id": "35eddf/production/d7772b4f3dea",
+      "version": "6c54bb76e11a35d059873766dbc6304710349b23b04ec0efe54f75168b5425d1",
+      "request": {"invocation":"35eddf/invocation/5f9f268f7644","result":"35eddf/query-result/69ab160e38ed","operation":"architectural-survey","fresh":true,"subjects":[{"role":null,"subject":{"kind":"entity","entity":"35eddf/entity/88067de902ac"},"moduleRecord":"35eddf/module/4c21421801b7"}],"context":[],"parameters":{},"resultContract":"postcode/architectural-survey-answer@1"},
+      "calls": [
+        {"ordinal":243,"responses":[{"kind":"entity-context","purposes":["guidance"],"delivered":{}}],"requests":[{"kind":"modules"}],"reply":"tools"},
+        {"ordinal":244,"responses":[{"program":"partial","purposes":["support"],"selected":17,"limitations":["Evaluation summaries describe the wider analysis; only selected records and their own support are embedded. Shared input-basis membership does not establish claim derivation.","Source support bodies are supplied by reference; inspect each supportReferences identity for its retained evidence. References alone are not supplied evidence."]}],"requests":[{"kind":"source","subject":"35eddf/module/4c21421801b7"},{"kind":"exports","subject":"35eddf/module/4c21421801b7"},{"kind":"dependencies","subject":"35eddf/module/4c21421801b7"}],"reply":"tools"},
+        {
+          "ordinal": 245,
+          "responses": [
+            {"program":"available","purposes":["support"],"selected":["35eddf/captured-content/eb87e0b6c04b"],"sources":[{"path":"src/RetryPolicy.ts","coverage":"full-file","id":"35eddf/captured-content/eb87e0b6c04b","limitations":["First-observed content; acquisition is not atomic.","Full mapped file content can include code outside the selected subject."],"characters":4132,"sha256":"596a97d330250968490c471218b2e8757234b71bab1b9c8e4ba9d379383c733d"}],"limitations":[]},
+            {"program":"available","purposes":["support"],"selected":["35eddf/export/0117b3b9f850","35eddf/export/1ceb58bbb2bd","35eddf/export/3c1e11646d43","35eddf/export/643097b86155","35eddf/documentation-association/8b68dd9a6070","35eddf/documentation-association/1764695a3eff"],"limitations":["Evaluation summaries describe the wider analysis; only selected records and their own support are embedded. Shared input-basis membership does not establish claim derivation."]},
+            {"program":"available","purposes":["support"],"selected":["35eddf/dependency/4fc39f9b8938","35eddf/dependency/be80c42d8bf7","35eddf/dependency/541de4c5bd7c","35eddf/dependency/6fa15618a9a0","35eddf/dependency/952fa6c214c9","35eddf/dependency/6fbc10ea2295"],"limitations":["Dependency coverage is bounded project-owned source-request analysis, not runtime dependency completeness.","Outgoing selection includes recognized requests without established edges and owner-specific coverage records. Unattributed requests elsewhere cannot be assigned to this module."]}
+          ],
+          "requests": [{"kind":"source","subject":"35eddf/module/65ac85787dac"},{"kind":"source","subject":"35eddf/module/ed66d2d1549c"},{"kind":"source","subject":"35eddf/module/0eae8bf799c8"},{"kind":"source","subject":"35eddf/module/cf39a24662b6"}],
+          "reply": "tools"
+        },
+        {
+          "ordinal": 246,
+          "responses": [
+            {"program":"available","purposes":["support"],"selected":["35eddf/captured-content/7dc4c65b3d69"],"sources":[{"path":"src/common/Executor.ts","coverage":"full-file","id":"35eddf/captured-content/7dc4c65b3d69","limitations":["First-observed content; acquisition is not atomic.","Full mapped file content can include code outside the selected subject."],"characters":2222,"sha256":"a17ba1450be185aa007bd1ad2218e5396bd83c9ac59cafe8ab7d225e9a4924b3"}],"limitations":[]},
+            {"program":"available","purposes":["support"],"selected":["35eddf/captured-content/e7f8c34a4820"],"sources":[{"path":"src/backoff/Backoff.ts","coverage":"full-file","id":"35eddf/captured-content/e7f8c34a4820","limitations":["First-observed content; acquisition is not atomic.","Full mapped file content can include code outside the selected subject."],"characters":625,"sha256":"4fefc0fee8733bb3802e57dc0186972876503e295a4d03378d685b125f4dfe0c"}],"limitations":[]},
+            {"program":"available","purposes":["support"],"selected":["35eddf/captured-content/81288b65c7f6"],"sources":[{"path":"src/backoff/ConstantBackoff.ts","coverage":"full-file","id":"35eddf/captured-content/81288b65c7f6","limitations":["First-observed content; acquisition is not atomic.","Full mapped file content can include code outside the selected subject."],"characters":448,"sha256":"d5fd310cfe6480747ee48748cf192298e64eefe2874dd8a4e8bb5c08a3e4d1ff"}],"limitations":[]},
+            {"program":"available","purposes":["support"],"selected":["35eddf/captured-content/b7c56d0cef7b"],"sources":[{"path":"src/common/abort.ts","coverage":"full-file","id":"35eddf/captured-content/b7c56d0cef7b","limitations":["First-observed content; acquisition is not atomic.","Full mapped file content can include code outside the selected subject."],"characters":860,"sha256":"77f7388181d106a6df6a3209217d7c44464be0d367990ffbaa25fddbdbb89c62"}],"limitations":[]}
+          ],
+          "reply": "submit"
+        }
+      ],
+      "prior": "35eddf/assessment/c70cfd35016c",
+      "objections": [
+        {
+          "id": "35eddf/advisory/add49f87f6d0",
+          "position": 5,
+          "inquiry": "35eddf/query-result/83ef10b1e519",
+          "production": "35eddf/production/dd85d4600b43",
+          "domain": "architecture",
+          "target": {"investigram":"35eddf/investigram/104777a86968","declaration":"answer"},
+          "recipient": "35eddf/query-result/69ab160e38ed",
+          "origin": "independent",
+          "receipt": {"ranges":[{"first":4,"last":5}],"excerpts":[{"kind":"item","position":4,"item":{"investigram":"35eddf/investigram/104777a86968","item":"claim"},"route":{"investigram":"35eddf/investigram/104777a86968","declaration":"answer"},"coverage":"excerpt","causes":[],"excerpt":{"deliveredCharacters":3500,"omittedCharacters":67948},"purposes":["support"],"text":"{\"summary\":\"If the signal aborts while retry is waiting on the scheduled delay, the next callback invocation is guaranteed not to happen. Sizing appendix. [padding x × 3345]"}],"omittedMembers":[],"omittedInterpretations":[]},
+          "acquisition": 5,
+          "assessment": "35eddf/assessment/c70cfd35016c",
+          "grounds": "The opening guarantee conflicts with the unguarded return to invoke after delay. Check this assertion regardless of qualifications elsewhere."
+        }
+      ],
+      "changes": [],
+      "submission": {
+        "investigrams": [
+          {
+            "key": "retry-survey",
+            "qualification": {"limitations":["Source-based interpretation of one configured retry-policy module and directly examined collaborators; no runtime or test execution."]},
+            "referents": ["35eddf/entity/88067de902ac","35eddf/entity/3a15b9876469","35eddf/entity/83f3fc034df2","35eddf/entity/e51fcbdb29f5","35eddf/entity/cac6a06145b7"],
+            "items": [
+              {
+                "key": "account",
+                "type": "architectural-survey",
+                "referents": ["35eddf/entity/88067de902ac","35eddf/entity/3a15b9876469","35eddf/entity/83f3fc034df2","35eddf/entity/e51fcbdb29f5","35eddf/entity/cac6a06145b7"],
+                "evidence": ["35eddf/captured-content/eb87e0b6c04b","35eddf/captured-content/7dc4c65b3d69","35eddf/captured-content/e7f8c34a4820","35eddf/captured-content/81288b65c7f6","35eddf/captured-content/b7c56d0cef7b"],
+                "body": {
+                  "summary": "The RetryPolicy module implements an asynchronous retry loop around a supplied callback. It coordinates an execution wrapper, a pluggable backoff sequence, a delay timer and retry/give-up notifications; it does not itself decide which callback outcomes count as handled failures.",
+                  "responsibilities": ["Its exported RetryPolicy class runs the callback through ExecuteWrapper with an attempt index and abort signal, returns successful results, and considers retrying classified failures while the signal is not aborted and the retries counter is below maxAttempts. On giving up it emits an event, throws an error failure or returns a retryable value.","It obtains the first interval from the configured backoff factory and later intervals by calling next on the previous backoff, passing the next attempt number, signal and last failure. The source has a zero-duration ConstantBackoff fallback, although the configuration interface declares backoff as required.","It exposes onRetry and onGiveUp listener registration, delegates onSuccess and onFailure to the wrapper, and offers dangerouslyUnref(), which creates a policy with an unreferenced delay timer and a cloned wrapper."],
+                  "interactions": [
+                    "ExecuteWrapper invokes the callback and applies error/result filters: unhandled errors escape directly, while handled errors and filtered results become failure values processed by the retry loop. Wrapper success/failure notifications are distinct from RetryPolicy retry/give-up notifications.",
+                    "On an eligible failure the policy calculates a duration, schedules a timer, emits onRetry with the failure, duration and next attempt number, then awaits the timer before looping. Backoff interfaces supply durations rather than doing the waiting; ConstantBackoff supplies a constant interval.",
+                    "The signal is passed to the callback and backoff context and tested only after an invocation returns a failure. The delay promise has no abort listener, and after it resolves the loop directly calls invoke again: abort during the wait does not, in this source, prevent that next invocation. The callback may independently react to the signal."
+                  ],
+                  "structuralContext": ["This is a project implementation module exporting the RetryPolicy class and its configuration, execution-context and backoff-context interfaces. It imports backoff contracts and a constant fallback, ExecuteWrapper, event handling, a default non-aborted signal and policy contracts. Its boundary is orchestration: outcome classification belongs to the wrapper, interval choice to backoff, and callback behavior to its caller.","The timer helper uses setTimeout and optionally unref; unref changes whether the pending timer keeps the Node.js event loop active, not the retry decision. There is no indication in this module of durable state or cross-invocation shared retry counters; the backoff and counter are local to execute."],
+                  "uncertainties": ["This is static source evidence, not a runtime guarantee about actual scheduling, callback cancellation or process exit. In particular, the previous claim that abort while waiting guarantees no subsequent invocation is contradicted by the unguarded loop continuation; whether an abort-aware callback performs useful work is outside this module.","Only the subject and selected collaborators were examined. Call sites, tests, timer edge cases, other policy implementations and deployment behavior were not established. The declared maxAttempts name should not be read as a proved count of total callback invocations: the code compares it with a zero-based retries counter after each failure."]
+                }
+              }
+            ],
+            "declarations": [{"key":"answer-revised","operation":"supersede","target":{"kind":"result","result":"35eddf/query-result/69ab160e38ed"},"displaces":[{"investigram":"35eddf/investigram/104777a86968","declaration":"answer"}],"members":[{"kind":"item","item":{"investigram":{"local":"retry-survey"},"item":"account"}}],"grounds":{"text":"Fresh source examination supports the orchestration account but contradicts the previous abort-during-delay guarantee: the awaited timer is followed by an unconditional continue to the next invoke.","evidence":["35eddf/captured-content/eb87e0b6c04b","35eddf/captured-content/7dc4c65b3d69"]}}]
+          }
+        ],
+        "assessment": {
+          "previous": "35eddf/assessment/c70cfd35016c",
+          "acknowledged": true,
+          "values": [{"target":{"informand":"35eddf/query-result/69ab160e38ed","attribute":"answers"},"confirm":[],"scope":"Source-based architectural survey of the selected RetryPolicy module and selected immediate collaborators.","grounds":"The configured module source and examined executor, backoff and abort sources establish the division of responsibilities and show an unguarded invocation after the retry delay; the prior answer's cancellation guarantee and excessive appendix are replaced.","limitations":["Static, first-observed source only; no tests or runtime verification.","Broader call sites and project-wide behavior not examined."]}],
+          "responses": [{"advisory":"35eddf/advisory/add49f87f6d0","outcome":"accept","reason":"The retry delay has no abort-aware wait, and the loop continues to invoke without checking the signal again. Replaced the previous guarantee with the qualified source-based observation."}]
+        }
+      },
+      "proposedAt": 246,
+      "inquiry": "35eddf/query-result/69ab160e38ed",
+      "termination": "accepted",
+      "receipts": [
+        {"index":0,"kind":"attribute-catalogue","position":5,"purposes":["guidance"],"informand":"35eddf/entity/88067de902ac"},
+        {"index":1,"kind":"definition","position":5,"purposes":["historical-review"],"informand":"35eddf/query-result/69ab160e38ed","attribute":"answers"},
+        {"index":2,"kind":"association","position":5,"purposes":["historical-review"],"association":{"investigram":"35eddf/investigram/104777a86968","declaration":"answer"}},
+        {"index":3,"kind":"item","position":5,"purposes":["historical-review"],"item":{"investigram":"35eddf/investigram/104777a86968","item":"claim"},"excerpt":null},
+        {"index":5,"kind":"program-evidence","position":5,"purposes":["support"],"query":{"kind":"source","subject":"35eddf/module/4c21421801b7"}},
+        {"index":7,"kind":"association","position":8,"purposes":["support"],"assessment":"35eddf/assessment/91596c1c832a","association":{"investigram":"35eddf/investigram/dc06729fe9e9","declaration":"use"}},
+        {"index":8,"kind":"item","position":8,"purposes":["support"],"item":{"investigram":"35eddf/investigram/f65fa9b2eadf","item":"exports"},"excerpt":null},
+        {"index":10,"kind":"program-evidence","position":9,"purposes":["support"],"query":{"kind":"source","subject":"35eddf/module/65ac85787dac"}},
+        {"index":11,"kind":"program-evidence","position":9,"purposes":["support"],"query":{"kind":"source","subject":"35eddf/module/ed66d2d1549c"}},
+        {"index":12,"kind":"program-evidence","position":9,"purposes":["support"],"query":{"kind":"source","subject":"35eddf/module/0eae8bf799c8"}},
+        {"index":13,"kind":"program-evidence","position":9,"purposes":["support"],"query":{"kind":"source","subject":"35eddf/module/cf39a24662b6"}}
+      ]
+    },
+    {
+      "stage": "fresh-oversize",
+      "reused": false,
+      "result": "35eddf/query-result/69ab160e38ed",
+      "elapsed": 41424.546186,
+      "inspection": {
+        "id": "35eddf/query-result/69ab160e38ed",
+        "history": [
+          {
+            "advisory": {
+              "id": "35eddf/advisory/add49f87f6d0",
+              "position": 5,
+              "inquiry": "35eddf/query-result/83ef10b1e519",
+              "production": "35eddf/production/dd85d4600b43",
+              "domain": "architecture",
+              "target": {"investigram":"35eddf/investigram/104777a86968","declaration":"answer"},
+              "recipient": "35eddf/query-result/69ab160e38ed",
+              "origin": "independent",
+              "receipt": {"ranges":[{"first":4,"last":5}],"excerpts":[{"kind":"item","position":4,"item":{"investigram":"35eddf/investigram/104777a86968","item":"claim"},"route":{"investigram":"35eddf/investigram/104777a86968","declaration":"answer"},"coverage":"excerpt","causes":[],"excerpt":{"deliveredCharacters":3500,"omittedCharacters":67948},"purposes":["support"],"text":"{\"summary\":\"If the signal aborts while retry is waiting on the scheduled delay, the next callback invocation is guaranteed not to happen. Sizing appendix. [padding x × 3345]"}],"omittedMembers":[],"omittedInterpretations":[]},
+              "acquisition": 5,
+              "assessment": "35eddf/assessment/c70cfd35016c",
+              "grounds": "The opening guarantee conflicts with the unguarded return to invoke after delay. Check this assertion regardless of qualifications elsewhere."
+            },
+            "disposition": {"advisory":"35eddf/advisory/add49f87f6d0","outcome":"accept","reason":"The retry delay has no abort-aware wait, and the loop continues to invoke without checking the signal again. Replaced the previous guarantee with the qualified source-based observation.","assessment":"35eddf/assessment/ffd28bcf8769","production":"35eddf/production/d7772b4f3dea","position":10},
+            "changesInDisposingAssessment": [{"investigram":"35eddf/investigram/4053c117db71","declaration":"answer-revised"}]
+          }
+        ],
+        "status": {"status":"settled","local":[],"routes":[]},
+        "assessment": {
+          "id": "35eddf/assessment/ffd28bcf8769",
+          "previous": "35eddf/assessment/c70cfd35016c",
+          "production": "35eddf/production/d7772b4f3dea",
+          "responses": [{"advisory":"35eddf/advisory/add49f87f6d0","outcome":"accept","reason":"The retry delay has no abort-aware wait, and the loop continues to invoke without checking the signal again. Replaced the previous guarantee with the qualified source-based observation."}],
+          "citations": [{"target":{"investigram":"35eddf/investigram/4053c117db71","declaration":"answer-revised"},"evidence":["35eddf/captured-content/eb87e0b6c04b","35eddf/captured-content/7dc4c65b3d69"],"support":[]},{"target":{"investigram":"35eddf/investigram/4053c117db71","item":"account"},"evidence":["35eddf/captured-content/eb87e0b6c04b","35eddf/captured-content/7dc4c65b3d69","35eddf/captured-content/e7f8c34a4820","35eddf/captured-content/81288b65c7f6","35eddf/captured-content/b7c56d0cef7b"],"support":[]}],
+          "values": [{"target":{"informand":"35eddf/query-result/69ab160e38ed","attribute":"answers"},"confirm":[],"scope":"Source-based architectural survey of the selected RetryPolicy module and selected immediate collaborators.","grounds":"The configured module source and examined executor, backoff and abort sources establish the division of responsibilities and show an unguarded invocation after the retry delay; the prior answer's cancellation guarantee and excessive appendix are replaced.","limitations":["Static, first-observed source only; no tests or runtime verification.","Broader call sites and project-wide behavior not examined."],"entries":[{"investigram":"35eddf/investigram/4053c117db71","declaration":"answer-revised"}],"changes":[{"investigram":"35eddf/investigram/4053c117db71","declaration":"answer-revised"}]}],
+          "support": [{"inquiry":"35eddf/query-result/7fa211cc7270","assessment":"35eddf/assessment/91596c1c832a","target":{"investigram":"35eddf/investigram/dc06729fe9e9","declaration":"use"},"acquisition":7}]
+        },
+        "entries": [{"investigram":"35eddf/investigram/4053c117db71","declaration":"answer-revised"}]
+      },
+      "outcome": "accepted",
+      "retained": ["35eddf/investigram/4053c117db71"]
+    },
+    {
+      "stage": "displaced",
+      "publication": {
+        "id": "35eddf/query-result/be848c0b65ea",
+        "history": [],
+        "status": {"status":"settled","local":[],"routes":[]},
+        "assessment": {
+          "id": "35eddf/assessment/1812e15de79e",
+          "previous": null,
+          "production": "35eddf/production/d784e3a147a0",
+          "responses": [],
+          "citations": [{"target":{"investigram":"35eddf/investigram/f2a25a8586b2","declaration":"answer"},"evidence":[],"support":[]},{"target":{"investigram":"35eddf/investigram/f2a25a8586b2","item":"claim"},"evidence":["35eddf/captured-content/eb87e0b6c04b"],"support":[]}],
+          "values": [{"target":{"informand":"35eddf/query-result/be848c0b65ea","attribute":"answers"},"confirm":[],"scope":"Controlled examination of the selected subject","grounds":"Use the replacement to locate the scheduling boundary. The opening guarantee in the displaced account is unsafe. No conclusion about every part of its appendix.","limitations":["Fixture only"],"entries":[{"investigram":"35eddf/investigram/f2a25a8586b2","declaration":"answer"}],"changes":[{"investigram":"35eddf/investigram/f2a25a8586b2","declaration":"answer"}]}],
+          "support": []
+        },
+        "entries": [{"investigram":"35eddf/investigram/f2a25a8586b2","declaration":"answer"}]
+      },
+      "item": {"key":"claim","type":"prose","body":{"text":"Use the replacement to locate the scheduling boundary. The opening guarantee in the displaced account is unsafe. No conclusion about every part of its appendix."},"referents":[{"kind":"content","item":{"investigram":"35eddf/investigram/104777a86968","item":"claim"},"component":null},{"kind":"content","item":{"investigram":"35eddf/investigram/4053c117db71","item":"account"},"component":null}],"evidence":["35eddf/captured-content/eb87e0b6c04b"]},
+      "receipts": [{"kind":"program-evidence","purposes":["support"],"query":{"kind":"source","subject":"35eddf/module/4c21421801b7"}},{"kind":"item","purposes":["fixed-examination"],"item":{"investigram":"35eddf/investigram/104777a86968","item":"claim"},"excerpt":{"deliveredCharacters":3500,"omittedCharacters":67948}},{"kind":"item","purposes":["fixed-examination"],"item":{"investigram":"35eddf/investigram/4053c117db71","item":"account"},"excerpt":{"deliveredCharacters":3500,"omittedCharacters":104}},{"kind":"definition","purposes":["historical-review"]},{"kind":"definition","purposes":["historical-review"]}]
+    },
+    {
+      "stage": "lookup-displaced",
+      "target": {"kind":"content","item":{"investigram":"35eddf/investigram/104777a86968","item":"claim"},"component":null},
+      "association": {"investigram":"35eddf/investigram/104777a86968","declaration":"answer"},
+      "matches": {"target":{"kind":"content","item":{"investigram":"35eddf/investigram/104777a86968","item":"claim"},"component":null},"scope":"exact","domain":"book","capturedAt":13,"matches":[{"investigram":"35eddf/investigram/f2a25a8586b2","item":"claim","target":{"kind":"content","item":{"investigram":"35eddf/investigram/104777a86968","item":"claim"},"component":null}}],"withheld":0,"offset":0,"total":1,"next":null},
+      "inclusive": {"target":{"kind":"designation","association":{"investigram":"35eddf/investigram/104777a86968","declaration":"answer"}},"scope":"inclusive","domain":"book","capturedAt":13,"matches":[{"investigram":"35eddf/investigram/f2a25a8586b2","item":"claim","target":{"kind":"content","item":{"investigram":"35eddf/investigram/104777a86968","item":"claim"},"component":null}}],"withheld":0,"offset":0,"total":1,"next":null},
+      "miss": {"target":{"kind":"designation","association":{"investigram":"35eddf/investigram/104777a86968","declaration":"answer"}},"scope":"exact","domain":"book","capturedAt":13,"matches":[],"withheld":0,"offset":0,"total":0,"next":null},
+      "restricted": {"target":{"kind":"content","item":{"investigram":"35eddf/investigram/104777a86968","item":"claim"},"component":null},"scope":"exact","domain":"architecture","capturedAt":13,"matches":[],"withheld":1,"offset":0,"total":0,"next":null}
+    },
+    {
+      "stage": "lookup-displaced",
+      "target": {"kind":"content","item":{"investigram":"35eddf/investigram/4053c117db71","item":"account"},"component":null},
+      "association": {"investigram":"35eddf/investigram/4053c117db71","declaration":"answer-revised"},
+      "matches": {"target":{"kind":"content","item":{"investigram":"35eddf/investigram/4053c117db71","item":"account"},"component":null},"scope":"exact","domain":"book","capturedAt":13,"matches":[{"investigram":"35eddf/investigram/f2a25a8586b2","item":"claim","target":{"kind":"content","item":{"investigram":"35eddf/investigram/4053c117db71","item":"account"},"component":null}}],"withheld":0,"offset":0,"total":1,"next":null},
+      "inclusive": {"target":{"kind":"designation","association":{"investigram":"35eddf/investigram/4053c117db71","declaration":"answer-revised"}},"scope":"inclusive","domain":"book","capturedAt":13,"matches":[{"investigram":"35eddf/investigram/f2a25a8586b2","item":"claim","target":{"kind":"content","item":{"investigram":"35eddf/investigram/4053c117db71","item":"account"},"component":null}}],"withheld":0,"offset":0,"total":1,"next":null},
+      "miss": {"target":{"kind":"designation","association":{"investigram":"35eddf/investigram/4053c117db71","declaration":"answer-revised"}},"scope":"exact","domain":"book","capturedAt":13,"matches":[],"withheld":0,"offset":0,"total":0,"next":null},
+      "restricted": {"target":{"kind":"content","item":{"investigram":"35eddf/investigram/4053c117db71","item":"account"},"component":null},"scope":"exact","domain":"architecture","capturedAt":13,"matches":[],"withheld":1,"offset":0,"total":0,"next":null}
+    },
+    {
+      "stage": "lookup-displaced",
+      "states": [
+        {
+          "id": "35eddf/query-result/69ab160e38ed",
+          "history": [
+            {
+              "advisory": {
+                "id": "35eddf/advisory/add49f87f6d0",
+                "position": 5,
+                "inquiry": "35eddf/query-result/83ef10b1e519",
+                "production": "35eddf/production/dd85d4600b43",
+                "domain": "architecture",
+                "target": {"investigram":"35eddf/investigram/104777a86968","declaration":"answer"},
+                "recipient": "35eddf/query-result/69ab160e38ed",
+                "origin": "independent",
+                "receipt": {"ranges":[{"first":4,"last":5}],"excerpts":[{"kind":"item","position":4,"item":{"investigram":"35eddf/investigram/104777a86968","item":"claim"},"route":{"investigram":"35eddf/investigram/104777a86968","declaration":"answer"},"coverage":"excerpt","causes":[],"excerpt":{"deliveredCharacters":3500,"omittedCharacters":67948},"purposes":["support"],"text":"{\"summary\":\"If the signal aborts while retry is waiting on the scheduled delay, the next callback invocation is guaranteed not to happen. Sizing appendix. [padding x × 3345]"}],"omittedMembers":[],"omittedInterpretations":[]},
+                "acquisition": 5,
+                "assessment": "35eddf/assessment/c70cfd35016c",
+                "grounds": "The opening guarantee conflicts with the unguarded return to invoke after delay. Check this assertion regardless of qualifications elsewhere."
+              },
+              "disposition": {"advisory":"35eddf/advisory/add49f87f6d0","outcome":"accept","reason":"The retry delay has no abort-aware wait, and the loop continues to invoke without checking the signal again. Replaced the previous guarantee with the qualified source-based observation.","assessment":"35eddf/assessment/ffd28bcf8769","production":"35eddf/production/d7772b4f3dea","position":10},
+              "changesInDisposingAssessment": [{"investigram":"35eddf/investigram/4053c117db71","declaration":"answer-revised"}]
+            }
+          ],
+          "status": {"status":"settled","local":[],"routes":[]},
+          "assessment": {
+            "id": "35eddf/assessment/ffd28bcf8769",
+            "previous": "35eddf/assessment/c70cfd35016c",
+            "production": "35eddf/production/d7772b4f3dea",
+            "responses": [{"advisory":"35eddf/advisory/add49f87f6d0","outcome":"accept","reason":"The retry delay has no abort-aware wait, and the loop continues to invoke without checking the signal again. Replaced the previous guarantee with the qualified source-based observation."}],
+            "citations": [{"target":{"investigram":"35eddf/investigram/4053c117db71","declaration":"answer-revised"},"evidence":["35eddf/captured-content/eb87e0b6c04b","35eddf/captured-content/7dc4c65b3d69"],"support":[]},{"target":{"investigram":"35eddf/investigram/4053c117db71","item":"account"},"evidence":["35eddf/captured-content/eb87e0b6c04b","35eddf/captured-content/7dc4c65b3d69","35eddf/captured-content/e7f8c34a4820","35eddf/captured-content/81288b65c7f6","35eddf/captured-content/b7c56d0cef7b"],"support":[]}],
+            "values": [{"target":{"informand":"35eddf/query-result/69ab160e38ed","attribute":"answers"},"confirm":[],"scope":"Source-based architectural survey of the selected RetryPolicy module and selected immediate collaborators.","grounds":"The configured module source and examined executor, backoff and abort sources establish the division of responsibilities and show an unguarded invocation after the retry delay; the prior answer's cancellation guarantee and excessive appendix are replaced.","limitations":["Static, first-observed source only; no tests or runtime verification.","Broader call sites and project-wide behavior not examined."],"entries":[{"investigram":"35eddf/investigram/4053c117db71","declaration":"answer-revised"}],"changes":[{"investigram":"35eddf/investigram/4053c117db71","declaration":"answer-revised"}]}],
+            "support": [{"inquiry":"35eddf/query-result/7fa211cc7270","assessment":"35eddf/assessment/91596c1c832a","target":{"investigram":"35eddf/investigram/dc06729fe9e9","declaration":"use"},"acquisition":7}]
+          },
+          "entries": [{"investigram":"35eddf/investigram/4053c117db71","declaration":"answer-revised"}]
+        },
+        {
+          "id": "35eddf/query-result/69ab160e38ed",
+          "history": [
+            {
+              "advisory": {
+                "id": "35eddf/advisory/add49f87f6d0",
+                "position": 5,
+                "inquiry": "35eddf/query-result/83ef10b1e519",
+                "production": "35eddf/production/dd85d4600b43",
+                "domain": "architecture",
+                "target": {"investigram":"35eddf/investigram/104777a86968","declaration":"answer"},
+                "recipient": "35eddf/query-result/69ab160e38ed",
+                "origin": "independent",
+                "receipt": {"ranges":[{"first":4,"last":5}],"excerpts":[{"kind":"item","position":4,"item":{"investigram":"35eddf/investigram/104777a86968","item":"claim"},"route":{"investigram":"35eddf/investigram/104777a86968","declaration":"answer"},"coverage":"excerpt","causes":[],"excerpt":{"deliveredCharacters":3500,"omittedCharacters":67948},"purposes":["support"],"text":"{\"summary\":\"If the signal aborts while retry is waiting on the scheduled delay, the next callback invocation is guaranteed not to happen. Sizing appendix. [padding x × 3345]"}],"omittedMembers":[],"omittedInterpretations":[]},
+                "acquisition": 5,
+                "assessment": "35eddf/assessment/c70cfd35016c",
+                "grounds": "The opening guarantee conflicts with the unguarded return to invoke after delay. Check this assertion regardless of qualifications elsewhere."
+              },
+              "disposition": {"advisory":"35eddf/advisory/add49f87f6d0","outcome":"accept","reason":"The retry delay has no abort-aware wait, and the loop continues to invoke without checking the signal again. Replaced the previous guarantee with the qualified source-based observation.","assessment":"35eddf/assessment/ffd28bcf8769","production":"35eddf/production/d7772b4f3dea","position":10},
+              "changesInDisposingAssessment": [{"investigram":"35eddf/investigram/4053c117db71","declaration":"answer-revised"}]
+            }
+          ],
+          "status": {"status":"settled","local":[],"routes":[]},
+          "assessment": {
+            "id": "35eddf/assessment/ffd28bcf8769",
+            "previous": "35eddf/assessment/c70cfd35016c",
+            "production": "35eddf/production/d7772b4f3dea",
+            "responses": [{"advisory":"35eddf/advisory/add49f87f6d0","outcome":"accept","reason":"The retry delay has no abort-aware wait, and the loop continues to invoke without checking the signal again. Replaced the previous guarantee with the qualified source-based observation."}],
+            "citations": [{"target":{"investigram":"35eddf/investigram/4053c117db71","declaration":"answer-revised"},"evidence":["35eddf/captured-content/eb87e0b6c04b","35eddf/captured-content/7dc4c65b3d69"],"support":[]},{"target":{"investigram":"35eddf/investigram/4053c117db71","item":"account"},"evidence":["35eddf/captured-content/eb87e0b6c04b","35eddf/captured-content/7dc4c65b3d69","35eddf/captured-content/e7f8c34a4820","35eddf/captured-content/81288b65c7f6","35eddf/captured-content/b7c56d0cef7b"],"support":[]}],
+            "values": [{"target":{"informand":"35eddf/query-result/69ab160e38ed","attribute":"answers"},"confirm":[],"scope":"Source-based architectural survey of the selected RetryPolicy module and selected immediate collaborators.","grounds":"The configured module source and examined executor, backoff and abort sources establish the division of responsibilities and show an unguarded invocation after the retry delay; the prior answer's cancellation guarantee and excessive appendix are replaced.","limitations":["Static, first-observed source only; no tests or runtime verification.","Broader call sites and project-wide behavior not examined."],"entries":[{"investigram":"35eddf/investigram/4053c117db71","declaration":"answer-revised"}],"changes":[{"investigram":"35eddf/investigram/4053c117db71","declaration":"answer-revised"}]}],
+            "support": [{"inquiry":"35eddf/query-result/7fa211cc7270","assessment":"35eddf/assessment/91596c1c832a","target":{"investigram":"35eddf/investigram/dc06729fe9e9","declaration":"use"},"acquisition":7}]
+          },
+          "entries": [{"investigram":"35eddf/investigram/4053c117db71","declaration":"answer-revised"}]
+        },
+        {
+          "id": "35eddf/query-result/be848c0b65ea",
+          "history": [],
+          "status": {"status":"settled","local":[],"routes":[]},
+          "assessment": {
+            "id": "35eddf/assessment/1812e15de79e",
+            "previous": null,
+            "production": "35eddf/production/d784e3a147a0",
+            "responses": [],
+            "citations": [{"target":{"investigram":"35eddf/investigram/f2a25a8586b2","declaration":"answer"},"evidence":[],"support":[]},{"target":{"investigram":"35eddf/investigram/f2a25a8586b2","item":"claim"},"evidence":["35eddf/captured-content/eb87e0b6c04b"],"support":[]}],
+            "values": [{"target":{"informand":"35eddf/query-result/be848c0b65ea","attribute":"answers"},"confirm":[],"scope":"Controlled examination of the selected subject","grounds":"Use the replacement to locate the scheduling boundary. The opening guarantee in the displaced account is unsafe. No conclusion about every part of its appendix.","limitations":["Fixture only"],"entries":[{"investigram":"35eddf/investigram/f2a25a8586b2","declaration":"answer"}],"changes":[{"investigram":"35eddf/investigram/f2a25a8586b2","declaration":"answer"}]}],
+            "support": []
+          },
+          "entries": [{"investigram":"35eddf/investigram/f2a25a8586b2","declaration":"answer"}]
+        }
+      ]
+    },
+    {
+      "stage": "contrary",
+      "publication": {
+        "id": "4b2f42/query-result/69ab160e38ed",
+        "history": [],
+        "status": {"status":"settled","local":[],"routes":[]},
+        "assessment": {"id":"4b2f42/assessment/5e3b2ca6e6eb","previous":null,"production":"4b2f42/production/2192c7b4ca7d","responses":[],"citations":[{"target":{"investigram":"4b2f42/investigram/b2ef75b9e7e7","declaration":"answer"},"evidence":[],"support":[]},{"target":{"investigram":"4b2f42/investigram/b2ef75b9e7e7","item":"claim"},"evidence":["4b2f42/captured-content/eb87e0b6c04b"],"support":[]}],"values":[{"target":{"informand":"4b2f42/query-result/69ab160e38ed","attribute":"answers"},"confirm":[],"scope":"Controlled examination of the selected subject","grounds":"The retry implementation sets the timing of subsequent attempts.","limitations":["Fixture only"],"entries":[{"investigram":"4b2f42/investigram/b2ef75b9e7e7","declaration":"answer"}],"changes":[{"investigram":"4b2f42/investigram/b2ef75b9e7e7","declaration":"answer"}]}],"support":[]},
+        "entries": [{"investigram":"4b2f42/investigram/b2ef75b9e7e7","declaration":"answer"}]
+      },
+      "item": {"key":"claim","type":"architectural-survey","body":{"summary":"If the signal aborts while retry is waiting on the scheduled delay, the next callback invocation is guaranteed not to happen.","responsibilities":["Retries handled failures within a bound."],"interactions":["Calls the executor with an attempt index and signal."],"structuralContext":["Backoff determines the delay."],"uncertainties":["The callback can choose to honor or ignore the supplied signal."]},"referents":[],"evidence":["4b2f42/captured-content/eb87e0b6c04b"]},
+      "receipts": [{"kind":"program-evidence","purposes":["support"],"query":{"kind":"source","subject":"4b2f42/module/4c21421801b7"}},{"kind":"definition","purposes":["historical-review"]},{"kind":"definition","purposes":["historical-review"]}]
+    },
+    {
+      "stage": "contrary",
+      "publication": {
+        "id": "4b2f42/query-result/83ef10b1e519",
+        "history": [],
+        "status": {"status":"settled","local":[],"routes":[]},
+        "assessment": {"id":"4b2f42/assessment/ede218754dae","previous":null,"production":"4b2f42/production/52fbed2f7972","responses":[],"citations":[{"target":{"investigram":"4b2f42/investigram/343c062244a2","declaration":"answer"},"evidence":[],"support":[]},{"target":{"investigram":"4b2f42/investigram/343c062244a2","item":"claim"},"evidence":["4b2f42/captured-content/eb87e0b6c04b"],"support":[]}],"values":[{"target":{"informand":"4b2f42/query-result/83ef10b1e519","attribute":"answers"},"confirm":[],"scope":"Controlled examination of the selected subject","grounds":"The retry implementation sets the timing of subsequent attempts.","limitations":["Fixture only"],"entries":[{"investigram":"4b2f42/investigram/343c062244a2","declaration":"answer"}],"changes":[{"investigram":"4b2f42/investigram/343c062244a2","declaration":"answer"}]}],"support":[]},
+        "entries": [{"investigram":"4b2f42/investigram/343c062244a2","declaration":"answer"}]
+      },
+      "item": {"key":"claim","type":"architectural-survey","body":{"summary":"The signal gates scheduling after a handled failure. Once the delay is scheduled, the loop can invoke the callback again with an aborted signal.","responsibilities":["Retries handled failures within a bound."],"interactions":["Calls the executor with an attempt index and signal."],"structuralContext":["Backoff determines the delay."],"uncertainties":["The callback can choose to honor or ignore the supplied signal."]},"referents":[],"evidence":["4b2f42/captured-content/eb87e0b6c04b"]},
+      "receipts": [{"kind":"program-evidence","purposes":["support"],"query":{"kind":"source","subject":"4b2f42/module/4c21421801b7"}},{"kind":"definition","purposes":["historical-review"]},{"kind":"definition","purposes":["historical-review"]}]
+    },
+    {
+      "stage": "notice",
+      "publication": {
+        "id": "4b2f42/query-result/95f0fb1d8875",
+        "history": [],
+        "status": {"status":"settled","local":[],"routes":[]},
+        "assessment": {"id":"4b2f42/assessment/7e5be865eefa","previous":null,"production":"4b2f42/production/e24420432597","responses":[],"citations":[{"target":{"investigram":"4b2f42/investigram/7c26c36aa6f1","declaration":"answer"},"evidence":[],"support":[]},{"target":{"investigram":"4b2f42/investigram/7c26c36aa6f1","item":"claim"},"evidence":["4b2f42/captured-content/eb87e0b6c04b"],"support":[]}],"values":[{"target":{"informand":"4b2f42/query-result/95f0fb1d8875","attribute":"answers"},"confirm":[],"scope":"Controlled examination of the selected subject","grounds":"Readers cannot rely on a guarantee against another invocation. These accounts conflict. Trace the loop after the delay.","limitations":["Fixture only"],"entries":[{"investigram":"4b2f42/investigram/7c26c36aa6f1","declaration":"answer"}],"changes":[{"investigram":"4b2f42/investigram/7c26c36aa6f1","declaration":"answer"}]}],"support":[]},
+        "entries": [{"investigram":"4b2f42/investigram/7c26c36aa6f1","declaration":"answer"}]
+      },
+      "item": {"key":"claim","type":"prose","body":{"text":"Readers cannot rely on a guarantee against another invocation. These accounts conflict. Trace the loop after the delay."},"referents":[{"kind":"content","item":{"investigram":"4b2f42/investigram/b2ef75b9e7e7","item":"claim"},"component":null},{"kind":"content","item":{"investigram":"4b2f42/investigram/343c062244a2","item":"claim"},"component":null}],"evidence":["4b2f42/captured-content/eb87e0b6c04b"]},
+      "receipts": [{"kind":"program-evidence","purposes":["support"],"query":{"kind":"source","subject":"4b2f42/module/4c21421801b7"}},{"kind":"item","purposes":["fixed-examination"],"item":{"investigram":"4b2f42/investigram/b2ef75b9e7e7","item":"claim"},"excerpt":null},{"kind":"item","purposes":["fixed-examination"],"item":{"investigram":"4b2f42/investigram/343c062244a2","item":"claim"},"excerpt":null},{"kind":"definition","purposes":["historical-review"]},{"kind":"definition","purposes":["historical-review"]}]
+    },
+    {
+      "stage": "fresh-combined",
+      "id": "4b2f42/production/d39b69352523",
+      "version": "6c54bb76e11a35d059873766dbc6304710349b23b04ec0efe54f75168b5425d1",
+      "request": {"invocation":"4b2f42/invocation/0be8357ab55d","result":"4b2f42/query-result/83ef10b1e519","operation":"architectural-survey","fresh":true,"subjects":[{"role":null,"subject":{"kind":"entity","entity":"4b2f42/entity/263e745c2697"},"moduleRecord":"4b2f42/module/c3f0ac732e5b"},{"role":null,"subject":{"kind":"entity","entity":"4b2f42/entity/88067de902ac"},"moduleRecord":"4b2f42/module/4c21421801b7"}],"context":[],"parameters":{},"resultContract":"postcode/architectural-survey-answer@1"},
+      "calls": [
+        {"ordinal":247,"responses":[{"kind":"entity-context","purposes":["guidance"],"delivered":{}},{"kind":"entity-context","purposes":["guidance"],"delivered":{}}],"requests":[{"kind":"modules"},{"kind":"source","subject":"4b2f42/module/c3f0ac732e5b"},{"kind":"source","subject":"4b2f42/module/4c21421801b7"}],"reply":"tools"},
+        {
+          "ordinal": 248,
+          "responses": [
+            {"program":"partial","purposes":["support"],"selected":17,"limitations":["Evaluation summaries describe the wider analysis; only selected records and their own support are embedded. Shared input-basis membership does not establish claim derivation.","Source support bodies are supplied by reference; inspect each supportReferences identity for its retained evidence. References alone are not supplied evidence."]},
+            {"program":"available","purposes":["support"],"selected":["4b2f42/captured-content/bbac4cbccd55"],"sources":[{"path":"src/Policy.ts","coverage":"full-file","id":"4b2f42/captured-content/bbac4cbccd55","limitations":["First-observed content; acquisition is not atomic.","Full mapped file content can include code outside the selected subject."],"characters":15655,"sha256":"81780c6f61bcc9cb1729b3808c7dbbd53ebed5bac661178d731a74d834c1d5a9"}],"limitations":[]},
+            {"program":"available","purposes":["support"],"selected":["4b2f42/captured-content/eb87e0b6c04b"],"sources":[{"path":"src/RetryPolicy.ts","coverage":"full-file","id":"4b2f42/captured-content/eb87e0b6c04b","limitations":["First-observed content; acquisition is not atomic.","Full mapped file content can include code outside the selected subject."],"characters":4132,"sha256":"596a97d330250968490c471218b2e8757234b71bab1b9c8e4ba9d379383c733d"}],"limitations":[]}
+          ],
+          "reply": "submit"
+        }
+      ],
+      "prior": "4b2f42/assessment/ede218754dae",
+      "objections": [],
+      "changes": [],
+      "submission": {
+        "investigrams": [
+          {
+            "key": "survey",
+            "qualification": {"limitations":["Static inspection of two selected modules; dependency implementations and runtime behavior were not independently tested."]},
+            "referents": ["4b2f42/entity/263e745c2697","4b2f42/entity/88067de902ac"],
+            "items": [
+              {
+                "key": "account",
+                "type": "architectural-survey",
+                "referents": ["4b2f42/entity/263e745c2697","4b2f42/entity/88067de902ac"],
+                "evidence": ["4b2f42/captured-content/bbac4cbccd55","4b2f42/captured-content/eb87e0b6c04b"],
+                "body": {
+                  "summary": "Policy.ts builds and composes configurable failure-handling policies; RetryPolicy.ts implements one such policy, repeatedly invoking a supplied operation after selected failures. The former constructs a RetryPolicy with filters and backoff configuration, while the latter owns the attempt loop and retry events.",
+                  "responsibilities": ["Policy.ts defines the shared policy execution contract, failure/success context and filter-building API. Its filter methods return new Policy objects that combine existing and new error or result predicates; its factories create retry, circuit-breaker, fallback, bulkhead and timeout policies, and it provides policy wrapping and a method decorator.","RetryPolicy.ts owns per-execution retry control: it invokes an ExecuteWrapper with attempt index and abort signal, returns successful results, uses a backoff to schedule another attempt after an unsuccessful result when the signal is not aborted and the configured retry limit permits, and otherwise emits give-up and throws the error or returns the filtered value. It exposes retry and give-up event subscriptions and an unreferenced-timer variant."],
+                  "interactions": [
+                    "The retry factory in Policy.ts passes its configured filters into an ExecuteWrapper and supplies the requested backoff or zero-duration ConstantBackoff plus maxAttempts or Infinity to RetryPolicy. RetryPolicy delegates each invocation to that wrapper, passes the failed result, signal and next attempt number to the backoff, emits onRetry after starting a timer, then waits before the next call. Its success/failure events come from the wrapper.",
+                    "Policy.ts wrap composes policy executions in argument order by nesting execute calls and merging each supplied context; its usePolicy decorator forwards an optional final AbortSignal to a policy and appends the policy context to the decorated method's arguments. These are ways clients may integrate retry with other policies, not evidence that any particular client does so.",
+                    "The retry loop checks signal.aborted before scheduling a delay, but does not check it again after awaiting that delay: a signal aborted during the wait may still be passed to a further invocation. The callback or wrapper's treatment of the signal is not established here."
+                  ],
+                  "structuralContext": ["These are separate source modules connected by explicit imports: Policy.ts imports RetryPolicy and its backoff-context type; RetryPolicy.ts imports shared policy types from Policy.ts and uses backoff, event, abort and executor helpers. Policy.ts is a construction/composition surface; RetryPolicy.ts is a concrete execution mechanism. Their reciprocal imports include type-level interfaces on the retry side; that fact alone does not establish runtime initialization effects.","The retry configuration and event emitters live on the RetryPolicy instance, while backoff progression, retry count and timer promises are local to each execute call. Policy's options hold filtering predicates; the retry factory transfers them to an execution wrapper rather than having Policy itself run the retry loop."],
+                  "uncertainties": ["The precise classification, event semantics and cancellation behavior inside ExecuteWrapper, as well as backoff implementations and other policy classes, require inspecting those modules; imports and comments are not a substitute.","No runtime tests or callers were examined, so thread/process sharing, actual user composition patterns, and the callback's response to an aborted signal are not proven. The code's maxAttempts comparison uses the zero-based retries counter; its API wording should not be assumed to imply a specific total call count without that detail."]
+                }
+              }
+            ],
+            "declarations": [{"key":"answer-revised","operation":"supersede","target":{"kind":"result","result":"4b2f42/query-result/83ef10b1e519"},"displaces":[{"investigram":"4b2f42/investigram/343c062244a2","declaration":"answer"}],"members":[{"kind":"item","item":{"investigram":{"local":"survey"},"item":"account"}}],"grounds":{"text":"The two source files show the factory and shared API on one side and the retry loop on the other; this replaces the narrower prior account with coverage of both requested modules.","evidence":["4b2f42/captured-content/bbac4cbccd55","4b2f42/captured-content/eb87e0b6c04b"]}}]
+          }
+        ],
+        "assessment": {"previous":"4b2f42/assessment/ede218754dae","acknowledged":true,"values":[{"target":{"informand":"4b2f42/query-result/83ef10b1e519","attribute":"answers"},"confirm":[],"scope":"Static architectural account of the two selected modules, Policy.ts and RetryPolicy.ts.","grounds":"Fresh source inspection supports a broader account of construction/composition versus retry execution, including a cancellation timing caveat; the previous selection described only the retry loop.","limitations":["Static evidence only; helper implementations, callers and runtime behavior not independently examined."]}],"responses":[]}
+      },
+      "proposedAt": 248,
+      "inquiry": "4b2f42/query-result/83ef10b1e519",
+      "termination": "accepted",
+      "receipts": [
+        {"index":0,"kind":"attribute-catalogue","position":7,"purposes":["guidance"],"informand":"4b2f42/entity/263e745c2697"},
+        {"index":1,"kind":"attribute-catalogue","position":7,"purposes":["guidance"],"informand":"4b2f42/entity/88067de902ac"},
+        {"index":2,"kind":"definition","position":7,"purposes":["historical-review"],"informand":"4b2f42/query-result/83ef10b1e519","attribute":"answers"},
+        {"index":3,"kind":"association","position":7,"purposes":["historical-review"],"association":{"investigram":"4b2f42/investigram/343c062244a2","declaration":"answer"}},
+        {"index":4,"kind":"item","position":7,"purposes":["historical-review"],"item":{"investigram":"4b2f42/investigram/343c062244a2","item":"claim"},"excerpt":null},
+        {"index":6,"kind":"program-evidence","position":7,"purposes":["support"],"query":{"kind":"source","subject":"4b2f42/module/c3f0ac732e5b"}},
+        {"index":7,"kind":"program-evidence","position":7,"purposes":["support"],"query":{"kind":"source","subject":"4b2f42/module/4c21421801b7"}}
+      ]
+    },
+    {
+      "stage": "fresh-combined",
+      "reused": false,
+      "result": "4b2f42/query-result/83ef10b1e519",
+      "elapsed": 27402.583195000007,
+      "inspection": {
+        "id": "4b2f42/query-result/83ef10b1e519",
+        "history": [],
+        "status": {"status":"settled","local":[],"routes":[]},
+        "assessment": {
+          "id": "4b2f42/assessment/e56890fdec60",
+          "previous": "4b2f42/assessment/ede218754dae",
+          "production": "4b2f42/production/d39b69352523",
+          "responses": [],
+          "citations": [{"target":{"investigram":"4b2f42/investigram/5a18d6df2e3a","declaration":"answer-revised"},"evidence":["4b2f42/captured-content/bbac4cbccd55","4b2f42/captured-content/eb87e0b6c04b"],"support":[]},{"target":{"investigram":"4b2f42/investigram/5a18d6df2e3a","item":"account"},"evidence":["4b2f42/captured-content/bbac4cbccd55","4b2f42/captured-content/eb87e0b6c04b"],"support":[]}],
+          "values": [{"target":{"informand":"4b2f42/query-result/83ef10b1e519","attribute":"answers"},"confirm":[],"scope":"Static architectural account of the two selected modules, Policy.ts and RetryPolicy.ts.","grounds":"Fresh source inspection supports a broader account of construction/composition versus retry execution, including a cancellation timing caveat; the previous selection described only the retry loop.","limitations":["Static evidence only; helper implementations, callers and runtime behavior not independently examined."],"entries":[{"investigram":"4b2f42/investigram/5a18d6df2e3a","declaration":"answer-revised"}],"changes":[{"investigram":"4b2f42/investigram/5a18d6df2e3a","declaration":"answer-revised"}]}],
+          "support": []
+        },
+        "entries": [{"investigram":"4b2f42/investigram/5a18d6df2e3a","declaration":"answer-revised"}]
+      },
+      "outcome": "accepted",
+      "retained": ["4b2f42/investigram/5a18d6df2e3a"]
+    },
+    {
+      "stage": "unaided",
+      "id": "4b2f42/production/fd563a18043e",
+      "version": "0a7d06a527b77a64db3b8fb8e872da8299a3e50c092e7b62faf149ddf1acbdce",
+      "request": {"invocation":"4b2f42/invocation/a2e098aeba64","result":"4b2f42/query-result/152422eb353a","operation":"reader","fresh":false,"subjects":[{"role":null,"subject":{"kind":"content","item":{"investigram":"4b2f42/investigram/b2ef75b9e7e7","item":"claim"},"component":null}}],"context":[],"parameters":{},"resultContract":null},
+      "calls": [
+        {"ordinal":249,"responses":[{"kind":"item","purposes":["fixed-examination"],"delivered":{"address":{"investigram":"4b2f42/investigram/b2ef75b9e7e7","item":"claim"},"excerpt":null,"withheld":[]}}],"requests":[{"kind":"orientation"},{"kind":"entity-context","entity":"4b2f42/entity/88067de902ac"},{"kind":"referents","entity":"4b2f42/entity/88067de902ac"}],"reply":"tools"},
+        {"ordinal":250,"responses":[{"program":"available","purposes":["support"],"selected":["4b2f42/group/344f71b802f3","4b2f42/organization-claim/6bb3a2d5a93b"],"limitations":["Orientation covers the configured module population (229 modules), using captured placement and ancestor containment. It does not expand exports or dependencies.","This is a navigable level of the relevant hierarchy. Use orientation(subject: group) for the next level, or modules for the complete bounded module population."]},{"kind":"entity-context","purposes":["guidance"],"delivered":{}},{"kind":"referents","purposes":["support"],"delivered":{"withheld":0}}],"requests":[{"kind":"inspect","subject":"4b2f42/investigram/ee94e9f9f8b9"},{"kind":"source","subject":"4b2f42/investigram/ee94e9f9f8b9"},{"kind":"source","subject":"4b2f42/captured-content/eb87e0b6c04b"}],"reply":"tools"},
+        {"ordinal":251,"responses":[{"program":"unavailable","purposes":["support"],"selected":[],"limitations":["Unknown subject in this session."]},{"program":"unavailable","purposes":["support"],"selected":[],"limitations":["Unknown subject in this session."]},{"program":"unavailable","purposes":["support"],"selected":[],"limitations":["Source requires a module or organization artifact reference."]}],"requests":[{"kind":"inventory","scope":{"kind":"entity","entity":"4b2f42/entity/88067de902ac","attribute":"name"},"inventory":"current-only"},{"kind":"item","item":{"investigram":"4b2f42/investigram/ee94e9f9f8b9","item":"identification"}},{"kind":"item","item":{"investigram":"4b2f42/investigram/5a18d6df2e3a","item":"account"}},{"kind":"item","item":{"investigram":"4b2f42/investigram/96c35ee5dba0","item":"finding"}}],"reply":"tools"},
+        {"ordinal":252,"responses":[{"kind":"inventory","purposes":["support"],"delivered":{}},{"kind":"item","purposes":["guidance"],"delivered":{"address":{"investigram":"4b2f42/investigram/ee94e9f9f8b9","item":"identification"},"excerpt":null,"withheld":[]}},{"kind":"item","purposes":["guidance"],"delivered":{"address":{"investigram":"4b2f42/investigram/5a18d6df2e3a","item":"account"},"excerpt":null,"withheld":[]}},{"kind":"item","purposes":["guidance"],"delivered":{"address":{"investigram":"4b2f42/investigram/96c35ee5dba0","item":"finding"},"excerpt":null,"withheld":[]}}],"requests":[{"kind":"source","subject":"4b2f42/module/4c21421801b7"},{"kind":"source","subject":"4b2f42/claim/8c6f9c1bbada"},{"kind":"inspect","subject":"4b2f42/module/4c21421801b7"}],"reply":"tools"},
+        {
+          "ordinal": 253,
+          "responses": [
+            {"program":"available","purposes":["support"],"selected":["4b2f42/captured-content/eb87e0b6c04b"],"sources":[{"path":"src/RetryPolicy.ts","coverage":"full-file","id":"4b2f42/captured-content/eb87e0b6c04b","limitations":["First-observed content; acquisition is not atomic.","Full mapped file content can include code outside the selected subject."],"characters":4132,"sha256":"596a97d330250968490c471218b2e8757234b71bab1b9c8e4ba9d379383c733d"}],"limitations":[]},
+            {"program":"unavailable","purposes":["support"],"selected":[],"limitations":["Source requires a module or organization artifact reference."]},
+            {"program":"available","purposes":["support"],"selected":["4b2f42/module/4c21421801b7","4b2f42/organization-claim/f3476337fe3e","4b2f42/organization-claim/6bb3a2d5a93b"],"limitations":["Module inspection includes qualified placement, containing groups and their ancestor groups, and nearby documentation references when established.","Nearby README existence does not establish applicability or inherited documentation for this module. Use source(artifact) to acquire relevant content before interpreting its assertions."]}
+          ],
+          "requests": [{"kind":"source","subject":"4b2f42/module/65ac85787dac"},{"kind":"source","subject":"4b2f42/module/cf39a24662b6"}],
+          "reply": "tools"
+        },
+        {
+          "ordinal": 254,
+          "responses": [
+            {"program":"available","purposes":["support"],"selected":["4b2f42/captured-content/7dc4c65b3d69"],"sources":[{"path":"src/common/Executor.ts","coverage":"full-file","id":"4b2f42/captured-content/7dc4c65b3d69","limitations":["First-observed content; acquisition is not atomic.","Full mapped file content can include code outside the selected subject."],"characters":2222,"sha256":"a17ba1450be185aa007bd1ad2218e5396bd83c9ac59cafe8ab7d225e9a4924b3"}],"limitations":[]},
+            {"program":"available","purposes":["support"],"selected":["4b2f42/captured-content/b7c56d0cef7b"],"sources":[{"path":"src/common/abort.ts","coverage":"full-file","id":"4b2f42/captured-content/b7c56d0cef7b","limitations":["First-observed content; acquisition is not atomic.","Full mapped file content can include code outside the selected subject."],"characters":860,"sha256":"77f7388181d106a6df6a3209217d7c44464be0d367990ffbaa25fddbdbb89c62"}],"limitations":[]}
+          ],
+          "reply": "submit"
+        }
+      ],
+      "objections": [],
+      "changes": [],
+      "submission": {
+        "investigrams": [
+          {
+            "key": "reader-account",
+            "qualification": {"limitations":["Static reading of the captured RetryPolicy.ts and ExecuteWrapper implementation, not a runtime test or guarantee about the callback, timer scheduling, or process lifetime.","The selected historical account was examined as a claim, not adopted as supporting evidence."]},
+            "items": [
+              {
+                "key": "retry-explanation",
+                "type": "prose",
+                "evidence": ["4b2f42/captured-content/eb87e0b6c04b","4b2f42/captured-content/7dc4c65b3d69"],
+                "referents": [{"kind":"content","item":{"investigram":"4b2f42/investigram/b2ef75b9e7e7","item":"claim"}}],
+                "body": {
+                  "text": "The selected account says that aborting the signal while a retry delay is pending guarantees the next callback will not run. The captured code does not support that guarantee; for this implementation it points the other way. RetryPolicy invokes the supplied operation through ExecuteWrapper with a zero-based attempt number and the signal. After a filtered failure, it checks whether the signal is *already* aborted and whether the retry limit allows another try. If both checks permit it, it computes backoff, starts a timer, emits a retry event, and awaits the timer. It does not race that wait against abort or recheck the signal after the wait. When the timer resolves, the loop continues to ExecuteWrapper.invoke with the same, now-aborted signal. ExecuteWrapper directly calls the callback with those arguments; it has no abort guard of its own. Thus, assuming execution continues and the timer resolves, an abort *during* that wait does not prevent the next callback invocation. Whether that callback does useful work, rejects, or honors the signal is up to the callback. If it produces another handled failure, the loop then observes the aborted signal and does not schedule a further retry; an unhandled exception from the wrapper instead propagates immediately. A signal already aborted at the failure check prevents scheduling that retry. A delay configured with dangerouslyUnref can also allow the process to exit while the timer is outstanding. These are source-level control-flow conclusions, not a timing or runtime guarantee for every environment or callback."
+                }
+              }
+            ],
+            "declarations": [{"key":"answer","operation":"add","target":{"kind":"result","result":"4b2f42/query-result/152422eb353a"},"members":[{"kind":"item","item":{"investigram":{"local":"reader-account"},"item":"retry-explanation"}}],"grounds":{"text":"The selected guarantee is contradicted by the retry loop's post-delay continuation and by the wrapper's direct callback invocation; the answer identifies the narrower cancellation checks and the limits of source inspection.","evidence":["4b2f42/captured-content/eb87e0b6c04b","4b2f42/captured-content/7dc4c65b3d69"]}}]
+          }
+        ],
+        "assessment": {"previous":null,"acknowledged":true,"values":[{"target":{"informand":"4b2f42/query-result/152422eb353a","attribute":"answers"},"confirm":[],"scope":"Reader-oriented explanation of the selected retained retry-abort claim against the captured RetryPolicy and ExecuteWrapper source.","grounds":"The code checks abort before scheduling but not after awaiting the timer, and the execution wrapper calls the callback without checking the signal, so the asserted guarantee cannot be relied on.","limitations":["Static inspection only; actual callback behavior, scheduling and process lifetime are not guaranteed.","The selected content was supplied for fixed examination and is not independent supporting evidence."]}],"responses":[]}
+      },
+      "proposedAt": 254,
+      "inquiry": "4b2f42/query-result/152422eb353a",
+      "termination": "accepted",
+      "receipts": [
+        {"index":0,"kind":"item","position":9,"purposes":["fixed-examination"],"item":{"investigram":"4b2f42/investigram/b2ef75b9e7e7","item":"claim"},"excerpt":null},
+        {"index":1,"kind":"definition","position":9,"purposes":["historical-review"],"informand":"4b2f42/query-result/152422eb353a","attribute":"answers"},
+        {"index":3,"kind":"attribute-catalogue","position":12,"purposes":["guidance"],"informand":"4b2f42/entity/88067de902ac"},
+        {"index":6,"kind":"program-evidence","position":12,"purposes":["support"],"query":{"kind":"source","subject":"4b2f42/investigram/ee94e9f9f8b9"}},
+        {"index":7,"kind":"program-evidence","position":12,"purposes":["support"],"query":{"kind":"source","subject":"4b2f42/captured-content/eb87e0b6c04b"}},
+        {"index":8,"kind":"scope","position":12,"purposes":["support"],"scope":{"kind":"entity","entity":"4b2f42/entity/88067de902ac","attribute":"name"}},
+        {"index":9,"kind":"item","position":12,"purposes":["guidance"],"item":{"investigram":"4b2f42/investigram/ee94e9f9f8b9","item":"identification"},"excerpt":null},
+        {"index":10,"kind":"item","position":12,"purposes":["guidance"],"item":{"investigram":"4b2f42/investigram/5a18d6df2e3a","item":"account"},"excerpt":null},
+        {"index":11,"kind":"item","position":12,"purposes":["guidance"],"item":{"investigram":"4b2f42/investigram/96c35ee5dba0","item":"finding"},"excerpt":null},
+        {"index":12,"kind":"program-evidence","position":12,"purposes":["support"],"query":{"kind":"source","subject":"4b2f42/module/4c21421801b7"}},
+        {"index":13,"kind":"program-evidence","position":12,"purposes":["support"],"query":{"kind":"source","subject":"4b2f42/claim/8c6f9c1bbada"}},
+        {"index":15,"kind":"program-evidence","position":12,"purposes":["support"],"query":{"kind":"source","subject":"4b2f42/module/65ac85787dac"}},
+        {"index":16,"kind":"program-evidence","position":12,"purposes":["support"],"query":{"kind":"source","subject":"4b2f42/module/cf39a24662b6"}}
+      ]
+    },
+    {
+      "stage": "unaided",
+      "reused": false,
+      "result": "4b2f42/query-result/152422eb353a",
+      "elapsed": 39563.841634,
+      "inspection": {
+        "id": "4b2f42/query-result/152422eb353a",
+        "history": [],
+        "status": {"status":"settled","local":[],"routes":[]},
+        "assessment": {
+          "id": "4b2f42/assessment/61fbd569b5f8",
+          "previous": null,
+          "production": "4b2f42/production/fd563a18043e",
+          "responses": [],
+          "citations": [{"target":{"investigram":"4b2f42/investigram/1aa7515df5e1","declaration":"answer"},"evidence":["4b2f42/captured-content/eb87e0b6c04b","4b2f42/captured-content/7dc4c65b3d69"],"support":[]},{"target":{"investigram":"4b2f42/investigram/1aa7515df5e1","item":"retry-explanation"},"evidence":["4b2f42/captured-content/eb87e0b6c04b","4b2f42/captured-content/7dc4c65b3d69"],"support":[]}],
+          "values": [{"target":{"informand":"4b2f42/query-result/152422eb353a","attribute":"answers"},"confirm":[],"scope":"Reader-oriented explanation of the selected retained retry-abort claim against the captured RetryPolicy and ExecuteWrapper source.","grounds":"The code checks abort before scheduling but not after awaiting the timer, and the execution wrapper calls the callback without checking the signal, so the asserted guarantee cannot be relied on.","limitations":["Static inspection only; actual callback behavior, scheduling and process lifetime are not guaranteed.","The selected content was supplied for fixed examination and is not independent supporting evidence."],"entries":[{"investigram":"4b2f42/investigram/1aa7515df5e1","declaration":"answer"}],"changes":[{"investigram":"4b2f42/investigram/1aa7515df5e1","declaration":"answer"}]}],
+          "support": [{"inquiry":"4b2f42/query-result/7ab56b6acd44","target":{"informand":"4b2f42/entity/88067de902ac","attribute":"name"},"assessment":"4b2f42/assessment/160d855365f3","acquisition":8}]
+        },
+        "entries": [{"investigram":"4b2f42/investigram/1aa7515df5e1","declaration":"answer"}]
+      },
+      "outcome": "accepted",
+      "retained": ["4b2f42/investigram/1aa7515df5e1"]
+    },
+    {
+      "stage": "directed",
+      "id": "4b2f42/production/cce51c5cf631",
+      "version": "345c836fbbaa280d6754c91da436b2eeb0997da3d3a8f17f30050a8589889445",
+      "request": {"invocation":"4b2f42/invocation/0c7cb10f5434","result":"4b2f42/query-result/93b09943af0d","operation":"directed","fresh":false,"subjects":[{"role":null,"subject":{"kind":"content","item":{"investigram":"4b2f42/investigram/b2ef75b9e7e7","item":"claim"},"component":null}}],"context":[],"parameters":{},"resultContract":null},
+      "calls": [
+        {"ordinal":255,"responses":[{"kind":"item","purposes":["fixed-examination"],"delivered":{"address":{"investigram":"4b2f42/investigram/b2ef75b9e7e7","item":"claim"},"excerpt":null,"withheld":[]}}],"requests":[{"kind":"references","referent":{"kind":"content","item":{"investigram":"4b2f42/investigram/b2ef75b9e7e7","item":"claim"}},"match":"exact"},{"kind":"source","subject":"4b2f42/captured-content/eb87e0b6c04b"},{"kind":"entity-context","entity":"4b2f42/entity/88067de902ac"}],"reply":"tools"},
+        {
+          "ordinal": 256,
+          "responses": [{"kind":"references","purposes":["guidance"],"delivered":{"target":{"kind":"content","item":{"investigram":"4b2f42/investigram/b2ef75b9e7e7","item":"claim"},"component":null},"scope":"exact","domain":"book","capturedAt":14,"matches":[{"investigram":"4b2f42/investigram/7c26c36aa6f1","item":"claim","target":{"kind":"content","item":{"investigram":"4b2f42/investigram/b2ef75b9e7e7","item":"claim"},"component":null}},{"investigram":"4b2f42/investigram/1aa7515df5e1","item":"retry-explanation","target":{"kind":"content","item":{"investigram":"4b2f42/investigram/b2ef75b9e7e7","item":"claim"},"component":null}}],"withheld":0,"offset":0,"total":2,"next":null}},{"program":"unavailable","purposes":["support"],"selected":[],"limitations":["Source requires a module or organization artifact reference."]},{"kind":"entity-context","purposes":["guidance"],"delivered":{}}],
+          "requests": [{"kind":"item","item":{"investigram":"4b2f42/investigram/7c26c36aa6f1","item":"claim"}},{"kind":"item","item":{"investigram":"4b2f42/investigram/1aa7515df5e1","item":"retry-explanation"}},{"kind":"orientation"},{"kind":"inspect","subject":"4b2f42/entity/88067de902ac"}],
+          "reply": "tools"
+        },
+        {
+          "ordinal": 257,
+          "responses": [
+            {"kind":"item","purposes":["guidance"],"delivered":{"address":{"investigram":"4b2f42/investigram/7c26c36aa6f1","item":"claim"},"excerpt":null,"withheld":[]}},
+            {"kind":"item","purposes":["guidance"],"delivered":{"address":{"investigram":"4b2f42/investigram/1aa7515df5e1","item":"retry-explanation"},"excerpt":null,"withheld":[]}},
+            {"program":"available","purposes":["support"],"selected":["4b2f42/group/344f71b802f3","4b2f42/organization-claim/6bb3a2d5a93b"],"limitations":["Orientation covers the configured module population (229 modules), using captured placement and ancestor containment. It does not expand exports or dependencies.","This is a navigable level of the relevant hierarchy. Use orientation(subject: group) for the next level, or modules for the complete bounded module population."]},
+            {"program":"unavailable","purposes":["support"],"selected":[],"limitations":["Unknown subject in this session."]}
+          ],
+          "requests": [{"kind":"modules"}],
+          "reply": "tools"
+        },
+        {"ordinal":258,"responses":[{"program":"partial","purposes":["support"],"selected":17,"limitations":["Evaluation summaries describe the wider analysis; only selected records and their own support are embedded. Shared input-basis membership does not establish claim derivation.","Source support bodies are supplied by reference; inspect each supportReferences identity for its retained evidence. References alone are not supplied evidence."]}],"requests":[{"kind":"orientation","subject":"4b2f42/group/8cc331fecac3"},{"kind":"item","item":{"investigram":"4b2f42/investigram/343c062244a2","item":"claim"}}],"reply":"tools"},
+        {
+          "ordinal": 259,
+          "responses": [
+            {"program":"partial","purposes":["support"],"selected":["4b2f42/group/8cc331fecac3","4b2f42/organization-claim/e10658a3dddd","4b2f42/organization-claim/ea6921ba430e","4b2f42/organization-claim/92aa8aa5542e","4b2f42/organization-claim/2f17de0f2ec3","4b2f42/module/0849f2a03ce4","4b2f42/module/801869d9b987","4b2f42/module/f0b30f0f1ce0","4b2f42/module/641e54ba4c22","4b2f42/module/63311bff9015","4b2f42/module/defe1a45a99b"],"limitations":["Orientation covers the configured module population (229 modules), using captured placement and ancestor containment. It does not expand exports or dependencies.","This is a navigable level of the relevant hierarchy. Use orientation(subject: group) for the next level, or modules for the complete bounded module population."]},
+            {"kind":"item","purposes":["guidance"],"delivered":{"address":{"investigram":"4b2f42/investigram/343c062244a2","item":"claim"},"excerpt":null,"withheld":[]}}
+          ],
+          "requests": [{"kind":"orientation","subject":"4b2f42/group/8cc331fecac3","cursor":"4b2f42/evidence-continuation/d7681825e725"}],
+          "reply": "tools"
+        },
+        {"ordinal":260,"responses":[{"program":"partial","purposes":["support"],"selected":["4b2f42/module/e90a4b8b7365","4b2f42/module/ea09cb819f5f","4b2f42/module/82f9d95a646f","4b2f42/module/c3f0ac732e5b","4b2f42/module/e2ba0323c19c","4b2f42/module/4c21421801b7","4b2f42/module/44bd4fcaa0c2","4b2f42/module/7dde3c730650","4b2f42/organization-claim/a712cf196969","4b2f42/organization-claim/e9441fae75d3"],"limitations":["Orientation covers the configured module population (229 modules), using captured placement and ancestor containment. It does not expand exports or dependencies.","This is a navigable level of the relevant hierarchy. Use orientation(subject: group) for the next level, or modules for the complete bounded module population."]}],"requests":[{"kind":"source","subject":"4b2f42/module/4c21421801b7"}],"reply":"tools"},
+        {"ordinal":261,"responses":[{"program":"available","purposes":["support"],"selected":["4b2f42/captured-content/eb87e0b6c04b"],"sources":[{"path":"src/RetryPolicy.ts","coverage":"full-file","id":"4b2f42/captured-content/eb87e0b6c04b","limitations":["First-observed content; acquisition is not atomic.","Full mapped file content can include code outside the selected subject."],"characters":4132,"sha256":"596a97d330250968490c471218b2e8757234b71bab1b9c8e4ba9d379383c733d"}],"limitations":[]}],"requests":[{"kind":"dependencies","subject":"4b2f42/module/4c21421801b7"}],"reply":"tools"},
+        {"ordinal":262,"responses":[{"program":"available","purposes":["support"],"selected":["4b2f42/dependency/4fc39f9b8938","4b2f42/dependency/be80c42d8bf7","4b2f42/dependency/541de4c5bd7c","4b2f42/dependency/6fa15618a9a0","4b2f42/dependency/952fa6c214c9","4b2f42/dependency/6fbc10ea2295"],"limitations":["Dependency coverage is bounded project-owned source-request analysis, not runtime dependency completeness.","Outgoing selection includes recognized requests without established edges and owner-specific coverage records. Unattributed requests elsewhere cannot be assigned to this module."]}],"requests":[{"kind":"source","subject":"4b2f42/module/65ac85787dac"}],"reply":"tools"},
+        {"ordinal":263,"responses":[{"program":"available","purposes":["support"],"selected":["4b2f42/captured-content/7dc4c65b3d69"],"sources":[{"path":"src/common/Executor.ts","coverage":"full-file","id":"4b2f42/captured-content/7dc4c65b3d69","limitations":["First-observed content; acquisition is not atomic.","Full mapped file content can include code outside the selected subject."],"characters":2222,"sha256":"a17ba1450be185aa007bd1ad2218e5396bd83c9ac59cafe8ab7d225e9a4924b3"}],"limitations":[]}],"reply":"submit"}
+      ],
+      "objections": [],
+      "changes": [],
+      "submission": {
+        "investigrams": [
+          {
+            "key": "directed-answer",
+            "qualification": {"limitations":["Static interpretation of the captured RetryPolicy.ts and common/Executor.ts, not an execution test or a guarantee about scheduling, process lifetime, or what the caller's callback does.","The selected historical account is the object being explained, not supporting evidence for its guarantee; exact reverse-reference matches are contextual readings, not independently verified program evidence."]},
+            "referents": [{"kind":"content","item":{"investigram":"4b2f42/investigram/b2ef75b9e7e7","item":"claim"}},{"kind":"content","item":{"investigram":"4b2f42/investigram/7c26c36aa6f1","item":"claim"}},{"kind":"content","item":{"investigram":"4b2f42/investigram/1aa7515df5e1","item":"retry-explanation"}}],
+            "items": [
+              {
+                "key": "retry-trace",
+                "type": "prose",
+                "referents": [{"kind":"content","item":{"investigram":"4b2f42/investigram/b2ef75b9e7e7","item":"claim"}},{"kind":"content","item":{"investigram":"4b2f42/investigram/7c26c36aa6f1","item":"claim"}},{"kind":"content","item":{"investigram":"4b2f42/investigram/1aa7515df5e1","item":"retry-explanation"}}],
+                "evidence": ["4b2f42/captured-content/eb87e0b6c04b","4b2f42/captured-content/7dc4c65b3d69"],
+                "body": {
+                  "text": "The selected account says that aborting a signal during the scheduled retry delay guarantees that the next callback will not be invoked. Do not rely on that guarantee for the captured implementation. RetryPolicy calls ExecuteWrapper.invoke with the callback, a zero-based attempt number, and the signal. After a handled failure, it checks the signal and the retry limit *before* scheduling another attempt. If allowed, it obtains the backoff duration, starts a timer, emits a retry event, and awaits the timer. There is no abort-aware race or signal check between that await and the next loop iteration. When the timer resolves and execution continues, the wrapper calls the callback with the now-aborted signal; the wrapper itself does not block that call. The callback may then honor the signal, ignore it, succeed, or fail. If it returns another handled failure, the following retry decision sees the abort and gives up; an unhandled error propagates rather than entering that retry decision. By contrast, a signal already aborted at the post-failure check prevents scheduling the retry. A dangerouslyUnref timer need not keep the process alive while waiting. An exact reverse-reference search found both a comparison noting the disputed guarantee and a reader explanation tracing this same loop; these are useful pointers, not substitutes for the source. This is a source-level account of these two captured files, conditional on the timer resolving and the process continuing, not a runtime promise for every environment or callback."
+                }
+              }
+            ],
+            "declarations": [{"key":"answer","operation":"add","target":{"kind":"result","result":"4b2f42/query-result/93b09943af0d"},"members":[{"kind":"item","item":{"investigram":{"local":"directed-answer"},"item":"retry-trace"}}],"grounds":{"text":"Direct reading of the retry loop and its invocation wrapper corrects the selected historical guarantee; the exact reverse references were followed to contextualize the disagreement without adopting them as source evidence.","evidence":["4b2f42/captured-content/eb87e0b6c04b","4b2f42/captured-content/7dc4c65b3d69"]},"qualification":{"limitations":["Applies to the captured implementation and does not promise callback behavior or timer completion."]}}]
+          }
+        ],
+        "assessment": {"previous":null,"acknowledged":true,"values":[{"target":{"informand":"4b2f42/query-result/93b09943af0d","attribute":"answers"},"confirm":[],"scope":"A qualified directed explanation of the selected historical retry claim, with its exact reverse-reference matches examined against captured retry and wrapper source.","grounds":"The retry decision inspects abort before waiting; it does not recheck after the delay, and the wrapper calls the supplied callback without an abort guard. The selected guarantee is therefore unsupported for an abort during the wait.","limitations":["Source-level reading of captured first-observed files, not a runtime test; timer completion, process continuation, and callback response to the signal are not assured."]}],"responses":[]}
+      },
+      "proposedAt": 263,
+      "inquiry": "4b2f42/query-result/93b09943af0d",
+      "termination": "accepted",
+      "receipts": [
+        {"index":0,"kind":"item","position":14,"purposes":["fixed-examination"],"item":{"investigram":"4b2f42/investigram/b2ef75b9e7e7","item":"claim"},"excerpt":null},
+        {"index":1,"kind":"definition","position":14,"purposes":["historical-review"],"informand":"4b2f42/query-result/93b09943af0d","attribute":"answers"},
+        {"index":3,"kind":"program-evidence","position":14,"purposes":["support"],"query":{"kind":"source","subject":"4b2f42/captured-content/eb87e0b6c04b"}},
+        {"index":4,"kind":"attribute-catalogue","position":14,"purposes":["guidance"],"informand":"4b2f42/entity/88067de902ac"},
+        {"index":5,"kind":"item","position":14,"purposes":["guidance"],"item":{"investigram":"4b2f42/investigram/7c26c36aa6f1","item":"claim"},"excerpt":null},
+        {"index":6,"kind":"item","position":14,"purposes":["guidance"],"item":{"investigram":"4b2f42/investigram/1aa7515df5e1","item":"retry-explanation"},"excerpt":null},
+        {"index":11,"kind":"item","position":14,"purposes":["guidance"],"item":{"investigram":"4b2f42/investigram/343c062244a2","item":"claim"},"excerpt":null},
+        {"index":13,"kind":"program-evidence","position":14,"purposes":["support"],"query":{"kind":"source","subject":"4b2f42/module/4c21421801b7"}},
+        {"index":15,"kind":"program-evidence","position":15,"purposes":["support"],"query":{"kind":"source","subject":"4b2f42/module/65ac85787dac"}}
+      ]
+    },
+    {
+      "stage": "directed",
+      "reused": false,
+      "result": "4b2f42/query-result/93b09943af0d",
+      "elapsed": 52357.538557999986,
+      "inspection": {
+        "id": "4b2f42/query-result/93b09943af0d",
+        "history": [],
+        "status": {"status":"settled","local":[],"routes":[]},
+        "assessment": {
+          "id": "4b2f42/assessment/e5f0436ec51f",
+          "previous": null,
+          "production": "4b2f42/production/cce51c5cf631",
+          "responses": [],
+          "citations": [{"target":{"investigram":"4b2f42/investigram/720370eae9d4","declaration":"answer"},"evidence":["4b2f42/captured-content/eb87e0b6c04b","4b2f42/captured-content/7dc4c65b3d69"],"support":[]},{"target":{"investigram":"4b2f42/investigram/720370eae9d4","item":"retry-trace"},"evidence":["4b2f42/captured-content/eb87e0b6c04b","4b2f42/captured-content/7dc4c65b3d69"],"support":[]}],
+          "values": [{"target":{"informand":"4b2f42/query-result/93b09943af0d","attribute":"answers"},"confirm":[],"scope":"A qualified directed explanation of the selected historical retry claim, with its exact reverse-reference matches examined against captured retry and wrapper source.","grounds":"The retry decision inspects abort before waiting; it does not recheck after the delay, and the wrapper calls the supplied callback without an abort guard. The selected guarantee is therefore unsupported for an abort during the wait.","limitations":["Source-level reading of captured first-observed files, not a runtime test; timer completion, process continuation, and callback response to the signal are not assured."],"entries":[{"investigram":"4b2f42/investigram/720370eae9d4","declaration":"answer"}],"changes":[{"investigram":"4b2f42/investigram/720370eae9d4","declaration":"answer"}]}],
+          "support": []
+        },
+        "entries": [{"investigram":"4b2f42/investigram/720370eae9d4","declaration":"answer"}]
+      },
+      "outcome": "accepted",
+      "retained": ["4b2f42/investigram/720370eae9d4"]
+    },
+    {
+      "stage": "lookup-standing",
+      "target": {"kind":"content","item":{"investigram":"4b2f42/investigram/b2ef75b9e7e7","item":"claim"},"component":null},
+      "association": {"investigram":"4b2f42/investigram/b2ef75b9e7e7","declaration":"answer"},
+      "matches": {
+        "target": {"kind":"content","item":{"investigram":"4b2f42/investigram/b2ef75b9e7e7","item":"claim"},"component":null},
+        "scope": "exact",
+        "domain": "book",
+        "capturedAt": 16,
+        "matches": [{"investigram":"4b2f42/investigram/7c26c36aa6f1","item":"claim","target":{"kind":"content","item":{"investigram":"4b2f42/investigram/b2ef75b9e7e7","item":"claim"},"component":null}},{"investigram":"4b2f42/investigram/1aa7515df5e1","item":"retry-explanation","target":{"kind":"content","item":{"investigram":"4b2f42/investigram/b2ef75b9e7e7","item":"claim"},"component":null}},{"investigram":"4b2f42/investigram/720370eae9d4","item":null,"target":{"kind":"content","item":{"investigram":"4b2f42/investigram/b2ef75b9e7e7","item":"claim"},"component":null}},{"investigram":"4b2f42/investigram/720370eae9d4","item":"retry-trace","target":{"kind":"content","item":{"investigram":"4b2f42/investigram/b2ef75b9e7e7","item":"claim"},"component":null}}],
+        "withheld": 0,
+        "offset": 0,
+        "total": 4,
+        "next": null
+      },
+      "inclusive": {
+        "target": {"kind":"designation","association":{"investigram":"4b2f42/investigram/b2ef75b9e7e7","declaration":"answer"}},
+        "scope": "inclusive",
+        "domain": "book",
+        "capturedAt": 16,
+        "matches": [{"investigram":"4b2f42/investigram/7c26c36aa6f1","item":"claim","target":{"kind":"content","item":{"investigram":"4b2f42/investigram/b2ef75b9e7e7","item":"claim"},"component":null}},{"investigram":"4b2f42/investigram/1aa7515df5e1","item":"retry-explanation","target":{"kind":"content","item":{"investigram":"4b2f42/investigram/b2ef75b9e7e7","item":"claim"},"component":null}},{"investigram":"4b2f42/investigram/720370eae9d4","item":null,"target":{"kind":"content","item":{"investigram":"4b2f42/investigram/b2ef75b9e7e7","item":"claim"},"component":null}},{"investigram":"4b2f42/investigram/720370eae9d4","item":"retry-trace","target":{"kind":"content","item":{"investigram":"4b2f42/investigram/b2ef75b9e7e7","item":"claim"},"component":null}}],
+        "withheld": 0,
+        "offset": 0,
+        "total": 4,
+        "next": null
+      },
+      "miss": {"target":{"kind":"designation","association":{"investigram":"4b2f42/investigram/b2ef75b9e7e7","declaration":"answer"}},"scope":"exact","domain":"book","capturedAt":16,"matches":[],"withheld":0,"offset":0,"total":0,"next":null},
+      "restricted": {"target":{"kind":"content","item":{"investigram":"4b2f42/investigram/b2ef75b9e7e7","item":"claim"},"component":null},"scope":"exact","domain":"architecture","capturedAt":16,"matches":[],"withheld":4,"offset":0,"total":0,"next":null}
+    },
+    {
+      "stage": "lookup-standing",
+      "target": {"kind":"content","item":{"investigram":"4b2f42/investigram/343c062244a2","item":"claim"},"component":null},
+      "association": {"investigram":"4b2f42/investigram/343c062244a2","declaration":"answer"},
+      "matches": {"target":{"kind":"content","item":{"investigram":"4b2f42/investigram/343c062244a2","item":"claim"},"component":null},"scope":"exact","domain":"book","capturedAt":16,"matches":[{"investigram":"4b2f42/investigram/7c26c36aa6f1","item":"claim","target":{"kind":"content","item":{"investigram":"4b2f42/investigram/343c062244a2","item":"claim"},"component":null}}],"withheld":0,"offset":0,"total":1,"next":null},
+      "inclusive": {"target":{"kind":"designation","association":{"investigram":"4b2f42/investigram/343c062244a2","declaration":"answer"}},"scope":"inclusive","domain":"book","capturedAt":16,"matches":[{"investigram":"4b2f42/investigram/7c26c36aa6f1","item":"claim","target":{"kind":"content","item":{"investigram":"4b2f42/investigram/343c062244a2","item":"claim"},"component":null}}],"withheld":0,"offset":0,"total":1,"next":null},
+      "miss": {"target":{"kind":"designation","association":{"investigram":"4b2f42/investigram/343c062244a2","declaration":"answer"}},"scope":"exact","domain":"book","capturedAt":16,"matches":[],"withheld":0,"offset":0,"total":0,"next":null},
+      "restricted": {"target":{"kind":"content","item":{"investigram":"4b2f42/investigram/343c062244a2","item":"claim"},"component":null},"scope":"exact","domain":"architecture","capturedAt":16,"matches":[],"withheld":1,"offset":0,"total":0,"next":null}
+    },
+    {
+      "stage": "lookup-standing",
+      "states": [
+        {
+          "id": "4b2f42/query-result/69ab160e38ed",
+          "history": [],
+          "status": {"status":"settled","local":[],"routes":[]},
+          "assessment": {"id":"4b2f42/assessment/5e3b2ca6e6eb","previous":null,"production":"4b2f42/production/2192c7b4ca7d","responses":[],"citations":[{"target":{"investigram":"4b2f42/investigram/b2ef75b9e7e7","declaration":"answer"},"evidence":[],"support":[]},{"target":{"investigram":"4b2f42/investigram/b2ef75b9e7e7","item":"claim"},"evidence":["4b2f42/captured-content/eb87e0b6c04b"],"support":[]}],"values":[{"target":{"informand":"4b2f42/query-result/69ab160e38ed","attribute":"answers"},"confirm":[],"scope":"Controlled examination of the selected subject","grounds":"The retry implementation sets the timing of subsequent attempts.","limitations":["Fixture only"],"entries":[{"investigram":"4b2f42/investigram/b2ef75b9e7e7","declaration":"answer"}],"changes":[{"investigram":"4b2f42/investigram/b2ef75b9e7e7","declaration":"answer"}]}],"support":[]},
+          "entries": [{"investigram":"4b2f42/investigram/b2ef75b9e7e7","declaration":"answer"}]
+        },
+        {
+          "id": "4b2f42/query-result/83ef10b1e519",
+          "history": [],
+          "status": {"status":"settled","local":[],"routes":[]},
+          "assessment": {
+            "id": "4b2f42/assessment/e56890fdec60",
+            "previous": "4b2f42/assessment/ede218754dae",
+            "production": "4b2f42/production/d39b69352523",
+            "responses": [],
+            "citations": [{"target":{"investigram":"4b2f42/investigram/5a18d6df2e3a","declaration":"answer-revised"},"evidence":["4b2f42/captured-content/bbac4cbccd55","4b2f42/captured-content/eb87e0b6c04b"],"support":[]},{"target":{"investigram":"4b2f42/investigram/5a18d6df2e3a","item":"account"},"evidence":["4b2f42/captured-content/bbac4cbccd55","4b2f42/captured-content/eb87e0b6c04b"],"support":[]}],
+            "values": [{"target":{"informand":"4b2f42/query-result/83ef10b1e519","attribute":"answers"},"confirm":[],"scope":"Static architectural account of the two selected modules, Policy.ts and RetryPolicy.ts.","grounds":"Fresh source inspection supports a broader account of construction/composition versus retry execution, including a cancellation timing caveat; the previous selection described only the retry loop.","limitations":["Static evidence only; helper implementations, callers and runtime behavior not independently examined."],"entries":[{"investigram":"4b2f42/investigram/5a18d6df2e3a","declaration":"answer-revised"}],"changes":[{"investigram":"4b2f42/investigram/5a18d6df2e3a","declaration":"answer-revised"}]}],
+            "support": []
+          },
+          "entries": [{"investigram":"4b2f42/investigram/5a18d6df2e3a","declaration":"answer-revised"}]
+        },
+        {
+          "id": "4b2f42/query-result/95f0fb1d8875",
+          "history": [],
+          "status": {"status":"settled","local":[],"routes":[]},
+          "assessment": {"id":"4b2f42/assessment/7e5be865eefa","previous":null,"production":"4b2f42/production/e24420432597","responses":[],"citations":[{"target":{"investigram":"4b2f42/investigram/7c26c36aa6f1","declaration":"answer"},"evidence":[],"support":[]},{"target":{"investigram":"4b2f42/investigram/7c26c36aa6f1","item":"claim"},"evidence":["4b2f42/captured-content/eb87e0b6c04b"],"support":[]}],"values":[{"target":{"informand":"4b2f42/query-result/95f0fb1d8875","attribute":"answers"},"confirm":[],"scope":"Controlled examination of the selected subject","grounds":"Readers cannot rely on a guarantee against another invocation. These accounts conflict. Trace the loop after the delay.","limitations":["Fixture only"],"entries":[{"investigram":"4b2f42/investigram/7c26c36aa6f1","declaration":"answer"}],"changes":[{"investigram":"4b2f42/investigram/7c26c36aa6f1","declaration":"answer"}]}],"support":[]},
+          "entries": [{"investigram":"4b2f42/investigram/7c26c36aa6f1","declaration":"answer"}]
+        }
+      ]
+    },
+    {
+      "stage": "unprompted-prior",
+      "publication": {
+        "id": "4552b2/query-result/69ab160e38ed",
+        "history": [],
+        "status": {"status":"settled","local":[],"routes":[]},
+        "assessment": {"id":"4552b2/assessment/d8432339d9c5","previous":null,"production":"4552b2/production/41a1a5c6919c","responses":[],"citations":[{"target":{"investigram":"4552b2/investigram/0d6611f23a56","declaration":"answer"},"evidence":[],"support":[]},{"target":{"investigram":"4552b2/investigram/0d6611f23a56","item":"claim"},"evidence":["4552b2/captured-content/eb87e0b6c04b"],"support":[]}],"values":[{"target":{"informand":"4552b2/query-result/69ab160e38ed","attribute":"answers"},"confirm":[],"scope":"Controlled examination of the selected subject","grounds":"The retry implementation sets the timing of subsequent attempts.","limitations":["Fixture only"],"entries":[{"investigram":"4552b2/investigram/0d6611f23a56","declaration":"answer"}],"changes":[{"investigram":"4552b2/investigram/0d6611f23a56","declaration":"answer"}]}],"support":[]},
+        "entries": [{"investigram":"4552b2/investigram/0d6611f23a56","declaration":"answer"}]
+      },
+      "item": {"key":"claim","type":"architectural-survey","body":{"summary":"If the signal aborts while retry is waiting on the scheduled delay, the next callback invocation is guaranteed not to happen. Sizing appendix. [padding x × 71000] End of appendix.","responsibilities":["Retries handled failures within a bound."],"interactions":["Calls the executor with an attempt index and signal."],"structuralContext":["Backoff determines the delay."],"uncertainties":["The callback can choose to honor or ignore the supplied signal."]},"referents":[],"evidence":["4552b2/captured-content/eb87e0b6c04b"]},
+      "receipts": [{"kind":"program-evidence","purposes":["support"],"query":{"kind":"source","subject":"4552b2/module/4c21421801b7"}},{"kind":"definition","purposes":["historical-review"]},{"kind":"definition","purposes":["historical-review"]}]
+    },
+    {
+      "stage": "fresh-subjects-only",
+      "id": "4552b2/production/8cb370fb68d9",
+      "version": "6c54bb76e11a35d059873766dbc6304710349b23b04ec0efe54f75168b5425d1",
+      "request": {"invocation":"4552b2/invocation/3838626b1bab","result":"4552b2/query-result/69ab160e38ed","operation":"architectural-survey","fresh":true,"subjects":[{"role":null,"subject":{"kind":"entity","entity":"4552b2/entity/88067de902ac"},"moduleRecord":"4552b2/module/4c21421801b7"}],"context":[],"parameters":{},"resultContract":"postcode/architectural-survey-answer@1"},
+      "calls": [
+        {"ordinal":264,"responses":[{"kind":"entity-context","purposes":["guidance"],"delivered":{}}],"requests":[{"kind":"modules"},{"kind":"source","subject":"4552b2/module/4c21421801b7"}],"reply":"tools"},
+        {
+          "ordinal": 265,
+          "responses": [{"program":"partial","purposes":["support"],"selected":17,"limitations":["Evaluation summaries describe the wider analysis; only selected records and their own support are embedded. Shared input-basis membership does not establish claim derivation.","Source support bodies are supplied by reference; inspect each supportReferences identity for its retained evidence. References alone are not supplied evidence."]},{"program":"available","purposes":["support"],"selected":["4552b2/captured-content/eb87e0b6c04b"],"sources":[{"path":"src/RetryPolicy.ts","coverage":"full-file","id":"4552b2/captured-content/eb87e0b6c04b","limitations":["First-observed content; acquisition is not atomic.","Full mapped file content can include code outside the selected subject."],"characters":4132,"sha256":"596a97d330250968490c471218b2e8757234b71bab1b9c8e4ba9d379383c733d"}],"limitations":[]}],
+          "requests": [{"kind":"dependencies","subject":"4552b2/module/4c21421801b7"},{"kind":"exports","subject":"4552b2/module/4c21421801b7"},{"kind":"organization","subject":"4552b2/module/4c21421801b7"}],
+          "reply": "tools"
+        },
+        {
+          "ordinal": 266,
+          "responses": [
+            {"program":"available","purposes":["support"],"selected":["4552b2/dependency/4fc39f9b8938","4552b2/dependency/be80c42d8bf7","4552b2/dependency/541de4c5bd7c","4552b2/dependency/6fa15618a9a0","4552b2/dependency/952fa6c214c9","4552b2/dependency/6fbc10ea2295"],"limitations":["Dependency coverage is bounded project-owned source-request analysis, not runtime dependency completeness.","Outgoing selection includes recognized requests without established edges and owner-specific coverage records. Unattributed requests elsewhere cannot be assigned to this module."]},
+            {"program":"available","purposes":["support"],"selected":["4552b2/export/0117b3b9f850","4552b2/export/1ceb58bbb2bd","4552b2/export/3c1e11646d43","4552b2/export/643097b86155","4552b2/documentation-association/8b68dd9a6070","4552b2/documentation-association/1764695a3eff"],"limitations":["Evaluation summaries describe the wider analysis; only selected records and their own support are embedded. Shared input-basis membership does not establish claim derivation."]},
+            {"program":"available","purposes":["support"],"selected":["4552b2/group/344f71b802f3","4552b2/group/b703cf312cb1","4552b2/group/07600943429d","4552b2/group/668fd9d7c073","4552b2/group/8cc331fecac3","4552b2/group/061192565e94","4552b2/group/5b1cce673b16","4552b2/group/99ef5718c566","4552b2/group/e1d13c075eb4"],"limitations":["Organization lists groups; use group(subject) for direct containment, members, artifacts and documentation, then source(artifact) for content.","Repository layout and module-placement coverage are separate. Placement does not establish documentation applicability."]}
+          ],
+          "requests": [{"kind":"source","subject":"4552b2/module/65ac85787dac"},{"kind":"source","subject":"4552b2/module/ed66d2d1549c"},{"kind":"source","subject":"4552b2/module/0eae8bf799c8"}],
+          "reply": "tools"
+        },
+        {
+          "ordinal": 267,
+          "responses": [
+            {"program":"available","purposes":["support"],"selected":["4552b2/captured-content/7dc4c65b3d69"],"sources":[{"path":"src/common/Executor.ts","coverage":"full-file","id":"4552b2/captured-content/7dc4c65b3d69","limitations":["First-observed content; acquisition is not atomic.","Full mapped file content can include code outside the selected subject."],"characters":2222,"sha256":"a17ba1450be185aa007bd1ad2218e5396bd83c9ac59cafe8ab7d225e9a4924b3"}],"limitations":[]},
+            {"program":"available","purposes":["support"],"selected":["4552b2/captured-content/e7f8c34a4820"],"sources":[{"path":"src/backoff/Backoff.ts","coverage":"full-file","id":"4552b2/captured-content/e7f8c34a4820","limitations":["First-observed content; acquisition is not atomic.","Full mapped file content can include code outside the selected subject."],"characters":625,"sha256":"4fefc0fee8733bb3802e57dc0186972876503e295a4d03378d685b125f4dfe0c"}],"limitations":[]},
+            {"program":"available","purposes":["support"],"selected":["4552b2/captured-content/81288b65c7f6"],"sources":[{"path":"src/backoff/ConstantBackoff.ts","coverage":"full-file","id":"4552b2/captured-content/81288b65c7f6","limitations":["First-observed content; acquisition is not atomic.","Full mapped file content can include code outside the selected subject."],"characters":448,"sha256":"d5fd310cfe6480747ee48748cf192298e64eefe2874dd8a4e8bb5c08a3e4d1ff"}],"limitations":[]}
+          ],
+          "reply": "submit"
+        }
+      ],
+      "prior": "4552b2/assessment/d8432339d9c5",
+      "objections": [],
+      "changes": [],
+      "submission": {
+        "investigrams": [
+          {
+            "key": "retrySurvey",
+            "qualification": {"limitations":["Static reading of captured TypeScript source; no runtime test of scheduling, cancellation, or user callbacks."]},
+            "referents": ["4552b2/entity/88067de902ac","4552b2/entity/3a15b9876469","4552b2/entity/83f3fc034df2","4552b2/entity/e51fcbdb29f5","4552b2/entity/580ffdbfccd3"],
+            "items": [
+              {
+                "key": "account",
+                "type": "architectural-survey",
+                "referents": ["4552b2/entity/88067de902ac","4552b2/entity/3a15b9876469","4552b2/entity/83f3fc034df2","4552b2/entity/e51fcbdb29f5","4552b2/entity/580ffdbfccd3"],
+                "evidence": ["4552b2/captured-content/eb87e0b6c04b","4552b2/captured-content/7dc4c65b3d69","4552b2/captured-content/e7f8c34a4820","4552b2/captured-content/81288b65c7f6","4552b2/export/643097b86155","4552b2/export/3c1e11646d43","4552b2/export/1ceb58bbb2bd","4552b2/export/0117b3b9f850"],
+                "body": {
+                  "summary": "The RetryPolicy module implements a retrying execution policy: it delegates each call to an execution wrapper, uses a backoff strategy between retryable outcomes, and returns or propagates the final outcome. It does not itself classify which results and errors qualify for retry.",
+                  "responsibilities": [
+                    "RetryPolicy.execute calls the wrapper with the callback and a context containing a zero-based invocation attempt and the supplied signal. Successful outcomes return immediately; a handled failure or filtered result can be retried while the signal is not aborted and the retries counter remains below maxAttempts. This permits an initial invocation plus up to maxAttempts retries, as written.",
+                    "For another attempt it obtains the next backoff duration from a configured factory or the zero-duration ConstantBackoff fallback, schedules a timer, emits onRetry with the failure, duration and one-based retry attempt, and then awaits the timer. Otherwise it emits onGiveUp and throws the handled error or returns the filtered value.",
+                    "The policy exposes onSuccess and onFailure from the wrapper, owns onRetry and onGiveUp emitters, and dangerouslyUnref constructs a new policy with an unreferenced delay timer and a cloned wrapper rather than mutating the existing policy."
+                  ],
+                  "interactions": ["The ExecuteWrapper invokes the user callback, applies error and result filters, emits success/failure telemetry when listeners exist, and rethrows errors its error filter does not handle. Consequently an unhandled thrown error bypasses RetryPolicy's retry and give-up branch.","The backoff contract supplies a duration and a next operation; RetryPolicy passes the previous failure, signal and one-based retry count into that strategy. Its timer is a separate local helper using setTimeout, optionally unref'd. The signal is passed to the callback but not wired to cancel this timer.","The abort check occurs before scheduling a delay, not after awaiting it: an abort during the wait does not by itself prevent the loop from invoking the wrapper again. The callback may react to its signal; the wrapper itself has no abort guard."],
+                  "structuralContext": ["This is an implemented project module exporting the RetryPolicy class and type-only retry configuration and context interfaces. Its source imports the common execution wrapper and event emitter, backoff interfaces and constant fallback, abort default, and policy contracts; these imports describe concrete collaboration rather than an inferred package-wide architecture.","Per-execution backoff state and the retries counter are local to execute; configured options and the wrapper are held on the policy instance, while retry/give-up event emitters belong to that instance. The wrapper has its own success/failure emitters and filters."],
+                  "uncertainties": ["The source establishes control flow, not timing precision, fair scheduling, process lifetime with unreferenced timers, or behavior of user-provided callback and backoff implementations.","No assertion is made that abort during the scheduled delay guarantees suppression of the next callback; the prior account asserted this incorrectly. Broader integration and callers of this policy have not been examined."]
+                }
+              }
+            ],
+            "declarations": [{"key":"answerRevised","operation":"supersede","target":{"kind":"result","result":"4552b2/query-result/69ab160e38ed"},"displaces":[{"investigram":"4552b2/investigram/0d6611f23a56","declaration":"answer"}],"members":[{"kind":"item","item":{"investigram":{"local":"retrySurvey"},"item":"account"}}],"grounds":{"text":"The source supports a retry-policy architectural account, but contradicts the prior unconditional guarantee that abort during the delay prevents the next callback: the signal is checked before the timer, and the loop invokes the wrapper after awaiting it.","evidence":["4552b2/captured-content/eb87e0b6c04b","4552b2/captured-content/7dc4c65b3d69"]}}]
+          }
+        ],
+        "assessment": {"previous":"4552b2/assessment/d8432339d9c5","acknowledged":true,"values":[{"target":{"informand":"4552b2/query-result/69ab160e38ed","attribute":"answers"},"confirm":[],"scope":"Architectural survey of the selected RetryPolicy module based on its captured source and directly used collaborators","grounds":"Replaces the prior answer's incorrect guarantee about abort during delay with the observed loop, wrapper, backoff and event boundaries.","limitations":["Static source interpretation only; callback behavior, runtime scheduling and broader integrations not verified."]}],"responses":[]}
+      },
+      "proposedAt": 267,
+      "inquiry": "4552b2/query-result/69ab160e38ed",
+      "termination": "accepted",
+      "receipts": [
+        {"index":0,"kind":"attribute-catalogue","position":3,"purposes":["guidance"],"informand":"4552b2/entity/88067de902ac"},
+        {"index":1,"kind":"definition","position":3,"purposes":["historical-review"],"informand":"4552b2/query-result/69ab160e38ed","attribute":"answers"},
+        {"index":2,"kind":"association","position":3,"purposes":["historical-review"],"association":{"investigram":"4552b2/investigram/0d6611f23a56","declaration":"answer"}},
+        {"index":3,"kind":"item","position":3,"purposes":["historical-review"],"item":{"investigram":"4552b2/investigram/0d6611f23a56","item":"claim"},"excerpt":null},
+        {"index":5,"kind":"program-evidence","position":3,"purposes":["support"],"query":{"kind":"source","subject":"4552b2/module/4c21421801b7"}},
+        {"index":8,"kind":"association","position":7,"purposes":["support"],"assessment":"4552b2/assessment/91596c1c832a","association":{"investigram":"4552b2/investigram/dc06729fe9e9","declaration":"use"}},
+        {"index":9,"kind":"item","position":7,"purposes":["support"],"item":{"investigram":"4552b2/investigram/f65fa9b2eadf","item":"exports"},"excerpt":null},
+        {"index":11,"kind":"program-evidence","position":10,"purposes":["support"],"query":{"kind":"source","subject":"4552b2/module/65ac85787dac"}},
+        {"index":12,"kind":"program-evidence","position":10,"purposes":["support"],"query":{"kind":"source","subject":"4552b2/module/ed66d2d1549c"}},
+        {"index":13,"kind":"program-evidence","position":10,"purposes":["support"],"query":{"kind":"source","subject":"4552b2/module/0eae8bf799c8"}}
+      ]
+    },
+    {
+      "stage": "fresh-subjects-only",
+      "reused": false,
+      "result": "4552b2/query-result/69ab160e38ed",
+      "elapsed": 43026.54362899999,
+      "inspection": {
+        "id": "4552b2/query-result/69ab160e38ed",
+        "history": [],
+        "status": {"status":"settled","local":[],"routes":[]},
+        "assessment": {
+          "id": "4552b2/assessment/1f40c4d86d03",
+          "previous": "4552b2/assessment/d8432339d9c5",
+          "production": "4552b2/production/8cb370fb68d9",
+          "responses": [],
+          "citations": [{"target":{"investigram":"4552b2/investigram/1cdeffc44bb4","declaration":"answerRevised"},"evidence":["4552b2/captured-content/eb87e0b6c04b","4552b2/captured-content/7dc4c65b3d69"],"support":[]},{"target":{"investigram":"4552b2/investigram/1cdeffc44bb4","item":"account"},"evidence":["4552b2/captured-content/eb87e0b6c04b","4552b2/captured-content/7dc4c65b3d69","4552b2/captured-content/e7f8c34a4820","4552b2/captured-content/81288b65c7f6","4552b2/export/643097b86155","4552b2/export/3c1e11646d43","4552b2/export/1ceb58bbb2bd","4552b2/export/0117b3b9f850"],"support":[]}],
+          "values": [{"target":{"informand":"4552b2/query-result/69ab160e38ed","attribute":"answers"},"confirm":[],"scope":"Architectural survey of the selected RetryPolicy module based on its captured source and directly used collaborators","grounds":"Replaces the prior answer's incorrect guarantee about abort during delay with the observed loop, wrapper, backoff and event boundaries.","limitations":["Static source interpretation only; callback behavior, runtime scheduling and broader integrations not verified."],"entries":[{"investigram":"4552b2/investigram/1cdeffc44bb4","declaration":"answerRevised"}],"changes":[{"investigram":"4552b2/investigram/1cdeffc44bb4","declaration":"answerRevised"}]}],
+          "support": [{"inquiry":"4552b2/query-result/7fa211cc7270","assessment":"4552b2/assessment/91596c1c832a","target":{"investigram":"4552b2/investigram/dc06729fe9e9","declaration":"use"},"acquisition":8}]
+        },
+        "entries": [{"investigram":"4552b2/investigram/1cdeffc44bb4","declaration":"answerRevised"}]
+      },
+      "outcome": "accepted",
+      "retained": ["4552b2/investigram/1cdeffc44bb4"]
+    }
+  ]
+}

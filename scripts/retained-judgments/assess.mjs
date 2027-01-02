@@ -104,7 +104,7 @@ function packetFor(label, project) {
       const file = name + '.ts';
       return [file, readFileSync(path.join('fixtures/module-investigation-assessment', file), 'utf8')];
     }));
-    return { questions: sets[label], selected, additionalSource };
+    return describe(label, { questions: sets[label], selected, additionalSource });
   }
   const file = label === 'repeat' ? 'repeat1' : label === 'queue' ? 'queue1' : label === 'dispute' ? 'dispute1' : ['guide','extension'].includes(label) ? 'guide1' : 'reciprocal1';
   const { events } = JSON.parse(readFileSync(path.join(project, '../extract', file + '.json')));
@@ -134,7 +134,9 @@ function packetFor(label, project) {
     const file = 'src/' + name + '.ts';
     return [file, readFileSync(path.join(project, file), 'utf8').split('\n').map((s, i) => (i + 1) + ' ' + s).join('\n')];
   }));
-  const packet = { questions: sets[label], selected, additionalSource };
+  return describe(label, { questions: sets[label], selected, additionalSource });
+}
+function describe(label, packet) {
   const json = JSON.stringify(packet);
   assert.ok(!/\/Users\/|\/private\/|Bearer |access_token|api_key/.test(json));
   console.log(label, json.length, digest(packet));
@@ -143,7 +145,19 @@ function packetFor(label, project) {
 const labels = (process.env.TRIAL_PACKETS || Object.keys(sets).join(',')).split(',');
 assert.ok(labels.every(label => Object.hasOwn(sets, label)));
 if (process.argv[3] === '--offline') {
-  for (const label of labels) packetFor(label, path.resolve(process.argv[2], 'project'));
+  const saved = process.argv[4] && JSON.parse(readFileSync(process.argv[4], 'utf8'));
+  if (saved) assert.equal(saved.instructions, instructions);
+  for (const label of labels) {
+    const packet = packetFor(label, path.resolve(process.argv[2], 'project'));
+    if (!saved) continue;
+    const readings = saved.readings.filter(item => item.label === label);
+    assert.deepEqual(readings.map(item => item.reading), [1, 2]);
+    for (const item of readings) {
+      assert.equal(item.packet, digest(packet), label);
+      assert.deepEqual(item.questions, packet.questions);
+      assert.equal(item.response.answers.length, packet.questions.length);
+    }
+  }
 } else await trial(async ({ phase, record, project, session, transport, output }) => {
   const assessor = hostedAgent({ session }, protocol, transport);
   const answers = { identity: assessor.identity, instructions, readings: [] };

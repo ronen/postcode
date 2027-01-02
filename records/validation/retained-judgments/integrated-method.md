@@ -7,8 +7,9 @@
 ## Scope
 
 The [task](../../tasks/2026-12-26-retained-judgments.md) authorized
-384 OpenAI requests for this slice, including failures, repairs and
-second readings. One local ledger reserved each before dispatch. No
+384 OpenAI requests initially, then raised the cumulative ceiling to
+480 for the citation correction and repeats. Failures, repairs and
+second readings count. One local ledger reserved each before dispatch. No
 request was needed for offline controls or to inspect stored results.
 This is a separate allowance from the application's request budgets.
 The authorization applies only to this study.
@@ -18,7 +19,10 @@ root `tsconfig.json`, with the same tracked input manifest and installed
 dependency lock as the earlier comparison. The
 [trial wrapper](../../../scripts/retained-judgments/trial.mjs)
 checks those inputs before and after. Node 26.13.0, application code
-at `c23b94c6`, contribution dialog 61, wire 35. Hosted OpenAI
+initially at `c23b94c6`, contribution dialog 61, wire 35.
+For the queued contrast and isolated focus repeats use the Book
+focus change in `5a5ed8b4`. The correction trials use dialog 62
+from `70518ae1`. The wire stayed at 35. Hosted OpenAI
 `gpt-6-sol` via the ChatGPT plan, Responses adapter 8, streaming,
 medium reasoning, `store: false`, SDK retries disabled.
 Investigation instructions, tools and guards are the captured application
@@ -40,7 +44,7 @@ Build with `npm run build`. Use a new private directory outside the
 fixture, containing the clean installed checkout as `project`. Use
 a separate authorized allowance for any repeat. The examples use
 `_verification/s5`. The directory contains one `requests.json`
-with `ceiling` set to the approved number (maximum 384) and an initially
+with `ceiling` set to the initial allowance (384 here) and an initially
 empty `requests` array. Keep that ledger across all attempts. Never
 reset a used ledger. Keep raw data private. Live examples require explicit
 transmission approval and [ChatGPT sign-in](../../../docs/hosted-investigation.md).
@@ -70,9 +74,30 @@ publish the focus's or characterization's judgment.
 node "$trials/guide.mjs" "$root" guide1 --send-fixture-to-openai
 node "$trials/reciprocal.mjs" "$root" reciprocal1 --send-fixture-to-openai
 node "$trials/dispute.mjs" "$root" dispute1 --send-fixture-to-openai
-node "$trials/extract.mjs" "$root" "$root/extract" guide1 reciprocal1 dispute1
+node "$trials/reciprocal.mjs" "$root" queue1 --send-fixture-to-openai --queued
+node "$trials/focus-repeat.mjs" "$root" repeat1 --send-fixture-to-openai
+node "$trials/extract.mjs" "$root" "$root/extract" guide1 reciprocal1 dispute1 queue1 repeat1
 node "$trials/assess.mjs" "$root" --offline
 node "$trials/assess.mjs" "$root" assess1 --send-fixture-to-openai
+```
+
+For the original retry sequence use the driver in `f6221422`.
+It did not request another characterization when the second focus
+itself had unsettled the node. The later driver (`ca1e7ffe`) does.
+The focus repeats (`01027eb1`) reserve 18 requests for the readings
+and possible repairs. The local allocation ran out during the last
+return. Its final exchange has no provider ordinal. The assessments
+used these captures, including that stop, before the citation repeats.
+
+After closing that ledger, the authorized increase changed only its
+ceiling. Rebuild with the correction and use the same ledger and
+original project. The last retry check ends after the characterization
+returns. The queued case also exercises a second revision.
+
+```sh
+node "$trials/reciprocal.mjs" "$root" queue2 --send-fixture-to-openai --queued
+node "$trials/reciprocal.mjs" "$root" reciprocal2 --send-fixture-to-openai --through-return
+node "$trials/extract.mjs" "$root" "$root/extract" guide1 reciprocal1 dispute1 queue1 repeat1 queue2 reciprocal2
 ```
 
 ## How to read the captures
@@ -91,7 +116,9 @@ report and from a subsequent read of its judgment.
 
 Retained evidence includes the last proposal of each dialog with a
 submission, the outcome, selected receipts and diagnostic responses.
-Earlier rejected proposals are not the accepted judgment. Program
+The [revision targets](integration/revision-targets.json) include the
+citation targets proposed on earlier, rejected submissions as well.
+Pair them by ordinal with the response in the next call of that attempt. Program
 records are summarized. Full-file receipts identify the relative path,
 content digest and length. Check the corresponding file at the pinned
 revision. Repeated padding is represented by its length. The evidence
@@ -103,3 +130,15 @@ and one function for decisions. Each reading opens a new conversation.
 The common adapter appends its reference instructions.
 The model, provider and prepared evidence are shared, so errors may
 correlate. No reader saw the earlier reader's conclusions.
+
+To check the recorded inputs without another dispatch, put the pinned
+project at `$root/project` and copy the published integration JSON
+files to `$root/extract`. Run from the same application checkout.
+
+```sh
+node "$trials/assess.mjs" "$root" --offline "$root/extract/assessments.json"
+```
+
+This reconstructs each packet with its additional source, checks the
+instruction text and both packet hashes, and checks the question lists
+and answer counts. It does not evaluate the correctness of the answers.

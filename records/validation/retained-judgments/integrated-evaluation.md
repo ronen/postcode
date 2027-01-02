@@ -57,7 +57,8 @@ source requests at 115–116 failed with unknown subjects. It had
 received qualified accounts. Count zero direct files for that focus.
 
 At 122 the local survey advised the breaker characterization on the
-assessed assignment collection. `49d2f07087d1` was accepted independently
+assessed assignment collection
+(guidance 49, history request at 121). `49d2f07087d1` was accepted independently
 alongside a request for different work. The survey received that
 registration at 132. The explicit return at 135–144 accepted the
 objection on its merits, confirmed label and description, replaced the
@@ -121,3 +122,220 @@ of more than doubling reported input across a pair. Exposure can be
 worth its cost when the investigator actually uses the comparison.
 The route controls show why tracking every exposed listing as support
 can also force unnecessary work.
+
+## Report overhead
+
+The four progress reports above cost one tool operation each. In the
+compact extracted JSON their requests occupy 669 and 1,038 characters
+(13, 81), 1,170 (133) and 1,042 (177). Recovery at 148 delivered
+2,046 characters of reports for guidance in the opening context before
+the first reply. These sizes use shortened identities and omit wire
+overhead. There was no separate inference call for recovery. Rereading
+those notes did not establish whether prior coverage was still adequate.
+
+## Reciprocal work and discovery
+
+In each original reciprocal test a scripted surveyor registered the AccountNode
+and brief. The live characterization did **not** independently raise
+the intended objection. A second scripted attempt at that same
+characterization acquired the definition as support and the source,
+then sent the objection independently. It stopped with
+`requires-reassessment-of-support`. No new characterization was
+published by that attempt. One focus had to address one objection.
+One established consumer was blocked through it, with no additional
+independent origin at the consumer. Each further execution was explicit.
+The [controls](integrated-controls.md#reciprocal-decisions-and-review-capacity)
+separate rejection, confirmation and renewal from actual revisions.
+
+### Retry
+
+In [191–242](integration/reciprocal1.json) the survey (191–194)
+preceded a cancellation focus (195–203). The characterization
+(204–209) left RetryPolicy outside the family. This is defensible for
+a reader looking for a check at the point of invocation. In
+`src/RetryPolicy.ts` lines 108–124, cancellation after a failed
+invocation can prevent scheduling. Once a delay begins there is no
+second check before the next invocation. The scripted objection
+`8c43ab1642be` followed receipts 15–16. The focus (210–215)
+accepted the clarification, confirmed its label and revised the
+answer, brief treatment and definition. Its supporting base grew
+from one to two. The next characterization (216–225) confirmed the
+label and description, revised its answer and still assigned no tag.
+It used ten supporting associations against seven initially, with
+nine full-file deliveries (36,089 characters) against five (23,494).
+
+The new delay focus (226–234) checked histories at 232 and sent
+`6c39d75e0a69` at 233 against the assessed empty assignment collection
+(guidance 23). The focus published. The node still needed work.
+The live sender intervened before the planned comparison and the
+original driver left that obligation outstanding. The third attempt
+at cross-domain advice in this series (21, 202, 233) was refused
+independently of the accepted advice. None registered an Architecture
+obligation. The [paired placement control](integration/placement.json)
+isolates the missed placement and the cost of one more characterization
+when no live author intervenes.
+
+The three-subject Architecture survey (235–238) and temporary
+`entity-context` cooperation perspective (239–242) could both address
+retry, timeout and circuit breaking. The reader question made the
+consequences of `wrap` order clearer, including which failures reach
+which policy. The two used five and six full-file deliveries (39,827
+and 40,462 characters). The overlap bought distinct explanations,
+without giving Architecture the Book account.
+
+### Queued work
+
+The [bulkhead contrast](integration/queue1.json) starts with the
+account (268–271). The focus (272–278) bundled advice
+`133e423ffef5` on an unassessed assignment (guidance 24) after
+history checks at 277. The characterization (279–285) accepted it
+and applied the tag. Its caveat about waiting is important.
+`src/BulkheadPolicy.ts` lines 66–109 check cancellation at entry and
+on dequeue. Merely aborting does not remove a queued request at once.
+The controlled sender used receipts 17–18 for `94f6dea7042b`. The
+fresh focus (286–298) accepted the distinction, confirmed the label
+and brief treatment, revised the definition and answer, and grew its
+support from one to two. This left the node needing work. At 299–306
+it confirmed its answer, label and description and replaced the
+assignment against the changed definition. Both assessments used five
+supporting associations. File deliveries fell from four (24,283
+characters) to two (18,531).
+
+At 307–312 the overflow focus acquired the Book survey and assignment
+targets (guidance 14 and 27–29) and advised both at 311 without a preceding history
+check in that execution. The survey was unassessed. Its advice
+`e575a83457db` remains open. The node accepted `5f9c85d6ec88`
+at 313–320 and added a second placement while maintaining the first.
+This required the same two source deliveries again, eight supporting
+associations and ten citations. Both focuses and the node ended settled.
+The interventions addressed distinct matters. These short runs give
+little evidence about restraint over many successive assessments.
+
+### Focus instructions
+
+The initial attempts to advise Architecture prompted a clarification
+of the Book boundary in focus instructions. The [two repeated briefs](integration/repeat1.json)
+received new accounts and different surroundings. At 338 the execution
+focus advised a Book survey (`4d8f6fdf12ea`, guidance 37). The timing focus advised
+a survey at 358 (`1bca79325f51`, guidance 19) and an already assessed node at 360
+(`1dff7fa251ca`, guidance 26). All three registrations succeeded. The independent
+effects survived. The fresh characterization used calls 362–366 and
+then met the trial reservation for independent readings before another
+dispatch. This local stop surfaced as a communication failure. It left
+the earlier judgment unsettled and supplies no evidence of a successful
+disposition or of provider failure. No duplicate was established by
+these separate Sessions.
+
+## What a reader can recover
+
+In [the disputed cases](integration/dispute1.json) the oversized
+71,448-character body was constructed for the trial. The failed read
+did not permit an objection. The opening 3,500 characters did. They
+did not rule out qualifications in the remaining 67,948. The independent
+Architecture objection `add49f87f6d0` interrupted supporting work.
+Fresh work (243–246) accepted it, checked source and superseded
+`104777a86968` with `4053c117db71`. A scripted Book comparison
+`f2a25a8586b2` qualified the fixed items against the source. Each
+exact item and inclusive answer lookup found the comparison, including
+via the displaced item. Exact designation and Architecture searches
+did not. A separate subjects-only fresh run (264–267) also corrected
+the error without advice. Mandatory historical review gave it the prior
+account. It was not a blind control.
+
+A separate pair of settled accounts (`b2ef75b9e7e7` and `343c062244a2`)
+disagreed. A scripted Book comparison (`7c26c36aa6f1`) pointed this out.
+Fresh combined work (247–248) superseded the latter with `5a18d6df2e3a`
+without removing the other account's guarantee. Both accounts and the
+comparison could be settled while the contradiction remained.
+
+The unaided reader (249–254), given the bad side alone, reached the
+contrary replacement through inventory and item delivery at 252. It
+refuted the guarantee from source without explicitly identifying the
+disagreement between retained judgments. Directed work (255–263)
+found two reverse hits, the comparison and the earlier reader, and
+named both explanations. The final exact item and inclusive counts
+were four on the first side and one on the second. Exact designation
+and Architecture still missed. The readings themselves changed the
+index. A matching route helps a reader locate evidence. A miss cannot
+establish consensus.
+
+## Independent readings
+
+[Sixteen new conversations](integration/assessments.json) assessed
+eight packets twice at 367–382. Each received only its own selected
+records, additional source and questions. The two readings agreed on
+26 of 29 decisions. Across the 58 answers there were 51 supported,
+five defects and two insufficient-evidence judgments. These are
+answers to different questions, including deliberately bad examples.
+They are not an accuracy estimate.
+
+- **Placement 1–3.** Both readers caught the planted inference from
+  the first of two results. The continuation discloses another family.
+  An empty reverse lookup says nothing about whether that tag would
+  help a reader. Both supported the paired placement decisions.
+- **Guide 1–4 and extension 1–4.** Both found a real accuracy issue
+  in the project survey (4–11) saying retry stops on cancellation.
+  The code can invoke again after cancellation during the delay.
+  Both supported the organizing decisions, distinction between
+  completed answers and destinations, progress recovery and breaker
+  explanation. The guide offers paths into retry, recovery and
+  concurrency. It leaves important questions open, including runtime
+  behavior and the details of concurrent transitions omitted from
+  the state diagram.
+- **Queue 1–4 and reciprocal 1–4.** Both supported the decisions about
+  scope, clarification and placement and the value of the second
+  routes. A warranted retry placement is still missing in the first
+  timing run. Neither the new vocabulary nor the advice executed
+  that placement.
+- **Repeat 1–2.** Both supported the changed advice destinations.
+  On question 2 one supported the repeated definitions and earlier
+  placement decision. The other found insufficient evidence of a
+  current placement. Both described the interruption. Count the
+  definition, leave the new placement unverified.
+- **Dispute 1–5.** Both supported the limits on excerpt-based objection,
+  independent correction and the distinction between finding contrary
+  evidence and recognizing an unresolved disagreement. The scripted
+  comparison demonstrates access and qualification only.
+- **Joint 1–3.** Both valued the ordering example. On question 1 one
+  supported the accounts and one objected to the cancellation wording.
+  The survey describes the aborted signal in the context of returning
+  a classified failure. The cooperation answer says it “stops retrying
+  on an aborted signal”. Both should specify the check before scheduling
+  another delay. The latter is especially liable to mislead. Treat
+  both as inadequate for a cancellation guarantee. On question 3 one
+  withheld judgment on Entity naming and the other found no demonstrated
+  omission. The five shared files were delivered independently to both.
+  Extra referents alone do not show that anyone created an Entity.
+
+The same source check explains the guide and joint findings. The guard
+appears at line 114 of `RetryPolicy.ts`, after the invocation at 109.
+The wait at 122 continues back to that invocation. A callback may
+honor the aborted signal. Its invocation and its cooperation are
+different questions. The precise live correction in the disputed case
+shows that fresh work can fix the mistake when challenged. It did
+not revise the other Sessions. The host accepted semantically imprecise
+accounts on eligible support. The readings did not identify a bypass
+of assessment, authority or evidence checks. Sharing a model and
+selecting excerpts limit the independence and reach of that result.
+
+## Replacing citations on fresh assessment
+
+The first retry return and three queued assessments submitted edits
+to citations on material they were displacing. Dialog 61 told them to
+check every previous citation. The validator already required edited
+targets to remain in use. All four repaired. The
+[proposal sequence](integration/revision-targets.json) separates the
+rejected targets from the eventual submissions.
+
+| Attempt | First proposal | Diagnostic | Published | Change in replacement targets |
+| --- | ---: | ---: | ---: | --- |
+| Retry node | 224 | 225 | 225 | Dropped account, none left |
+| Queued focus | 294 | 295 | 298 | Dropped account and tag description, none left |
+| Queued node | 305 | 306 | 306 | Dropped cancellation tag and its entry, kept account |
+| Queued second placement | 319 | 320 | 320 | Dropped answer grounds and account, kept six others |
+
+Dialog 62 clarifies which targets survive and how to cite new material.
+The revised repair message names the same boundary. A prior item
+can remain in use via another entry or citation even after displacement.
+The [regression cases](../../../test/retained-judgments.test.ts) exercise
+that distinction. No evidence requirement was relaxed.

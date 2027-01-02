@@ -7,7 +7,7 @@ import { createHash } from 'node:crypto';
 
 const [, , root, output, ...runs] = process.argv;
 const requests = JSON.parse(readFileSync(path.join(root, 'requests.json'))).requests;
-const records = {}, instructions = {}, evidence = {};
+const records = {}, instructions = {}, evidence = {}, revisions = [];
 const digest = value => createHash('sha256').update(value).digest('hex');
 const alias = (id, session, kind, hash) => {
   const key = session.slice(0, 6) + '/' + kind + '/' + hash.slice(0, 12);
@@ -77,6 +77,11 @@ function capture(run) {
         reply: reply.kind };
       item.calls.push(call);
       if (reply.kind === 'submit') {
+        const assessment = reply.contribution.assessment;
+        if (assessment?.previous) revisions.push({
+          run, stage, ordinal, attempt: id, previous: assessment.previous,
+          targets: assessment.citations?.map(citation => citation.target) ?? [],
+        });
         item.submission = reply.contribution;
         item.proposedAt = ordinal;
       }
@@ -142,6 +147,7 @@ if (runs.includes('guide1')) {
     return { ...r, before: state(r.before), after: state(r.after), focus: r.focus.map(state) };
   }));
 }
+save('revision-targets', revisions);
 save('costs', requests.map(({ usage, ...entry }) => ({ ...keys(entry, 'ordinal run stage operation status httpStatus attempt model'),
   ...keys(usage, 'input_tokens output_tokens'), cached: usage?.input_tokens_details?.cached_tokens })));
 save('instructions', instructions);
