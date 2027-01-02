@@ -620,7 +620,7 @@ test('confirmation reviews and reaffirms local citations on fresh support with p
   });
   const claim = { investigram: owner, item: 'account' };
   assert.throws(() => confirm([{ target: claim, evidence: [], support: [claim] }]), /Circular/);
-  assert.throws(() => confirm([{ target: item, evidence: [], support: [] }]), /reviewed/);
+  assert.throws(() => confirm([{ target: item, evidence: [], support: [] }]), /still used in the resulting assessment/);
   ledger.acquireAssessment(fresh, entry, 'support');
   confirm([]);
   assert.deepEqual(ledger.assessment(peer.result)!.citations, initial.citations);
