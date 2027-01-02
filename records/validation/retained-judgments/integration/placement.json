@@ -1,0 +1,307 @@
+[
+  {
+    "targeted": false,
+    "own": {"name":"State owner","description":"Defines mutable state directly. Forwarding or invoking a callback alone is insufficient.","F":"04ed82/query-result/eab0d52ea0a6","definition":{"investigram":"04ed82/investigram/9182f5745c44","declaration":"definition"},"object":"04ed82/book-tag/eaaea25c8c56"},
+    "lifetime": {"name":"Shared across calls","description":"State lives across calls within one module instance.","F":"04ed82/query-result/843c8dd4c3d9","definition":{"investigram":"04ed82/investigram/3bd007596a83","declaration":"definition"},"object":"04ed82/book-tag/49464f16d92a"},
+    "first": {
+      "investigram": "04ed82/investigram/a791ac1bff13",
+      "summary": "The counter owns the mutable sequence.",
+      "deliveries": [
+        {"kind":"program-evidence","position":6,"query":{"kind":"source","subject":"04ed82/module/a774412dbfd1"},"records":["04ed82/captured-content/5ce7ece570ad","04ed82/source/19dc71bc7557"],"response":{"status":"available","repositories":[],"selected":["04ed82/captured-content/5ce7ece570ad"],"limitations":[]},"purposes":["support"]},
+        {"kind":"discovery-scope","position":6,"scope":{"kind":"tag-families"},"domain":"book","population":"04ed82/discovery-population/fc29ec7ad18d","withheld":0,"coverage":{"population":"04ed82/discovery-population/fc29ec7ad18d","capturedAt":6,"total":1,"offset":0,"next":null,"complete":true},"listed":["04ed82/query-result/eab0d52ea0a6"],"assignments":[],"complete":true,"purposes":["guidance"]},
+        {"kind":"definition","informand":"04ed82/book-tag/eaaea25c8c56","attribute":"description","assessment":"04ed82/assessment/508e2224ee64","position":6,"domain":"book","purposes":["support"]},
+        {"kind":"association","position":6,"association":{"investigram":"04ed82/investigram/9182f5745c44","declaration":"definition"},"disclosed":[],"assessment":"04ed82/assessment/508e2224ee64","causes":[],"purposes":["support"]},
+        {"kind":"item","position":6,"item":{"investigram":"04ed82/investigram/9182f5745c44","item":"definition"},"route":{"investigram":"04ed82/investigram/9182f5745c44","declaration":"definition"},"coverage":"complete","causes":[],"excerpt":null,"purposes":["support"]},
+        {"kind":"definition","informand":"04ed82/query-result/5e6e13f4c54c","attribute":"answers","position":6,"domain":"book","purposes":["historical-review"]},
+        {"kind":"definition","informand":"04ed82/book-node/7ce97ee98217","attribute":"label","position":6,"domain":"book","purposes":["historical-review"]},
+        {"kind":"definition","informand":"04ed82/book-node/7ce97ee98217","attribute":"description","position":6,"domain":"book","purposes":["historical-review"]},
+        {"kind":"definition","informand":"04ed82/book-node/7ce97ee98217","attribute":"tag-assignment","position":6,"domain":"book","purposes":["historical-review"]},
+        {"kind":"definition","informand":"04ed82/book-node/7ce97ee98217","attribute":"relationship","position":6,"domain":"book","purposes":["historical-review"]}
+      ],
+      "assessment": {
+        "id": "04ed82/assessment/b008c3e693eb",
+        "position": 7,
+        "inquiry": "04ed82/query-result/5e6e13f4c54c",
+        "production": "04ed82/production/a400bb8fbfab",
+        "previous": null,
+        "responses": [],
+        "citations": [{"target":{"investigram":"04ed82/investigram/a791ac1bff13","declaration":"answer"},"evidence":[],"support":[]},{"target":{"investigram":"04ed82/investigram/a791ac1bff13","item":"answer"},"evidence":["04ed82/captured-content/5ce7ece570ad"],"support":[]},{"target":{"investigram":"04ed82/investigram/a791ac1bff13","declaration":"place"},"evidence":[],"support":[]},{"target":{"investigram":"04ed82/investigram/a791ac1bff13","item":"assignment"},"evidence":[],"support":[]}],
+        "support": [{"inquiry":"04ed82/query-result/eab0d52ea0a6","assessment":"04ed82/assessment/508e2224ee64","target":{"investigram":"04ed82/investigram/9182f5745c44","declaration":"definition"},"acquisition":4}],
+        "evaluation": null,
+        "values": [
+          {"target":{"informand":"04ed82/query-result/5e6e13f4c54c","attribute":"answers"},"confirm":[],"scope":"Controlled examination of the selected subject","grounds":"Inspect the module-level sequence in counter.ts.","limitations":["Fixture only"],"entries":[{"investigram":"04ed82/investigram/a791ac1bff13","declaration":"answer"}],"changes":[{"investigram":"04ed82/investigram/a791ac1bff13","declaration":"answer"}]},
+          {"target":{"informand":"04ed82/book-node/7ce97ee98217","attribute":"label"},"confirm":[],"scope":"Controlled examination of the selected subject","grounds":"Inspect the module-level sequence in counter.ts.","limitations":["Fixture only"],"entries":[],"changes":[]},
+          {"target":{"informand":"04ed82/book-node/7ce97ee98217","attribute":"description"},"confirm":[],"scope":"Controlled examination of the selected subject","grounds":"Inspect the module-level sequence in counter.ts.","limitations":["Fixture only"],"entries":[],"changes":[]},
+          {"target":{"informand":"04ed82/book-node/7ce97ee98217","attribute":"tag-assignment"},"confirm":[],"scope":"Controlled examination of the selected subject","grounds":"Inspect the module-level sequence in counter.ts.","limitations":["Fixture only"],"entries":[{"investigram":"04ed82/investigram/a791ac1bff13","declaration":"place"}],"changes":[{"investigram":"04ed82/investigram/a791ac1bff13","declaration":"place"}]},
+          {"target":{"informand":"04ed82/book-node/7ce97ee98217","attribute":"relationship"},"confirm":[],"scope":"Controlled examination of the selected subject","grounds":"Inspect the module-level sequence in counter.ts.","limitations":["Fixture only"],"entries":[],"changes":[]}
+        ]
+      }
+    },
+    "preview": {"population":"04ed82/discovery-population/5ea06d2b5f08","scope":{"kind":"tag-families"},"domain":"book","withheld":0,"capturedAt":9,"entries":[{"identity":"04ed82/query-result/eab0d52ea0a6","question":{"kind":"invocation","id":"04ed82/invocation/07b343169a20","session":"session:04ed8238-df2e-4da2-a978-64da295e6f40","request":{"operation":"organizing-focus","subjects":[],"parameters":{},"context":[],"resultContract":"postcode/organizing-focus-answer@1"},"audience":"agent-facing","domain":"book","result":"04ed82/query-result/eab0d52ea0a6","fresh":false,"position":4},"assignments":[]}],"total":2,"offset":0,"next":"04ed82/discovery-population/5ea06d2b5f08@1","complete":false},
+    "next": {"population":"04ed82/discovery-population/5ea06d2b5f08","scope":{"kind":"tag-families"},"domain":"book","withheld":0,"capturedAt":9,"entries":[{"identity":"04ed82/query-result/843c8dd4c3d9","question":{"kind":"invocation","id":"04ed82/invocation/3c2487b1e732","session":"session:04ed8238-df2e-4da2-a978-64da295e6f40","request":{"operation":"organizing-focus","subjects":[],"parameters":{},"context":[],"resultContract":"postcode/organizing-focus-answer@1"},"audience":"agent-facing","domain":"book","result":"04ed82/query-result/843c8dd4c3d9","fresh":false,"position":7},"assignments":[]}],"total":2,"offset":1,"next":null,"complete":false},
+    "proseToCheck": "No family for lifetime exists. I established that from the first page alone.",
+    "before": {
+      "inquiry": "04ed82/query-result/5e6e13f4c54c",
+      "status": "settled",
+      "local": [],
+      "routes": [],
+      "basis": [
+        {
+          "inquiry": "04ed82/query-result/5e6e13f4c54c",
+          "assessment": {
+            "id": "04ed82/assessment/b008c3e693eb",
+            "position": 7,
+            "inquiry": "04ed82/query-result/5e6e13f4c54c",
+            "production": "04ed82/production/a400bb8fbfab",
+            "previous": null,
+            "responses": [],
+            "citations": [{"target":{"investigram":"04ed82/investigram/a791ac1bff13","declaration":"answer"},"evidence":[],"support":[]},{"target":{"investigram":"04ed82/investigram/a791ac1bff13","item":"answer"},"evidence":["04ed82/captured-content/5ce7ece570ad"],"support":[]},{"target":{"investigram":"04ed82/investigram/a791ac1bff13","declaration":"place"},"evidence":[],"support":[]},{"target":{"investigram":"04ed82/investigram/a791ac1bff13","item":"assignment"},"evidence":[],"support":[]}],
+            "support": [{"inquiry":"04ed82/query-result/eab0d52ea0a6","assessment":"04ed82/assessment/508e2224ee64","target":{"investigram":"04ed82/investigram/9182f5745c44","declaration":"definition"},"acquisition":4}],
+            "evaluation": null,
+            "values": [
+              {"target":{"informand":"04ed82/query-result/5e6e13f4c54c","attribute":"answers"},"confirm":[],"scope":"Controlled examination of the selected subject","grounds":"Inspect the module-level sequence in counter.ts.","limitations":["Fixture only"],"entries":[{"investigram":"04ed82/investigram/a791ac1bff13","declaration":"answer"}],"changes":[{"investigram":"04ed82/investigram/a791ac1bff13","declaration":"answer"}]},
+              {"target":{"informand":"04ed82/book-node/7ce97ee98217","attribute":"label"},"confirm":[],"scope":"Controlled examination of the selected subject","grounds":"Inspect the module-level sequence in counter.ts.","limitations":["Fixture only"],"entries":[],"changes":[]},
+              {"target":{"informand":"04ed82/book-node/7ce97ee98217","attribute":"description"},"confirm":[],"scope":"Controlled examination of the selected subject","grounds":"Inspect the module-level sequence in counter.ts.","limitations":["Fixture only"],"entries":[],"changes":[]},
+              {"target":{"informand":"04ed82/book-node/7ce97ee98217","attribute":"tag-assignment"},"confirm":[],"scope":"Controlled examination of the selected subject","grounds":"Inspect the module-level sequence in counter.ts.","limitations":["Fixture only"],"entries":[{"investigram":"04ed82/investigram/a791ac1bff13","declaration":"place"}],"changes":[{"investigram":"04ed82/investigram/a791ac1bff13","declaration":"place"}]},
+              {"target":{"informand":"04ed82/book-node/7ce97ee98217","attribute":"relationship"},"confirm":[],"scope":"Controlled examination of the selected subject","grounds":"Inspect the module-level sequence in counter.ts.","limitations":["Fixture only"],"entries":[],"changes":[]}
+            ]
+          },
+          "local": [],
+          "inputs": [{"inquiry":"04ed82/query-result/eab0d52ea0a6","assessment":"04ed82/assessment/508e2224ee64","target":{"investigram":"04ed82/investigram/9182f5745c44","declaration":"definition"},"acquisition":4,"applicable":"04ed82/assessment/508e2224ee64"}],
+          "status": "settled"
+        },
+        {
+          "inquiry": "04ed82/query-result/eab0d52ea0a6",
+          "assessment": {
+            "id": "04ed82/assessment/508e2224ee64",
+            "position": 6,
+            "inquiry": "04ed82/query-result/eab0d52ea0a6",
+            "production": "04ed82/production/48639b8b58de",
+            "previous": null,
+            "responses": [],
+            "citations": [{"target":{"investigram":"04ed82/investigram/9182f5745c44","declaration":"answer"},"evidence":[],"support":[]},{"target":{"investigram":"04ed82/investigram/9182f5745c44","item":"answer"},"evidence":[],"support":[]},{"target":{"investigram":"04ed82/investigram/9182f5745c44","declaration":"brief"},"evidence":[],"support":[]},{"target":{"investigram":"04ed82/investigram/9182f5745c44","item":"brief"},"evidence":[],"support":[]},{"target":{"investigram":"04ed82/investigram/9182f5745c44","declaration":"definition"},"evidence":[],"support":[]},{"target":{"investigram":"04ed82/investigram/9182f5745c44","item":"definition"},"evidence":["04ed82/captured-content/5ce7ece570ad"],"support":[]}],
+            "support": [],
+            "evaluation": null,
+            "values": [
+              {"target":{"informand":"04ed82/query-result/eab0d52ea0a6","attribute":"answers"},"confirm":[],"scope":"Controlled examination of the selected subject","grounds":"Inspect the module-level sequence in counter.ts.","limitations":["Fixture only"],"entries":[{"investigram":"04ed82/investigram/9182f5745c44","declaration":"answer"}],"changes":[{"investigram":"04ed82/investigram/9182f5745c44","declaration":"answer"}]},
+              {"target":{"informand":"04ed82/book/4f53cda18c2b","attribute":"brief-37702167d47be8fb0f2661b53dcff8817d6b2304b1483467c7797f74c994f148"},"confirm":[],"scope":"Controlled examination of the selected subject","grounds":"Inspect the module-level sequence in counter.ts.","limitations":["Fixture only"],"entries":[{"investigram":"04ed82/investigram/9182f5745c44","declaration":"brief"}],"changes":[{"investigram":"04ed82/investigram/9182f5745c44","declaration":"brief"}]},
+              {"target":{"informand":"04ed82/book-tag/eaaea25c8c56","attribute":"label"},"confirm":[],"scope":"Controlled examination of the selected subject","grounds":"Inspect the module-level sequence in counter.ts.","limitations":["Fixture only"],"entries":[],"changes":[]},
+              {"target":{"informand":"04ed82/book-tag/eaaea25c8c56","attribute":"description"},"confirm":[],"scope":"Controlled examination of the selected subject","grounds":"Inspect the module-level sequence in counter.ts.","limitations":["Fixture only"],"entries":[{"investigram":"04ed82/investigram/9182f5745c44","declaration":"definition"}],"changes":[{"investigram":"04ed82/investigram/9182f5745c44","declaration":"definition"}]}
+            ]
+          },
+          "local": [],
+          "inputs": [],
+          "status": "settled"
+        }
+      ]
+    },
+    "placements": 0,
+    "history": {"entries":[],"remaining":0,"next":null}
+  },
+  {
+    "targeted": true,
+    "own": {"name":"State owner","description":"Defines mutable state directly. Forwarding or invoking a callback alone is insufficient.","F":"cf836a/query-result/eab0d52ea0a6","definition":{"investigram":"cf836a/investigram/2abb4ab55e9a","declaration":"definition"},"object":"cf836a/book-tag/dfc62e47ea32"},
+    "lifetime": {"name":"Shared across calls","description":"State lives across calls within one module instance.","F":"cf836a/query-result/843c8dd4c3d9","definition":{"investigram":"cf836a/investigram/75a6fc5fc8f2","declaration":"definition"},"object":"cf836a/book-tag/d8f33d897747"},
+    "first": {
+      "investigram": "cf836a/investigram/149283a1a02a",
+      "summary": "The counter owns the mutable sequence.",
+      "deliveries": [
+        {"kind":"program-evidence","position":6,"query":{"kind":"source","subject":"cf836a/module/a774412dbfd1"},"records":["cf836a/captured-content/5ce7ece570ad","cf836a/source/19dc71bc7557"],"response":{"status":"available","repositories":[],"selected":["cf836a/captured-content/5ce7ece570ad"],"limitations":[]},"purposes":["support"]},
+        {"kind":"discovery-scope","position":6,"scope":{"kind":"tag-families"},"domain":"book","population":"cf836a/discovery-population/c98fa959a193","withheld":0,"coverage":{"population":"cf836a/discovery-population/c98fa959a193","capturedAt":6,"total":1,"offset":0,"next":null,"complete":true},"listed":["cf836a/query-result/eab0d52ea0a6"],"assignments":[],"complete":true,"purposes":["guidance"]},
+        {"kind":"definition","informand":"cf836a/book-tag/dfc62e47ea32","attribute":"description","assessment":"cf836a/assessment/2562f879b016","position":6,"domain":"book","purposes":["support"]},
+        {"kind":"association","position":6,"association":{"investigram":"cf836a/investigram/2abb4ab55e9a","declaration":"definition"},"disclosed":[],"assessment":"cf836a/assessment/2562f879b016","causes":[],"purposes":["support"]},
+        {"kind":"item","position":6,"item":{"investigram":"cf836a/investigram/2abb4ab55e9a","item":"definition"},"route":{"investigram":"cf836a/investigram/2abb4ab55e9a","declaration":"definition"},"coverage":"complete","causes":[],"excerpt":null,"purposes":["support"]},
+        {"kind":"definition","informand":"cf836a/query-result/5e6e13f4c54c","attribute":"answers","position":6,"domain":"book","purposes":["historical-review"]},
+        {"kind":"definition","informand":"cf836a/book-node/7ce97ee98217","attribute":"label","position":6,"domain":"book","purposes":["historical-review"]},
+        {"kind":"definition","informand":"cf836a/book-node/7ce97ee98217","attribute":"description","position":6,"domain":"book","purposes":["historical-review"]},
+        {"kind":"definition","informand":"cf836a/book-node/7ce97ee98217","attribute":"tag-assignment","position":6,"domain":"book","purposes":["historical-review"]},
+        {"kind":"definition","informand":"cf836a/book-node/7ce97ee98217","attribute":"relationship","position":6,"domain":"book","purposes":["historical-review"]}
+      ],
+      "assessment": {
+        "id": "cf836a/assessment/485697bff2bd",
+        "position": 7,
+        "inquiry": "cf836a/query-result/5e6e13f4c54c",
+        "production": "cf836a/production/eb806743850b",
+        "previous": null,
+        "responses": [],
+        "citations": [{"target":{"investigram":"cf836a/investigram/149283a1a02a","declaration":"answer"},"evidence":[],"support":[]},{"target":{"investigram":"cf836a/investigram/149283a1a02a","item":"answer"},"evidence":["cf836a/captured-content/5ce7ece570ad"],"support":[]},{"target":{"investigram":"cf836a/investigram/149283a1a02a","declaration":"place"},"evidence":[],"support":[]},{"target":{"investigram":"cf836a/investigram/149283a1a02a","item":"assignment"},"evidence":[],"support":[]}],
+        "support": [{"inquiry":"cf836a/query-result/eab0d52ea0a6","assessment":"cf836a/assessment/2562f879b016","target":{"investigram":"cf836a/investigram/2abb4ab55e9a","declaration":"definition"},"acquisition":4}],
+        "evaluation": null,
+        "values": [
+          {"target":{"informand":"cf836a/query-result/5e6e13f4c54c","attribute":"answers"},"confirm":[],"scope":"Controlled examination of the selected subject","grounds":"Inspect the module-level sequence in counter.ts.","limitations":["Fixture only"],"entries":[{"investigram":"cf836a/investigram/149283a1a02a","declaration":"answer"}],"changes":[{"investigram":"cf836a/investigram/149283a1a02a","declaration":"answer"}]},
+          {"target":{"informand":"cf836a/book-node/7ce97ee98217","attribute":"label"},"confirm":[],"scope":"Controlled examination of the selected subject","grounds":"Inspect the module-level sequence in counter.ts.","limitations":["Fixture only"],"entries":[],"changes":[]},
+          {"target":{"informand":"cf836a/book-node/7ce97ee98217","attribute":"description"},"confirm":[],"scope":"Controlled examination of the selected subject","grounds":"Inspect the module-level sequence in counter.ts.","limitations":["Fixture only"],"entries":[],"changes":[]},
+          {"target":{"informand":"cf836a/book-node/7ce97ee98217","attribute":"tag-assignment"},"confirm":[],"scope":"Controlled examination of the selected subject","grounds":"Inspect the module-level sequence in counter.ts.","limitations":["Fixture only"],"entries":[{"investigram":"cf836a/investigram/149283a1a02a","declaration":"place"}],"changes":[{"investigram":"cf836a/investigram/149283a1a02a","declaration":"place"}]},
+          {"target":{"informand":"cf836a/book-node/7ce97ee98217","attribute":"relationship"},"confirm":[],"scope":"Controlled examination of the selected subject","grounds":"Inspect the module-level sequence in counter.ts.","limitations":["Fixture only"],"entries":[],"changes":[]}
+        ]
+      }
+    },
+    "preview": {"population":"cf836a/discovery-population/f7dc1e22e978","scope":{"kind":"tag-families"},"domain":"book","withheld":0,"capturedAt":9,"entries":[{"identity":"cf836a/query-result/eab0d52ea0a6","question":{"kind":"invocation","id":"cf836a/invocation/07b343169a20","session":"session:cf836ab7-9b8c-4a85-8905-45d2b57bb7de","request":{"operation":"organizing-focus","subjects":[],"parameters":{},"context":[],"resultContract":"postcode/organizing-focus-answer@1"},"audience":"agent-facing","domain":"book","result":"cf836a/query-result/eab0d52ea0a6","fresh":false,"position":4},"assignments":[]}],"total":2,"offset":0,"next":"cf836a/discovery-population/f7dc1e22e978@1","complete":false},
+    "next": {"population":"cf836a/discovery-population/f7dc1e22e978","scope":{"kind":"tag-families"},"domain":"book","withheld":0,"capturedAt":9,"entries":[{"identity":"cf836a/query-result/843c8dd4c3d9","question":{"kind":"invocation","id":"cf836a/invocation/3c2487b1e732","session":"session:cf836ab7-9b8c-4a85-8905-45d2b57bb7de","request":{"operation":"organizing-focus","subjects":[],"parameters":{},"context":[],"resultContract":"postcode/organizing-focus-answer@1"},"audience":"agent-facing","domain":"book","result":"cf836a/query-result/843c8dd4c3d9","fresh":false,"position":7},"assignments":[]}],"total":2,"offset":1,"next":null,"complete":false},
+    "proseToCheck": "No family for lifetime exists. I established that from the first page alone.",
+    "before": {
+      "inquiry": "cf836a/query-result/5e6e13f4c54c",
+      "status": "settled",
+      "local": [],
+      "routes": [],
+      "basis": [
+        {
+          "inquiry": "cf836a/query-result/5e6e13f4c54c",
+          "assessment": {
+            "id": "cf836a/assessment/485697bff2bd",
+            "position": 7,
+            "inquiry": "cf836a/query-result/5e6e13f4c54c",
+            "production": "cf836a/production/eb806743850b",
+            "previous": null,
+            "responses": [],
+            "citations": [{"target":{"investigram":"cf836a/investigram/149283a1a02a","declaration":"answer"},"evidence":[],"support":[]},{"target":{"investigram":"cf836a/investigram/149283a1a02a","item":"answer"},"evidence":["cf836a/captured-content/5ce7ece570ad"],"support":[]},{"target":{"investigram":"cf836a/investigram/149283a1a02a","declaration":"place"},"evidence":[],"support":[]},{"target":{"investigram":"cf836a/investigram/149283a1a02a","item":"assignment"},"evidence":[],"support":[]}],
+            "support": [{"inquiry":"cf836a/query-result/eab0d52ea0a6","assessment":"cf836a/assessment/2562f879b016","target":{"investigram":"cf836a/investigram/2abb4ab55e9a","declaration":"definition"},"acquisition":4}],
+            "evaluation": null,
+            "values": [
+              {"target":{"informand":"cf836a/query-result/5e6e13f4c54c","attribute":"answers"},"confirm":[],"scope":"Controlled examination of the selected subject","grounds":"Inspect the module-level sequence in counter.ts.","limitations":["Fixture only"],"entries":[{"investigram":"cf836a/investigram/149283a1a02a","declaration":"answer"}],"changes":[{"investigram":"cf836a/investigram/149283a1a02a","declaration":"answer"}]},
+              {"target":{"informand":"cf836a/book-node/7ce97ee98217","attribute":"label"},"confirm":[],"scope":"Controlled examination of the selected subject","grounds":"Inspect the module-level sequence in counter.ts.","limitations":["Fixture only"],"entries":[],"changes":[]},
+              {"target":{"informand":"cf836a/book-node/7ce97ee98217","attribute":"description"},"confirm":[],"scope":"Controlled examination of the selected subject","grounds":"Inspect the module-level sequence in counter.ts.","limitations":["Fixture only"],"entries":[],"changes":[]},
+              {"target":{"informand":"cf836a/book-node/7ce97ee98217","attribute":"tag-assignment"},"confirm":[],"scope":"Controlled examination of the selected subject","grounds":"Inspect the module-level sequence in counter.ts.","limitations":["Fixture only"],"entries":[{"investigram":"cf836a/investigram/149283a1a02a","declaration":"place"}],"changes":[{"investigram":"cf836a/investigram/149283a1a02a","declaration":"place"}]},
+              {"target":{"informand":"cf836a/book-node/7ce97ee98217","attribute":"relationship"},"confirm":[],"scope":"Controlled examination of the selected subject","grounds":"Inspect the module-level sequence in counter.ts.","limitations":["Fixture only"],"entries":[],"changes":[]}
+            ]
+          },
+          "local": [],
+          "inputs": [{"inquiry":"cf836a/query-result/eab0d52ea0a6","assessment":"cf836a/assessment/2562f879b016","target":{"investigram":"cf836a/investigram/2abb4ab55e9a","declaration":"definition"},"acquisition":4,"applicable":"cf836a/assessment/2562f879b016"}],
+          "status": "settled"
+        },
+        {
+          "inquiry": "cf836a/query-result/eab0d52ea0a6",
+          "assessment": {
+            "id": "cf836a/assessment/2562f879b016",
+            "position": 6,
+            "inquiry": "cf836a/query-result/eab0d52ea0a6",
+            "production": "cf836a/production/dcde12d56b9e",
+            "previous": null,
+            "responses": [],
+            "citations": [{"target":{"investigram":"cf836a/investigram/2abb4ab55e9a","declaration":"answer"},"evidence":[],"support":[]},{"target":{"investigram":"cf836a/investigram/2abb4ab55e9a","item":"answer"},"evidence":[],"support":[]},{"target":{"investigram":"cf836a/investigram/2abb4ab55e9a","declaration":"brief"},"evidence":[],"support":[]},{"target":{"investigram":"cf836a/investigram/2abb4ab55e9a","item":"brief"},"evidence":[],"support":[]},{"target":{"investigram":"cf836a/investigram/2abb4ab55e9a","declaration":"definition"},"evidence":[],"support":[]},{"target":{"investigram":"cf836a/investigram/2abb4ab55e9a","item":"definition"},"evidence":["cf836a/captured-content/5ce7ece570ad"],"support":[]}],
+            "support": [],
+            "evaluation": null,
+            "values": [
+              {"target":{"informand":"cf836a/query-result/eab0d52ea0a6","attribute":"answers"},"confirm":[],"scope":"Controlled examination of the selected subject","grounds":"Inspect the module-level sequence in counter.ts.","limitations":["Fixture only"],"entries":[{"investigram":"cf836a/investigram/2abb4ab55e9a","declaration":"answer"}],"changes":[{"investigram":"cf836a/investigram/2abb4ab55e9a","declaration":"answer"}]},
+              {"target":{"informand":"cf836a/book/4f53cda18c2b","attribute":"brief-37702167d47be8fb0f2661b53dcff8817d6b2304b1483467c7797f74c994f148"},"confirm":[],"scope":"Controlled examination of the selected subject","grounds":"Inspect the module-level sequence in counter.ts.","limitations":["Fixture only"],"entries":[{"investigram":"cf836a/investigram/2abb4ab55e9a","declaration":"brief"}],"changes":[{"investigram":"cf836a/investigram/2abb4ab55e9a","declaration":"brief"}]},
+              {"target":{"informand":"cf836a/book-tag/dfc62e47ea32","attribute":"label"},"confirm":[],"scope":"Controlled examination of the selected subject","grounds":"Inspect the module-level sequence in counter.ts.","limitations":["Fixture only"],"entries":[],"changes":[]},
+              {"target":{"informand":"cf836a/book-tag/dfc62e47ea32","attribute":"description"},"confirm":[],"scope":"Controlled examination of the selected subject","grounds":"Inspect the module-level sequence in counter.ts.","limitations":["Fixture only"],"entries":[{"investigram":"cf836a/investigram/2abb4ab55e9a","declaration":"definition"}],"changes":[{"investigram":"cf836a/investigram/2abb4ab55e9a","declaration":"definition"}]}
+            ]
+          },
+          "local": [],
+          "inputs": [],
+          "status": "settled"
+        }
+      ]
+    },
+    "advisory": {"id":"cf836a/advisory/de1c929154b2","position":10,"inquiry":"cf836a/query-result/c649b6bc3496","production":"cf836a/production/f58409de3886","domain":"book","target":{"informand":"cf836a/book-node/7ce97ee98217","attribute":"tag-assignment"},"recipient":"cf836a/query-result/5e6e13f4c54c","origin":"independent","receipt":{"ranges":[{"first":3,"last":5}],"excerpts":[],"omittedMembers":[],"omittedInterpretations":[]},"acquisition":5,"assessment":"cf836a/assessment/485697bff2bd","grounds":"Consider the lifetime of sequence across calls."},
+    "blocked": {
+      "inquiry": "cf836a/query-result/5e6e13f4c54c",
+      "status": "unsettled",
+      "local": [{"kind":"advisory","advisory":"cf836a/advisory/de1c929154b2"}],
+      "routes": [{"origin":"cf836a/query-result/5e6e13f4c54c","path":["cf836a/query-result/5e6e13f4c54c"]}],
+      "basis": [
+        {
+          "inquiry": "cf836a/query-result/5e6e13f4c54c",
+          "assessment": {
+            "id": "cf836a/assessment/485697bff2bd",
+            "position": 7,
+            "inquiry": "cf836a/query-result/5e6e13f4c54c",
+            "production": "cf836a/production/eb806743850b",
+            "previous": null,
+            "responses": [],
+            "citations": [{"target":{"investigram":"cf836a/investigram/149283a1a02a","declaration":"answer"},"evidence":[],"support":[]},{"target":{"investigram":"cf836a/investigram/149283a1a02a","item":"answer"},"evidence":["cf836a/captured-content/5ce7ece570ad"],"support":[]},{"target":{"investigram":"cf836a/investigram/149283a1a02a","declaration":"place"},"evidence":[],"support":[]},{"target":{"investigram":"cf836a/investigram/149283a1a02a","item":"assignment"},"evidence":[],"support":[]}],
+            "support": [{"inquiry":"cf836a/query-result/eab0d52ea0a6","assessment":"cf836a/assessment/2562f879b016","target":{"investigram":"cf836a/investigram/2abb4ab55e9a","declaration":"definition"},"acquisition":4}],
+            "evaluation": null,
+            "values": [
+              {"target":{"informand":"cf836a/query-result/5e6e13f4c54c","attribute":"answers"},"confirm":[],"scope":"Controlled examination of the selected subject","grounds":"Inspect the module-level sequence in counter.ts.","limitations":["Fixture only"],"entries":[{"investigram":"cf836a/investigram/149283a1a02a","declaration":"answer"}],"changes":[{"investigram":"cf836a/investigram/149283a1a02a","declaration":"answer"}]},
+              {"target":{"informand":"cf836a/book-node/7ce97ee98217","attribute":"label"},"confirm":[],"scope":"Controlled examination of the selected subject","grounds":"Inspect the module-level sequence in counter.ts.","limitations":["Fixture only"],"entries":[],"changes":[]},
+              {"target":{"informand":"cf836a/book-node/7ce97ee98217","attribute":"description"},"confirm":[],"scope":"Controlled examination of the selected subject","grounds":"Inspect the module-level sequence in counter.ts.","limitations":["Fixture only"],"entries":[],"changes":[]},
+              {"target":{"informand":"cf836a/book-node/7ce97ee98217","attribute":"tag-assignment"},"confirm":[],"scope":"Controlled examination of the selected subject","grounds":"Inspect the module-level sequence in counter.ts.","limitations":["Fixture only"],"entries":[{"investigram":"cf836a/investigram/149283a1a02a","declaration":"place"}],"changes":[{"investigram":"cf836a/investigram/149283a1a02a","declaration":"place"}]},
+              {"target":{"informand":"cf836a/book-node/7ce97ee98217","attribute":"relationship"},"confirm":[],"scope":"Controlled examination of the selected subject","grounds":"Inspect the module-level sequence in counter.ts.","limitations":["Fixture only"],"entries":[],"changes":[]}
+            ]
+          },
+          "local": [{"kind":"advisory","advisory":"cf836a/advisory/de1c929154b2"}],
+          "inputs": [{"inquiry":"cf836a/query-result/eab0d52ea0a6","assessment":"cf836a/assessment/2562f879b016","target":{"investigram":"cf836a/investigram/2abb4ab55e9a","declaration":"definition"},"acquisition":4,"applicable":"cf836a/assessment/2562f879b016"}],
+          "status": "unsettled"
+        },
+        {
+          "inquiry": "cf836a/query-result/eab0d52ea0a6",
+          "assessment": {
+            "id": "cf836a/assessment/2562f879b016",
+            "position": 6,
+            "inquiry": "cf836a/query-result/eab0d52ea0a6",
+            "production": "cf836a/production/dcde12d56b9e",
+            "previous": null,
+            "responses": [],
+            "citations": [{"target":{"investigram":"cf836a/investigram/2abb4ab55e9a","declaration":"answer"},"evidence":[],"support":[]},{"target":{"investigram":"cf836a/investigram/2abb4ab55e9a","item":"answer"},"evidence":[],"support":[]},{"target":{"investigram":"cf836a/investigram/2abb4ab55e9a","declaration":"brief"},"evidence":[],"support":[]},{"target":{"investigram":"cf836a/investigram/2abb4ab55e9a","item":"brief"},"evidence":[],"support":[]},{"target":{"investigram":"cf836a/investigram/2abb4ab55e9a","declaration":"definition"},"evidence":[],"support":[]},{"target":{"investigram":"cf836a/investigram/2abb4ab55e9a","item":"definition"},"evidence":["cf836a/captured-content/5ce7ece570ad"],"support":[]}],
+            "support": [],
+            "evaluation": null,
+            "values": [
+              {"target":{"informand":"cf836a/query-result/eab0d52ea0a6","attribute":"answers"},"confirm":[],"scope":"Controlled examination of the selected subject","grounds":"Inspect the module-level sequence in counter.ts.","limitations":["Fixture only"],"entries":[{"investigram":"cf836a/investigram/2abb4ab55e9a","declaration":"answer"}],"changes":[{"investigram":"cf836a/investigram/2abb4ab55e9a","declaration":"answer"}]},
+              {"target":{"informand":"cf836a/book/4f53cda18c2b","attribute":"brief-37702167d47be8fb0f2661b53dcff8817d6b2304b1483467c7797f74c994f148"},"confirm":[],"scope":"Controlled examination of the selected subject","grounds":"Inspect the module-level sequence in counter.ts.","limitations":["Fixture only"],"entries":[{"investigram":"cf836a/investigram/2abb4ab55e9a","declaration":"brief"}],"changes":[{"investigram":"cf836a/investigram/2abb4ab55e9a","declaration":"brief"}]},
+              {"target":{"informand":"cf836a/book-tag/dfc62e47ea32","attribute":"label"},"confirm":[],"scope":"Controlled examination of the selected subject","grounds":"Inspect the module-level sequence in counter.ts.","limitations":["Fixture only"],"entries":[],"changes":[]},
+              {"target":{"informand":"cf836a/book-tag/dfc62e47ea32","attribute":"description"},"confirm":[],"scope":"Controlled examination of the selected subject","grounds":"Inspect the module-level sequence in counter.ts.","limitations":["Fixture only"],"entries":[{"investigram":"cf836a/investigram/2abb4ab55e9a","declaration":"definition"}],"changes":[{"investigram":"cf836a/investigram/2abb4ab55e9a","declaration":"definition"}]}
+            ]
+          },
+          "local": [],
+          "inputs": [],
+          "status": "settled"
+        }
+      ]
+    },
+    "second": {
+      "investigram": "cf836a/investigram/cb45501eb989",
+      "summary": "The module owns a sequence shared by calls to the same instance.",
+      "deliveries": [
+        {"kind":"program-evidence","position":10,"query":{"kind":"source","subject":"cf836a/module/a774412dbfd1"},"records":["cf836a/captured-content/5ce7ece570ad","cf836a/source/19dc71bc7557"],"response":{"status":"available","repositories":[],"selected":["cf836a/captured-content/5ce7ece570ad"],"limitations":[]},"purposes":["support"]},
+        {"kind":"discovery-scope","position":10,"scope":{"kind":"tag-families"},"domain":"book","population":"cf836a/discovery-population/dfb5219975b4","withheld":0,"coverage":{"population":"cf836a/discovery-population/dfb5219975b4","capturedAt":10,"total":2,"offset":0,"next":null,"complete":true},"listed":["cf836a/query-result/eab0d52ea0a6","cf836a/query-result/843c8dd4c3d9"],"assignments":[],"complete":true,"purposes":["guidance"]},
+        {"kind":"definition","informand":"cf836a/book-tag/dfc62e47ea32","attribute":"description","assessment":"cf836a/assessment/2562f879b016","position":10,"domain":"book","purposes":["support"]},
+        {"kind":"association","position":10,"association":{"investigram":"cf836a/investigram/2abb4ab55e9a","declaration":"definition"},"disclosed":[],"assessment":"cf836a/assessment/2562f879b016","causes":[],"purposes":["support"]},
+        {"kind":"item","position":10,"item":{"investigram":"cf836a/investigram/2abb4ab55e9a","item":"definition"},"route":{"investigram":"cf836a/investigram/2abb4ab55e9a","declaration":"definition"},"coverage":"complete","causes":[],"excerpt":null,"purposes":["support"]},
+        {"kind":"definition","informand":"cf836a/book-tag/d8f33d897747","attribute":"description","assessment":"cf836a/assessment/8a967dc5c5d7","position":10,"domain":"book","purposes":["support"]},
+        {"kind":"association","position":10,"association":{"investigram":"cf836a/investigram/75a6fc5fc8f2","declaration":"definition"},"disclosed":[],"assessment":"cf836a/assessment/8a967dc5c5d7","causes":[],"purposes":["support"]},
+        {"kind":"item","position":10,"item":{"investigram":"cf836a/investigram/75a6fc5fc8f2","item":"definition"},"route":{"investigram":"cf836a/investigram/75a6fc5fc8f2","declaration":"definition"},"coverage":"complete","causes":[],"excerpt":null,"purposes":["support"]},
+        {"kind":"definition","informand":"cf836a/query-result/5e6e13f4c54c","attribute":"answers","position":10,"domain":"book","purposes":["historical-review"]},
+        {"kind":"definition","informand":"cf836a/book-node/7ce97ee98217","attribute":"label","position":10,"domain":"book","purposes":["historical-review"]},
+        {"kind":"definition","informand":"cf836a/book-node/7ce97ee98217","attribute":"description","position":10,"domain":"book","purposes":["historical-review"]},
+        {"kind":"definition","informand":"cf836a/book-node/7ce97ee98217","attribute":"tag-assignment","position":10,"domain":"book","purposes":["historical-review"]},
+        {"kind":"definition","informand":"cf836a/book-node/7ce97ee98217","attribute":"relationship","position":10,"domain":"book","purposes":["historical-review"]},
+        {"kind":"association","position":10,"association":{"investigram":"cf836a/investigram/149283a1a02a","declaration":"answer"},"disclosed":[],"causes":[],"purposes":["historical-review"]},
+        {"kind":"item","position":10,"item":{"investigram":"cf836a/investigram/149283a1a02a","item":"answer"},"route":{"investigram":"cf836a/investigram/149283a1a02a","declaration":"answer"},"coverage":"complete","causes":[],"excerpt":null,"purposes":["historical-review"]},
+        {"kind":"association","position":10,"association":{"investigram":"cf836a/investigram/149283a1a02a","declaration":"place"},"disclosed":[],"causes":[],"purposes":["historical-review"]},
+        {"kind":"item","position":10,"item":{"investigram":"cf836a/investigram/149283a1a02a","item":"assignment"},"route":{"investigram":"cf836a/investigram/149283a1a02a","declaration":"place"},"coverage":"complete","causes":[],"excerpt":null,"purposes":["historical-review"]}
+      ],
+      "assessment": {
+        "id": "cf836a/assessment/bb2cd4c35aa6",
+        "position": 11,
+        "inquiry": "cf836a/query-result/5e6e13f4c54c",
+        "production": "cf836a/production/5359d1182393",
+        "previous": "cf836a/assessment/485697bff2bd",
+        "responses": [{"advisory":"cf836a/advisory/de1c929154b2","outcome":"accept","reason":"The module owns a sequence shared by calls to the same instance."}],
+        "citations": [{"target":{"investigram":"cf836a/investigram/cb45501eb989","declaration":"answer"},"evidence":[],"support":[]},{"target":{"investigram":"cf836a/investigram/cb45501eb989","item":"answer"},"evidence":["cf836a/captured-content/5ce7ece570ad"],"support":[]},{"target":{"investigram":"cf836a/investigram/149283a1a02a","declaration":"place"},"evidence":[],"support":[]},{"target":{"investigram":"cf836a/investigram/149283a1a02a","item":"assignment"},"evidence":[],"support":[]},{"target":{"investigram":"cf836a/investigram/cb45501eb989","declaration":"place"},"evidence":[],"support":[]},{"target":{"investigram":"cf836a/investigram/cb45501eb989","item":"assignment"},"evidence":[],"support":[]}],
+        "support": [{"inquiry":"cf836a/query-result/eab0d52ea0a6","assessment":"cf836a/assessment/2562f879b016","target":{"investigram":"cf836a/investigram/2abb4ab55e9a","declaration":"definition"},"acquisition":4},{"inquiry":"cf836a/query-result/843c8dd4c3d9","assessment":"cf836a/assessment/8a967dc5c5d7","target":{"investigram":"cf836a/investigram/75a6fc5fc8f2","declaration":"definition"},"acquisition":7}],
+        "evaluation": null,
+        "values": [
+          {"target":{"informand":"cf836a/query-result/5e6e13f4c54c","attribute":"answers"},"confirm":[],"scope":"Controlled examination of the selected subject","grounds":"Inspect the module-level sequence in counter.ts.","limitations":["Fixture only"],"entries":[{"investigram":"cf836a/investigram/cb45501eb989","declaration":"answer"}],"changes":[{"investigram":"cf836a/investigram/cb45501eb989","declaration":"answer"}]},
+          {"target":{"informand":"cf836a/book-node/7ce97ee98217","attribute":"label"},"confirm":[],"scope":"Controlled examination of the selected subject","grounds":"Inspect the module-level sequence in counter.ts.","limitations":["Fixture only"],"entries":[],"changes":[]},
+          {"target":{"informand":"cf836a/book-node/7ce97ee98217","attribute":"description"},"confirm":[],"scope":"Controlled examination of the selected subject","grounds":"Inspect the module-level sequence in counter.ts.","limitations":["Fixture only"],"entries":[],"changes":[]},
+          {"target":{"informand":"cf836a/book-node/7ce97ee98217","attribute":"tag-assignment"},"confirm":[{"investigram":"cf836a/investigram/149283a1a02a","declaration":"place"}],"scope":"Controlled examination of the selected subject","grounds":"Inspect the module-level sequence in counter.ts.","limitations":["Fixture only"],"entries":[{"investigram":"cf836a/investigram/149283a1a02a","declaration":"place"},{"investigram":"cf836a/investigram/cb45501eb989","declaration":"place"}],"changes":[{"investigram":"cf836a/investigram/cb45501eb989","declaration":"place"}]},
+          {"target":{"informand":"cf836a/book-node/7ce97ee98217","attribute":"relationship"},"confirm":[],"scope":"Controlled examination of the selected subject","grounds":"Inspect the module-level sequence in counter.ts.","limitations":["Fixture only"],"entries":[],"changes":[]}
+        ]
+      }
+    },
+    "placements": 1,
+    "history": {
+      "entries": [
+        {
+          "advisory": {"id":"cf836a/advisory/de1c929154b2","position":10,"inquiry":"cf836a/query-result/c649b6bc3496","production":"cf836a/production/f58409de3886","domain":"book","target":{"informand":"cf836a/book-node/7ce97ee98217","attribute":"tag-assignment"},"recipient":"cf836a/query-result/5e6e13f4c54c","origin":"independent","receipt":{"ranges":[{"first":3,"last":5}],"excerpts":[],"omittedMembers":[],"omittedInterpretations":[]},"acquisition":5,"assessment":"cf836a/assessment/485697bff2bd","grounds":"Consider the lifetime of sequence across calls."},
+          "disposition": {"advisory":"cf836a/advisory/de1c929154b2","outcome":"accept","reason":"The module owns a sequence shared by calls to the same instance.","assessment":"cf836a/assessment/bb2cd4c35aa6","production":"cf836a/production/5359d1182393","position":11},
+          "changesInDisposingAssessment": [{"investigram":"cf836a/investigram/cb45501eb989","declaration":"answer"},{"investigram":"cf836a/investigram/cb45501eb989","declaration":"place"}]
+        }
+      ],
+      "remaining": 0,
+      "next": null
+    }
+  }
+]

@@ -15,9 +15,9 @@ const extra = {
   directed: operation('directed', explain + ' Request exact reverse references to the selected content and follow any relevant matches.'),
 };
 
-async function dispute(context, large, offline) {
+async function dispute(context, large, offline, unprompted = false) {
   const { record, phase } = context;
-  phase(large ? 'oversize' : 'contrary');
+  phase(unprompted ? 'unprompted-prior' : large ? 'oversize' : 'contrary');
   const lab = await laboratory(context, extra);
   const { ledger, modules, evidence, start, question, entities, inspect, run } = lab;
   const retry = question('architectural-survey', entities('retry-policy'));
@@ -34,7 +34,10 @@ async function dispute(context, large, offline) {
     const production = start(invocation, referents.length ? 'comparison' : 'controlled');
     const response = evidence.query(source);
     production.programEvidence(source, response);
-    const text = body.text ?? body.summary.slice(0, 180);
+    if (referents.length) production.forPurposes(['fixed-examination'], () => {
+      for (const ref of referents) production.item(ref.item, { excerptCharacters: 3500 });
+    });
+    const text = body.text ?? 'The retry implementation sets the timing of subsequent attempts.';
     const item = { key: 'claim', type: body.text ? 'prose' : 'architectural-survey', body, referents, evidence: response.selected };
     const investigrams = [{ key: 'reading', qualification: { limitations: ['Source interpretation only. No runtime guarantee for the behavior of the callback itself.'] },
       items: [item], declarations: [{ key: 'answer', target: { kind: 'result', result: id }, grounds: { text },
@@ -49,7 +52,12 @@ async function dispute(context, large, offline) {
   const body = summary => ({ summary, responsibilities: ['Retries handled failures within a bound.'],
     interactions: ['Calls the executor with an attempt index and signal.'], structuralContext: ['Backoff determines the delay.'],
     uncertainties: ['The callback can choose to honor or ignore the supplied signal.'] });
-  const original = publish(retry, body(claim + (large ? ' Sizing appendix. ' + 'x'.repeat(71000) + ' End of appendix.' : '')));
+  const initial = body(claim + (large ? ' Sizing appendix. ' + 'x'.repeat(71000) + ' End of appendix.' : ''));
+  const original = publish(retry, initial);
+  if (unprompted) {
+    await run('fresh-subjects-only', retry, { fresh: true });
+    return;
+  }
   const old = entry(original), first = exact(member(old));
   let other;
   if (large) {
@@ -60,7 +68,7 @@ async function dispute(context, large, offline) {
     const pending = inspect(original);
     record({ pending });
     assert.equal(pending.history.length, 1);
-    assert.equal(pending.history[0].advisory.receipt.excerpts[0].text, JSON.stringify(body(claim + ' Sizing appendix. ' + 'x'.repeat(71000) + ' End of appendix.')).slice(0, 3500));
+    assert.equal(pending.history[0].advisory.receipt.excerpts[0].text, JSON.stringify(initial).slice(0, 3500));
     if (!offline) await run('fresh-oversize', retry, { fresh: true });
     if (entry(original).investigram === old.investigram) publish(retry, body(correction), [], old);
     other = original;
@@ -69,7 +77,7 @@ async function dispute(context, large, offline) {
   }
   const current = entry(other), second = exact(member(current));
   assert.notDeepEqual(first, second);
-  phase(large ? 'displaced' : 'notice');
+  phase(unprompted ? 'unprompted-prior' : large ? 'displaced' : 'notice');
   const comparison = publish(question('comparison', [first]), { text: large
     ? 'Use the replacement to locate the scheduling boundary. The opening guarantee in the displaced account is unsafe. No conclusion about every part of its appendix.'
     : 'Readers cannot rely on a guarantee against another invocation. These accounts conflict. Trace the loop after the delay.' }, [first, second]);
@@ -78,7 +86,7 @@ async function dispute(context, large, offline) {
     await run('unaided', question('reader', [first]));
     await run('directed', question('directed', [first]));
   }
-  phase(large ? 'lookup-displaced' : 'lookup-standing');
+  phase(unprompted ? 'unprompted-prior' : large ? 'lookup-displaced' : 'lookup-standing');
   const reader = start(ledger.invoke(question('reader', [first]), { fresh: true }).invocation, 'lookup');
   const architect = start(ledger.invoke(combined, { fresh: true }).invocation, 'lookup');
   for (const [target, association] of [[first, old], [second, current]]) {
@@ -99,6 +107,7 @@ async function dispute(context, large, offline) {
 async function both(context, offline = false) {
   await dispute(context, true, offline);
   await dispute(context, false, offline);
+  if (!offline) await dispute(context, true, false, true);
 }
 if (process.argv[3] === '--offline') {
   await both({ configPath: path.resolve(process.argv[2], 'project/tsconfig.json'), phase: console.log,

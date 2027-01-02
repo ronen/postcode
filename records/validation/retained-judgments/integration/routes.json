@@ -1,0 +1,407 @@
+[
+  {
+    "summary": {"sequence":"application","purpose":"guidance","refused":0,"dispatch":[["unavailable"],["contribution"],["evidence"]],"status":[["registration",0,0,null],["first establishment",0,0,0],["ready",0,0,0]]},
+    "initial": {
+      "id": "34d166/query-result/69ab160e38ed",
+      "history": [],
+      "status": {"status":"settled","local":[],"routes":[]},
+      "assessment": {
+        "id": "34d166/assessment/e0ee42aa7778",
+        "previous": null,
+        "production": "34d166/production/98185cf6717b",
+        "responses": [],
+        "citations": [{"target":{"investigram":"34d166/investigram/9dd90fb11bb8","declaration":"answer"},"evidence":[],"support":[]},{"target":{"investigram":"34d166/investigram/9dd90fb11bb8","item":"item"},"evidence":[],"support":[]},{"target":{"investigram":"34d166/investigram/9dd90fb11bb8","declaration":"view"},"evidence":[],"support":[]}],
+        "values": [{"target":{"informand":"34d166/query-result/69ab160e38ed","attribute":"answers"},"confirm":[],"scope":"Controlled examination of the selected subject","grounds":"Controlled review","limitations":["Fixture only"],"entries":[{"investigram":"34d166/investigram/9dd90fb11bb8","declaration":"answer"}],"changes":[{"investigram":"34d166/investigram/9dd90fb11bb8","declaration":"answer"}]},{"target":{"informand":"34d166/entity/d0a8736b4dcf","attribute":"dynamic-f9ac746ca3aa909ef8c9baf1682d0dd57cb3dab8926604188d0631a40fab4867"},"confirm":[],"scope":"Controlled examination of the selected subject","grounds":"Controlled review","limitations":["Fixture only"],"entries":[{"investigram":"34d166/investigram/9dd90fb11bb8","declaration":"view"}],"changes":[{"investigram":"34d166/investigram/9dd90fb11bb8","declaration":"view"}]}],
+        "support": []
+      },
+      "entries": [{"investigram":"34d166/investigram/9dd90fb11bb8","declaration":"answer"}]
+    },
+    "late": [
+      {"kind":"definition","informand":"34d166/query-result/69ab160e38ed","attribute":"answers","assessment":"34d166/assessment/e0ee42aa7778","position":7,"domain":"book","purposes":["support"]},
+      {"kind":"association","position":7,"association":{"investigram":"34d166/investigram/9dd90fb11bb8","declaration":"answer"},"disclosed":[],"assessment":"34d166/assessment/e0ee42aa7778","causes":[],"purposes":["support"]},
+      {"kind":"item","position":7,"item":{"investigram":"34d166/investigram/9dd90fb11bb8","item":"item"},"route":{"investigram":"34d166/investigram/9dd90fb11bb8","declaration":"answer"},"coverage":"complete","causes":[],"excerpt":null,"purposes":["support"]},
+      {"kind":"definition","informand":"34d166/entity/d0a8736b4dcf","attribute":"dynamic-f9ac746ca3aa909ef8c9baf1682d0dd57cb3dab8926604188d0631a40fab4867","assessment":"34d166/assessment/e0ee42aa7778","position":7,"domain":"book","purposes":["support"]},
+      {"kind":"association","position":7,"association":{"investigram":"34d166/investigram/9dd90fb11bb8","declaration":"view"},"disclosed":[],"assessment":"34d166/assessment/e0ee42aa7778","causes":[],"purposes":["support"]},
+      {"kind":"item","position":7,"item":{"investigram":"34d166/investigram/9dd90fb11bb8","item":"item"},"route":{"investigram":"34d166/investigram/9dd90fb11bb8","declaration":"view"},"coverage":"complete","causes":[],"excerpt":null,"purposes":["support"]}
+    ],
+    "snapshots": [{"label":"registration","position":5,"prior":{"status":"settled","local":[],"routes":[]}},{"label":"first establishment","position":6,"prior":{"status":"settled","local":[],"routes":[]},"child":{"status":"settled","local":[],"routes":[]}},{"label":"ready","position":7,"prior":{"status":"settled","local":[],"routes":[]},"child":{"status":"settled","local":[],"routes":[]}}],
+    "resumption": {
+      "id": "34d166/production/25dd01d94337",
+      "invocation": "34d166/invocation/3838626b1bab",
+      "outcome": {"kind":"accepted"},
+      "deliveries": [
+        {"kind":"definition","informand":"34d166/query-result/83ef10b1e519","attribute":"answers","position":4,"domain":"book","purposes":["historical-review"]},
+        {"kind":"definition","informand":"34d166/entity/d0a8736b4dcf","attribute":"dynamic-f9ac746ca3aa909ef8c9baf1682d0dd57cb3dab8926604188d0631a40fab4867","assessment":"34d166/assessment/e0ee42aa7778","position":4,"domain":"book","purposes":["support"]},
+        {"kind":"association","position":4,"association":{"investigram":"34d166/investigram/9dd90fb11bb8","declaration":"view"},"disclosed":[],"assessment":"34d166/assessment/e0ee42aa7778","causes":[],"purposes":["support"]},
+        {"kind":"item","position":4,"item":{"investigram":"34d166/investigram/9dd90fb11bb8","item":"item"},"route":{"investigram":"34d166/investigram/9dd90fb11bb8","declaration":"view"},"coverage":"complete","causes":[],"excerpt":null,"purposes":["support"]},
+        {"kind":"program-evidence","position":6,"query":{"kind":"modules"},"purposes":["support"],"count":51}
+      ]
+    }
+  },
+  {
+    "breaker": [
+      {"id":"34d166/query-result/7a59a5cb3ecc","history":[],"status":{"status":"unsettled","local":[{"kind":"inventory-changed","acquisition":0,"change":{"investigram":"34d166/investigram/9f53d6dc4ac1","declaration":"view"}}],"routes":[{"origin":"34d166/query-result/7a59a5cb3ecc","path":["34d166/query-result/7a59a5cb3ecc"]}]},"assessment":{"id":"34d166/assessment/518e17601379","previous":null,"production":"34d166/production/0516c28cfeb7","responses":[],"citations":[],"values":[{"target":{"informand":"34d166/query-result/7a59a5cb3ecc","attribute":"answers"},"confirm":[],"scope":"Controlled examination of the selected subject","grounds":"Controlled review","limitations":["Fixture only"],"entries":[],"changes":[]}],"support":[]},"entries":[]},
+      {
+        "id": "34d166/query-result/eb232f52f44c",
+        "history": [],
+        "status": {"status":"settled","local":[],"routes":[]},
+        "assessment": {
+          "id": "34d166/assessment/e12fdd9e94c0",
+          "previous": null,
+          "production": "34d166/production/1c88ca498472",
+          "responses": [],
+          "citations": [{"target":{"investigram":"34d166/investigram/9f53d6dc4ac1","declaration":"answer"},"evidence":[],"support":[]},{"target":{"investigram":"34d166/investigram/9f53d6dc4ac1","item":"item"},"evidence":[],"support":[]},{"target":{"investigram":"34d166/investigram/9f53d6dc4ac1","declaration":"view"},"evidence":[],"support":[]}],
+          "values": [{"target":{"informand":"34d166/query-result/eb232f52f44c","attribute":"answers"},"confirm":[],"scope":"Controlled examination of the selected subject","grounds":"Controlled review","limitations":["Fixture only"],"entries":[{"investigram":"34d166/investigram/9f53d6dc4ac1","declaration":"answer"}],"changes":[{"investigram":"34d166/investigram/9f53d6dc4ac1","declaration":"answer"}]},{"target":{"informand":"34d166/entity/d0a8736b4dcf","attribute":"dynamic-35c6feea047e01f1a04987f53c4a29b8bfbc42ee7b6b5de428769875d53d5495"},"confirm":[],"scope":"Controlled examination of the selected subject","grounds":"Controlled review","limitations":["Fixture only"],"entries":[{"investigram":"34d166/investigram/9f53d6dc4ac1","declaration":"view"}],"changes":[{"investigram":"34d166/investigram/9f53d6dc4ac1","declaration":"view"}]}],
+          "support": []
+        },
+        "entries": [{"investigram":"34d166/investigram/9f53d6dc4ac1","declaration":"answer"}]
+      },
+      {
+        "id": "34d166/query-result/69ab160e38ed",
+        "history": [],
+        "status": {"status":"settled","local":[],"routes":[]},
+        "assessment": {
+          "id": "34d166/assessment/e0ee42aa7778",
+          "previous": null,
+          "production": "34d166/production/98185cf6717b",
+          "responses": [],
+          "citations": [{"target":{"investigram":"34d166/investigram/9dd90fb11bb8","declaration":"answer"},"evidence":[],"support":[]},{"target":{"investigram":"34d166/investigram/9dd90fb11bb8","item":"item"},"evidence":[],"support":[]},{"target":{"investigram":"34d166/investigram/9dd90fb11bb8","declaration":"view"},"evidence":[],"support":[]}],
+          "values": [{"target":{"informand":"34d166/query-result/69ab160e38ed","attribute":"answers"},"confirm":[],"scope":"Controlled examination of the selected subject","grounds":"Controlled review","limitations":["Fixture only"],"entries":[{"investigram":"34d166/investigram/9dd90fb11bb8","declaration":"answer"}],"changes":[{"investigram":"34d166/investigram/9dd90fb11bb8","declaration":"answer"}]},{"target":{"informand":"34d166/entity/d0a8736b4dcf","attribute":"dynamic-f9ac746ca3aa909ef8c9baf1682d0dd57cb3dab8926604188d0631a40fab4867"},"confirm":[],"scope":"Controlled examination of the selected subject","grounds":"Controlled review","limitations":["Fixture only"],"entries":[{"investigram":"34d166/investigram/9dd90fb11bb8","declaration":"view"}],"changes":[{"investigram":"34d166/investigram/9dd90fb11bb8","declaration":"view"}]}],
+          "support": []
+        },
+        "entries": [{"investigram":"34d166/investigram/9dd90fb11bb8","declaration":"answer"}]
+      },
+      {
+        "id": "34d166/query-result/95f0fb1d8875",
+        "history": [],
+        "status": {"status":"settled","local":[],"routes":[]},
+        "assessment": {
+          "id": "34d166/assessment/49cb9d15405f",
+          "previous": null,
+          "production": "34d166/production/6fddcc9df44f",
+          "responses": [],
+          "citations": [{"target":{"investigram":"34d166/investigram/f921b1f3fc47","declaration":"answer"},"evidence":[],"support":[]},{"target":{"investigram":"34d166/investigram/f921b1f3fc47","item":"item"},"evidence":[],"support":[]},{"target":{"investigram":"34d166/investigram/f921b1f3fc47","declaration":"view"},"evidence":[],"support":[]}],
+          "values": [{"target":{"informand":"34d166/query-result/95f0fb1d8875","attribute":"answers"},"confirm":[],"scope":"Controlled examination of the selected subject","grounds":"Controlled review","limitations":["Fixture only"],"entries":[{"investigram":"34d166/investigram/f921b1f3fc47","declaration":"answer"}],"changes":[{"investigram":"34d166/investigram/f921b1f3fc47","declaration":"answer"}]},{"target":{"informand":"34d166/entity/263e745c2697","attribute":"dynamic-8783f6594007df330138cb66dc720a474ae36f86babf45958d6b4f6a45ddab90"},"confirm":[],"scope":"Controlled examination of the selected subject","grounds":"Controlled review","limitations":["Fixture only"],"entries":[{"investigram":"34d166/investigram/f921b1f3fc47","declaration":"view"}],"changes":[{"investigram":"34d166/investigram/f921b1f3fc47","declaration":"view"}]}],
+          "support": [{"inquiry":"34d166/query-result/69ab160e38ed","assessment":"34d166/assessment/e0ee42aa7778","target":{"investigram":"34d166/investigram/9dd90fb11bb8","declaration":"answer"},"acquisition":2}]
+        },
+        "entries": [{"investigram":"34d166/investigram/f921b1f3fc47","declaration":"answer"}]
+      }
+    ]
+  },
+  {
+    "summary": {"sequence":"application","purpose":"support","refused":2,"dispatch":[["unavailable"],["contribution"]],"status":[["registration",0,0,null],["first establishment",1,1,1],["ready",0,0,0]]},
+    "initial": {
+      "id": "62e17b/query-result/69ab160e38ed",
+      "history": [],
+      "status": {"status":"settled","local":[],"routes":[]},
+      "assessment": {
+        "id": "62e17b/assessment/f11d612fcd24",
+        "previous": null,
+        "production": "62e17b/production/484e2c6b9778",
+        "responses": [],
+        "citations": [{"target":{"investigram":"62e17b/investigram/a14233a43218","declaration":"answer"},"evidence":[],"support":[]},{"target":{"investigram":"62e17b/investigram/a14233a43218","item":"item"},"evidence":[],"support":[]},{"target":{"investigram":"62e17b/investigram/a14233a43218","declaration":"view"},"evidence":[],"support":[]}],
+        "values": [{"target":{"informand":"62e17b/query-result/69ab160e38ed","attribute":"answers"},"confirm":[],"scope":"Controlled examination of the selected subject","grounds":"Controlled review","limitations":["Fixture only"],"entries":[{"investigram":"62e17b/investigram/a14233a43218","declaration":"answer"}],"changes":[{"investigram":"62e17b/investigram/a14233a43218","declaration":"answer"}]},{"target":{"informand":"62e17b/entity/d0a8736b4dcf","attribute":"dynamic-90ad67d09b7c4f0b27bb0218de9bfdac4792610969454ab625a0b3c554e02fe9"},"confirm":[],"scope":"Controlled examination of the selected subject","grounds":"Controlled review","limitations":["Fixture only"],"entries":[{"investigram":"62e17b/investigram/a14233a43218","declaration":"view"}],"changes":[{"investigram":"62e17b/investigram/a14233a43218","declaration":"view"}]}],
+        "support": []
+      },
+      "entries": [{"investigram":"62e17b/investigram/a14233a43218","declaration":"answer"}]
+    },
+    "late": [
+      {"kind":"definition","informand":"62e17b/query-result/69ab160e38ed","attribute":"answers","assessment":"62e17b/assessment/2c0c25ce72f5","position":7,"domain":"book","purposes":["support"]},
+      {"kind":"association","position":7,"association":{"investigram":"62e17b/investigram/a14233a43218","declaration":"answer"},"disclosed":[],"assessment":"62e17b/assessment/2c0c25ce72f5","causes":[{"informand":"62e17b/entity/263e745c2697","attribute":"dynamic-01d91154875ebb4f65b589ffce1b31f83954f1f1cd411db6ad6721d2ed371237"}],"purposes":["support"]},
+      {"kind":"item","position":7,"item":{"investigram":"62e17b/investigram/a14233a43218","item":"item"},"route":{"investigram":"62e17b/investigram/a14233a43218","declaration":"answer"},"coverage":"complete","causes":[],"excerpt":null,"purposes":["support"]},
+      {"kind":"definition","informand":"62e17b/entity/d0a8736b4dcf","attribute":"dynamic-90ad67d09b7c4f0b27bb0218de9bfdac4792610969454ab625a0b3c554e02fe9","assessment":"62e17b/assessment/2c0c25ce72f5","position":7,"domain":"book","purposes":["support"]},
+      {"kind":"association","position":7,"association":{"investigram":"62e17b/investigram/a14233a43218","declaration":"view"},"disclosed":[],"assessment":"62e17b/assessment/2c0c25ce72f5","causes":[{"informand":"62e17b/entity/263e745c2697","attribute":"dynamic-01d91154875ebb4f65b589ffce1b31f83954f1f1cd411db6ad6721d2ed371237"}],"purposes":["support"]},
+      {"kind":"item","position":7,"item":{"investigram":"62e17b/investigram/a14233a43218","item":"item"},"route":{"investigram":"62e17b/investigram/a14233a43218","declaration":"view"},"coverage":"complete","causes":[],"excerpt":null,"purposes":["support"]}
+    ],
+    "snapshots": [{"label":"registration","position":5,"prior":{"status":"settled","local":[],"routes":[]}},{"label":"first establishment","position":6,"prior":{"status":"unsettled","local":[{"kind":"inventory-changed","acquisition":0,"change":{"informand":"62e17b/entity/263e745c2697","attribute":"dynamic-01d91154875ebb4f65b589ffce1b31f83954f1f1cd411db6ad6721d2ed371237"}}],"routes":[{"origin":"62e17b/query-result/69ab160e38ed","path":["62e17b/query-result/69ab160e38ed"]}]},"child":{"status":"unsettled","local":[],"routes":[{"origin":"62e17b/query-result/69ab160e38ed","path":["62e17b/query-result/95f0fb1d8875","62e17b/query-result/69ab160e38ed"]}]}},{"label":"ready","position":7,"prior":{"status":"settled","local":[],"routes":[]},"child":{"status":"settled","local":[],"routes":[]}}],
+    "resumption": {
+      "id": "62e17b/production/ff6eb27d7bda",
+      "invocation": "62e17b/invocation/3838626b1bab",
+      "outcome": {"kind":"no-contribution","reason":"requires-reassessment-of-support","failure":{"inquiry":"62e17b/query-result/69ab160e38ed","assessment":"62e17b/assessment/f11d612fcd24","target":{"investigram":"62e17b/investigram/a14233a43218","declaration":"view"},"acquisition":3,"kind":"requires-reassessment-of-support","reason":"automatic-settlement-not-implemented"}},
+      "deliveries": [{"kind":"definition","informand":"62e17b/query-result/83ef10b1e519","attribute":"answers","position":4,"domain":"book","purposes":["historical-review"]},{"kind":"definition","informand":"62e17b/entity/d0a8736b4dcf","attribute":"dynamic-90ad67d09b7c4f0b27bb0218de9bfdac4792610969454ab625a0b3c554e02fe9","assessment":"62e17b/assessment/f11d612fcd24","position":4,"domain":"book","purposes":["support"]},{"kind":"association","position":4,"association":{"investigram":"62e17b/investigram/a14233a43218","declaration":"view"},"disclosed":[],"assessment":"62e17b/assessment/f11d612fcd24","causes":[],"purposes":["support"]},{"kind":"item","position":4,"item":{"investigram":"62e17b/investigram/a14233a43218","item":"item"},"route":{"investigram":"62e17b/investigram/a14233a43218","declaration":"view"},"coverage":"complete","causes":[],"excerpt":null,"purposes":["support"]}]
+    }
+  },
+  {
+    "breaker": [
+      {"id":"62e17b/query-result/eb232f52f44c","history":[],"status":{"status":"unsettled","local":[{"kind":"inventory-changed","acquisition":0,"change":{"investigram":"62e17b/investigram/b9139a6d83d1","declaration":"view"}}],"routes":[{"origin":"62e17b/query-result/eb232f52f44c","path":["62e17b/query-result/eb232f52f44c"]}]},"assessment":{"id":"62e17b/assessment/c375136b4d24","previous":null,"production":"62e17b/production/9ab7d2450f07","responses":[],"citations":[],"values":[{"target":{"informand":"62e17b/query-result/eb232f52f44c","attribute":"answers"},"confirm":[],"scope":"Controlled examination of the selected subject","grounds":"Controlled review","limitations":["Fixture only"],"entries":[],"changes":[]}],"support":[]},"entries":[]},
+      {
+        "id": "62e17b/query-result/2903509a65f3",
+        "history": [],
+        "status": {"status":"settled","local":[],"routes":[]},
+        "assessment": {
+          "id": "62e17b/assessment/ef4c6a685fc4",
+          "previous": null,
+          "production": "62e17b/production/3e7de936827c",
+          "responses": [],
+          "citations": [{"target":{"investigram":"62e17b/investigram/b9139a6d83d1","declaration":"answer"},"evidence":[],"support":[]},{"target":{"investigram":"62e17b/investigram/b9139a6d83d1","item":"item"},"evidence":[],"support":[]},{"target":{"investigram":"62e17b/investigram/b9139a6d83d1","declaration":"view"},"evidence":[],"support":[]}],
+          "values": [{"target":{"informand":"62e17b/query-result/2903509a65f3","attribute":"answers"},"confirm":[],"scope":"Controlled examination of the selected subject","grounds":"Controlled review","limitations":["Fixture only"],"entries":[{"investigram":"62e17b/investigram/b9139a6d83d1","declaration":"answer"}],"changes":[{"investigram":"62e17b/investigram/b9139a6d83d1","declaration":"answer"}]},{"target":{"informand":"62e17b/entity/d0a8736b4dcf","attribute":"dynamic-4ff77b7757b696fbaec52e375a705a4d88c3caed5fa183460433dcca71bee088"},"confirm":[],"scope":"Controlled examination of the selected subject","grounds":"Controlled review","limitations":["Fixture only"],"entries":[{"investigram":"62e17b/investigram/b9139a6d83d1","declaration":"view"}],"changes":[{"investigram":"62e17b/investigram/b9139a6d83d1","declaration":"view"}]}],
+          "support": []
+        },
+        "entries": [{"investigram":"62e17b/investigram/b9139a6d83d1","declaration":"answer"}]
+      },
+      {
+        "id": "62e17b/query-result/69ab160e38ed",
+        "history": [],
+        "status": {"status":"settled","local":[],"routes":[]},
+        "assessment": {
+          "id": "62e17b/assessment/2c0c25ce72f5",
+          "previous": "62e17b/assessment/f11d612fcd24",
+          "production": "62e17b/production/d68dcca05017",
+          "responses": [],
+          "citations": [{"target":{"investigram":"62e17b/investigram/a14233a43218","declaration":"answer"},"evidence":[],"support":[]},{"target":{"investigram":"62e17b/investigram/a14233a43218","item":"item"},"evidence":[],"support":[]},{"target":{"investigram":"62e17b/investigram/a14233a43218","declaration":"view"},"evidence":[],"support":[]}],
+          "values": [{"target":{"informand":"62e17b/query-result/69ab160e38ed","attribute":"answers"},"confirm":[{"investigram":"62e17b/investigram/a14233a43218","declaration":"answer"}],"scope":"Controlled examination of the selected subject","grounds":"Controlled review","limitations":["Fixture only"],"entries":[{"investigram":"62e17b/investigram/a14233a43218","declaration":"answer"}],"changes":[]},{"target":{"informand":"62e17b/entity/d0a8736b4dcf","attribute":"dynamic-90ad67d09b7c4f0b27bb0218de9bfdac4792610969454ab625a0b3c554e02fe9"},"confirm":[{"investigram":"62e17b/investigram/a14233a43218","declaration":"view"}],"scope":"Controlled examination of the selected subject","grounds":"Controlled review","limitations":["Fixture only"],"entries":[{"investigram":"62e17b/investigram/a14233a43218","declaration":"view"}],"changes":[]}],
+          "support": []
+        },
+        "entries": [{"investigram":"62e17b/investigram/a14233a43218","declaration":"answer"}]
+      },
+      {
+        "id": "62e17b/query-result/95f0fb1d8875",
+        "history": [],
+        "status": {"status":"settled","local":[],"routes":[]},
+        "assessment": {
+          "id": "62e17b/assessment/5ffacfa7cef7",
+          "previous": null,
+          "production": "62e17b/production/62f215e528e8",
+          "responses": [],
+          "citations": [{"target":{"investigram":"62e17b/investigram/dd753b281332","declaration":"answer"},"evidence":[],"support":[]},{"target":{"investigram":"62e17b/investigram/dd753b281332","item":"item"},"evidence":[],"support":[]},{"target":{"investigram":"62e17b/investigram/dd753b281332","declaration":"view"},"evidence":[],"support":[]}],
+          "values": [{"target":{"informand":"62e17b/query-result/95f0fb1d8875","attribute":"answers"},"confirm":[],"scope":"Controlled examination of the selected subject","grounds":"Controlled review","limitations":["Fixture only"],"entries":[{"investigram":"62e17b/investigram/dd753b281332","declaration":"answer"}],"changes":[{"investigram":"62e17b/investigram/dd753b281332","declaration":"answer"}]},{"target":{"informand":"62e17b/entity/263e745c2697","attribute":"dynamic-01d91154875ebb4f65b589ffce1b31f83954f1f1cd411db6ad6721d2ed371237"},"confirm":[],"scope":"Controlled examination of the selected subject","grounds":"Controlled review","limitations":["Fixture only"],"entries":[{"investigram":"62e17b/investigram/dd753b281332","declaration":"view"}],"changes":[{"investigram":"62e17b/investigram/dd753b281332","declaration":"view"}]}],
+          "support": [{"inquiry":"62e17b/query-result/69ab160e38ed","assessment":"62e17b/assessment/f11d612fcd24","target":{"investigram":"62e17b/investigram/a14233a43218","declaration":"answer"},"acquisition":2}]
+        },
+        "entries": [{"investigram":"62e17b/investigram/dd753b281332","declaration":"answer"}]
+      }
+    ]
+  },
+  {
+    "summary": {"sequence":"controls","purpose":"guidance","refused":0,"dispatch":[["unavailable"],["contribution"],["evidence"]],"status":[["registration",0,0,null],["first establishment",0,0,0],["registration bulkhead-policy",0,0,0],["establishment bulkhead-policy",0,0,0],["registration timeout-policy",0,0,0],["establishment timeout-policy",0,0,0],["ready",0,0,0]]},
+    "initial": {
+      "id": "404909/query-result/69ab160e38ed",
+      "history": [],
+      "status": {"status":"settled","local":[],"routes":[]},
+      "assessment": {
+        "id": "404909/assessment/0afcd8236679",
+        "previous": null,
+        "production": "404909/production/0d31e092893e",
+        "responses": [],
+        "citations": [{"target":{"investigram":"404909/investigram/5438c4e88ff5","declaration":"answer"},"evidence":[],"support":[]},{"target":{"investigram":"404909/investigram/5438c4e88ff5","item":"item"},"evidence":[],"support":[]},{"target":{"investigram":"404909/investigram/5438c4e88ff5","declaration":"view"},"evidence":[],"support":[]}],
+        "values": [{"target":{"informand":"404909/query-result/69ab160e38ed","attribute":"answers"},"confirm":[],"scope":"Controlled examination of the selected subject","grounds":"Controlled review","limitations":["Fixture only"],"entries":[{"investigram":"404909/investigram/5438c4e88ff5","declaration":"answer"}],"changes":[{"investigram":"404909/investigram/5438c4e88ff5","declaration":"answer"}]},{"target":{"informand":"404909/entity/d0a8736b4dcf","attribute":"dynamic-aff9b83e2e775ba0b45a17fde944d8dfd60abbdbb6873ce799034622fe69447b"},"confirm":[],"scope":"Controlled examination of the selected subject","grounds":"Controlled review","limitations":["Fixture only"],"entries":[{"investigram":"404909/investigram/5438c4e88ff5","declaration":"view"}],"changes":[{"investigram":"404909/investigram/5438c4e88ff5","declaration":"view"}]}],
+        "support": []
+      },
+      "entries": [{"investigram":"404909/investigram/5438c4e88ff5","declaration":"answer"}]
+    },
+    "late": [{"kind":"definition","informand":"404909/query-result/69ab160e38ed","attribute":"answers","assessment":"404909/assessment/0afcd8236679","position":12,"domain":"architecture","purposes":["support"]},{"kind":"association","position":12,"association":{"investigram":"404909/investigram/5438c4e88ff5","declaration":"answer"},"disclosed":[],"assessment":"404909/assessment/0afcd8236679","causes":[],"purposes":["support"]},{"kind":"item","position":12,"item":{"investigram":"404909/investigram/5438c4e88ff5","item":"item"},"route":{"investigram":"404909/investigram/5438c4e88ff5","declaration":"answer"},"coverage":"complete","causes":[],"excerpt":null,"purposes":["support"]}],
+    "snapshots": [
+      {"label":"registration","position":5,"prior":{"status":"settled","local":[],"routes":[]}},
+      {"label":"first establishment","position":6,"prior":{"status":"settled","local":[],"routes":[]},"child":{"status":"settled","local":[],"routes":[]}},
+      {"label":"registration bulkhead-policy","position":8,"prior":{"status":"settled","local":[],"routes":[]},"child":{"status":"settled","local":[],"routes":[]}},
+      {"label":"establishment bulkhead-policy","position":9,"prior":{"status":"settled","local":[],"routes":[]},"child":{"status":"settled","local":[],"routes":[]}},
+      {"label":"registration timeout-policy","position":10,"prior":{"status":"settled","local":[],"routes":[]},"child":{"status":"settled","local":[],"routes":[]}},
+      {"label":"establishment timeout-policy","position":11,"prior":{"status":"settled","local":[],"routes":[]},"child":{"status":"settled","local":[],"routes":[]}},
+      {"label":"ready","position":12,"prior":{"status":"settled","local":[],"routes":[]},"child":{"status":"settled","local":[],"routes":[]}}
+    ],
+    "resumption": {
+      "id": "404909/production/4792c95107cc",
+      "invocation": "404909/invocation/3838626b1bab",
+      "outcome": {"kind":"accepted"},
+      "deliveries": [
+        {"kind":"definition","informand":"404909/query-result/83ef10b1e519","attribute":"answers","position":4,"domain":"book","purposes":["historical-review"]},
+        {"kind":"definition","informand":"404909/query-result/69ab160e38ed","attribute":"answers","assessment":"404909/assessment/0afcd8236679","position":4,"domain":"book","purposes":["support"]},
+        {"kind":"association","position":4,"association":{"investigram":"404909/investigram/5438c4e88ff5","declaration":"answer"},"disclosed":[],"assessment":"404909/assessment/0afcd8236679","causes":[],"purposes":["support"]},
+        {"kind":"item","position":4,"item":{"investigram":"404909/investigram/5438c4e88ff5","item":"item"},"route":{"investigram":"404909/investigram/5438c4e88ff5","declaration":"answer"},"coverage":"complete","causes":[],"excerpt":null,"purposes":["support"]},
+        {"kind":"program-evidence","position":6,"query":{"kind":"modules"},"purposes":["support"],"count":51}
+      ]
+    }
+  },
+  {
+    "updates": [
+      {
+        "replaces": [0,1,2],
+        "acquisition": 8,
+        "context": [
+          {
+            "address": {"investigram":"404909/investigram/db87d442ba10","declaration":"answer"},
+            "declaration": {"key":"answer","domain":"architecture","acceptanceContract":null,"operation":"add","target":{"kind":"result","result":"404909/query-result/24a255d2239f"},"members":[{"kind":"item","item":{"investigram":"404909/investigram/db87d442ba10","item":"item"}}],"grounds":{"text":"Controlled enquiry","evidence":[],"support":[]},"qualification":null},
+            "assessment": {"id":"404909/assessment/a030d1ad8745","scope":"Controlled examination of the selected subject","grounds":"Controlled review","limitations":["Fixture only"],"citations":[{"target":{"investigram":"404909/investigram/db87d442ba10","declaration":"answer"},"evidence":[],"support":[]},{"target":{"investigram":"404909/investigram/db87d442ba10","item":"item"},"evidence":[],"support":[]}]},
+            "maintainer": "404909/query-result/24a255d2239f",
+            "question": {"invocation":"404909/invocation/71e5b7e03c29","result":"404909/query-result/24a255d2239f","request":{"operation":"architectural-survey","subjects":[{"role":null,"subject":{"kind":"entity","entity":"404909/entity/263e745c2697"}},{"role":null,"subject":{"kind":"entity","entity":"404909/entity/88067de902ac"}}],"parameters":{},"context":[],"resultContract":"postcode/architectural-survey-answer@1"},"fresh":true,"audience":"agent-facing","domain":"architecture"},
+            "owner": {
+              "investigram": "404909/investigram/db87d442ba10",
+              "production": "404909/production/218b1acac31e",
+              "referents": [],
+              "producer": {"mechanism":"agentic","agent":{"provider":"postcode-test","model":"route","configuration":{},"origin":"scripted"},"method":"trial/route@1"},
+              "origin": {"invocation":"404909/invocation/71e5b7e03c29","result":"404909/query-result/24a255d2239f","request":{"operation":"architectural-survey","subjects":[{"role":null,"subject":{"kind":"entity","entity":"404909/entity/263e745c2697"}},{"role":null,"subject":{"kind":"entity","entity":"404909/entity/88067de902ac"}}],"parameters":{},"context":[],"resultContract":"postcode/architectural-survey-answer@1"},"fresh":true,"audience":"agent-facing","domain":"architecture"},
+              "qualification": {"status":"interpretation","method":"trial/route@1","scope":null,"guarantee":null,"limitations":["Controlled routing only"],"contexts":[]},
+              "causes": [],
+              "reportedInability": null,
+              "withheld": []
+            },
+            "status": {"address":{"investigram":"404909/investigram/db87d442ba10","declaration":"answer"},"method":"postcode/contribution-status@10","position":15,"standing":{"state":"displaced","displacedBy":[{"investigram":"404909/investigram/fd1e30b97d55","declaration":"answer"}]},"membership":[],"producing":[]},
+            "displacements": [
+              {
+                "change": {"investigram":"404909/investigram/fd1e30b97d55","declaration":"answer"},
+                "declaration": {"key":"answer","domain":"architecture","acceptanceContract":null,"operation":"supersede","target":{"kind":"result","result":"404909/query-result/24a255d2239f"},"members":[{"kind":"item","item":{"investigram":"404909/investigram/fd1e30b97d55","item":"item"}}],"displaces":[{"investigram":"404909/investigram/db87d442ba10","declaration":"answer"}],"grounds":{"text":"Controlled enquiry","evidence":[],"support":[]},"qualification":null},
+                "owner": {
+                  "investigram": "404909/investigram/fd1e30b97d55",
+                  "production": "404909/production/c0424769da1b",
+                  "referents": [],
+                  "producer": {"mechanism":"agentic","agent":{"provider":"postcode-test","model":"route","configuration":{},"origin":"scripted"},"method":"trial/route@1"},
+                  "origin": {"invocation":"404909/invocation/6249733f7e0d","result":"404909/query-result/24a255d2239f","request":{"operation":"architectural-survey","subjects":[{"role":null,"subject":{"kind":"entity","entity":"404909/entity/263e745c2697"}},{"role":null,"subject":{"kind":"entity","entity":"404909/entity/88067de902ac"}}],"parameters":{},"context":[],"resultContract":"postcode/architectural-survey-answer@1"},"fresh":true,"audience":"agent-facing","domain":"architecture"},
+                  "qualification": {"status":"interpretation","method":"trial/route@1","scope":null,"guarantee":null,"limitations":["Controlled routing only"],"contexts":[]},
+                  "causes": [],
+                  "reportedInability": null,
+                  "withheld": []
+                },
+                "establishes": {"investigram":"404909/investigram/fd1e30b97d55","declaration":"answer"},
+                "standing": {"state":"standing","displacedBy":[]}
+              }
+            ],
+            "content": [],
+            "withheld": [],
+            "undeliveredMembers": []
+          }
+        ],
+        "value": {
+          "attribute": {"key":"answers","type":"concern","label":"Answers","meaning":"Exact selections answering this inquiry","data":{"kind":"answer","contract":"postcode/architectural-survey-answer@1","requirement":"required"},"informand":"404909/query-result/24a255d2239f","position":13,"production":null,"domain":"architecture","origin":{"kind":"predefined","contract":"postcode/maintained-contributions@9","policy":null},"maintainer":"404909/query-result/24a255d2239f"},
+          "assessment": "404909/assessment/ee63b4bdb147",
+          "value": {"target":{"informand":"404909/query-result/24a255d2239f","attribute":"answers"},"confirm":[],"scope":"Controlled examination of the selected subject","grounds":"Controlled review","limitations":["Fixture only"],"entries":[{"investigram":"404909/investigram/fd1e30b97d55","declaration":"answer"}],"changes":[{"investigram":"404909/investigram/fd1e30b97d55","declaration":"answer"}]},
+          "entries": [
+            {
+              "address": {"investigram":"404909/investigram/fd1e30b97d55","declaration":"answer"},
+              "declaration": {"key":"answer","domain":"architecture","acceptanceContract":null,"operation":"supersede","target":{"kind":"result","result":"404909/query-result/24a255d2239f"},"members":[{"kind":"item","item":{"investigram":"404909/investigram/fd1e30b97d55","item":"item"}}],"displaces":[{"investigram":"404909/investigram/db87d442ba10","declaration":"answer"}],"grounds":{"text":"Controlled enquiry","evidence":[],"support":[]},"qualification":null},
+              "assessment": {"id":"404909/assessment/ee63b4bdb147","scope":"Controlled examination of the selected subject","grounds":"Controlled review","limitations":["Fixture only"],"citations":[{"target":{"investigram":"404909/investigram/fd1e30b97d55","declaration":"answer"},"evidence":[],"support":[]},{"target":{"investigram":"404909/investigram/fd1e30b97d55","item":"item"},"evidence":[],"support":[]}]},
+              "maintainer": "404909/query-result/24a255d2239f",
+              "question": {"invocation":"404909/invocation/71e5b7e03c29","result":"404909/query-result/24a255d2239f","request":{"operation":"architectural-survey","subjects":[{"role":null,"subject":{"kind":"entity","entity":"404909/entity/263e745c2697"}},{"role":null,"subject":{"kind":"entity","entity":"404909/entity/88067de902ac"}}],"parameters":{},"context":[],"resultContract":"postcode/architectural-survey-answer@1"},"fresh":true,"audience":"agent-facing","domain":"architecture"},
+              "owner": {
+                "investigram": "404909/investigram/fd1e30b97d55",
+                "production": "404909/production/c0424769da1b",
+                "referents": [],
+                "producer": {"mechanism":"agentic","agent":{"provider":"postcode-test","model":"route","configuration":{},"origin":"scripted"},"method":"trial/route@1"},
+                "origin": {"invocation":"404909/invocation/6249733f7e0d","result":"404909/query-result/24a255d2239f","request":{"operation":"architectural-survey","subjects":[{"role":null,"subject":{"kind":"entity","entity":"404909/entity/263e745c2697"}},{"role":null,"subject":{"kind":"entity","entity":"404909/entity/88067de902ac"}}],"parameters":{},"context":[],"resultContract":"postcode/architectural-survey-answer@1"},"fresh":true,"audience":"agent-facing","domain":"architecture"},
+                "qualification": {"status":"interpretation","method":"trial/route@1","scope":null,"guarantee":null,"limitations":["Controlled routing only"],"contexts":[]},
+                "causes": [],
+                "reportedInability": null,
+                "withheld": []
+              },
+              "status": {"address":{"investigram":"404909/investigram/fd1e30b97d55","declaration":"answer"},"method":"postcode/contribution-status@10","position":15,"standing":{"state":"standing","displacedBy":[]},"membership":[],"producing":[]},
+              "displacements": [],
+              "content": [
+                {
+                  "purposes": ["support"],
+                  "domain": "architecture",
+                  "address": {"investigram":"404909/investigram/fd1e30b97d55","item":"item"},
+                  "owner": {
+                    "investigram": "404909/investigram/fd1e30b97d55",
+                    "production": "404909/production/c0424769da1b",
+                    "referents": [],
+                    "producer": {"mechanism":"agentic","agent":{"provider":"postcode-test","model":"route","configuration":{},"origin":"scripted"},"method":"trial/route@1"},
+                    "origin": {"invocation":"404909/invocation/6249733f7e0d","result":"404909/query-result/24a255d2239f","request":{"operation":"architectural-survey","subjects":[{"role":null,"subject":{"kind":"entity","entity":"404909/entity/263e745c2697"}},{"role":null,"subject":{"kind":"entity","entity":"404909/entity/88067de902ac"}}],"parameters":{},"context":[],"resultContract":"postcode/architectural-survey-answer@1"},"fresh":true,"audience":"agent-facing","domain":"architecture"},
+                    "qualification": {"status":"interpretation","method":"trial/route@1","scope":null,"guarantee":null,"limitations":["Controlled routing only"],"contexts":[]},
+                    "causes": [],
+                    "reportedInability": null,
+                    "withheld": []
+                  },
+                  "route": {"investigram":"404909/investigram/fd1e30b97d55","declaration":"answer"},
+                  "coverage": "complete",
+                  "type": "architectural-survey",
+                  "qualification": null,
+                  "withheld": [],
+                  "referents": [],
+                  "evidence": [],
+                  "support": [],
+                  "dependencies": [],
+                  "associationDependencies": [],
+                  "dependencyDisplacements": [],
+                  "item": {"key":"item","domain":"architecture","acceptanceContract":null,"type":"architectural-survey","body":{"summary":"Recovery reading at 14","responsibilities":["Timing of recovery"],"interactions":["Invoking a callback"],"structuralContext":["Policy implementation"],"uncertainties":["Controlled example only"]},"referents":[],"evidence":[],"support":[],"dependencies":[],"associationDependencies":[],"components":[],"qualification":null},
+                  "excerpt": null
+                }
+              ],
+              "withheld": [],
+              "undeliveredMembers": []
+            }
+          ],
+          "path": [],
+          "restricted": false
+        }
+      }
+    ],
+    "before": {
+      "id": "404909/query-result/24a255d2239f",
+      "history": [],
+      "status": {"status":"settled","local":[],"routes":[]},
+      "assessment": {"id":"404909/assessment/ee63b4bdb147","previous":"404909/assessment/a030d1ad8745","production":"404909/production/c0424769da1b","responses":[],"citations":[{"target":{"investigram":"404909/investigram/fd1e30b97d55","declaration":"answer"},"evidence":[],"support":[]},{"target":{"investigram":"404909/investigram/fd1e30b97d55","item":"item"},"evidence":[],"support":[]}],"values":[{"target":{"informand":"404909/query-result/24a255d2239f","attribute":"answers"},"confirm":[],"scope":"Controlled examination of the selected subject","grounds":"Controlled review","limitations":["Fixture only"],"entries":[{"investigram":"404909/investigram/fd1e30b97d55","declaration":"answer"}],"changes":[{"investigram":"404909/investigram/fd1e30b97d55","declaration":"answer"}]}],"support":[]},
+      "entries": [{"investigram":"404909/investigram/fd1e30b97d55","declaration":"answer"}]
+    },
+    "added": [{"investigram":"404909/investigram/dc06729fe9e9","declaration":"use"},{"investigram":"404909/investigram/8765ceafde09","declaration":"use"},{"investigram":"404909/investigram/e2408fd2da8d","declaration":"use"},{"investigram":"404909/investigram/ea9c51e4f864","declaration":"use"},{"investigram":"404909/investigram/a93153ecebfa","declaration":"use"}],
+    "after": {
+      "id": "404909/query-result/24a255d2239f",
+      "history": [],
+      "status": {"status":"unsettled","local":[{"kind":"inventory-changed","acquisition":0,"change":{"investigram":"404909/investigram/dc06729fe9e9","declaration":"use"}},{"kind":"inventory-changed","acquisition":0,"change":{"investigram":"404909/investigram/8765ceafde09","declaration":"use"}},{"kind":"inventory-changed","acquisition":0,"change":{"investigram":"404909/investigram/e2408fd2da8d","declaration":"use"}},{"kind":"inventory-changed","acquisition":0,"change":{"investigram":"404909/investigram/ea9c51e4f864","declaration":"use"}},{"kind":"inventory-changed","acquisition":0,"change":{"investigram":"404909/investigram/a93153ecebfa","declaration":"use"}}],"routes":[{"origin":"404909/query-result/24a255d2239f","path":["404909/query-result/24a255d2239f"]}]},
+      "assessment": {"id":"404909/assessment/ee63b4bdb147","previous":"404909/assessment/a030d1ad8745","production":"404909/production/c0424769da1b","responses":[],"citations":[{"target":{"investigram":"404909/investigram/fd1e30b97d55","declaration":"answer"},"evidence":[],"support":[]},{"target":{"investigram":"404909/investigram/fd1e30b97d55","item":"item"},"evidence":[],"support":[]}],"values":[{"target":{"informand":"404909/query-result/24a255d2239f","attribute":"answers"},"confirm":[],"scope":"Controlled examination of the selected subject","grounds":"Controlled review","limitations":["Fixture only"],"entries":[{"investigram":"404909/investigram/fd1e30b97d55","declaration":"answer"}],"changes":[{"investigram":"404909/investigram/fd1e30b97d55","declaration":"answer"}]}],"support":[]},
+      "entries": [{"investigram":"404909/investigram/fd1e30b97d55","declaration":"answer"}]
+    },
+    "fixed": [{"kind":"association","position":15,"association":{"investigram":"404909/investigram/db87d442ba10","declaration":"answer"},"disclosed":[{"investigram":"404909/investigram/fd1e30b97d55","declaration":"answer"}],"assessment":"404909/assessment/a030d1ad8745","causes":[],"purposes":["fixed-examination"]},{"kind":"declaration","position":15,"declaration":{"investigram":"404909/investigram/fd1e30b97d55","declaration":"answer"},"causes":[],"purposes":["fixed-examination"]}],
+    "focus": [
+      {"id":"404909/query-result/21d96a269a2d","history":[],"status":{"status":"settled","local":[],"routes":[]},"assessment":{"id":"404909/assessment/b5b6d1471730","previous":null,"production":"404909/production/3a2e1dda93f1","responses":[],"citations":[],"values":[{"target":{"informand":"404909/query-result/21d96a269a2d","attribute":"answers"},"confirm":[],"scope":"Controlled examination of the selected subject","grounds":"Controlled review","limitations":["Fixture only"],"entries":[],"changes":[]}],"support":[]},"entries":[]},
+      {"id":"404909/query-result/ba9a06d7cda3","history":[],"status":{"status":"unsettled","local":[{"kind":"inventory-changed","acquisition":0,"change":{"registration":"404909/registration/e271a30af5cb"}}],"routes":[{"origin":"404909/query-result/ba9a06d7cda3","path":["404909/query-result/ba9a06d7cda3"]}]},"assessment":{"id":"404909/assessment/75bc35832f81","previous":null,"production":"404909/production/45970f1c77e9","responses":[],"citations":[],"values":[{"target":{"informand":"404909/query-result/ba9a06d7cda3","attribute":"answers"},"confirm":[],"scope":"Controlled examination of the selected subject","grounds":"Controlled review","limitations":["Fixture only"],"entries":[],"changes":[]}],"support":[]},"entries":[]},
+      {
+        "id": "404909/query-result/69ab160e38ed",
+        "history": [],
+        "status": {"status":"settled","local":[],"routes":[]},
+        "assessment": {
+          "id": "404909/assessment/0afcd8236679",
+          "previous": null,
+          "production": "404909/production/0d31e092893e",
+          "responses": [],
+          "citations": [{"target":{"investigram":"404909/investigram/5438c4e88ff5","declaration":"answer"},"evidence":[],"support":[]},{"target":{"investigram":"404909/investigram/5438c4e88ff5","item":"item"},"evidence":[],"support":[]},{"target":{"investigram":"404909/investigram/5438c4e88ff5","declaration":"view"},"evidence":[],"support":[]}],
+          "values": [{"target":{"informand":"404909/query-result/69ab160e38ed","attribute":"answers"},"confirm":[],"scope":"Controlled examination of the selected subject","grounds":"Controlled review","limitations":["Fixture only"],"entries":[{"investigram":"404909/investigram/5438c4e88ff5","declaration":"answer"}],"changes":[{"investigram":"404909/investigram/5438c4e88ff5","declaration":"answer"}]},{"target":{"informand":"404909/entity/d0a8736b4dcf","attribute":"dynamic-aff9b83e2e775ba0b45a17fde944d8dfd60abbdbb6873ce799034622fe69447b"},"confirm":[],"scope":"Controlled examination of the selected subject","grounds":"Controlled review","limitations":["Fixture only"],"entries":[{"investigram":"404909/investigram/5438c4e88ff5","declaration":"view"}],"changes":[{"investigram":"404909/investigram/5438c4e88ff5","declaration":"view"}]}],
+          "support": []
+        },
+        "entries": [{"investigram":"404909/investigram/5438c4e88ff5","declaration":"answer"}]
+      },
+      {
+        "id": "404909/query-result/24a255d2239f",
+        "history": [],
+        "status": {"status":"unsettled","local":[{"kind":"inventory-changed","acquisition":0,"change":{"investigram":"404909/investigram/dc06729fe9e9","declaration":"use"}},{"kind":"inventory-changed","acquisition":0,"change":{"investigram":"404909/investigram/8765ceafde09","declaration":"use"}},{"kind":"inventory-changed","acquisition":0,"change":{"investigram":"404909/investigram/e2408fd2da8d","declaration":"use"}},{"kind":"inventory-changed","acquisition":0,"change":{"investigram":"404909/investigram/ea9c51e4f864","declaration":"use"}},{"kind":"inventory-changed","acquisition":0,"change":{"investigram":"404909/investigram/a93153ecebfa","declaration":"use"}}],"routes":[{"origin":"404909/query-result/24a255d2239f","path":["404909/query-result/24a255d2239f"]}]},
+        "assessment": {"id":"404909/assessment/ee63b4bdb147","previous":"404909/assessment/a030d1ad8745","production":"404909/production/c0424769da1b","responses":[],"citations":[{"target":{"investigram":"404909/investigram/fd1e30b97d55","declaration":"answer"},"evidence":[],"support":[]},{"target":{"investigram":"404909/investigram/fd1e30b97d55","item":"item"},"evidence":[],"support":[]}],"values":[{"target":{"informand":"404909/query-result/24a255d2239f","attribute":"answers"},"confirm":[],"scope":"Controlled examination of the selected subject","grounds":"Controlled review","limitations":["Fixture only"],"entries":[{"investigram":"404909/investigram/fd1e30b97d55","declaration":"answer"}],"changes":[{"investigram":"404909/investigram/fd1e30b97d55","declaration":"answer"}]}],"support":[]},
+        "entries": [{"investigram":"404909/investigram/fd1e30b97d55","declaration":"answer"}]
+      }
+    ]
+  },
+  {
+    "summary": {"sequence":"controls","purpose":"support","refused":1,"dispatch":[["unavailable"],["contribution"]],"status":[["registration",0,0,null],["first establishment",1,1,0],["registration bulkhead-policy",1,1,0],["establishment bulkhead-policy",2,1,0],["registration timeout-policy",2,1,0],["establishment timeout-policy",3,1,0],["ready",0,0,0]]},
+    "initial": {
+      "id": "bcd244/query-result/69ab160e38ed",
+      "history": [],
+      "status": {"status":"settled","local":[],"routes":[]},
+      "assessment": {
+        "id": "bcd244/assessment/dde7a2b5eb11",
+        "previous": null,
+        "production": "bcd244/production/d641b66caf84",
+        "responses": [],
+        "citations": [{"target":{"investigram":"bcd244/investigram/5aeba1340ff8","declaration":"answer"},"evidence":[],"support":[]},{"target":{"investigram":"bcd244/investigram/5aeba1340ff8","item":"item"},"evidence":[],"support":[]},{"target":{"investigram":"bcd244/investigram/5aeba1340ff8","declaration":"view"},"evidence":[],"support":[]}],
+        "values": [{"target":{"informand":"bcd244/query-result/69ab160e38ed","attribute":"answers"},"confirm":[],"scope":"Controlled examination of the selected subject","grounds":"Controlled review","limitations":["Fixture only"],"entries":[{"investigram":"bcd244/investigram/5aeba1340ff8","declaration":"answer"}],"changes":[{"investigram":"bcd244/investigram/5aeba1340ff8","declaration":"answer"}]},{"target":{"informand":"bcd244/entity/d0a8736b4dcf","attribute":"dynamic-267eccce6b2a4fd68a17046269c04c9a7f829e76492ad64d25181cf14764548a"},"confirm":[],"scope":"Controlled examination of the selected subject","grounds":"Controlled review","limitations":["Fixture only"],"entries":[{"investigram":"bcd244/investigram/5aeba1340ff8","declaration":"view"}],"changes":[{"investigram":"bcd244/investigram/5aeba1340ff8","declaration":"view"}]}],
+        "support": []
+      },
+      "entries": [{"investigram":"bcd244/investigram/5aeba1340ff8","declaration":"answer"}]
+    },
+    "late": [
+      {"kind":"definition","informand":"bcd244/query-result/69ab160e38ed","attribute":"answers","assessment":"bcd244/assessment/d0ebb2b3db5a","position":12,"domain":"architecture","purposes":["support"]},
+      {"kind":"association","position":12,"association":{"investigram":"bcd244/investigram/5aeba1340ff8","declaration":"answer"},"disclosed":[],"assessment":"bcd244/assessment/d0ebb2b3db5a","causes":[{"informand":"bcd244/entity/88067de902ac","attribute":"dynamic-21f578be0b85ba972a0faf5e02d603989a3dcbf7cb4246dc05288cab6c71dcac"},{"informand":"bcd244/entity/5525cd0593bb","attribute":"dynamic-1ec3bceebabf249f263ab1bcdf8f0e09291d2505b858577a5c889168953910db"},{"informand":"bcd244/entity/b6f31f937095","attribute":"dynamic-1ece8e174eea8e86f80b55bce2d11d77ef5d525120072ac0ea2a2ef648a3f1f4"}],"purposes":["support"]},
+      {"kind":"item","position":12,"item":{"investigram":"bcd244/investigram/5aeba1340ff8","item":"item"},"route":{"investigram":"bcd244/investigram/5aeba1340ff8","declaration":"answer"},"coverage":"complete","causes":[],"excerpt":null,"purposes":["support"]}
+    ],
+    "snapshots": [
+      {"label":"registration","position":5,"prior":{"status":"settled","local":[],"routes":[]}},
+      {"label":"first establishment","position":6,"prior":{"status":"unsettled","local":[{"kind":"inventory-changed","acquisition":0,"change":{"informand":"bcd244/entity/88067de902ac","attribute":"dynamic-21f578be0b85ba972a0faf5e02d603989a3dcbf7cb4246dc05288cab6c71dcac"}}],"routes":[{"origin":"bcd244/query-result/69ab160e38ed","path":["bcd244/query-result/69ab160e38ed"]}]},"child":{"status":"settled","local":[],"routes":[]}},
+      {"label":"registration bulkhead-policy","position":7,"prior":{"status":"unsettled","local":[{"kind":"inventory-changed","acquisition":0,"change":{"informand":"bcd244/entity/88067de902ac","attribute":"dynamic-21f578be0b85ba972a0faf5e02d603989a3dcbf7cb4246dc05288cab6c71dcac"}}],"routes":[{"origin":"bcd244/query-result/69ab160e38ed","path":["bcd244/query-result/69ab160e38ed"]}]},"child":{"status":"settled","local":[],"routes":[]}},
+      {"label":"establishment bulkhead-policy","position":8,"prior":{"status":"unsettled","local":[{"kind":"inventory-changed","acquisition":0,"change":{"informand":"bcd244/entity/88067de902ac","attribute":"dynamic-21f578be0b85ba972a0faf5e02d603989a3dcbf7cb4246dc05288cab6c71dcac"}},{"kind":"inventory-changed","acquisition":1,"change":{"informand":"bcd244/entity/5525cd0593bb","attribute":"dynamic-1ec3bceebabf249f263ab1bcdf8f0e09291d2505b858577a5c889168953910db"}}],"routes":[{"origin":"bcd244/query-result/69ab160e38ed","path":["bcd244/query-result/69ab160e38ed"]}]},"child":{"status":"settled","local":[],"routes":[]}},
+      {"label":"registration timeout-policy","position":9,"prior":{"status":"unsettled","local":[{"kind":"inventory-changed","acquisition":0,"change":{"informand":"bcd244/entity/88067de902ac","attribute":"dynamic-21f578be0b85ba972a0faf5e02d603989a3dcbf7cb4246dc05288cab6c71dcac"}},{"kind":"inventory-changed","acquisition":1,"change":{"informand":"bcd244/entity/5525cd0593bb","attribute":"dynamic-1ec3bceebabf249f263ab1bcdf8f0e09291d2505b858577a5c889168953910db"}}],"routes":[{"origin":"bcd244/query-result/69ab160e38ed","path":["bcd244/query-result/69ab160e38ed"]}]},"child":{"status":"settled","local":[],"routes":[]}},
+      {"label":"establishment timeout-policy","position":10,"prior":{"status":"unsettled","local":[{"kind":"inventory-changed","acquisition":0,"change":{"informand":"bcd244/entity/88067de902ac","attribute":"dynamic-21f578be0b85ba972a0faf5e02d603989a3dcbf7cb4246dc05288cab6c71dcac"}},{"kind":"inventory-changed","acquisition":1,"change":{"informand":"bcd244/entity/5525cd0593bb","attribute":"dynamic-1ec3bceebabf249f263ab1bcdf8f0e09291d2505b858577a5c889168953910db"}},{"kind":"inventory-changed","acquisition":2,"change":{"informand":"bcd244/entity/b6f31f937095","attribute":"dynamic-1ece8e174eea8e86f80b55bce2d11d77ef5d525120072ac0ea2a2ef648a3f1f4"}}],"routes":[{"origin":"bcd244/query-result/69ab160e38ed","path":["bcd244/query-result/69ab160e38ed"]}]},"child":{"status":"settled","local":[],"routes":[]}},
+      {"label":"ready","position":12,"prior":{"status":"settled","local":[],"routes":[]},"child":{"status":"settled","local":[],"routes":[]}}
+    ],
+    "resumption": {
+      "id": "bcd244/production/23bb234da2ab",
+      "invocation": "bcd244/invocation/3838626b1bab",
+      "outcome": {"kind":"no-contribution","reason":"requires-reassessment-of-support","failure":{"inquiry":"bcd244/query-result/69ab160e38ed","assessment":"bcd244/assessment/dde7a2b5eb11","target":{"investigram":"bcd244/investigram/5aeba1340ff8","declaration":"answer"},"acquisition":3,"kind":"requires-reassessment-of-support","reason":"automatic-settlement-not-implemented"}},
+      "deliveries": [{"kind":"definition","informand":"bcd244/query-result/83ef10b1e519","attribute":"answers","position":4,"domain":"book","purposes":["historical-review"]},{"kind":"definition","informand":"bcd244/query-result/69ab160e38ed","attribute":"answers","assessment":"bcd244/assessment/dde7a2b5eb11","position":4,"domain":"book","purposes":["support"]},{"kind":"association","position":4,"association":{"investigram":"bcd244/investigram/5aeba1340ff8","declaration":"answer"},"disclosed":[],"assessment":"bcd244/assessment/dde7a2b5eb11","causes":[],"purposes":["support"]},{"kind":"item","position":4,"item":{"investigram":"bcd244/investigram/5aeba1340ff8","item":"item"},"route":{"investigram":"bcd244/investigram/5aeba1340ff8","declaration":"answer"},"coverage":"complete","causes":[],"excerpt":null,"purposes":["support"]}]
+    }
+  }
+]
