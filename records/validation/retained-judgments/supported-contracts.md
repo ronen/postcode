@@ -1,12 +1,13 @@
 # Supported contracts in one Session
 
-1 January 2027 · [Task and authorization](../../tasks/2026-12-26-retained-judgments.md#follow-ups) · [Slice 4](../../../docs/plans/retained-judgments.md#delivery)
+2 January 2027 · [Task and authorization](../../tasks/2026-12-26-retained-judgments.md#follow-ups) · [Slice 4](../../../docs/plans/retained-judgments.md#delivery)
 
 ## What changed
 
 All supported operations use the same maintenance rules. The application
-refuses a mixed catalog. Low-level tests can still build a ledger without
-an application catalog. No Session option selects the old authority model.
+and the ledger both refuse any operation without declared maintenance.
+Low-level tests can use a small catalog or exercise mechanical providers
+independently. The earlier dual implementation has been removed.
 
 | Earlier behavior | Replacement and positive control |
 | --- | --- |
@@ -414,6 +415,116 @@ These offline checks used no provider requests.
 with no skips. These results cover the host's repair behavior. They do
 not measure how often a live investigator would make or repair these
 mistakes.
+
+## Integrated review round 1
+
+The [review](../../reviews/retained-judgments/2027-01-02-integrated-switch-round-1-claude-findings.md)
+found that the application and many lower-level tests followed different
+rules. Following the [human decision](../../tasks/2026-12-26-retained-judgments.md#follow-ups),
+`1359940c` removes the old mode in slice 4. Every operation must declare
+maintenance. A ledger with no investigation catalog can still assess
+mechanical findings. It cannot register an arbitrary inquiry. Both
+Domains use the same assessment requirements in the hosted protocol.
+
+### Continuing coverage
+
+| Earlier test setup | Current check |
+| --- | --- |
+| Unbound investigator or catalog without maintenance | [Direct publication](../../../test/contribution-helpers.ts) opens a declared inquiry and [accounts for its responsibilities](../../../test/assessment-helpers.ts). [Refusal tests](../../../test/retained-judgments.test.ts) submit incomplete work directly and reject both mixed and wholly undeclared catalogs. |
+| Independent organizer revising provider output | [Controlled revisions](../../../test/method-revisions.ts) use exact grants and ordinary assessments on behalf of the existing maintainer. [Module tests](../../../test/contribution-modules.test.ts) compare findings in both orders and inspect each actual assessment history. |
+| Several standing answers or conflicting successors | [Result tests](../../../test/contribution-results.test.ts) require an explicit successor. [Answer tests](../../../test/contribution-answers.test.ts) preserve separate readings, diagram obligations, independent owners and historical warnings. A literal item published alongside a withdrawal remains inspectable through its own answer. |
+| Bare item reads, implicit inventory and submission-time registration | [Exposure](../../../test/contribution-exposure.test.ts) and [dependency](../../../test/association-dependencies.test.ts) tests distinguish guidance from supporting acquisition. [History](../../../test/attribute-acquisition.test.ts) pages through the investigator’s own earlier answers on explicit request with review-only receipts. [Registration](../../../test/inquiry-establishment.test.ts) remains separate from publication. |
+| One organizer creating tags and editing both endpoints | [Book foundation](../../../test/book-foundation.test.ts) uses a focus for tag meanings and separate node maintainers for assignments and links. Historical mixed-Domain provenance is simulated only on reads to check redaction. |
+| Instructions and schemas selected by a compatibility flag | [Dialog tests](../../../test/contribution-dialog.test.ts) use the production catalog. [Hosted tests](../../../test/contribution-hosted.test.ts) check both Domains. [Application lookup](../../../test/contribution-application.test.ts) resolves an investigator-assigned name. [Repair tests](../../../test/retained-judgments.test.ts) check mixed citation errors together. |
+
+The tests for the old permissions themselves have been retired. The
+[Book checks](../../../test/book-foundation.test.ts) also exercise question
+discovery and registration changes for one operation with subjects in
+either Domain. A [nested refusal](../../../test/nested-investigations.test.ts)
+hides the Book caller in an Architecture path. A direct preparation check
+uses a settled dependent judgment to test refusal of circular current
+support and acceptance of fixed examination. These controlled cases add
+no production repertoire. The [survey](../../../test/book-organizing.test.ts)
+and [map](../../../test/maintained-book.test.ts) checks cover reported
+changes and the exclusion of links from individual page entries.
+
+### Repeated live checks
+
+Common dialog 61 restores instructions for searchable names and explains
+both forms of rejected citation. Wire 35 is unchanged. The same fixture,
+runner and ChatGPT plan were used with the cumulative ceiling raised to
+448. The first attempt and all repairs count. For each request I compared the dialog instruction string
+and the hosted tool list with the final versions for the operation,
+Domain and configured destinations. All 87 matched across 11 operations.
+
+| Run | Requests | Input tokens | Output tokens |
+| --- | --- | ---: | ---: |
+| integrated1-global | 312–317 | 88,545 | 511 |
+| integrated2-global | 318–321 | 88,220 | 1,820 |
+| integrated2-focused | 322–339 | 391,418 | 8,485 |
+| integrated2-module | 340–347 | 88,349 | 2,315 |
+| integrated2-options | 348–364 | 261,441 | 7,107 |
+| integrated2-architecture | 365–371 | 131,815 | 1,867 |
+| integrated2-guidance | 372–376 | 150,290 | 1,888 |
+| integrated2-nested | 377–398 | 560,387 | 8,571 |
+| Integrated repeats | 87 | 1,760,465 | 32,564 |
+| Slice 4 cumulative | 398 of 448 | 8,382,795 | 149,793 |
+
+- **Global Book Survey.** The first survey requested an Architectural
+  Survey and exhausted the six-call shared allowance without assessing
+  coverage. A new run registered four functionality questions, filed a
+  progress report and assessed coverage with six program citations.
+- **Organizing Focus and Node Characterization.** The focus distinguished
+  mutable state ownership from stateless computation. It created two
+  tags, each with a label and description. One discovery request named
+  an unknown investigation and one advisory request crossed the permitted
+  Domain. The investigator continued after both refusals. Characterization
+  assigned one tag and assessed an empty relationship collection. Fresh
+  work checked source and retained evidence, confirmed all six focus
+  values and all five node values, and produced no replacement entries.
+- **Local Book Survey.** The controlled guidance prefix again exposed the
+  characterization as guidance and the separate page answer as support.
+  Coverage cited the page item and nine program records. In the separate
+  nested run, the survey requested two characterizations and completed
+  within 22 calls. No live run established a relationship.
+- **Architecture and functionality.** Both initial accounts were accepted.
+  Fresh investigation checked the source again and reaffirmed the
+  answers without new investigrams. The counter account traced the
+  increment and returned value. The architectural account also checked
+  the forwarding dependency and exports.
+- **State and follow-ups.** The investigator explained how normalize clamps
+  its argument without retaining state. The counter received a two-state model and prose.
+  The exact diagram option produced its own two-state answer, distinct
+  from the conditional question. After the scripted note was displaced,
+  clarification and decomposition cited program evidence. Examination
+  repaired a wrong entry kind in the referents. The combined fixed and
+  current case cited the separately supplied subject and program records.
+- **Limits.** No investigator chose to introduce a searchable name or
+  needed the combined citation repair. The scripted checks
+  establish these behaviors and the absence of partial publication.
+  The live trials do not establish their frequency. No recorded request
+  used the explicit prior-answer inventory continuation. That path has
+  controlled coverage.
+
+### Removal and regression checks
+
+On Node 26.13.0, `npm run check` and `npm test` passed with 810 tests,
+no failures and no skips. Authentication tests used local loopback.
+The three-dialog Session measurement completed on the same four-module
+fixture. The trial runner, audit and measurement scripts passed syntax
+checks. A search through source, tests, scripts and generated library
+code found no remaining mode switch, old revision policy, superseded
+method selectors or submission identity resolver.
+
+I changed the loaded JavaScript in memory for one check at a time.
+Removing the designation, assessment, competing readings, name, value
+shape or citation guidance each failed the production instruction test.
+Disabling each of the four safeguards identified in finding 5 also
+failed a targeted test. The registration check initially missed the
+change because notice filtering hid the extra cause. At `ddfc124e` the
+test also checks pending causes before filtering and the absence of a
+restricted warning. Type checking and all 57 Book foundation and dialog
+tests passed again after that assertion change.
 
 ## Scope and verification limits
 
