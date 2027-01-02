@@ -71,7 +71,15 @@ function condense(event) {
   const { calls, receipts, ...rest } = event;
   return { ...rest, calls: calls.map(({ ordinal, reply, requests, responses, reviewPage }) => ({
     ordinal, reply, reviewPage, requests: requests?.map(x => ['advise','evaluate','execution-report','register-inquiry','references'].includes(x.kind) ? x : x.kind),
-    responses: responses.flatMap(r => r.program && !r.sources ? [] : r.kind === 'discovery' ? [] : [r]),
+    responses: responses.flatMap(r => {
+      if (r.program) return r.sources || r.program !== 'available' ? [r] : [];
+      if (['entity-context','attribute-catalogue','definition','discovery','book-object'].includes(r.kind)) return [];
+      if (r.kind === 'assessment') {
+        const { assessment, target, entries, restricted } = r.delivered;
+        return [{ purposes: r.purposes, assessment, target, entries, restricted }];
+      }
+      return [r];
+    }),
   })), receipts: receipts?.filter(r => ['item','association','scope'].includes(r.kind)) };
 }
 function packetFor(label, project) {
@@ -86,6 +94,7 @@ function packetFor(label, project) {
   const file = label === 'dispute' ? 'dispute1' : ['guide','extension'].includes(label) ? 'guide1' : 'reciprocal1';
   const { events } = JSON.parse(readFileSync(path.join(project, '../extract', file + '.json')));
   const selected = events.filter(e => {
+    if (e.stage === 'inspect') return false;
     if (label === 'guide') return e.stage === 'global';
     if (label === 'joint') return ['joint','cooperation'].includes(e.stage);
     if (label === 'reciprocal') return !['joint','cooperation'].includes(e.stage);
@@ -99,6 +108,7 @@ function packetFor(label, project) {
   });
   const files = ['RetryPolicy','common/Executor'];
   if (!['dispute','reciprocal'].includes(label)) files.push('Policy','TimeoutPolicy','CircuitBreakerPolicy','BulkheadPolicy');
+  if (label === 'extension') files.push('breaker/Breaker','breaker/ConsecutiveBreaker','breaker/CountBreaker','breaker/SamplingBreaker');
   const additionalSource = Object.fromEntries(files.map(name => {
     const file = 'src/' + name + '.ts';
     return [file, readFileSync(path.join(project, file), 'utf8').split('\n').map((s, i) => (i + 1) + ' ' + s).join('\n')];
