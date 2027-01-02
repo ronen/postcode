@@ -88,6 +88,10 @@ ok we'll follow that plan --  go ahead and move on to slice 5
 
 Authorize up to 384 requests for slice 5
 
+*After four fresh Book assessments tried to edit citations on material being displaced, the agent proposed clarifying the shared citation instruction and repeating the affected checks on the same approved fixtures through OpenAI on the ChatGPT plan.*
+
+Raise the slice 5 cap to 480 for the correction and repeats
+
 ## Outcome
 
 ## Verification
