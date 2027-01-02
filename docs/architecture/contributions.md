@@ -420,8 +420,12 @@ and lists of the declaring contribution's option and illustration keys.
 The subsets can overlap and must cover all members. Illustration inputs
 must be among the selected items. A designation without these groups
 expresses one reading, which may include several complementary models
-and explanations. The contract checks explicit nested readings
-independently. A reading has no standing of its own.
+and explanations. Contract checks and presentation follow the same
+[member selections](../../src/lib/contributions/answer-readings.ts).
+Each nested reading includes the shared material selected by its
+enclosing readings. Sibling groups stay independent. A model on an
+enclosing use therefore conflicts with a nested statelessness finding
+for the state-behavior Lens. A reading has no standing of its own.
 
 A designation subject can select a reading by key. Inspection marks
 the selected items separately from the retained support for the whole

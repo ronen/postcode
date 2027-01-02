@@ -1,6 +1,7 @@
 import type { AnswerAlternative, ContributionAnswer, ContributionAnswerContent } from '../../../src/lib/contributions/answers.js';
 import type { AnswerSupport } from '../../../src/lib/contributions/answer-support.js';
-import type { AnswerInterpretation, AssociationAddress, DeclarationAddress, InvestigramId, ItemAddress, MetadataAddress, Producer, Qualification } from '../../../src/lib/contributions/model.js';
+import { answerReadings, type ReadingPath } from '../../../src/lib/contributions/answer-readings.js';
+import type { AssociationAddress, DeclarationAddress, InvestigramId, ItemAddress, MetadataAddress, Producer, Qualification } from '../../../src/lib/contributions/model.js';
 import { addressKey, itemKey } from '../../../src/lib/contributions/model.js';
 import type { RecordId } from '../../../src/lib/records.js';
 import type { Cause } from '../../../src/lib/contributions/status.js';
@@ -47,14 +48,9 @@ export interface ContributionAnswerView {
   readonly alternatives: readonly ArrangedAlternative[];
   readonly notices: readonly string[];
 }
-type ReadingPath = readonly { address: AssociationAddress; reading: AnswerInterpretation }[];
 
-/** Ordinary members provide shared material. At an interpreted use follow
- * its readings independently, carrying the enclosing selections with them.
- * Sibling uses do not imply a cross product of their interpretations. */
 function selectedReadings(answer: AnswerAlternative, support: ReadonlyMap<string, AnswerSupport['uses'][number]>) {
   const result: { alternative: AnswerAlternative; path: ReadingPath }[] = [];
-  const pending = [{ address: answer.designation, path: [] as ReadingPath, uses: new Set<string>(), items: new Set<string>() }];
   // Only options explicitly assigned to a reading are restricted to
   // that reading. Other options travel with their selected owner.
   const assigned = new Map<InvestigramId, Set<string>>();
@@ -66,32 +62,15 @@ function selectedReadings(answer: AnswerAlternative, support: ReadonlyMap<string
     assigned.set(address.investigram, keys);
   }
   if (!assigned.size) return [{ alternative: answer, path: [] as ReadingPath }];
-  for (const current of pending) {
-    const { address } = current;
-    const declaration = support.get(addressKey(address))!.declaration;
-    for (const reading of declaration.interpretations ?? [null]) {
-      const path = reading ? [...current.path, { address, reading }] : current.path;
-      const uses = new Set(current.uses).add(addressKey(address)), items = new Set(current.items);
-      const nested = new Map<string, AssociationAddress>();
-      const queue = [...(reading ?? declaration).members];
-      for (const member of queue) {
-        if (member.kind === 'item') { items.add(itemKey(member.item)); continue; }
-        const key = addressKey(member.association);
-        if (uses.has(key)) continue;
-        const child = support.get(key)!.declaration;
-        if (child.interpretations) nested.set(key, member.association);
-        else { uses.add(key); queue.push(...child.members); }
-      }
-      for (const child of nested.values()) pending.push({ address: child, path, uses, items });
-      if (nested.size) continue;
-      const selectedUses = answer.uses.filter(use => uses.has(addressKey(use)));
-      const selectedItems = answer.items.filter(item => items.has(itemKey(item.address)));
-      const owners = new Set([...selectedUses.map(use => use.investigram), ...selectedItems.map(item => item.address.investigram)]);
-      result.push({ path, alternative: { ...answer, items: selectedItems, uses: selectedUses,
-        options: answer.options.filter(({ address }) => assigned.get(address.investigram)?.has(address.key)
-          ? path.some(value => value.address.investigram === address.investigram && value.reading.options.includes(address.key))
-          : owners.has(address.investigram)) } });
-    }
+  const resolve = (address: AssociationAddress) => support.get(addressKey(address))!.declaration;
+  for (const { path, uses, items } of answerReadings(answer.designation, resolve)) {
+    const selectedUses = answer.uses.filter(use => uses.has(addressKey(use)));
+    const selectedItems = answer.items.filter(item => items.has(itemKey(item.address)));
+    const owners = new Set([...selectedUses.map(use => use.investigram), ...selectedItems.map(item => item.address.investigram)]);
+    result.push({ path, alternative: { ...answer, items: selectedItems, uses: selectedUses,
+      options: answer.options.filter(({ address }) => assigned.get(address.investigram)?.has(address.key)
+        ? path.some(value => value.address.investigram === address.investigram && value.reading.options.includes(address.key))
+        : owners.has(address.investigram)) } });
   }
   return result;
 }

@@ -97,13 +97,13 @@ export const stateDiagramContractId = 'postcode/state-diagram-answer@1';
  * The result contract of an explicit state-diagram request: a designated answer selecting a
  * state model with at least one state. A prose answer does not meet it.
  */
-export const stateDiagramContract: ResultContract = { id: stateDiagramContractId, perInterpretation: [stateModelContract.type, statelessnessContract.type], requirements: [
+export const stateDiagramContract: ResultContract = { id: stateDiagramContractId, perInterpretation: true, requirements: [
   { kind: 'designated-answer', description: 'A designated answer to the state-behavior question.' },
   { kind: 'content', description: 'A state model from which a state-transition diagram can be drawn.', type: stateModelContract.type,
     unmet: body => (body as StateModel).states.length ? null : 'The state model establishes no states, so there is nothing to draw.' },
 ] };
 
-export const stateBehaviorContract: ResultContract = { id: 'postcode/state-behavior-answer@1', perInterpretation: [stateModelContract.type, statelessnessContract.type], requirements: [
+export const stateBehaviorContract: ResultContract = { id: 'postcode/state-behavior-answer@1', perInterpretation: true, requirements: [
   { kind: 'designated-answer', description: 'A designated answer about state dependence.' },
   { kind: 'interpretation', description: 'Each reading must select a drawable state-model or a grounded statelessness finding.',
     unmet(items) {

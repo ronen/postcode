@@ -1592,7 +1592,7 @@ export class ContributionLedger {
               if (accounts.length !== 1 || !declaration.members.every(eligibleUse)) problems.push({ kind: 'fulfillment', result: target.result,
                 designation: { investigram: owner.id, declaration: declaration.key }, reason: 'Select one focused account item and only exact eligible map entries.' });
             }
-            for (const unmet of designationRequirements(contract, declaration, declared,
+            for (const unmet of designationRequirements(contract, { investigram: owner.id, declaration: declaration.key }, declared,
               address => stagedItems.get(itemKey(address)) ?? this.item(address))) {
               problems.push({ kind: 'fulfillment', result: target.result, designation: { investigram: owner.id, declaration: declaration.key }, reason: unmet.reason });
             }

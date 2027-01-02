@@ -372,6 +372,42 @@ test('standalone diagrams identify separate alternatives and accounts with parti
   assert.deepEqual(arrangeContributionAnswer(structuredClone(content), 'Separate accounts'), view);
 });
 
+test('nested readings inherit enclosing selections in acceptance and fulfillment without mixing siblings', async () => {
+  const { ledger, result, store, select } = await setup(stateBehaviorContract);
+  const unrestricted = ledger.invoke({ ...ledger.invocation(result.origin).request, resultContract: null }).result;
+  const child = (key: string, type: 'state-model' | 'statelessness') => {
+    const item = { kind: 'item' as const, item: { investigram: { local: key }, item: 'finding' } };
+    const body = type === 'state-model' ? { bearer: { role: 'Flag' }, states: [{ key: 'off', label: 'Off' }],
+      initial: { kind: 'unknown' }, transitions: [], coverage: { states: 'some', transitions: 'unknown' } }
+      : { explanation: 'Pure function.', grounds: 'Returns its input.' };
+    const saved = submit(ledger, agentic(), [{ key, qualification: q('Controlled reading'),
+      items: [{ key: 'finding', type, body }],
+      declarations: [{ key: 'answer', operation: 'add', target: { kind: 'result', result: unrestricted.id },
+        members: [item], interpretations: [{ key, members: [item], grounds: 'Selected configuration.', limitations: [] }] }] }]);
+    return { use: { kind: 'association', association: saved.use(key, 'answer') },
+      item: { kind: 'item', item: saved.item(key, 'finding') } } as const;
+  };
+  const pure = child('pure', 'statelessness'), mutable = child('mutable', 'state-model');
+  const wrapper = (target: typeof result, members: (typeof pure.use | typeof pure.item)[]) =>
+    submit(ledger, agentic(), [{ key: 'outer', qualification: q('Two possible configurations.'),
+      declarations: [{ key: 'wrapper', operation: 'add', target: { kind: 'result', result: target.id }, members }] }])
+      .use('outer', 'wrapper');
+
+  assert.throws(() => wrapper(result, [mutable.item, pure.use]), /Interpretation pure .*Separate a statelessness/);
+  assert.throws(() => wrapper(result, [mutable.use, pure.item]), /Interpretation mutable .*Separate a statelessness/);
+  assert.deepEqual(ledger.designations(result.id), []);
+  const mixed = wrapper(unrestricted, [mutable.item, pure.use]);
+  assert.equal(assessFulfillment(ledger, stateBehaviorContract, unrestricted.id, [mixed]).status, 'unfulfilled');
+  assert.equal(assessFulfillment(ledger, stateDiagramContract, unrestricted.id, [mixed]).status, 'fulfilled');
+
+  wrapper(result, [mutable.use, pure.use]);
+  const projection = select();
+  assert.equal(projection.fulfillment, 'fulfilled');
+  const view = arrangeContributionAnswer(resolveContributionAnswer(store, projection), 'Separate readings');
+  assert.deepEqual(view.alternatives.map(value => [value.interpretation, value.diagrams.length]), [['mutable', 1], ['pure', 0]]);
+  assert.equal(assessFulfillment(ledger, stateDiagramContract, result.id).status, 'unfulfilled');
+});
+
 test('one designation covers multiple readings, with independent diagram obligations and exact options', async () => {
   const { ledger, result, store, select } = await setup(stateBehaviorContract);
   const member = (item: string) => ({ kind: 'item' as const, item: { investigram: { local: 'states' }, item } });

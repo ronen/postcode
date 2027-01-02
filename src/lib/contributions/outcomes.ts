@@ -1,9 +1,10 @@
+import { answerReadings } from './answer-readings.js';
 import { untilAborted } from '../execution-wait.js';
 import { SessionInvalidated } from '../execution-errors.js';
 import { SubmissionRepairs } from './partial-retention.js';
 import type { Acceptance, ContributionLedger } from './ledger.js';
 import { InvalidContribution, addressKey, itemKey } from './model.js';
-import type { AssociationAddress, AssociationDeclaration, ContentItem, Declaration, DeclarationAddress, InvocationId, ItemAddress, Producer, Production, ProductionFailure, QueryResultId } from './model.js';
+import type { AssociationAddress, ContentItem, Declaration, DeclarationAddress, InvocationId, ItemAddress, Producer, Production, ProductionFailure, QueryResultId } from './model.js';
 import type { ProductionHandle } from './production.js';
 
 export const nestedBookAcquisition = 'Use {kind:"assessment",target:{informand:result,attribute:"answers"}} with the returned result handle, then entry and member as needed. Check purposes. Guidance can inform advice. Only supporting acquisitions can justify publication. For retained partial findings use {kind:"partial-items",production,offset?} from the report, then item.';
@@ -21,7 +22,7 @@ export type Requirement =
   | { readonly kind: 'interpretation'; readonly description: string; readonly unmet: (items: readonly { type: string; body: unknown }[]) => string | null }
   /** Required specialized content. `unmet` explains a shortfall in an item of the type, or returns null when it satisfies the requirement. */
   | { readonly kind: 'content'; readonly description: string; readonly type: string; readonly unmet?: (body: unknown) => string | null };
-export interface ResultContract { readonly id: string; readonly perInterpretation?: readonly string[]; readonly focusedAssessment?: true; readonly requirements: readonly Requirement[] }
+export interface ResultContract { readonly id: string; readonly perInterpretation?: true; readonly focusedAssessment?: true; readonly requirements: readonly Requirement[] }
 
 export interface AnswerStanding {
   readonly designation: AssociationAddress;
@@ -103,32 +104,14 @@ export function unmetRequirements(contract: ResultContract, items: readonly { ty
 /** Use exactly the same selection for staged acceptance and later inspection.
  * A nested answer with its own readings contributes each obligation separately.
  * Ungrouped membership supplies complementary material within the same reading. */
-export function designationRequirements(contract: ResultContract, root: AssociationDeclaration,
+export function designationRequirements(contract: ResultContract, root: AssociationAddress,
   declaration: (address: AssociationAddress) => Declaration, item: (address: ItemAddress) => ContentItem) {
   const problems: { requirement: string; reason: string }[] = [];
-  const pending = [root], grouped = new Set<string>();
-  for (const use of pending) {
-    const readings = (contract.perInterpretation ? use.interpretations : undefined) ?? [{ members: use.members, key: null }];
-    for (const reading of readings) {
-      const queue = [...reading.members], seen = new Set<string>(), items: ContentItem[] = [];
-      let nested = false;
-      for (const member of queue) {
-        if (member.kind === 'item') { items.push(item(member.item)); continue; }
-        const key = addressKey(member.association);
-        if (contract.focusedAssessment || seen.has(key)) continue;
-        seen.add(key);
-        const child = declaration(member.association);
-        if (child.operation === 'withdraw') throw new InvalidContribution('A withdrawal cannot be an answer member.');
-        if (contract.perInterpretation && child.interpretations) {
-          nested = true;
-          if (!grouped.has(key)) { pending.push(child); grouped.add(key); }
-        } else queue.push(...child.members);
-      }
-      // Prose beside a nested set of readings explains it. It does not
-      // independently assert another model or a negative finding.
-      if (nested && !items.some(value => contract.perInterpretation?.includes(value.type))) continue;
-      for (const problem of unmetRequirements(contract, items)) problems.push(reading.key === null ? problem
-        : { ...problem, reason: 'Interpretation ' + reading.key + ' — ' + problem.reason });
+  const mode = contract.focusedAssessment ? 'direct' : contract.perInterpretation ? 'interpretations' : 'combined';
+  for (const { path, items } of answerReadings(root, declaration, mode)) {
+    const label = path.map(({ reading }) => reading.key).join(' / ');
+    for (const problem of unmetRequirements(contract, [...items.values()].map(item))) {
+      problems.push(label ? { ...problem, reason: 'Interpretation ' + label + ' — ' + problem.reason } : problem);
     }
   }
   return problems;
@@ -145,7 +128,7 @@ export function assessFulfillment(ledger: ContributionLedger, contract: ResultCo
   const known = new Set(all.map(entry => addressKey(entry.address)));
   if (selected.some(address => !known.has(addressKey(address)))) throw new Error('Selected designation does not belong to this Query result');
   const alternatives = selected.map(designation => {
-    const unmet = designationRequirements(contract, ledger.association(designation).declaration,
+    const unmet = designationRequirements(contract, designation,
       address => ledger.declaration(address), address => ledger.item(address));
     return { ...answerStanding(ledger, designation), unmet };
   });
