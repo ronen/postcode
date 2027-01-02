@@ -9,6 +9,7 @@ const destinations = JSON.parse(readFileSync(new URL('../book-organization/repre
 const catalog = { ...applicationCatalog, operations: { ...applicationCatalog.operations, ...destinations },
   repertoire: [...Object.keys(destinations), 'functionality', 'state-behavior'].map(operation => ({ operation, implementation: 'dialog' })) };
 
+const singleSurvey = process.argv[5] === '--global-only';
 await trial(async ({ agent, record, phase, configPath }) => {
   record({ catalog: captureApplicationCatalog(catalog) });
   const opened = await openApplication({ configPath }, { investigation: { agent, onReport: report => record({ report }) } }, catalog);
@@ -29,7 +30,7 @@ await trial(async ({ agent, record, phase, configPath }) => {
       const history = inquiry ? await session.book.inquiry(inquiry) : null;
       record({ request, result, outcome, history, map, elapsed });
       console.log(label, outcome, session.usage().calls - calls, map.pages.length, map.tags.length, map.relationships.length);
-      if (projection && !result.failed && !request.fresh) {
+      if (!singleSurvey && projection && !result.failed && !request.fresh) {
         const used = session.usage().calls;
         const reused = await session.execute(request);
         assert.equal(session.usage().calls, used);
@@ -40,12 +41,14 @@ await trial(async ({ agent, record, phase, configPath }) => {
     }
     const global = { kind: 'global-book-survey' };
     await run('global', global);
-    const page = await run('breaker', { kind: 'lens', lens: 'state-behavior', designation: { kind: 'name', value: 'circuit-breaker-policy' } });
-    if (page) {
-      const node = await session.book.registerPage(page.question.request);
-      await run('local', { kind: 'local-book-survey', node: node.id });
+    if (!singleSurvey) {
+      const page = await run('breaker', { kind: 'lens', lens: 'state-behavior', designation: { kind: 'name', value: 'circuit-breaker-policy' } });
+      if (page) {
+        const node = await session.book.registerPage(page.question.request);
+        await run('local', { kind: 'local-book-survey', node: node.id });
+      }
+      await run('fresh', { ...global, fresh: true });
     }
-    await run('fresh', { ...global, fresh: true });
     phase('inspect');
     assert.deepEqual(await session.book.exactMap(before.id), before);
     for (const investigation of Object.keys(catalog.operations)) {
@@ -58,4 +61,4 @@ await trial(async ({ agent, record, phase, configPath }) => {
       } while (continuation);
     }
   } finally { await session.close(); }
-});
+}, 0, singleSurvey);

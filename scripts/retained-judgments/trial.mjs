@@ -22,7 +22,7 @@ function verify(project) {
     '7694196b3b46700bc6004c10ed58ff99e270bd2ae1d31279b7d041bbb39b0965');
 }
 
-export async function trial(run, reserveForLater = 0) {
+export async function trial(run, reserveForLater = 0, singleSurvey = false) {
   const [, , root, name, consent] = process.argv;
   assert.equal(consent, '--send-fixture-to-openai');
   assert.match(name, /^[a-z0-9-]+$/);
@@ -30,7 +30,9 @@ export async function trial(run, reserveForLater = 0) {
   verify(project);
   const file = path.resolve(root, 'requests.json');
   const { ceiling, requests } = JSON.parse(readFileSync(file));
-  assert.ok(ceiling <= 480);
+  if (singleSurvey) {
+    assert.ok(ceiling <= 564 && ceiling - requests.length <= 96);
+  } else assert.ok(ceiling <= 480);
   let available = ceiling - requests.length - reserveForLater;
   mkdirSync(output, { mode: 0o700 });
   const budget = requestBudget(file);

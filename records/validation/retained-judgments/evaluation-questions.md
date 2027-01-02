@@ -108,3 +108,17 @@ overflow. Check capacity and rejection separately from cancellation.
 If the focus independently advises the node before a comparison is
 possible, preserve that intervention and request the node again
 explicitly. The earlier timing run had already exposed that possibility.
+
+## After the slice 5 review, before the additional survey
+
+Run just the first application Global Book Survey with the same
+Cockatiel inputs, repertoire and ordinary bounds. Use current
+instructions and the advisory history correction. Observe whether
+a focus actually runs beneath the survey, obtains the correct
+recipient and checks its advisory history. Track any registration,
+delivery to the running survey, substantive disposition, support,
+qualification of coverage and remaining obligations. Check the
+parent's outcome, shared resource use, repairs and effects that
+survive any interruption. Compare calls 1–83 cautiously. A different
+choice of work or absence of advice may leave the route untested.
+Do not prompt an investigator to generate or accept an objection.
