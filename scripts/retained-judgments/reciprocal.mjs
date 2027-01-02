@@ -52,10 +52,12 @@ await trial(async context => {
   if (ledger.settlement(F).status !== 'settled') return;
   await run('return', placement, { fresh: true });
   snapshot(F, N);
-  if (queued || ledger.settlement(N).status !== 'settled') return;
+  if (ledger.settlement(N).status !== 'settled') return;
 
   phase('add-family');
-  const G = register('Provide one concrete tag for finding where a retry delay is calculated and scheduled. Help a reader tracing the timing of another attempt.');
+  const G = register(queued
+    ? 'Provide one tag to find a bounded queue whose overflow rejects incoming work, distinct from cancellation.'
+    : 'Provide one concrete tag for finding where a retry delay is calculated and scheduled. Help a reader tracing the timing of another attempt.');
   snapshot(F, G, N);
   await run('timing', focus, { result: G });
   snapshot(F, G, N);
@@ -66,12 +68,17 @@ await trial(async context => {
     const target = { informand: node.id, attribute: 'tag-assignment' };
     ledger.acquireAssessment(sender, target, 'guidance');
     ledger.acquireAssessment(sender, definitions(G)[0].entries[0], 'support');
-    ledger.advise(sender, { target, grounds: 'A timing family is now available. Consider the placement for readers tracing retry delays, checking the code and exact definition.' });
+    ledger.advise(sender, { target, grounds: queued
+      ? 'A queue overflow family is available. Consider the placement, checking the code and exact definition.'
+      : 'A timing family is now available. Consider the placement for readers tracing retry delays, checking the code and exact definition.' });
     record({ sender: ledger.abandon(sender, 'Independent advice only') });
     snapshot(G, N);
+  }
+  if (ledger.settlement(N).status === 'unsettled') {
     await run('targeted-return', placement, { fresh: true });
     snapshot(F, G, N);
   }
+  if (queued) return;
   const joint = entities('retry-policy', 'circuit-breaker-policy', 'timeout-policy');
   await run('joint', question('architectural-survey', joint));
   await run('cooperation', question('entity-context', joint, { perspective: 'cooperation' }));

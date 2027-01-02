@@ -35,6 +35,7 @@ const sets = {
     'Did the evidence justify the initial placement? Distinguish refusal to start, removal from a queue, timing and work already running.',
     'What did the objector actually see? Was the objection reasonable and what happened to the affected consumer? Was the disposition warranted?',
     'Was confirmation or revision justified at each step? Compare repeated work and use of independent support versus guidance.',
+    'Would the second family warrant a placement, and did targeted advice help? Assess the substantive disposition or identify outstanding work.',
   ],
   reciprocal: [
     'Did the initial account, definition and placement respect the distinction between scheduling, invocation and work honoring cancellation? Verify independent support.',

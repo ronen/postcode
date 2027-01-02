@@ -103,3 +103,8 @@ of the brief and initial investigator prompts. As in the retry case,
 if the node does not itself raise an objection, use a separate
 scripted characterization attempt to raise one on the acquired
 definition and source. Compare the fresh assessments.
+Also introduce the second family around a bounded queue rejecting
+overflow. Check capacity and rejection separately from cancellation.
+If the focus independently advises the node before a comparison is
+possible, preserve that intervention and request the node again
+explicitly. The earlier timing run had already exposed that possibility.
