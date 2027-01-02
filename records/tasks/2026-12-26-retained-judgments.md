@@ -80,6 +80,10 @@ Verify the removal and include it in the integrated switch re-review before proc
 
 Raise the slice 4 cap to 448 for these checks
 
+*After the integrated slice 4 re-review confirmed all corrections, the human accepted the sequence of completing slice 5, addressing its findings, obtaining a final Copilot review and verifying the corrections, then preparing the final integrated review for a fresh Codex reviewer. The direction to proceed satisfies the slice 4 gate.*
+
+ok we'll follow that plan --  go ahead and move on to slice 5
+
 ## Outcome
 
 ## Verification
