@@ -63,6 +63,10 @@ ok, let's move on to the non-book review
 
 this gate seems satisfied.   but another Copilot review now before integrated review?
 
+*The human arranged a second supplemental PR review before integrated review.*
+
+copilot review is ready
+
 ## Outcome
 
 ## Verification
