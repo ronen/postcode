@@ -143,9 +143,10 @@ and logging are disabled; token renewal is separate from inference retry.
 
 Subject Entity context can transmit visible attribute definitions, including
 empty ones. Investigators can request more definitions, inventory addresses
-and exact qualified entries. A supporting read of a displaced entry includes
-its permitted displacement grounds. The host distinguishes support, historical
-review and fixed examination in the delivery record. A restricted warning
+and exact qualified entries. A displaced entry can be examined with its
+permitted displacement grounds. Only eligible supporting acquisitions
+can justify current judgments. Delivery records distinguish those reads
+from guidance, historical review and fixed examination. Restricted notices
 can identify an affected input without disclosing the underlying Book change.
 See [dialog delivery and limits](architecture/contributions.md#agentic-dialog).
 
@@ -196,7 +197,7 @@ Protected hosted credentials currently require macOS; there is no plaintext,
 environment-key or alternate-endpoint fallback.
 
 The default dialog guard allows 180 seconds and 96 tool requests.
-Book Survey and Page Situation allow 480 seconds and 128 tool requests.
+Global and Local Book Survey each allow 480 seconds and 128 tool requests.
 Both defaults allow 32 model exchanges and 2,000,000 serialized UTF-16 code units. Aborting discards local dialogue state; it
 cannot guarantee that provider computation, allowance consumption or billing
 stops, or recover usage not returned before closure. Exact retained access performs

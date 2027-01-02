@@ -112,10 +112,18 @@ function capture(run) {
   return { identity: rows[0].identity, events };
 }
 mkdirSync(output, { recursive: true });
+// Keep related receipts together while allowing reviewers to diff long histories.
+function layout(value, indent = '') {
+  const line = JSON.stringify(value);
+  if (!value || typeof value !== 'object' || line.length <= 900) return line;
+  const next = indent + '  ', array = Array.isArray(value);
+  const lines = Object.entries(value).map(([key, v]) => next + (array ? '' : JSON.stringify(key) + ': ') + layout(v, next));
+  return (array ? '[' : '{') + '\n' + lines.join(',\n') + '\n' + indent + (array ? ']' : '}');
+}
 function save(file, data) {
   const line = file === 'identities' ? JSON.stringify(data) : serialize(data);
   console.log(file, line.length);
-  writeFileSync(path.join(output, file + '.json'), JSON.stringify(JSON.parse(line), null, 2) + '\n');
+  writeFileSync(path.join(output, file + '.json'), layout(JSON.parse(line)) + '\n');
 }
 for (const run of runs) {
   evidence[run] = capture(run);
@@ -125,10 +133,13 @@ if (runs.includes('guide1')) {
   save('placement', readFileSync(path.join(root, 'placement.log'), 'utf8').trim().split('\n').map(line => JSON.parse(line)));
   const routes = readFileSync(path.join(root, 'routes.log'), 'utf8').trim().split('\n').map(line => JSON.parse(line));
   save('routes', routes.map(r => {
-    if (r.summary) return { ...r, resumption: {
+    if (r.summary) return { summary: r.summary, initial: state(r.initial), late: r.late,
+      snapshots: r.snapshots.map(s => ({ label: s.label, position: s.position, prior: keys(s.prior, 'status local routes'),
+        child: s.child && keys(s.child, 'status local routes') })), resumption: {
       ...keys(r.resumption, 'id invocation outcome'), deliveries: r.resumption.deliveries.map(d =>
         d.kind === 'program-evidence' ? { ...keys(d, 'kind position query purposes'), count: d.records.length } : d) } };
-    return r;
+    if (r.breaker) return { breaker: r.breaker.map(state) };
+    return { ...r, before: state(r.before), after: state(r.after), focus: r.focus.map(state) };
   }));
 }
 save('costs', requests.map(({ usage, ...entry }) => ({ ...keys(entry, 'ordinal run stage operation status httpStatus attempt model'),
