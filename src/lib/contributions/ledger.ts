@@ -1356,10 +1356,6 @@ export class ContributionLedger {
         position, ordinal: staged.ordinal, qualification: own, referents: referents(raw.referents, domain),
         items, declarations, options, illustrations });
     }
-    // Report every affected target together. As before, invalid new evidence
-    // disqualifies this entire submission from partial retention.
-    if (unsupplied.length) throw new UnsuppliedEvidence(unsupplied);
-
     if (this.maintained) for (const handle of handles) {
       if (!handle.invocation) continue;
       const origin = this.invocation(handle.invocation);
@@ -1706,6 +1702,18 @@ export class ContributionLedger {
         }
         if (subjects.size) return deny('Method use requires its subject assessment');
       }
+    }
+    // New unsupplied records invalidate the whole submission, even for
+    // partial retention. Wait for assessment so one repair can address
+    // ineligible support and reviewed records as well. Local record errors
+    // were already collected while resolving the submitted references.
+    if (unsupplied.length) {
+      for (const { rejectedCitation } of problems) {
+        if (rejectedCitation && ('citedItem' in rejectedCitation || typeof rejectedCitation.target.investigram === 'string')) {
+          unsupplied.push(rejectedCitation);
+        }
+      }
+      throw new UnsuppliedEvidence(unsupplied);
     }
     // A partial provider contribution belongs to its execution. Resolve local references on
     // that basis before repair, so an eventual complete provider result can still be established.

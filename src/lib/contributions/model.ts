@@ -497,7 +497,8 @@ export interface SubmittedContribution {
 export class InvalidContribution extends Error {}
 export class UnsuppliedEvidence extends InvalidContribution {
   constructor(readonly rejectedCitations: readonly RejectedCitation[]) {
-    super('Evidence must identify program material supplied to this production in this Session. Acquire the indicated records or correct their citations.');
+    super('Evidence must identify program material supplied to this production in this Session. Acquire the indicated records or correct their citations.'
+      + (rejectedCitations.some(value => 'citedItem' in value) ? ' Acquire rejected items through supporting entries or members, or remove those citations.' : ''));
   }
 }
 export class UnauthorizedContribution extends InvalidContribution {}

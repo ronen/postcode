@@ -1685,7 +1685,7 @@ test('missing declaration diagnostics keep canonical addresses out of investigat
   assert.ok(!execution.production.deliveries.some(d => d.kind === 'association'));
 });
 
-test('repair identifies only the ineligible citation on both an item and its declaration grounds', async () => {
+for (const mixed of [false, true]) test(`one repair identifies ineligible support${mixed ? ' and unsupplied records' : ''} on items and declaration grounds`, async () => {
   const state = interpretedAnswer(false);
   const { entry, detail, ledger } = state;
   const allowed = { investigram: entry.investigram, item: 'account' };
@@ -1708,18 +1708,24 @@ test('repair identifies only the ineligible citation on both an item and its dec
       const refusal = input.responses[0]!;
       assert.equal(refusal.tool, 'invalid-submission');
       const investigram = { local: 'work' };
+      assert.equal(refusal.rejectedCitations?.length, mixed ? 4 : 2);
       assert.deepEqual(new Set(refusal.rejectedCitations), new Set([
+        ...(mixed ? [
+          { record: evidenceRecord, target: { investigram, item: 'account' } },
+          { record: evidenceRecord, target: { investigram, declaration: 'answer' } },
+        ] : []),
         { citedItem: detail, target: { investigram, item: 'account' } },
         { citedItem: detail, target: { investigram, declaration: 'answer' } },
       ]));
     }
     const support = turn === 2 ? [allowed, detail] : [allowed];
+    const evidence = mixed && turn === 2 ? [evidenceRecord] : [];
     const result = input.request.result;
     return { kind: 'submit', contribution: {
       investigrams: [{ key: 'work', qualification: caveat,
-        items: [{ key: 'account', type: 'prose', body: { text: 'Requests wait.' }, support }],
+        items: [{ key: 'account', type: 'prose', body: { text: 'Requests wait.' }, support, evidence }],
         declarations: [{ key: 'answer', operation: 'add', target: { kind: 'result', result },
-          members: [account], grounds: { ...grounds, support } }] }],
+          members: [account], grounds: { ...grounds, support, evidence } }] }],
       assessment: { previous: null, acknowledged: true, values: [{ target: { informand: result, attribute: 'answers' },
         scope: 'Requests', confirm: [], grounds: grounds.text, limitations: [] }] },
     } };
@@ -1730,6 +1736,24 @@ test('repair identifies only the ineligible citation on both an item and its dec
     [['guidance'], ['guidance'], ['support']]);
   const peer = ledger.questions('peer')[0]!;
   assert.deepEqual(ledger.assessment(peer.result)!.citations.map(c => c.support), [[allowed], [allowed]]);
+});
+
+test('mixed invalid citations prevent partial retention of the submission', async () => {
+  const state = interpretedAnswer(false);
+  const execution = await peerDialog(state, input => {
+    const result = input.request.result;
+    return { kind: 'submit', contribution: {
+      investigrams: [{ key: 'work', qualification: caveat, items: [
+        { key: 'account', type: 'prose', body: { text: 'Requests wait.' }, evidence: [evidenceRecord], support: [state.detail] },
+        { key: 'other', type: 'prose', body: { text: 'Independent observation.' } },
+      ], declarations: [{ key: 'answer', operation: 'add', target: { kind: 'result', result }, members: [account], grounds }] }],
+      assessment: { previous: null, acknowledged: true, values: [{ target: { informand: result, attribute: 'answers' },
+        scope: 'Requests', confirm: [], grounds: grounds.text, limitations: [] }] },
+    } };
+  });
+  assert.equal(execution.outcome.kind, 'invalid-submission');
+  assert.deepEqual(execution.production.investigrams, []);
+  assert.equal(state.ledger.assessment(state.ledger.questions('peer')[0]!.result), undefined);
 });
 
 test('repair identifies the displaced entry that cannot support a new answer', async () => {
