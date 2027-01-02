@@ -22,14 +22,16 @@ function verify(project) {
     '7694196b3b46700bc6004c10ed58ff99e270bd2ae1d31279b7d041bbb39b0965');
 }
 
-export async function trial(run) {
+export async function trial(run, reserveForLater = 0) {
   const [, , root, name, consent] = process.argv;
   assert.equal(consent, '--send-fixture-to-openai');
   assert.match(name, /^[a-z0-9-]+$/);
   const project = path.resolve(root, 'project'), output = path.resolve(root, name);
   verify(project);
   const file = path.resolve(root, 'requests.json');
-  assert.ok(JSON.parse(readFileSync(file)).ceiling <= 384);
+  const { ceiling, requests } = JSON.parse(readFileSync(file));
+  assert.ok(ceiling <= 384);
+  let available = ceiling - requests.length - reserveForLater;
   mkdirSync(output, { mode: 0o700 });
   const budget = requestBudget(file);
   let stage = 'setup', ordinal, operation, attempt, stopped = false;
@@ -42,6 +44,7 @@ export async function trial(run) {
       fetch: async (url, options) => {
         assert.equal(String(url), 'https://api.openai.com/v1/responses');
         if (stopped) throw Error('Trial stopped');
+        if (available-- <= 0) { stopped = true; throw Error('Trial allocation exhausted'); }
         ordinal = budget.reserve(name);
         if (!ordinal) { stopped = true; throw Error('Trial request ceiling reached'); }
         try {

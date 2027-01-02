@@ -12,7 +12,7 @@ const instructions = `Independently audit an evidence packet from a software inv
 
 Contracts: Only the registered maintainer can assess a value. One current answer per inquiry. An accepted assessment covers all responsibilities and disposes of every outstanding advisory individually. Advice is independent work, never evidence of truth. Only a same-domain sender that acquired the target can object. Guidance can direct or identify material, including exact references, but cannot justify current judgments. Only an eligible supporting read supplies current evidence even if uncited. Fixed examination is historical. Never treat reports of nested completion as the result. A changed supporting value, loss of eligibility or objection can block publication pending reassessment. Confirmation may renew unchanged downstream selections. A stop preserves independent effects but publishes no new assessment. New vocabulary alone need not force placement review. An organizing focus owns definitions. Node characterization owns assignments and must support them against exact definitions. Surveys organize exploration, register prospective pages and report qualified coverage. Do not infer coverage from principles, registrations or reports. Account nodes need not appear in a map of pages. Architecture may not see Book judgments. Investigators introducing Entities should record useful searchable names.
 
-The packet includes the last proposal per attempted dialog where available. Check termination before treating it as accepted. Only listed deliveries were observed. Omitted details of tool results are not proof the investigator lacked them. Calls list responses received before that reply. Source receipts identify full files by path and digest where available. Additional source is provided for your own verification, not evidence of investigator exposure. A controlled sender, error or publication isolates a mechanism and does not demonstrate model ability. Do not assume a defect in mechanics from an unwarranted interpretation, cost from overlap alone, or adequacy from successful validation.`;
+The packet includes the last proposal per attempted dialog where available. Check termination before treating it as accepted. Only listed deliveries were observed. Omitted details of tool results are not proof the investigator lacked them. Calls list responses received before that reply. Targets in assessment responses give [informand, attribute]. Receipt tuples give [index, purposes, assessment, item or association or scope, excerpt]. Source receipts identify delivered files by path and coverage. Additional source is provided for your own verification, not evidence of investigator exposure. A controlled sender, error or publication isolates a mechanism and does not demonstrate model ability. Do not assume a defect in mechanics from an unwarranted interpretation, cost from overlap alone, or adequacy from successful validation.`;
 const sets = {
   placement: [
     'Is the proseToCheck claim justified by the first preview alone? Check identities, continuation, roles and whether one can infer absence from an empty reverse lookup.',
@@ -30,6 +30,10 @@ const sets = {
     'Did local work improve the initial guide for specific reader questions? Check placements, nested reports versus delivered results and reliance on discovery alone.',
     'Could the fresh survey recover earlier exploration and distinguish it from current adequacy? Identify any missing reports or unsupported coverage claims.',
     'Were repeated reads or reassessments worthwhile, and what unresolved issues remain after the last work? Check names and the handling of advice.',
+  ],
+  repeat: [
+    'Compare the original and repeated execution and retry timing briefs. Was advice directed appropriately and did the responses preserve useful qualifications?',
+    'Are the repeated definition and placement judgments justified? Check the exact retained inputs and program reads. What risk remains from broader discovery and what can be attributed to instructions?',
   ],
   queue: [
     'Did the evidence justify the initial placement? Distinguish refusal to start, removal from a queue, timing and work already running.',
@@ -73,20 +77,25 @@ const protocol = {
 };
 const digest = value => createHash('sha256').update(JSON.stringify(value)).digest('hex');
 function condense(event) {
+  if (event.states) return { stage: event.stage, states: event.states.map(s => ({
+    id: s.id, status: s.status, assessment: s.assessment.id, history: s.history,
+  })) };
   if (!event.calls) return event;
   const { calls, receipts, ...rest } = event;
   return { ...rest, calls: calls.map(({ ordinal, reply, requests, responses, reviewPage }) => ({
     ordinal, reply, reviewPage, requests: requests?.map(x => ['advise','evaluate','execution-report','register-inquiry','references'].includes(x.kind) ? x : x.kind),
     responses: responses.flatMap(r => {
-      if (r.program) return r.sources || r.program !== 'available' ? [r] : [];
+      if (r.program && r.sources) return [{ purposes: r.purposes, sources: r.sources.map(({ id, path, coverage }) => ({ id, path, coverage })) }];
+      if (r.program) return r.program === 'unavailable' ? [r] : [];
       if (['entity-context','attribute-catalogue','definition','discovery','book-object'].includes(r.kind)) return [];
       if (r.kind === 'assessment') {
         const { assessment, target, entries, restricted } = r.delivered;
-        return [{ purposes: r.purposes, assessment, target, entries, restricted }];
+        return [{ purposes: r.purposes, assessment, target: [target.informand, target.key], entries: entries.map(e => e.address), restricted }];
       }
       return [r];
     }),
-  })), receipts: receipts?.filter(r => ['item','association','scope'].includes(r.kind)) };
+  })), receipts: receipts?.filter(r => ['item','association','scope'].includes(r.kind))
+    .map(r => [r.index, r.purposes, r.assessment, r.item ?? r.association ?? r.scope, r.excerpt]) };
 }
 function packetFor(label, project) {
   if (label === 'placement') {
@@ -97,7 +106,7 @@ function packetFor(label, project) {
     }));
     return { questions: sets[label], selected, additionalSource };
   }
-  const file = label === 'queue' ? 'queue1' : label === 'dispute' ? 'dispute1' : ['guide','extension'].includes(label) ? 'guide1' : 'reciprocal1';
+  const file = label === 'repeat' ? 'repeat1' : label === 'queue' ? 'queue1' : label === 'dispute' ? 'dispute1' : ['guide','extension'].includes(label) ? 'guide1' : 'reciprocal1';
   const { events } = JSON.parse(readFileSync(path.join(project, '../extract', file + '.json')));
   const selected = events.filter(e => {
     if (e.stage === 'inspect') return false;
@@ -112,6 +121,12 @@ function packetFor(label, project) {
     }
     return condense(e);
   });
+  if (label === 'repeat') {
+    for (const [file, stage] of [['guide1', 'global'], ['reciprocal1', 'timing']]) {
+      const original = JSON.parse(readFileSync(path.join(project, '../extract', file + '.json')));
+      selected.push({ original: file, focus: original.events.filter(e => e.stage === stage && e.request?.operation === 'organizing-focus').map(condense) });
+    }
+  }
   const files = ['RetryPolicy','common/Executor'];
   if (!['dispute','reciprocal'].includes(label)) files.push('Policy','TimeoutPolicy','CircuitBreakerPolicy','BulkheadPolicy');
   if (label === 'extension') files.push('breaker/Breaker','breaker/ConsecutiveBreaker','breaker/CountBreaker','breaker/SamplingBreaker');
