@@ -802,6 +802,67 @@ for (const load of ['family', 'advisory']) test('full review capacity across a g
   ledger.abandon(survey, 'End of capacity checks');
 });
 
+test('a survey can recover oversized relationships through endpoint discovery and individual guidance reads', async () => {
+  const destinations = Array.from({ length: 5 }, (_, i) => 'detail-' + i);
+  const contracts = { ...operations, ...Object.fromEntries(destinations.map(id => [id, { ...operations.guide!, id }])) };
+  const { store, evaluation } = await discover(path.join(source, 'tsconfig.json'), [], (store, session) => sessionLedger(store, session, contracts));
+  const ledger = sessionLedger(store, evaluation.session);
+  const page = ledger.registerPage(request('guide'));
+  const owner = ledger.attribute(page.id, 'relationship').maintainer!;
+  const author = ledger.begin({ producer: agentic(), invocation: ledger.result(owner).origin });
+  const links = destinations.map(key => ({
+    key, type: 'book-relationship-assertion', body: { type: 'broader-than', broader: page.id,
+      narrower: ledger.registerPage({ ...request('guide'), operation: key }).id, perspectives: [],
+      grounds: 'Detailed component of the guide.', description: 'x'.repeat(12000), label: key },
+  }));
+  const work: SubmittedInvestigram = { key: 'work', qualification: caveat,
+    items: [...links, { key: 'answer', type: 'node-characterization',
+      body: { summary: 'Guide to five topics.', grounds: ['Each topic is narrower.'], uncertainties: ['Coverage outside these topics.'] } }],
+    declarations: [...links.map(({ key }) => ({ key, operation: 'add' as const,
+      target: { kind: 'book-object' as const, object: page.id, role: 'relationship' as const }, members: [member(key)], grounds })),
+      { key: 'answer', operation: 'add', target: { kind: 'result', result: owner }, members: [member('answer')], grounds }] };
+  ledger.accept([{ production: author, contribution: { investigrams: [work], assessment: assess(author, [work], grounds.text) } }]);
+  let turn = 0;
+  const run = await conductDialog({ ledger, store, check: async () => {},
+    operation: { ...operations['global-book-survey']!, contract: surveyContract },
+    invocation: ledger.invoke(request('global-book-survey')).invocation.id,
+    evidence: { lookup: id => store.lookup(id), query: () => ({ status: 'available', selected: [], records: [], limitations: [] }) },
+    agent: { identity: { provider: 'test', model: 'controlled', configuration: {}, origin: 'scripted' },
+      open: () => ({ close() {}, async exchange(input): Promise<DialogReply> {
+        turn++;
+        if (turn === 1) return { kind: 'tools', requests: [
+          { kind: 'assessment', target: { informand: page.id, attribute: 'relationship' } },
+        ] };
+        if (turn === 2) {
+          const refusal = input.responses[0]!;
+          assert.equal(refusal.tool, 'unavailable');
+          assert.match(refusal.limitations.join(' '), /Nothing was delivered/);
+          return { kind: 'tools', requests: [{ kind: 'discovery', scope: { kind: 'relationships', endpoint: page.id } }] };
+        }
+        if (turn === 3) {
+          const response = input.responses[0]!;
+          assert.equal(response.tool, 'contribution');
+          assert.equal(response.kind, 'discovery');
+          const { entries } = response.value as import('../src/lib/contributions/discovery.js').DiscoveryPage;
+          assert.equal(entries.length, links.length);
+          return { kind: 'tools', requests: entries.map(entry => ({ kind: 'assessment', target: entry.relationship!.address })) };
+        }
+        assert.equal(turn, 4);
+        assert.equal(input.responses.length, links.length);
+        for (const response of input.responses) {
+          assert.equal(response.tool, 'contribution');
+          assert.equal(response.kind, 'assessment');
+          assert.deepEqual(response.purposes, ['guidance']);
+        }
+        return { kind: 'ended' };
+      } }) } });
+  assert.equal(turn, 4);
+  const reads = run.production.deliveries.filter(r => r.kind === 'association');
+  assert.deepEqual(reads.map(r => r.association.declaration).sort(), destinations);
+  const items = run.production.deliveries.filter(r => r.kind === 'item');
+  assert.deepEqual(items.map(r => r.item.item).sort(), destinations);
+});
+
 test('whole links project by owning endpoint and only accepted placement changes advise the controlled composers', async () => {
   const composer = (id: string) => ({ ...operations.guide!, id, domain: 'book' as const, placementAdvice: true as const });
   const contracts = { ...operations, storage: composer('storage'), cache: composer('cache') };

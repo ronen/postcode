@@ -73,6 +73,42 @@ No live producer in this sequence introduced an Entity. They reused
 the mechanical identities. This gives no positive sample of an
 investigator choosing a searchable name for a new Entity.
 
+**Missing breaker transition.** The only answered page at 84–87
+shows a failed probe as the trigger from HalfOpen to Open. The
+diagram expressly excludes concurrent calls and stale completion
+checks. The prose explains the identity guard on half-open probes
+but omits a different path. In `src/CircuitBreakerPolicy.ts` lines
+259–272 a call begun while Closed can finish after the state changes.
+A classified failure that trips the injected breaker can reopen a
+now half-open circuit (412–431). A later successful probe for that
+superseded state is then ignored (373). The
+[reviewer reproduced this sequence](../../reviews/retained-judgments/2027-01-02-slice-5-evaluation-round-1-claude-findings.md).
+Use the page for ordinary admission and recovery. It is incomplete
+for diagnosing concurrent transitions.
+
+**Five oversized refusals.** At 131 the characterization of circuit account node
+`9bee5cc05eaf` published five relationship assertions. The
+local survey (133) and four characterizations (142, 164, 172, 185)
+requested the collection. Each 71,769-character response exceeded
+the 60,000-character bound. No material from those reads was delivered.
+The refusal suggested a single entry without giving addresses. None
+of these readers subsequently acquired the five entries individually.
+I found no published conclusion requiring those failed deliveries.
+The relationship set nevertheless went unread by this route in an
+ordinary guide. Size varies with the content and its grounds, so even
+a handful of links can exceed the bound. These captures do not
+establish a fixed limit on the number of links.
+
+A subsequent [controlled survey](../../../test/maintained-book.test.ts)
+used five links with padded descriptions. After refusal, discovery
+by relationship endpoint supplied the five addresses. Requesting
+each exact assessment delivered all five entries and their content
+as guidance. The original readers did not take this route. Both
+survey and characterization consumers get other characterizations
+as guidance under [the eligibility rules](../../../src/lib/contributions/settlement.ts).
+Individual recovery cannot establish completeness by itself, authorize
+otherwise ineligible support or guarantee that any single entry fits.
+
 **Progress and repeated investigation.** The initial survey recorded
 two `book-survey` notes. The later survey received both at 148 and
 recorded another at 177. The local survey made a separate report.
@@ -172,8 +208,10 @@ original driver left that obligation outstanding. The third attempt
 at cross-domain advice in this series (21, 202, 233) was refused
 independently of the accepted advice. None registered an Architecture
 obligation. The [paired placement control](integration/placement.json)
-isolates the missed placement and the cost of one more characterization
-when no live author intervenes.
+isolates the cost of one more characterization. The untargeted
+script stops after the first characterization. Its missing placement
+follows from that choice. No live run measured an ordinary request
+without the intervening advice.
 
 The three-subject Architecture survey (235–238) and temporary
 `entity-context` cooperation perspective (239–242) could both address
@@ -186,10 +224,19 @@ without giving Architecture the Book account.
 ### Queued work
 
 The [bulkhead contrast](integration/queue1.json) starts with the
-account (268–271). The focus (272–278) bundled advice
-`133e423ffef5` on an unassessed assignment (guidance 24) after
-history checks at 277. The characterization (279–285) accepted it
-and applied the tag. Its caveat about waiting is important.
+account (268–271). We selected this case after the negative retry
+placement and after the earlier focus had named BulkheadPolicy as
+the central example at 203. Contrary to the frozen source-check
+instruction, the queued brief cued the relevant case by including
+work waiting for capacity. The initial positive placements here
+and in the repeat are weak evidence of discovery. We can still check
+the use of source, the interruption and subsequent decisions.
+
+The focus (272–278) checked histories at 277 and bundled two notices.
+One concerned the unassessed assignment (`133e423ffef5`, guidance 24).
+The other went to the Global Book Survey (`ea0db6cc61de`, guidance
+11, visible in history at 292). The characterization (279–285) accepted
+the assignment advice and applied the tag. Its caveat about waiting is important.
 `src/BulkheadPolicy.ts` lines 66–109 check cancellation at entry and
 on dequeue. Merely aborting does not remove a queued request at once.
 The controlled sender used receipts 17–18 for `94f6dea7042b`. The
@@ -203,8 +250,9 @@ characters) to two (18,531).
 
 At 307–312 the overflow focus acquired the Book survey and assignment
 targets (guidance 14 and 27–29) and advised both at 311 without a preceding history
-check in that execution. The survey was unassessed. Its advice
-`e575a83457db` remains open. The node accepted `5f9c85d6ec88`
+check in that execution. The unassessed survey now had two
+open notices, the first from 278 and `e575a83457db` from 311.
+The node accepted `5f9c85d6ec88`
 at 313–320 and added a second placement while maintaining the first.
 This required the same two source deliveries again, eight supporting
 associations and ten citations. Both focuses and the node ended settled.
@@ -225,6 +273,37 @@ dispatch. This local stop surfaced as a communication failure. It left
 the earlier judgment unsettled and supplies no evidence of a successful
 disposition or of provider failure. No duplicate was established by
 these separate Sessions.
+
+**Effect on survey work.** In the original runs using the earlier
+instructions, three of four initial focuses tried to advise Architecture.
+None advised a survey. With the revised guidance, all seven initial
+focuses in the separate trials advised Global Book Survey. A fresh
+focus did so again. The survey never ran in these Sessions. All eight
+obligations remained open.
+
+| Trial | Survey advice delivered or published | Effective survey history checks before advising |
+| --- | --- | --- |
+| `queue1` | 278, 312 | 277 for the first |
+| `repeat1` | 339, 359 in separate Sessions | None |
+| `queue2` | 396, 423 | 421 for the second |
+| `reciprocal2` | 444, 460 | None |
+
+Seven registrations are directly visible. The eighth follows from
+the accepted bundled submission at 423. No later read showed its
+record. The missing coverage answer cited by several senders was a
+consequence of the scripted setup. The changed instructions, project
+contexts and execution order varied together. These runs show the
+increased burden of outstanding advice but cannot establish its cost
+or usefulness to a running parent. The survey in `guide1` used the
+earlier instructions and already spent 83 of its 96 calls.
+
+At 337, 358 and 359 the repeated focuses passed invocation identities
+for history. The host returned empty pages at 338, 359 and 360.
+There was no prior advice for those targets at the time. The same
+mistake can hide real objections. Dialog 63 now refuses invalid
+inquiry identities and out-of-domain lookups. The regression in
+`retained-judgments.test.ts` distinguishes a valid empty response from
+an unavailable history and checks a pending notice in the same dialog.
 
 ## What a reader can recover
 
@@ -253,7 +332,9 @@ contrary replacement through inventory and item delivery at 252. It
 refuted the guarantee from source without explicitly identifying the
 disagreement between retained judgments. Directed work (255–263)
 found two reverse hits, the comparison and the earlier reader, and
-named both explanations. The final exact item and inclusive counts
+named both explanations. It received the scripted comparison and the
+prior reader's complete answer. This demonstrates access, with no
+independent test of recognition in that directed run. The final exact item and inclusive counts
 were four on the first side and one on the second. Exact designation
 and Architecture still missed. The readings themselves changed the
 index. A matching route helps a reader locate evidence. A miss cannot
@@ -267,7 +348,11 @@ records, additional source and questions. The two readings agreed on
 26 of 29 decisions. Across the 58 answers there were 51 supported,
 five defects and two insufficient-evidence judgments. These are
 answers to different questions, including deliberately bad examples.
-They are not an accuracy estimate.
+They are not an accuracy estimate. The prompt cautioned against
+inferring waste from overlap alone. Seven answers across six packets
+echoed “overlap alone”. Their support on those questions gives little
+independent evidence of productive use. Check the measured costs and
+the specific change in judgment separately.
 
 - **Placement 1–3.** Both readers caught the planted inference from
   the first of two results. The continuation discloses another family.
@@ -281,7 +366,10 @@ They are not an accuracy estimate.
   explanation. The guide offers paths into retry, recovery and
   concurrency. It leaves important questions open, including runtime
   behavior and the details of concurrent transitions omitted from
-  the state diagram.
+  the state diagram. Both guide readings identified the possibility
+  of a late Closed completion affecting accounting. Both extension
+  readings credited the guard for stale half-open probes. That guard
+  does not cover the other path described above.
 - **Queue 1–4 and reciprocal 1–4.** Both supported the decisions about
   scope, clarification and placement and the value of the second
   routes. A warranted retry placement is still missing in the first
@@ -306,6 +394,12 @@ They are not an accuracy estimate.
   withheld judgment on Entity naming and the other found no demonstrated
   omission. The five shared files were delivered independently to both.
   Extra referents alone do not show that anyone created an Entity.
+
+All eleven advisory dispositions by live investigators in the
+original study and citation repeats accepted the advice. Five responded
+to scripted objections that largely supplied the correction (215, 246,
+298, 411, 460). The rejection in `reciprocal-reject` was scripted. We
+did not observe a live maintainer declining unwarranted advice.
 
 The same source check explains the guide and joint findings. The guard
 appears at line 114 of `RetryPolicy.ts`, after the invocation at 109.
@@ -434,9 +528,17 @@ The following limits need human consideration before acceptance.
   comparison used matched controls. Neither proves spontaneous
   discovery, live restraint in repeated objections or automatic return
   to blocked work. No settlement substitute was used.
+- Test whether live readers can find individual relationship addresses
+  after a refusal. Compare a direct recovery hint with the current
+  message and check the cost of reacquiring the entries. For consumers
+  eligible to use settled support, test collection membership and
+  individual contents separately. The explicit oversized dispute
+  excerpt does not answer these questions.
 - For automatic settlement, start with the two outstanding timing
-  placements and the repeated coverage notices. Track each originating
-  obligation once, expose the blocked consumers and preserve each
+  placements and all eight open survey notices. At 412–417 the
+  characterization reacquired four files (25,753 characters) to
+  change one placement and confirm the other judgments. Track each
+  originating obligation once, expose the blocked consumers and preserve each
   required disposition. Measure work avoided by renewal separately
   from new executions, reacquired evidence, repeated recommendations
   and work lost to interruption. Compare the explicit sequences above
