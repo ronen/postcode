@@ -1,4 +1,4 @@
-/** Focused dialog @14 context regression, also supported by @15–54 classification/delivery.
+/** Focused dialog @14 context regression, also supported by later dialog versions.
  * Controlled setup, then unchanged production invocation.
  * node scripts/structured-accounts/run-dialog14-trial.mjs spec.json [--offline]
  * Spec: { id, project: absolute tsconfig, output: new absolute directory, budget: request ledger }.
@@ -12,6 +12,7 @@ import { openApplication } from '../../_build/src/lib/application/index.js';
 import { productionChatGPTCredentials } from '../../_build/src/lib/application/accounts.js';
 import { chatGPTDialogAgent } from '../../_build/src/lib/investigation/openai/contribution-protocol.js';
 import { methods } from '../../_build/src/lib/identity.js';
+import { trialAgent } from '../trial-agent.mjs';
 import { requestBudget } from '../module-investigation/request-budget.mjs';
 
 const spec = JSON.parse(readFileSync(process.argv[2], 'utf8'));
@@ -53,8 +54,7 @@ const agent = {
       const contribution = seed(input); save('seed.json', contribution);
       return { kind: 'submit', contribution };
     } };
-    const conversation = offline ? null : hosted.open();
-    return { close() { conversation?.close(); }, async exchange(input, signal, usage) {
+    const instrument = exchange => async (input, signal, usage) => {
       append('domain-inputs.jsonl', { phase, input });
       if (!initial) {
         initial = input;
@@ -68,10 +68,11 @@ const agent = {
       const reply = offline ? { kind: 'submit', contribution: { investigrams: [],
         assessment: { previous: null, acknowledged: true, values: [{ target: { informand: initial.request.result, attribute: 'answers' },
           confirm: [], scope: 'Delivery only', grounds: 'No inference performed', limitations: ['Preflight'] }] }, report: { inability: 'Offline fixture preflight only; no inference performed.' } } }
-        : await conversation.exchange(input, signal, usage);
+        : await exchange(input, signal, usage);
       append('domain-replies.jsonl', { phase, reply });
       return reply;
-    } };
+    };
+    return offline ? { close() {}, exchange: instrument(null) } : trialAgent(hosted, instrument).open();
   },
 };
 try {
