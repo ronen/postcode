@@ -51,6 +51,14 @@ during confirmation. The original publication remains inspectable.
 Later exchanges deliver new objections. A changed prior assessment
 requires a new review.
 
+An investigator can request an `all-history` inventory of its own Query
+result to find earlier answer designations, including displaced ones.
+It can pass the page's `coverage.next` to `review-inventory` as the
+continuation for that captured listing. The [dialog](../../src/lib/contributions/dialog.ts)
+limits `review-entry` and `review-member` to answers and their membership
+as of dialog opening. These pages and readings carry the
+`historical-review` purpose and cannot supply current support.
+
 An inquiry can select an item from its earlier work by its retained
 address, including after a shortfall or displacement. For an item outside
 the prior assessment, the ledger checks the original or explicitly

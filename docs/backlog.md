@@ -628,3 +628,15 @@ only `CleanupIncomplete`. Cleanup failure is visible, but the original cause is 
 Assess preservation of both opening and cleanup causes without implying that a
 cleanup deadline confirms resource exit. This is separate from the approved
 active-Session terminal-abort correction; no new opening lifecycle is selected here.
+
+## Retire the unused acceptance contract field
+
+Added: 2027-01-02
+Origin: [Integrated switch review, round 2](../records/reviews/retained-judgments/2027-01-02-integrated-switch-round-2-claude-findings.md)
+Area: retained contribution records
+
+Items, declarations and dynamic attribute origins still carry
+`acceptanceContract: null`. The maintaining inquiry determines authority
+and the ledger rejects supplied contracts. When these records next change,
+consider omitting the field while preserving the refusal of attempts to
+claim authority through a submission.
