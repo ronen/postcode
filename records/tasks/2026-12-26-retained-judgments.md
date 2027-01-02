@@ -71,6 +71,15 @@ copilot review is ready
 
 ok, proceed
 
+*Following integrated review round 1, the agent asked whether to remove the superseded low-level rules before slice 5.*
+
+Remove the superseded mode in slice 4. Migrate tests of continuing requirements to the maintained contracts, preserving their substantive coverage. Retire tests whose sole purpose is to verify superseded behavior. Preserve the ability to exercise low-level mechanisms independently under the new rules.
+Verify the removal and include it in the integrated switch re-review before proceeding to slice 5.
+
+*The agent requested a higher cumulative cap for affected trials including Global Book Survey and Organizing Focus, sending the same isolated module-investigation-assessment fixture, derived analysis, instructions and judgments to OpenAI through the ChatGPT plan. Slice 4 had used 311 of 320 requests.*
+
+Raise the slice 4 cap to 448 for these checks
+
 ## Outcome
 
 ## Verification
