@@ -126,10 +126,11 @@ for (const value of [...Object.values(accepted).flat(), ...Object.values(nested)
   if (value.item) continue; // Partial findings have no answer designation.
   const address = value.designation ?? { investigram: value.change.investigram, declaration: value.change.declaration };
   const support = supports[value.support];
-  const accountUses = support.uses.filter(use => canonical(use.address) === canonical(address));
-  if (!accountUses.some(use => use.declaration.members.some(member => member.kind === 'item' && ['architectural-survey', 'organizing-rationale', 'organizing-focus', 'node-characterization'].includes(support.items.find(value => canonical(value.address) === canonical(member.item))?.item.type)))) continue;
-  if (renderedAccounts.has(value.support)) continue; renderedAccounts.add(value.support);
-  sections.push(view.account({ ...support, uses: accountUses }, value.designation ? 'Independent account' : 'Survey-retained account', presentationNames));
+  const key = canonical([value.support, address.investigram, address.declaration]);
+  if (renderedAccounts.has(key)) continue;
+  renderedAccounts.add(key);
+  const html = view.account(support, value.designation ? 'Independent account' : 'Survey-retained account', presentationNames, address);
+  if (html) sections.push(html);
 }
 const assessment = assessmentFile ? readFileSync(assessmentFile, 'utf8').trim() : null;
 writeFileSync(path.join(output, 'results.html'), view.document(spec.id, sections, assessment));

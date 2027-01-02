@@ -1,5 +1,7 @@
 /** Human-facing trial Presentation over supplied captures only; no ledger or source access. */
-export const presentationMethod = 'trial/book-organization-html@6';
+import { answerReadings } from '../../_build/src/lib/contributions/answer-readings.js';
+import { addressKey, itemKey } from '../../_build/src/lib/contributions/model.js';
+export const presentationMethod = 'trial/book-organization-html@7';
 const controls = text => String(text).replace(/[\u0000-\u0008\u000b-\u001f\u007f-\u009f\u202a-\u202e\u2066-\u2069]/g, c => `\\u${c.charCodeAt(0).toString(16).padStart(4, '0')}`);
 const escape = text => controls(text).replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;').replaceAll('"', '&quot;').replaceAll("'", '&#39;');
 const address = value => typeof value === 'string' ? value : Object.entries(value).map(([key, val]) => `${key}: ${val}`).join('; ');
@@ -62,18 +64,46 @@ export function bookPresentation() {
     const rendered = fields.map(field => `<h4>${text('aspect', field.replace(/([A-Z])/g, ' $1'))}</h4>${Array.isArray(body[field]) ? list(`${item.type}/${field}`, body[field]) : p(`${item.type}/${field}`, body[field])}`).join('');
     return rendered;
   }
-  function use(value, support, names) {
+  function useDetails(value) {
     const declaration = value.declaration;
-    let html = `<section class="use">${reference(value.address)}${p('use-status', `Qualified ${declaration.operation}; standing at capture: ${value.status.standing.state}.`)}${qualification(declaration.qualification, 'Declaration qualification')}`;
-    if (declaration.grounds) html += p('declaration-grounds', declaration.grounds.text);
-    html += causes(value.status.membership, 'Selected membership') + causes(value.status.producing, 'Declaring account');
-    for (const member of declaration.members) {
-      if (member.kind !== 'item') { html += p('representation-limit', 'Nested qualified use is retained in machine evidence; this map view does not expand its meaning.'); continue; }
-      const selected = support.items.find(value => address(value.address) === address(member.item));
-      if (!selected) throw new Error('Missing supplied item support');
-      html += itemBody(selected.item, names, support) + qualification(selected.item.qualification, 'Selected item qualification');
+    return reference(value.address) + p('use-status', `Qualified ${declaration.operation}; standing at capture: ${value.status.standing.state}.`)
+      + qualification(declaration.qualification, 'Declaration qualification')
+      + (declaration.grounds ? p('declaration-grounds', declaration.grounds.text) : '')
+      + causes(value.status.membership, 'Selected membership') + causes(value.status.producing, 'Declaring account');
+  }
+  function selection(root, support, names, accountOnly = false) {
+    const entries = new Map(support.uses.map(value => [addressKey(value.address), value]));
+    entries.set(addressKey(root.address), root);
+    const items = new Map(support.items.map(value => [itemKey(value.address), value.item]));
+    const owners = new Map(support.owners.map(value => [value.investigram, value]));
+    const resolve = address => entries.get(addressKey(address)).declaration;
+    const readings = [...answerReadings(root.address, resolve)];
+    if (accountOnly && !readings.some(reading => [...reading.items.keys()].some(key =>
+      ['architectural-survey', 'organizing-rationale', 'organizing-focus', 'node-characterization'].includes(items.get(key).type)))) return '';
+    let html = '';
+    for (const { path, uses, items: selected } of readings) {
+      if (path.length) html += '<section class="reading">';
+      for (const { address, reading } of path) {
+        html += `<h4>Interpretation ${text('interpretation', reading.key)}</h4>` + reference(address)
+          + p('interpretation-grounds', reading.grounds) + list('interpretation-limitations', reading.limitations);
+      }
+      for (const [key, address] of uses) {
+        if (key === addressKey(root.address)) continue;
+        html += useDetails(entries.get(key)) + ownerReference(address.investigram, owners.get(address.investigram)?.qualification);
+      }
+      for (const [key, address] of selected) {
+        const item = items.get(key);
+        if (!item) throw new Error('Missing supplied item support');
+        html += reference(address) + itemBody(item, names, support) + qualification(item.qualification, 'Selected item qualification')
+          + ownerReference(address.investigram, owners.get(address.investigram)?.qualification);
+      }
+      if (path.length) html += '</section>';
     }
-    return html + '</section>';
+    return html;
+  }
+  function use(value, support, names, accountOnly = false) {
+    const content = selection(value, support, names, accountOnly);
+    return content ? '<section class="use">' + useDetails(value) + content + '</section>' : '';
   }
   function question(request, names) {
     return p('question-operation', `Investigation: ${request.operation}.`) + list('question-subject', request.subjects.map(({ role, subject }) => {
@@ -109,20 +139,26 @@ export function bookPresentation() {
     for (const alternative of projection.alternatives) {
       html += `<article>${reference(alternative.designation)}${qualification(alternative.qualification, 'Answer qualification')}${ownerReference(alternative.designation.investigram, alternative.ownerQualification)}${causes(alternative.producing, 'Producing account')}${causes(alternative.membership, 'Selected membership')}`;
       if (alternative.grounds) html += p('answer-grounds', alternative.grounds.text);
-      for (const item of alternative.items) html += reference(item.address) + itemBody(item, names, projection.support) + qualification(item.qualification, 'Selected item qualification') + ownerReference(item.address.investigram, item.ownerQualification);
+      const root = projection.support.uses.find(value => addressKey(value.address) === addressKey(alternative.designation));
+      html += selection(root, projection.support, names);
       html += list('unmet-result', alternative.unmet.map(value => `${value.requirement}: ${value.reason}`)) + '</article>';
     }
     return html + supportQualifications(projection.support);
   }
-  function account(inspection, title, names = new Map()) {
-    return `<h2>${text('account-title', title)}</h2>` + inspection.uses.map(value => use(value, inspection, names)).join('') + supportQualifications(inspection);
+  function account(inspection, title, names = new Map(), designation) {
+    // Keep all captured uses available to resolve nested members. Only
+    // the selected designation starts an independent archive account.
+    const roots = designation ? inspection.uses.filter(value => addressKey(value.address) === addressKey(designation)) : inspection.uses;
+    const content = roots.map(value => use(value, inspection, names, !!designation)).join('');
+    if (designation && !content) return '';
+    return `<h2>${text('account-title', title)}</h2>` + content + supportQualifications(inspection);
   }
   function document(title, sections, assessment = null) {
     const shared = owners.size ? `<section><h2>Shared producing-account qualifications</h2>${p('shared-qualification-scope', 'These retained qualifications describe whole producing accounts, which may mix architectural findings and organizing judgments. They are not separate explanations of each organizing assertion. Their stated scope may concern only architectural sampling; item and declaration qualifications and grounds remain beside the assertions. No qualification has been rewritten or removed. Reconsideration status remains at each capture rather than being shared here.')}${[...owners.values()].map(owner => `<article id="owner-${owner.number}"><h3>Producing account ${owner.number}</h3>${reference(owner.investigram)}${qualification(owner.qualification, 'Whole producing-account qualification')}${owner.producer ? p('producer', `Producer: ${owner.producer.mechanism}; ${owner.producer.method}.`) : ''}</article>`).join('')}</section>` : '';
     sections = [...sections, ...(shared ? [shared] : [])];
     const notice = assessment ? `<aside><h2>Implementing-agent assessment</h2>${p('assessment', assessment)}</aside>` : '';
     const navigation = `<nav><h2>Captured results</h2><ol>${sections.map((section, i) => `<li><a href="#capture-${i}">${section.match(/<h2>(.*?)<\/h2>/s)?.[1] ?? `Capture ${i + 1}`}</a></li>`).join('')}</ol></nav>`;
-    return `<!doctype html><html lang="en"><meta charset="utf-8"><title>${escape(title)}</title><style>body{font:16px/1.55 system-ui;max-width:1050px;margin:40px auto;padding:0 24px;color:#20242b}article{border:1px solid #ccd3dc;padding:20px;margin:24px 0;border-radius:8px}h2{border-bottom:2px solid #9caaba;margin-top:48px}h4{margin-bottom:4px}small{display:block;overflow-wrap:anywhere;color:#536174}.qualification{border-left:3px solid #c4a45e;padding:0 14px}.use{border-top:1px solid #ddd;padding:12px 0}li,p{overflow-wrap:anywhere}p{white-space:pre-wrap}</style><h1>${text('document-title', title)}</h1>${p('presentation-method', presentationMethod)}${p('representation-notice', 'Research trial presentation of supplied retained captures. Architectural interpretations and organizing judgments remain qualified. Traceability identifiers are references, not explanations. Source bodies and machine evidence records are not rendered. Unsupported content has an explicit representation-limit notice; this is not a replacement research feedback facility.')}${notice}${navigation}${sections.map((section, i) => `<section id="capture-${i}">${section}</section>`).join('\n')}</html>`;
+    return `<!doctype html><html lang="en"><meta charset="utf-8"><title>${escape(title)}</title><style>body{font:16px/1.55 system-ui;max-width:1050px;margin:40px auto;padding:0 24px;color:#20242b}article{border:1px solid #ccd3dc;padding:20px;margin:24px 0;border-radius:8px}h2{border-bottom:2px solid #9caaba;margin-top:48px}h4{margin-bottom:4px}small{display:block;overflow-wrap:anywhere;color:#536174}.qualification{border-left:3px solid #c4a45e;padding:0 14px}.reading{border-left:3px solid #536174;padding:0 14px;margin:20px 0}.use{border-top:1px solid #ddd;padding:12px 0}li,p{overflow-wrap:anywhere}p{white-space:pre-wrap}</style><h1>${text('document-title', title)}</h1>${p('presentation-method', presentationMethod)}${p('representation-notice', 'Research trial presentation of supplied retained captures. Architectural interpretations and organizing judgments remain qualified. Traceability identifiers are references, not explanations. Source bodies and machine evidence records are not rendered. Unsupported content has an explicit representation-limit notice; this is not a replacement research feedback facility.')}${notice}${navigation}${sections.map((section, i) => `<section id="capture-${i}">${section}</section>`).join('\n')}</html>`;
   }
   return { map, answer, account, document, exposed };
 }

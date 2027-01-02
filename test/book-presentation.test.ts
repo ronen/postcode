@@ -73,15 +73,62 @@ test('archived assignments and parallel links identify the selected definition s
 test('book answer rendering keeps recommendations distinct and discloses unsupported selected content', async () => {
   const { bookPresentation } = await import(renderer.href);
   const view = bookPresentation();
-  const html = view.answer({ id: 'answer', fulfillment: 'fulfilled', support: { owners: [], changes: [], metadata: [] }, alternatives: [{
+  const alternative = {
     designation: { investigram: 'owner', declaration: 'answer' }, grounds: { text: 'Answer grounds <unsafe>' }, qualification: null, ownerQualification: null, producing: [], membership: [], unmet: [],
     items: [{ address: { investigram: 'owner', item: 'characterization' }, type: 'node-characterization', qualification: null, ownerQualification: null, body: {
       summary: 'Only selected contexts.', grounds: ['Bound reached.'], uncertainties: ['Unexamined alternatives.'],
       recommendations: ['Suggested perspective.'] } },
     { address: { investigram: 'owner', item: 'diagram' }, type: 'state-model', body: { source: 'MUST_NOT_RENDER' }, qualification: null, ownerQualification: null }],
-  }] }, 'Characterization');
+  };
+  const support = { owners: [], changes: [], metadata: [],
+    uses: [{ address: alternative.designation, declaration: { operation: 'add',
+      members: alternative.items.map(item => ({ kind: 'item', item: item.address })) } }],
+    items: alternative.items.map(item => ({ address: item.address, item })) };
+  const html = view.answer({ id: 'answer', fulfillment: 'fulfilled', support, alternatives: [alternative] }, 'Characterization');
   for (const value of ['Answer grounds &lt;unsafe&gt;', 'Suggested perspective.', 'Only selected contexts.', 'Unexamined alternatives.', 'Bound reached.', 'has no rendering here']) assert.ok(html.includes(value), value);
   assert.ok(!html.includes('MUST_NOT_RENDER'));
+});
+
+test('Book answers and independent accounts preserve the qualified paths of nested interpretations', async () => {
+  const { bookPresentation } = await import(renderer.href);
+  const view = bookPresentation();
+  const designation = { investigram: 'outer', declaration: 'answer' };
+  const inner = { investigram: 'child', declaration: 'reading' };
+  const item = (key: string) => ({ kind: 'item', item: { investigram: 'child', item: key } });
+  const shared = item('common'), nested = { kind: 'association', association: inner };
+  const status = { standing: { state: 'standing' }, membership: [], producing: [] };
+  const claims = ['local', 'remote'];
+  const qualification = { status: 'interpretation', method: 'test/reader', limitations: ['Child scope'] };
+  const support = {
+    owners: [{ investigram: 'child', qualification }], changes: [], evidence: [{ text: 'PRIVATE_SOURCE' }],
+    uses: [
+      { address: designation, status, declaration: { operation: 'add', members: [nested, shared],
+        interpretations: [{ key: 'combined', members: [nested, shared], grounds: 'Outer grounds', limitations: ['Outer limit'] }] } },
+      { address: inner, status, declaration: { operation: 'add', members: claims.map(item), qualification,
+        grounds: { text: 'Child declaration' }, interpretations: claims.map(key => ({
+          key, members: [item(key)], grounds: key + ' <grounds>', limitations: [key + ' <limit>'],
+        })) } },
+    ],
+    items: [
+      ...claims.map(key => ({ address: item(key).item, item: { type: 'architectural-survey',
+        body: { summary: key + ' finding', responsibilities: [], interactions: [], structuralContext: [], uncertainties: [] } } })),
+      { address: shared.item, item: { type: 'prose', body: { text: 'Shared explanation' } } },
+      { address: item('other').item, item: { type: 'prose', body: { text: 'Unselected support' } } },
+    ],
+  };
+  const projection = { id: 'answer', support, alternatives: [{ designation, unmet: [], items: support.items.slice(0, 3) }] };
+  for (const html of [view.answer(projection, 'Selected answer'), view.account(support, 'Independent', new Map(), designation)]) {
+    const readings = html.split('<section class="reading">').slice(1);
+    assert.equal(readings.length, 2);
+    for (const [i, key] of claims.entries()) {
+      const reading = readings[i]!;
+      for (const field of ['Outer grounds', 'Outer limit', 'Shared explanation', 'Child declaration', 'Child scope',
+        key + ' finding', key + ' &lt;grounds&gt;', key + ' &lt;limit&gt;']) assert.ok(reading.includes(field), field);
+      assert.ok(!reading.includes(claims[1 - i]!));
+    }
+    assert.doesNotMatch(html, /Unselected support|PRIVATE_SOURCE|<grounds>|<limit>/);
+  }
+  assert.equal(view.exposed.filter((entry: { field: string }) => entry.field === 'interpretation-grounds').length, 8);
 });
 
 test('shared producer qualifications retain exact scope once while changed capture status stays local', async () => {
