@@ -62,11 +62,12 @@ export async function interrupt(lab, request, steps, record) {
     operation: { ...operations[request.operation], contract: resultContract(request.resultContract) },
     agent: { identity: { provider: 'postcode-test', model: 'objector', origin: 'scripted', configuration: {} },
       open: () => ({ close() {}, async exchange(input) {
-        const requests = steps[turn++];
+        const next = steps[turn++];
+        const requests = typeof next === 'function' ? next(input) : next;
         record({ controlled: true, input, requests });
+        if (requests?.kind === 'submit') return requests;
         return requests ? { kind: 'tools', requests } : { kind: 'ended' };
       } }) } });
   record({ controlled: true, execution });
-  console.log('controlled', turn, execution.outcome.kind);
   return execution;
 }

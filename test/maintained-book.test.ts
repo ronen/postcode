@@ -135,7 +135,7 @@ test('application survey recovers progress after interruption and repairs missin
   } finally { await session.close(); }
 });
 
-for (const branch of ['logging', 'recovery', 'definition', 'direct', 'advice', 'bundled-tag', 'placement', 'preview', 'excerpt']) test('survey chain renews eligible selections after ' + branch, async () => {
+for (const branch of ['reciprocal-change', 'reciprocal-reject', 'logging', 'recovery', 'definition', 'direct', 'advice', 'bundled-tag', 'placement', 'preview', 'excerpt']) test('survey chain renews eligible selections after ' + branch, async () => {
   const contracts = branch === 'placement' ? { ...operations, guide: { ...operations.guide!, domain: 'book' as const, placementAdvice: true as const } } : operations;
   const { store, evaluation } = await discover(path.join(source, 'tsconfig.json'), [], (store, session) => sessionLedger(store, session, contracts));
   const ledger = sessionLedger(store, evaluation.session);
@@ -340,6 +340,50 @@ for (const branch of ['logging', 'recovery', 'definition', 'direct', 'advice', '
     return;
   }
   assert.equal(ledger.advisoryHistory(page.result, 'book').entries.length, 0);
+  if (branch.startsWith('reciprocal-')) {
+    const changing = branch === 'reciprocal-change';
+    const sender = begin(node);
+    ledger.acquireAssessment(sender, definition, 'support');
+    ledger.acquireAssessment(sender, a0, 'support');
+    const { advisory } = ledger.advise(sender, { target: definition,
+      grounds: changing ? 'A caller can use private state through the counter. Distinguish direct ownership from access.'
+        : 'Should any caller using the counter count as the owner of its private state?' });
+    assert.throws(() => ledger.checkSupport(sender), InvalidAcquisition);
+    ledger.abandon(sender, 'The definition requires review');
+    assert.deepEqual(inspect().routes, [{ origin: focus, path: [node, focus] }]);
+    assert.equal(ledger.settlement(author).status, 'settled');
+    const reviewer = begin(focus);
+    ledger.acquireAssessment(reviewer, a0, 'support');
+    const revision: SubmittedInvestigram[] = changing ? [{ key: 'work', qualification: caveat,
+      items: [{ key: 'new', type: 'book-description', body: { name: 'Isolation',
+        description: 'Locally owned private state. A caller using the counter does not thereby own its state.' } }],
+      declarations: [{ key: 'revision', operation: 'supersede', displaces: [definition], target,
+        members: [member('new')], grounds: { ...grounds, support: [citation] } }] }] : [];
+    const responses = [{ advisory: advisory.id, outcome: changing ? 'accept' : 'reject',
+      reason: changing ? 'Explicitly exclude callers.' : 'The definition already requires private state in the component itself.' }];
+    const reviewed = ledger.accept([{ production: reviewer, contribution: { investigrams: revision, assessment: {
+      ...assess(reviewer, revision, grounds.text), responses } } }]).productions[0]!;
+    const current = changing ? { investigram: reviewed.investigrams.work!, declaration: 'revision' } : definition;
+    assert.equal(inspect().status, changing ? 'unsettled' : 'settled');
+    assert.equal(ledger.assessments(node).length, 1);
+    assert.equal(ledger.assessment(focus)!.support[0]!.inquiry, author);
+    const back = begin(node);
+    ledger.acquireAssessment(back, current, 'support');
+    const replacements: SubmittedInvestigram[] = changing ? [{ key: 'work', qualification: caveat,
+      items: [{ key: 'placement', type: 'book-tag-assignment', body: { tag: target.object, definitions: [current] } },
+        { key: 'answer', type: 'node-characterization', body: { summary: 'The counter owns the private state.',
+          grounds: ['The distinction now explicitly excludes callers.'], uncertainties: ['Prospective page.'] } }],
+      declarations: [{ key: 'place', operation: 'supersede', displaces: [{ investigram: firstPlacement, declaration: 'place' }],
+        target: { kind: 'book-object', object: page.id, role: 'tag-assignment' }, members: [member('placement')], grounds },
+        { ...answer(node), operation: 'supersede', displaces: [{ investigram: firstPlacement, declaration: 'answer' }] }] }] : [];
+    ledger.accept([{ production: back, contribution: { investigrams: replacements,
+      assessment: assess(back, replacements, 'The counter itself owns private state.') } }]);
+    assert.equal(inspect().status, 'settled');
+    assert.equal(ledger.standing({ investigram: firstPlacement, declaration: 'place' }).state, changing ? 'displaced' : 'standing');
+    assert.equal(ledger.advisoryHistory(focus, 'book').entries[0]!.disposition!.outcome, responses[0]!.outcome);
+    ledger.abandon(survey, 'Returned to the node explicitly');
+    return;
+  }
   if (branch === 'bundled-tag') {
     const revision = begin(focus);
     ledger.acquireAssessment(revision, a0, 'support');
@@ -645,7 +689,7 @@ test('a bounded survey preview retains only delivered vocabulary and can continu
   assert.equal(page.next, null);
 });
 
-test('full review capacity across a growing tag family, accumulating objections and a late qualification', async t => {
+for (const load of ['family', 'advisory']) test('full review capacity across a growing ' + load + ' workload', async t => {
   const { store, ledger, survey, focus, other, start, grow, decisive, reason } = await growingFamily();
   function object(times: number, width = 0) {
     const target = ledger.assessment(focus)!.values.findLast(v => v.target.attribute === 'description')!.entries[0]!;
@@ -657,7 +701,17 @@ test('full review capacity across a growing tag family, accumulating objections 
   }
   async function examine(mode: 'complete' | 'omit' | 'limit', characters = investigationBounds.characters) {
     const prior = ledger.assessment(focus)!;
-    let body = '', calls = 0, delivery = 0, submission = 0;
+    const pending = () => {
+      let page = ledger.advisoryHistory(focus, 'book', 0, 100);
+      const entries = [...page.entries];
+      while (page.next) {
+        page = ledger.advisoryHistory(focus, 'book', page.next, 100);
+        entries.push(...page.entries);
+      }
+      return entries.filter(v => !v.disposition);
+    };
+    const obligations = pending();
+    let body = '', calls = 0, delivery = 0, submission = 0, dispositions = 0, reviewSize = 0;
     const result = await conductDialog({ ledger, store, evidence: { lookup: id => store.lookup(id), query() { throw new Error('Unexpected query'); } },
       operation: { ...operations['organizing-focus']!, contract: bookAccountResults[1]! },
       bounds: { ...investigationBounds, characters }, repairs: 0, invocation: start(), check: async () => {},
@@ -665,7 +719,9 @@ test('full review capacity across a growing tag family, accumulating objections 
         open: () => ({ close() {}, async exchange(input): Promise<DialogReply> {
           calls++;
           delivery += JSON.stringify(input).length;
+          if (input.review) reviewSize += JSON.stringify(input.review).length;
           if (input.reviewPage) {
+            reviewSize += input.reviewPage.excerpt.length;
             assert.equal(input.reviewPage.offset, body.length);
             body += input.reviewPage.excerpt;
             if (input.reviewPage.next !== null && mode !== 'omit') return { kind: 'tools',
@@ -673,7 +729,7 @@ test('full review capacity across a growing tag family, accumulating objections 
           }
           // Attempt a blind confirmation with the correct addresses in the negative control.
           const review: NonNullable<DialogInput['review']> = input.review ?? (mode === 'omit'
-            ? { assessment: prior, advisories: ledger.advisoryHistory(focus, 'book', 0, 100).entries.filter(v => !v.disposition).map(v => v.advisory) }
+            ? { assessment: prior, advisories: obligations.map(v => v.advisory) }
             : JSON.parse(body));
           const assessment = review.assessment!;
           const reply = { kind: 'submit' as const, contribution: { investigrams: [], assessment: {
@@ -681,10 +737,13 @@ test('full review capacity across a growing tag family, accumulating objections 
               target: value.target, confirm: value.entries, reaffirm: reason })),
             responses: review.advisories.map(advisory => ({ advisory: advisory.id, outcome: 'reject', reason: decisive })) } } };
           submission = JSON.stringify(reply).length;
+          dispositions = JSON.stringify(reply.contribution.assessment.responses).length;
           return reply;
         } }) } });
     const count = prior.values.filter(v => v.target.attribute === 'description').length;
-    t.diagnostic(JSON.stringify({ count, mode, characters, calls, delivery, submission, outcome: result.outcome.kind }));
+    t.diagnostic(JSON.stringify({ count, mode, characters, calls, delivery, reviewSize, submission, dispositions,
+      obligations: obligations.length, productions: new Set(obligations.map(x => x.advisory.production)).size, outcome: result.outcome.kind }));
+    assert.deepEqual(pending(), mode === 'complete' ? [] : obligations);
     if (mode === 'complete') {
       assert.equal(result.outcome.kind, 'accepted', JSON.stringify(result.outcome).slice(0, 500));
       assert.equal(ledger.settlement(focus).status, 'settled');
@@ -715,6 +774,20 @@ test('full review capacity across a growing tag family, accumulating objections 
   await examine('limit', 10_000);
   object(10, 5);
   await examine('complete');
+  if (load === 'advisory') {
+    // Hold both family and author count fixed while varying the cost of
+    // reviewing each objection. The second attempt cannot skip any pages.
+    object(20, 500);
+    await examine('complete');
+    object(20, 900);
+    await examine('limit');
+    await examine('limit');
+    const first = ledger.assessment(focus)!.values.find(v => v.target.attribute === 'description')!.entries[0]!;
+    assert.throws(() => ledger.acquireAssessment(survey, first, 'support'), InvalidAcquisition);
+    assert.equal(ledger.acquireAssessment(survey, first, 'guidance').entries.length, 1);
+    ledger.abandon(survey, 'Unrelated definition still readable for guidance');
+    return;
+  }
   for (const size of [8, 32]) { grow(size); object(1); await examine('complete'); }
   grow(33, 240_000);
   object(1);
