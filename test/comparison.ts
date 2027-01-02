@@ -12,7 +12,7 @@ const references = new Set([
   'relationships', 'members', 'internalRelationships', 'coverage', 'nonEdgeRequests',
   // Common contribution identities and the investigram part of content, association and declaration addresses.
   'entity', 'investigram', 'production', 'record', 'referents', 'references', 'invocation', 'result', 'answer',
-  'population', 'prerequisites', 'outsidePopulation', 'subjects', 'opaqueSubjects', 'projectModules', 'source', 'commonAncestors', 'entries', 'values', 'targetEvidence', 'moduleClaims', 'moduleEvaluations',
+  'informand', 'maintainer', 'assessment', 'inquiry', 'population', 'prerequisites', 'outsidePopulation', 'subjects', 'opaqueSubjects', 'projectModules', 'source', 'commonAncestors', 'entries', 'values', 'targetEvidence', 'moduleClaims', 'moduleEvaluations',
 ]);
 
 function producingSession(value: unknown): string | undefined {

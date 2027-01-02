@@ -1,6 +1,6 @@
 import { providerSchema } from './attributes.js';
 import { nativePasses, ownsNativeFinding } from './native.js';
-import type { MaintenanceDelegation, MethodPass, RevisionPolicy } from './method-authority.js';
+import type { MaintenanceDelegation, MethodPass } from './method-authority.js';
 import { providerPublisher, validateFinding } from './method-authority.js';
 import type { AssociationEntry, LedgerOptions } from './ledger.js';
 import { operationContracts, resultContract } from './operations.js';
@@ -60,7 +60,7 @@ const ledgers = new WeakMap<ProgramRecordStore, Map<SessionId, { ledger: Contrib
  * The contribution ledger of a Session, paired with its program record store. Both are
  * released together when the Session's retained state is released; neither outlives the other.
  */
-export function sessionLedger(store: ProgramRecordStore, session: SessionId, operations?: ContributionOperationCatalog, resolveContract?: ResolveContract, revisions?: RevisionPolicy, delegate?: MaintenanceDelegation): ContributionLedger {
+export function sessionLedger(store: ProgramRecordStore, session: SessionId, operations?: ContributionOperationCatalog, resolveContract?: ResolveContract, delegate?: MaintenanceDelegation): ContributionLedger {
   let bySession = ledgers.get(store);
   if (!bySession) { bySession = new Map(); ledgers.set(store, bySession); }
   let entry = bySession.get(session);
@@ -74,7 +74,6 @@ export function sessionLedger(store: ProgramRecordStore, session: SessionId, ope
       mayDisplace: publisher.mayDisplace,
       passes: handle => publisher.passes(handle) ?? nativePasses(handle) ?? [],
       ...(delegate ? { delegate } : {}),
-      ...(revisions ? { revisions } : {}),
     }, resultContract: resolver, investigations: operations ? operationContracts(operations) : {}, capture: value => store.capture(value), catalog: new ContentCatalog([proseContract, identificationContract, moduleIdentificationContract(store, session), moduleExportsContract(store, session), nativeFindingContract(store, session), stateModelContract, statelessnessContract, ...bookContentContracts, ...bookAccountContent, ...organizingContent]),
       authorizesNativeIdentity: (authority, native) => authorizesNativeIdentity(store, session, authority, native),
       resolvesRecord: id => store.lookup(id)?.session === session,
@@ -138,7 +137,6 @@ interface Finding {
  * require a separate revision decision, even if they arrive later.
  */
 function organizingUse(ledger: ContributionLedger, finding: Finding): 'add' | AssociationEntry | null {
-  if (!ledger.maintained) return 'add';
   const { outcome, module, attribute } = finding;
   if (outcome.execution !== 'completed' || outcome.availability !== 'available'
     || outcome.applicability !== 'applicable' || outcome.materialization === 'none') return null;
@@ -181,7 +179,7 @@ function contribute(store: ProgramRecordStore, session: SessionId, purpose: stri
     for (const item of items) {
       const use = organizingUse(ledger, item);
       if (!use) continue;
-      if (ledger.maintained) assessments.push({ subject: { owner: item.policyKey }, evaluation: item.outcome.id,
+      assessments.push({ subject: { owner: item.policyKey }, evaluation: item.outcome.id,
         scope: item.attribute === 'exports' ? 'Effective exports of this module on the selected expansion' : 'Identification of this module on the discovery pass',
         limitations: item.item.qualification.limitations });
       if (use !== 'add') replaces.push(use.declaration);

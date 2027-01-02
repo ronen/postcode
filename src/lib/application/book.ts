@@ -63,10 +63,10 @@ export function bookAccess(store: ProgramRecordStore, ledger: ContributionLedger
       .filter(entry => !selected || selected(entry.address));
     associations.forEach(entry => support.use(entry.address));
     const captured = support.finish();
-    const maintenance = ledger.maintained ? ledger.attributes(object, 'book').map(definition => {
+    const maintenance = ledger.attributes(object, 'book').map(definition => {
       const inquiry = definition.maintainer!;
       return { attribute: definition.key, inquiry, assessment: ledger.assessment(inquiry)?.id ?? null, status: ledger.settlement(inquiry).status };
-    }) : undefined;
+    });
     return ledger.capture({ identity, ...(maintenance ? { maintenance } : {}), inquiry: identity.kind === 'page-node' || identity.kind === 'account-node' ? ledger.invocation(ledger.result(identity.result).origin) : null,
       associations: associations.map(entry => captured.uses.find(use => canonical(use.address) === canonical(entry.address))!), support: captured });
   };

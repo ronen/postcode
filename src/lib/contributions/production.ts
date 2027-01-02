@@ -52,8 +52,8 @@ export interface DeliveredOwner {
 }
 
 export interface DeliveredItem {
-  /** In maintained dialogs a whole contribution can contain items with a narrower purpose. */
-  readonly purposes?: readonly DeliveryPurpose[];
+  /** A whole contribution can contain items with a narrower purpose. */
+  readonly purposes: readonly DeliveryPurpose[];
   readonly withheld: readonly string[];
   readonly domain: InvestigationDomain;
   readonly address: ItemAddress;
@@ -102,7 +102,7 @@ export interface DeliveredChange {
   readonly standing: Standing | null;
 }
 export interface DeliveredAssociation {
-  readonly maintainer?: QueryResultId;
+  readonly maintainer: QueryResultId;
   readonly assessment?: { readonly id: RecordId; readonly citations: readonly import('./assessment.js').Attribution[];
     readonly scope: string; readonly grounds: string; readonly limitations: readonly string[] };
   readonly address: AssociationAddress;
@@ -263,7 +263,7 @@ export class ProductionHandle {
   #record(delivery: DeliveryRecord): readonly DeliveryPurpose[] {
     if (this.#closed) throw new Error('Production has concluded');
     // A literal item has no assessed entry route, even if it also appears in a standing answer.
-    const guidance = this.#ledger.maintained && this.#purposes.includes('support')
+    const guidance = this.#purposes.includes('support')
       && (delivery.kind === 'metadata' || delivery.kind === 'declaration' || delivery.kind === 'item' && delivery.route === null);
     const purposes = guidance ? ['guidance' as const] : this.#purposes;
     const assessments = delivery.kind === 'scope' && purposes.includes('support')
@@ -316,7 +316,7 @@ export class ProductionHandle {
   programEvidence(query: import('../evidence-access.js').EvidenceQuery, { records, ...response }: import('../evidence-access.js').EvidenceResponse) {
     const ids = records.map(record => record.id);
     this.supplied(ids);
-    if (this.#ledger.maintained) this.#record({ kind: 'program-evidence', position: this.#ledger.position, query, records: ids, response });
+    this.#record({ kind: 'program-evidence', position: this.#ledger.position, query, records: ids, response });
   }
 
   /** Register program evidence actually supplied to, or acquired as the source basis of, this production. */
@@ -356,7 +356,7 @@ export class ProductionHandle {
     const all = provenanceOnly ? [] : this.#ledger.status.investigram(investigram).producing, causes = this.#visible(all);
     const restricted = !this.#allowed(owner.domain);
     return { investigram, production: production.id,
-      ...(this.#ledger.maintained && !restricted ? { referents: owner.referents } : {}), producer: production.producer,
+      ...(!restricted ? { referents: owner.referents } : {}), producer: production.producer,
       origin: production.invocation && this.#allowed(this.#ledger.invocation(production.invocation).domain) ? originatingQuestion(this.#ledger, production.invocation) : null,
       qualification: restricted ? null : owner.qualification, causes,
       reportedInability: restricted ? null : publicationReport(production, investigram)?.inability ?? null,
@@ -411,7 +411,7 @@ export class ProductionHandle {
       excerpt: bounded ? { deliveredCharacters: excerptCharacters, omittedCharacters: serialized.length - excerptCharacters } : null });
     const dependencyDisplacements = [...disclosed.values()].filter(change => this.#allowed(this.#ledger.declaration(change).domain))
       .map(change => this.#change(change));
-    return { ...(this.#ledger.maintained ? { purposes } : {}), domain: item.domain, address, owner, route, coverage, type: item.type, qualification: item.qualification,
+    return { purposes, domain: item.domain, address, owner, route, coverage, type: item.type, qualification: item.qualification,
       withheld: [],
       referents: item.referents, evidence: item.evidence, support: item.support, dependencies: item.dependencies, associationDependencies, dependencyDisplacements, item: bounded ? null : item,
       excerpt: bounded ? { text: serialized.slice(0, excerptCharacters), omittedCharacters: serialized.length - excerptCharacters! } : null };
@@ -487,7 +487,7 @@ export class ProductionHandle {
     const displacements = disclosed.map(change => this.#change(change));
     const content = options.content ? declaration.members.flatMap(member => member.kind === 'item' ? [this.#item(member.item, address, undefined)] : []) : [];
     if (assessment) this.#entryEnds.set(this.#deliveries[first]!, this.#deliveries.at(-1)!);
-    return { address, declaration, ...(assessment ? { assessment } : {}), ...(this.#ledger.maintained ? { maintainer: this.#ledger.entryAttribute(address).maintainer! } : {}),
+    return { address, declaration, ...(assessment ? { assessment } : {}), maintainer: this.#ledger.entryAttribute(address).maintainer!,
       question: declaration.target.kind === 'result' ? originatingQuestion(this.#ledger, this.#ledger.result(declaration.target.result).origin) : null, owner, status, displacements, content,
       withheld: withheldCount ? [`${withheldCount} book-domain change or cause details withheld.`] : [],
       ...(reading ? { omittedInterpretations: omittedInterpretations(originalDeclaration, new Set([reading.key])) } : {}),
@@ -516,7 +516,7 @@ export class ProductionHandle {
     return value;
   }
   #pageRole() {
-    return this.#ledger.maintained ? this.#purposes.join(',') : undefined;
+    return this.#purposes.join(',');
   }
 
   catalogue(informand: Informand, options: PageRequest = {}, startupLimit?: number) {
@@ -640,7 +640,6 @@ export class ProductionHandle {
   }
 
   discoveryGuidance(scope: DiscoveryScope) {
-    if (!this.#ledger.maintained) return false;
     if (scope.kind === 'nodes-by-tag' || scope.kind === 'relationships') return true;
     return (scope.kind === 'tag-families' || scope.kind === 'family-tags') && !!this.invocation
       && isBookSurvey(this.#ledger.invocation(this.invocation).request.operation);
@@ -655,7 +654,7 @@ export class ProductionHandle {
     const { population, scope: captured, domain, entries, withheld, ...coverage } = page;
     this.#record({ kind: 'discovery-scope', position: this.#ledger.position, scope: captured, domain, population, withheld, coverage: { population, ...coverage },
       listed: entries.map(entry => entry.identity), assignments: entries.flatMap(entry => entry.assignments),
-      ...(this.#ledger.maintained && captured.kind === 'relationships'
+      ...(captured.kind === 'relationships'
         ? { relationships: entries.map(entry => entry.relationship!.address) } : {}), complete: page.complete });
     return page;
   }
@@ -669,7 +668,7 @@ export class ProductionHandle {
       : { kind: request.kind, entry: { investigram: request.entry.investigram, declaration: request.entry.declaration } };
     const ledger = this.#ledger;
     const inquiry = scope.kind === 'executions' ? scope.inquiry : ledger.entryAttribute(scope.entry).maintainer;
-    if (!ledger.maintained || !inquiry) throw new InvalidAcquisition('Inquiry history unavailable');
+    if (!inquiry) throw new InvalidAcquisition('Inquiry history unavailable');
     this.#access(ledger.invocation(ledger.result(inquiry).origin).domain);
     const select = (): HistoryEntry[] => {
       if (scope.kind === 'assessments') {

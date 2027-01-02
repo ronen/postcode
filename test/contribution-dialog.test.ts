@@ -1,9 +1,11 @@
-import { organizing, revision, revisionPolicy } from './method-revisions.js';
+import { observe } from './contribution-helpers.js';
+import { publishAssessments } from './assessment-helpers.js';
+import { fixtureOperations, organizing, revision, revisionPolicy } from './method-revisions.js';
 import { applicationCatalog, captureApplicationCatalog } from '../src/lib/application/catalog.js';
 import { resultContract } from '../src/lib/contributions/operations.js';
 import { openAIDialogAgent } from '../src/lib/investigation/openai/contribution-protocol.js';
 import type { ReportedUsage } from '../src/lib/investigation/contracts.js';
-import { ScriptedContributionAgent, proseContribution } from './contribution-agent.js';
+import { assessedReply, ScriptedContributionAgent, proseContribution } from './contribution-agent.js';
 import { contributionOperationMethod } from '../src/lib/contributions/operations.js';
 import assert from 'node:assert/strict';
 import path from 'node:path';
@@ -31,14 +33,29 @@ class ScriptedDialogAgent implements DialogAgent {
   closes = 0;
   constructor(readonly script: readonly Step[]) {}
   open() {
+    const start = this.inputs.length;
     let position = 0;
-    return { exchange: async (input: DialogInput) => { this.inputs.push(input); const step = this.script[position++]; assert.ok(step, 'Unexpected exchange'); return step(input); },
+    return { exchange: async (input: DialogInput) => {
+      this.inputs.push(input);
+      const step = this.script[position++];
+      assert.ok(step, 'Unexpected exchange');
+      const reply = assessedReply(this.inputs[start]!, await step(input));
+      const update = input.refreshes?.at(-1);
+      if (update && reply.kind === 'submit') {
+        const value = reply.contribution as import('../src/lib/contributions/model.js').SubmittedContribution;
+        return { ...reply, contribution: { ...value, assessment: { ...value.assessment, reconsidered: update.acquisition } } };
+      }
+      return reply;
+    },
       close: () => { this.closes++; } };
   }
 }
 async function setup(contracts: readonly ResultContract[] = []) {
   const { store, evaluation, analysis, claims } = await discover(path.resolve('fixtures', 'exports', 'tsconfig.json'), [], (store, session) =>
-    sessionLedger(store, session, undefined, id => contracts.find(contract => contract.id === id) ?? resultContract(id), revisionPolicy));
+    sessionLedger(store, session, { ...fixtureOperations, ...applicationCatalog.operations,
+      ORIGINAL_QUESTION_MARKER: { ...fixtureOperations.summarize, id: 'ORIGINAL_QUESTION_MARKER', resultContracts: ['original-contract'],
+        parameters: { scenario: { meaning: 'Controlled scenario' } } },
+      functionality: { ...applicationCatalog.operations.functionality!, resultContracts: [null, 'limit-stop', 'invalid-submission', 'investigation-failure', ...contracts.map(c => c.id)] } }, id => contracts.find(contract => contract.id === id) ?? resultContract(id), revisionPolicy));
   const session = evaluation.session, ledger = sessionLedger(store, session), evidence = evidenceAccess(store, analysis, session);
   const record = (handle: string) => claims.find(claim => claim.information.handle === handle)!.subject;
   const entity = (handle: string) => moduleEntity(store, record(handle))!;
@@ -46,7 +63,8 @@ async function setup(contracts: readonly ResultContract[] = []) {
     ledger.invoke({ operation: operation.id, subjects: [{ role: null, subject: { kind: 'entity', entity: subject } }], parameters: {}, context: [], resultContract }, { fresh });
   const run = (script: readonly Step[], invocation: ReturnType<typeof invoke>['invocation'], extra: Partial<Parameters<typeof conductDialog>[0]> = {}) => {
     const agent = new ScriptedDialogAgent(script);
-    return conductDialog({ ledger, store, evidence, operation, invocation: invocation.id, agent, check: async () => {}, ...extra }).then(execution => ({ execution, agent }));
+    const contract = contracts.find(value => value.id === invocation.request.resultContract);
+    return conductDialog({ ledger, store, evidence, operation: { ...operation, id: invocation.request.operation, ...(contract ? { contract } : {}) }, invocation: invocation.id, agent, check: async () => {}, ...extra }).then(execution => ({ execution, agent }));
   };
   const account = (key: string, subject: EntityId, result: string, text = `Account ${key}.`): SubmittedInvestigram => ({ key, qualification: caveat, referents: [subject],
     attributes: [{ key: 'function', entity: subject, type: 'concern', label: 'Function', meaning: 'Responsibilities of this module' }],
@@ -61,10 +79,10 @@ const causes = (ledger: Awaited<ReturnType<typeof setup>>['ledger'], id: Investi
 test('a dialog consumes retained mechanical module information, receives requested mechanical results, and records exactly that exposure', async () => {
   const { store, ledger, record, entity, invoke, run, account } = await setup();
   const barrel = entity('barrel'), origin = entity('origin'), exportsScope = (target: EntityId) => ({ kind: 'entity' as const, entity: target, attribute: 'exports' });
-  // A control dialog on another module acquires its exports scope while no export finding exists, and requests nothing further.
+  // A control dialog requests an unassessed exports inventory and no provider work.
   const control = invoke(origin);
   const controlled = await run([() => ({ kind: 'tools', requests: [{ kind: 'inventory', scope: exportsScope(origin), inventory: 'current-only' }] }),
-    input => { assert.deepEqual((input.responses[0] as { value: { listed: unknown[] } }).value.listed, []); return { kind: 'submit', contribution: { investigrams: [account('c', origin, control.result.id)] } }; }], control.invocation);
+    input => { assert.equal(input.responses[0]?.tool, 'unavailable'); return { kind: 'submit', contribution: { investigrams: [account('c', origin, control.result.id)] } }; }], control.invocation);
   const main = invoke(barrel);
   let citedClaim: RecordId | undefined, retainedUse: AssociationAddress | undefined, acquiredSeparately = false;
   const finish = (retained: readonly DeliveredAssociation[]): DialogReply => {
@@ -85,8 +103,8 @@ test('a dialog consumes retained mechanical module information, receives request
     },
     input => {
       const [inventory, exported] = input.responses as [DialogResponse & { value: { listed: unknown[] } }, Extract<DialogResponse, { tool: 'evidence' }>];
-      // The scope was empty when acquired. The requested mechanical work then established the finding and its use, which reach this dialog as a recorded delivery.
-      assert.deepEqual(inventory.value.listed, []);
+      // Only the provider work can establish the first assessed value.
+      assert.equal(inventory.tool, 'unavailable');
       assert.equal(exported.response.records.some(item => item.kind === 'claim' && item.information.type === 'export'), true);
       assert.deepEqual(exported.entities.filter(item => item.record === record('barrel')), [{ record: record('barrel'), entity: barrel }]);
       citedClaim = exported.response.records.find(item => item.kind === 'claim' && item.information.type === 'export')!.id;
@@ -98,7 +116,7 @@ test('a dialog consumes retained mechanical module information, receives request
       }
       acquiredSeparately = true;
       assert.equal(exported.retainedOmitted.length, 1);
-      assert.deepEqual(input.notices.map(notice => [notice.change, notice.operation]), [[exported.retainedOmitted[0], 'add']]);
+      assert.deepEqual(input.notices, []);
       assert.match(exported.response.limitations.at(-1)!, /was not delivered/);
       return { kind: 'tools', requests: [{ kind: 'entry', entry: exported.retainedOmitted[0]!, content: true }] };
     },
@@ -112,22 +130,22 @@ test('a dialog consumes retained mechanical module information, receives request
   assert.equal(execution.outcome.kind, 'accepted');
   if (execution.outcome.kind !== 'accepted') return;
   const produced = execution.outcome.acceptance.productions[0]!.investigrams.a!;
-  // Exactly what was dispatched: baseline and acquired scope, an addition notice when content was omitted, then the retained export use and its content.
-  assert.deepEqual(kinds(execution.production.deliveries), ['attribute-catalogue', 'scope', ...(acquiredSeparately ? ['notice'] : []), 'association', 'item']);
+  assert.deepEqual(kinds(execution.production.deliveries), ['attribute-catalogue', 'definition', 'program-evidence', 'association', 'item']);
+  assert.equal(acquiredSeparately, agent.inputs.length === 3);
   assert.equal(execution.production.evidence.includes(citedClaim!), true);
   assert.deepEqual([execution.production.producer.mechanism, execution.production.producer.agent?.model, execution.production.invocation, agent.closes], ['agentic', 'scripted', main.invocation.id, 1]);
   assert.equal(ledger.investigram(produced).qualification?.status, 'interpretation');
   // The mechanical work it requested keeps its own producers and received nothing.
   const mechanical = ledger.production(ledger.investigram(retainedUse!.investigram).production);
   assert.deepEqual([mechanical.producer.mechanism, mechanical.deliveries], ['mechanical', []]);
-  // The addition within its acquired exports scope was delivered to it, so it is known; the control never received it.
+  // No inventory was acquired before publication. The requesting investigator received the new finding.
   assert.deepEqual(causes(ledger, produced), []);
   const controlId = controlled.execution.outcome.kind === 'accepted' ? controlled.execution.outcome.acceptance.productions[0]!.investigrams.c! : assert.fail();
-  assert.deepEqual(causes(ledger, controlId).map(cause => cause.routes.map(route => [route.kind, 'effect' in route && route.effect])), [[['scope', 'addition']]]);
+  assert.deepEqual(causes(ledger, controlId), []);
   // Catalogue acquisition alone never subscribes to the value of a name.
   const identification = ledger.identifications(barrel)[0]!.address;
   const handle = revision(ledger, [identification]);
-  ledger.accept([{ production: handle, contribution: { investigrams: [{ key: 'w', qualification: organizing, declarations: [{ key: 'w', operation: 'withdraw', displaces: [identification], grounds: { text: 'g' } }] }] } }]);
+  publishAssessments(ledger, [{ production: handle, contribution: { investigrams: [{ key: 'w', qualification: organizing, declarations: [{ key: 'w', operation: 'withdraw', displaces: [identification], grounds: { text: 'g' } }] }] } }]);
   assert.deepEqual(causes(ledger, produced), []);
   assert.equal(store.lookup(citedClaim!)?.kind, 'claim');
 });
@@ -137,12 +155,16 @@ test('a change accepted during a dialog is delivered as an exact notice before s
   const barrel = entity('barrel'), earlier = invoke(barrel);
   const first = await run([() => ({ kind: 'submit', contribution: { investigrams: [account('e', barrel, earlier.result.id)] } })], earlier.invocation);
   const use: AssociationAddress = { investigram: first.execution.outcome.kind === 'accepted' ? first.execution.outcome.acceptance.productions[0]!.investigrams.e! : assert.fail(), declaration: 'use' };
+  let prior = use;
   const supersede = (key: string) => {
-    const handle = ledger.begin({ producer: { mechanism: 'agentic', method: 'test/other@1', agent: null } });
-    const accepted = ledger.accept([{ production: handle, contribution: { investigrams: [{ key, qualification: caveat, items: [{ key: 'p', type: 'prose', body: { text: 'Fuller.' } }],
-      declarations: [{ key: 'use', operation: 'supersede', target: { kind: 'entity', entity: barrel, attribute: (ledger.association(use).declaration.target as { attribute: string }).attribute }, displaces: [use], grounds: { text: 'Fuller account.' },
-        members: [{ kind: 'item', item: { investigram: { local: key }, item: 'p' } }] }] }] } }]);
-    return { investigram: accepted.productions[0]!.investigrams[key]!, declaration: 'use' };
+    const handle = ledger.begin({ invocation: earlier.invocation.id, producer: { mechanism: 'agentic', method: 'test/other@1', agent: null } });
+    const accepted = publishAssessments(ledger, [{ production: handle, contribution: { investigrams: [{ key, qualification: caveat, items: [{ key: 'p', type: 'prose', body: { text: 'Fuller.' } }],
+      declarations: [{ key: 'use', operation: 'supersede', target: { kind: 'entity', entity: barrel, attribute: (ledger.association(use).declaration.target as { attribute: string }).attribute }, displaces: [prior], grounds: { text: 'Fuller account.' },
+        members: [{ kind: 'item', item: { investigram: { local: key }, item: 'p' } }] },
+        { key: 'answer', operation: 'supersede', target: { kind: 'result', result: earlier.result.id },
+          displaces: [ledger.designations(earlier.result.id)[0]!.address], grounds: { text: 'Updated selection' },
+          members: [{ kind: 'association', association: { investigram: { local: key }, declaration: 'use' } }] }] }] } }]);
+    return prior = { investigram: accepted.productions[0]!.investigrams[key]!, declaration: 'use' };
   };
   const later = invoke(entity('origin'));
   let change: AssociationAddress | undefined;
@@ -154,18 +176,19 @@ test('a change accepted during a dialog is delivered as an exact notice before s
       assert.deepEqual(input.notices, [{ change, operation: 'supersede', displaces: [use], establishes: change, routes: [
         { kind: 'exact', association: use }, { kind: 'through-entry', association: use, via: change }], omittedRoutes: 0 }]);
       assert.deepEqual(input.responses, []);
-      return { kind: 'submit', contribution: { investigrams: [{ ...account('l', barrel, later.result.id), attributes: [], declarations: [] }] } };
+      return { kind: 'submit', contribution: { investigrams: [account('l', barrel, later.result.id)] } };
     },
   ], later.invocation);
   assert.equal(execution.outcome.kind, 'accepted');
   const produced = execution.outcome.kind === 'accepted' ? execution.outcome.acceptance.productions[0]!.investigrams.l! : assert.fail();
-  // The notice is recorded as a notice. No replacement content was delivered, and the noticed change is not a cause.
-  assert.deepEqual(kinds(execution.production.deliveries), ['attribute-catalogue', 'association', 'item', 'notice']);
-  const receipt = execution.production.deliveries.at(-1)!;
+  // The notice precedes the automatic refresh. Only the refreshed read supplies replacement content.
+  assert.deepEqual(kinds(execution.production.deliveries), ['attribute-catalogue', 'definition', 'association', 'item', 'notice',
+    'association', 'declaration', 'definition', 'association', 'item', 'refresh']);
+  const receipt = execution.production.deliveries[4]!;
   assert.ok(receipt.kind === 'notice');
   assert.deepEqual(receipt.routes, [{ kind: 'exact', association: use }, { kind: 'through-entry', association: use, via: change }]);
   assert.equal(receipt.omittedRoutes, 0);
-  assert.equal(execution.production.deliveries.some(delivery => delivery.kind === 'item' && delivery.item.investigram === change!.investigram), false);
+  assert.equal(execution.production.deliveries.some(delivery => delivery.kind === 'item' && delivery.item.investigram === change!.investigram), true);
   assert.deepEqual(causes(ledger, produced), []);
   assert.equal(agent.inputs.length, 3);
   // A change accepted after submission was never disclosed to it.
@@ -198,9 +221,9 @@ test('dialog outcomes separate repair, exhausted repair, limits, ended dialogs a
   const limited = await run([() => ({ kind: 'tools', requests: [{ kind: 'contribution', investigram: ledger.investigrams().at(-1)!.id }, { kind: 'read-file', path: '/etc/passwd' }] })],
     request().invocation, { bounds: { milliseconds: 60_000, calls: 1, toolCalls: 10, characters: 1_000_000 } });
   assert.deepEqual([limited.execution.outcome, kinds(limited.execution.production.deliveries.slice(-2)), limited.agent.closes],
-    [{ kind: 'limit-stop', reason: 'Provider call guard reached.' }, ['scope', 'association'], 1]);
-  // Those last deliveries are the initial designations of the repeated question, which were dispatched.
-  assert.equal(limited.execution.production.deliveries.some(delivery => delivery.kind === 'item' && delivery.item.investigram === ledger.investigrams().at(-1)!.id), false);
+    [{ kind: 'limit-stop', reason: 'Provider call guard reached.' }, ['association', 'item'], 1]);
+  assert.ok(limited.execution.production.deliveries.slice(-2).every(d => d.purposes.includes('historical-review')));
+  assert.equal(limited.execution.production.deliveries.some(d => d.kind === 'item' && !d.purposes.includes('historical-review')), false);
   // Unsupported requests and unknown references return qualified unavailability and record nothing.
   const refusing = request();
   const refused = await run([() => ({ kind: 'tools', requests: [{ kind: 'read-file', path: '/etc/passwd' }, { kind: 'item', item: { investigram: 'session:x:investigram:0', item: 'p' } },
@@ -212,7 +235,7 @@ test('dialog outcomes separate repair, exhausted repair, limits, ended dialogs a
   assert.deepEqual([refused.execution.outcome.kind, refused.execution.production.outcome], ['investigation-failure', { kind: 'no-contribution', reason: 'ended', failure: refused.execution.outcome }]);
   assert.equal(refused.execution.production.deliveries.every(delivery => delivery.position <= ledger.position), true);
   // The fresh request was supplied the answers currently designated for the repeated question.
-  assert.equal((refused.agent.inputs[0]!.responses[1] as { kind: string }).kind, 'designations');
+  assert.ok(refused.agent.inputs[0]!.review?.assessment);
   // A communication failure is its own outcome; the attempt is concluded and nothing can be submitted late.
   const failure = { kind: 'communication-failure' as const, code: 'timeout', diagnostic: 'No response.' };
   const failed = await run([() => failure], request().invocation);
@@ -232,8 +255,9 @@ for (const oversized of [false, true]) test(`export evidence selects only curren
   const surface = ledger.entries(barrel, 'exports')[0]!;
   const { members, target } = surface.declaration;
   // Overlapping labels and even the same underlying item do not designate a method use.
-  const agent = ledger.begin({ producer: { mechanism: 'agentic', method: 'test/other@1', agent: null } });
-  const accepted = ledger.accept([{ production: agent, contribution: { investigrams: [{ key: 'other', qualification: caveat,
+  const agent = ledger.begin({ invocation: observe(ledger), producer: { mechanism: 'agentic', method: 'test/other@1', agent: null } });
+  agent.association(surface.address, { content: true });
+  const accepted = publishAssessments(ledger, [{ production: agent, contribution: { investigrams: [{ key: 'other', qualification: caveat,
     attributes: [{ key: 'dynamic', entity: barrel, type: 'concern', label: 'exports', meaning: 'Runtime interface' },
       { key: 'other', entity: barrel, type: 'concern', label: 'Exports', meaning: 'Runtime registrations' }],
     declarations: [
@@ -245,7 +269,7 @@ for (const oversized of [false, true]) test(`export evidence selects only curren
   if (oversized) {
     const { responseCharacters } = await import('../src/lib/contributions/dialog.js');
     const producer = revision(ledger, [surface.address]);
-    ledger.accept([{ production: producer, contribution: { investigrams: [{ key: 'large',
+    publishAssessments(ledger, [{ production: producer, contribution: { investigrams: [{ key: 'large',
       qualification: { ...organizing, limitations: ['x'.repeat(responseCharacters)] },
       declarations: [{ key: 'replace', operation: 'supersede', target, members,
         displaces: [surface.address], grounds: { text: 'Qualify the retained surface more fully.' } }] }] } }]);
@@ -271,7 +295,7 @@ for (const oversized of [false, true]) test(`export evidence selects only curren
     },
   ], main.invocation);
   assert.equal(execution.outcome.kind, 'accepted');
-  if (oversized) assert.deepEqual(kinds(execution.production.deliveries), ['attribute-catalogue']);
+  if (oversized) assert.deepEqual(kinds(execution.production.deliveries), ['attribute-catalogue', 'definition', 'program-evidence']);
   assert.deepEqual(ledger.associations({ kind: 'entity', entity: barrel, attribute: dynamic }, 'current'),
     ledger.entries(barrel, dynamic));
 });
@@ -301,13 +325,13 @@ test('the instructions state the exact submission shapes that live agents got wr
 
   ];
   for (const [message, investigram] of cases) {
-    const handle = ledger.begin({ producer: { mechanism: 'agentic', method: 'test@1', agent: null } });
+    const handle = ledger.begin({ invocation: result.origin, producer: { mechanism: 'agentic', method: 'test@1', agent: null } });
     const position = ledger.position;
     assert.throws(() => ledger.accept([{ production: handle, contribution: { investigrams: [investigram] } }]), message);
     assert.equal(ledger.position, position);
   }
-  const handle = ledger.begin({ producer: { mechanism: 'agentic', method: 'test@1', agent: null } });
-  assert.doesNotThrow(() => ledger.accept([{ production: handle, contribution: { investigrams: [{ ...base,
+  const handle = ledger.begin({ invocation: result.origin, producer: { mechanism: 'agentic', method: 'test@1', agent: null } });
+  assert.doesNotThrow(() => publishAssessments(ledger, [{ production: handle, contribution: { investigrams: [{ ...base,
     options: [{ key: 'o', meaning: 'Investigate further.', request: { operation: 'state-behavior', subjects: [{ subject: { kind: 'entity', entity: barrel } }] } }] }] } }]));
 });
 
@@ -324,7 +348,7 @@ test('malformed acquisitions are refused without delivery while genuine defects 
     assert.ok(input.responses.every(response => response.tool === 'unavailable'));
     return { kind: 'ended' };
   }], invoke(entity('barrel')).invocation);
-  assert.deepEqual(kinds(execution.production.deliveries), ['attribute-catalogue']);
+  assert.deepEqual(kinds(execution.production.deliveries), ['attribute-catalogue', 'definition']);
 });
 
 test('timeout preserves dispatched context but discards acquisitions awaiting dispatch', async () => {
@@ -333,7 +357,7 @@ test('timeout preserves dispatched context but discards acquisitions awaiting di
   const pending = new Promise<never>(() => {});
   const dispatched = await run([input => { assert.ok(input.responses.length); return pending; }], invoke(entity('barrel')).invocation, { bounds });
   assert.equal(dispatched.execution.outcome.kind, 'limit-stop');
-  assert.deepEqual(kinds(dispatched.execution.production.deliveries), ['attribute-catalogue']);
+  assert.deepEqual(kinds(dispatched.execution.production.deliveries), ['attribute-catalogue', 'definition']);
   const beforeDispatch = await run([() => ({ kind: 'tools', requests: [{ kind: 'entity-context', entity: entity('origin') }, { kind: 'modules' }] })],
     invoke(entity('barrel')).invocation, { bounds, evidence: { lookup: () => undefined, query: () => pending } });
   assert.equal(beforeDispatch.execution.outcome.kind, 'limit-stop');
@@ -374,12 +398,12 @@ test('retained failures preserve their domain kind and details when evaluation i
   for (const scenario of cases) {
     const contract = { id: scenario.kind, requirements: [] };
     const { invocation } = invoke(entity('barrel'), contract.id);
-    const { execution } = await run(scenario.script, invocation, { ...scenario.extra, operation: { ...operation, contract, method: contributionOperationMethod({ ...operation, audience: 'human-facing' as const, domain: 'architecture' as const, subject: 'module' }) } });
+    const { execution } = await run(scenario.script, invocation, { ...scenario.extra, operation: { ...operation, contract, method: contributionOperationMethod({ ...operation, maintenance: { answers: 'required' as const, dynamic: true }, audience: 'human-facing' as const, domain: 'architecture' as const, subject: 'module' }) } });
     assert.equal(execution.outcome.kind, scenario.kind);
     const rebuilt = contributionEvaluation(store, ledger,
       { lookup: id => store.lookup(id), query: async () => { throw new Error('Reuse must acquire nothing'); } },
       new InvestigationUsage(), {}, async () => {}, new AbortController().signal);
-    const reused = await rebuilt.evaluate(invocation.request, { ...operation, audience: 'human-facing' as const, domain: 'architecture' as const, subject: 'module' }, contract, { subject: record('barrel') });
+    const reused = await rebuilt.evaluate(invocation.request, { ...operation, maintenance: { answers: 'required' as const, dynamic: true }, audience: 'human-facing' as const, domain: 'architecture' as const, subject: 'module' }, contract, { subject: record('barrel') });
     assert.equal(reused.reused, true);
     assert.equal(reused.attempt?.id, execution.production.id);
     assert.deepEqual(reused.attemptResult?.outcome, execution.outcome);
@@ -549,8 +573,8 @@ test('report-only returns need no placeholder investigram; the observed empty re
 test('common operation reuse fingerprints the complete definition and fixed follow-up catalog', async () => {
   const { store, ledger, record, entity, invoke } = await setup();
   const request = invoke(entity('barrel')).invocation.request;
-  const original = { ...operation, audience: 'human-facing' as const, domain: 'architecture' as const, subject: 'module' as const };
-  const agent = new ScriptedDialogAgent([() => ({ kind: 'submit', contribution: { investigrams: [], report: { inability: 'Controlled empty answer.' } } })]);
+  const original = { ...operation, maintenance: { answers: 'required' as const, dynamic: true }, audience: 'human-facing' as const, domain: 'architecture' as const, subject: 'module' as const };
+  const agent = new ScriptedDialogAgent([input => ({ kind: 'submit', contribution: proseContribution(input) })]);
   const evaluate = (definition: typeof original, catalog = { functionality: definition }) => contributionEvaluation(store, ledger,
     { lookup: id => store.lookup(id), query: async () => { throw Error('No evidence query expected'); } }, new InvestigationUsage(),
     { agent, operations: catalog }, async () => {}, new AbortController().signal).evaluate(request, definition, null, { subject: record('barrel') });
@@ -625,8 +649,8 @@ test('common dialog guards tool count and canonical decoded reply size independe
 test('retained option context is supplied separately from subjects with qualified actual exposure', async () => {
   const { ledger, entity, run } = await setup();
   const original = ledger.invoke({ operation: operation.id, subjects: [{ role: null, subject: { kind: 'entity', entity: entity('origin') } }], parameters: {}, context: [], resultContract: null });
-  const production = ledger.begin({ producer: { mechanism: 'agentic', method: 'test/option-context@1', agent: null } });
-  const accepted = ledger.accept([{ production, contribution: { investigrams: [{ key: 'owner', qualification: caveat,
+  const production = ledger.begin({ invocation: original.invocation.id, producer: { mechanism: 'agentic', method: 'test/option-context@1', agent: null } });
+  const accepted = publishAssessments(ledger, [{ production, contribution: { investigrams: [{ key: 'owner', qualification: caveat,
     items: [{ key: 'model', type: 'state-model', body: { bearer: { role: 'one connection' }, states: [{ key: 'idle', label: 'Idle' }],
       initial: { kind: 'unknown' }, transitions: [], coverage: { states: 'some', transitions: 'unknown' } } }],
     declarations: [{ key: 'answer', operation: 'add', target: { kind: 'result', result: original.result.id }, members: [{ kind: 'item', item: { investigram: { local: 'owner' }, item: 'model' } }] }],
@@ -637,7 +661,8 @@ test('retained option context is supplied separately from subjects with qualifie
         { kind: 'investigram', investigram: { local: 'owner' } }, { kind: 'scope', scope: 'configured-project' }] } }] }] } }]);
   const owner = accepted.productions[0]!.investigrams.owner!, option = ledger.investigram(owner).options[0]!;
   const selected = ledger.invoke({ ...option.request, option: { investigram: owner, key: option.key } });
-  const without = ledger.invoke({ ...option.request, context: [], option: { investigram: owner, key: option.key } });
+  assert.throws(() => ledger.invoke({ ...option.request, context: [], option: { investigram: owner, key: option.key } }), /differs from the retained option/);
+  const without = ledger.invoke({ ...option.request, context: [] });
   assert.notEqual(selected.result.id, without.result.id);
   const priorDeliveries = ledger.productions().map(value => value.deliveries);
   const { execution } = await run([input => {
@@ -657,8 +682,8 @@ test('retained option context is supplied separately from subjects with qualifie
 
 test('oversized explicit context is withheld and undispatched initial context records no exposure', async () => {
   const { ledger, entity, run } = await setup();
-  const production = ledger.begin({ producer: { mechanism: 'agentic', method: 'test/large-context@1', agent: null } });
-  const accepted = ledger.accept([{ production, contribution: { investigrams: [{ key: 'large', qualification: caveat,
+  const production = ledger.begin({ invocation: observe(ledger), producer: { mechanism: 'agentic', method: 'test/large-context@1', agent: null } });
+  const accepted = publishAssessments(ledger, [{ production, contribution: { investigrams: [{ key: 'large', qualification: caveat,
     items: [{ key: 'body', type: 'prose', body: { text: 'EXPLICIT_CONTEXT_BODY '.repeat(10000) } }] }] } }]);
   const owner = accepted.productions[0]!.investigrams.large!;
   const context: readonly SubjectRef[] = [{ kind: 'content', item: { investigram: owner, item: 'body' }, component: null }];
@@ -682,9 +707,9 @@ test('oversized explicit context is withheld and undispatched initial context re
 
 test('exact initial subject/context duplicates share delivery while roles, components and acquisition routes remain distinct', async () => {
   const { ledger, entity, run } = await setup();
-  const origin = ledger.invoke({ operation: operation.id, subjects: [], parameters: {}, context: [], resultContract: null });
-  const handle = ledger.begin({ producer: { mechanism: 'agentic', method: 'test/duplicate-inputs@1', agent: null } });
-  const accepted = ledger.accept([{ production: handle, contribution: { investigrams: [{ key: 'owner', qualification: caveat,
+  const origin = ledger.invoke({ operation: operation.id, subjects: [{ role: null, subject: { kind: 'entity', entity: entity('origin') } }], parameters: {}, context: [], resultContract: null });
+  const handle = ledger.begin({ invocation: origin.invocation.id, producer: { mechanism: 'agentic', method: 'test/duplicate-inputs@1', agent: null } });
+  const accepted = publishAssessments(ledger, [{ production: handle, contribution: { investigrams: [{ key: 'owner', qualification: caveat,
     items: [{ key: 'model', type: 'state-model', body: { bearer: { role: 'one connection' }, states: [{ key: 'idle', label: 'Idle' }],
       initial: { kind: 'unknown' }, transitions: [], coverage: { states: 'some', transitions: 'unknown' } } }],
     declarations: [{ key: 'answer', operation: 'add', target: { kind: 'result', result: origin.result.id },
@@ -696,7 +721,7 @@ test('exact initial subject/context duplicates share delivery while roles, compo
   const designation: SubjectRef = { kind: 'designation', association: { investigram: owner, declaration: 'answer' } };
   const context: SubjectRef[] = [baseline, baseline, component, { component: 'state:idle', item: { item: 'model', investigram: owner }, kind: 'content' },
     whole, designation, designation, { kind: 'investigram', investigram: owner }];
-  const request = { operation: operation.id, subjects: [{ role: 'primary', subject: baseline }, { role: 'comparison', subject: baseline }, { role: 'selected', subject: component }],
+  const request = { operation: operation.id, subjects: [{ role: 'primary', subject: baseline }],
     parameters: {}, context, resultContract: null };
   const invocation = ledger.invoke(request).invocation;
   const { execution, agent } = await run([input => {
@@ -709,7 +734,7 @@ test('exact initial subject/context duplicates share delivery while roles, compo
     return { kind: 'ended' };
   }], invocation);
   const deliveries = execution.production.deliveries.filter(value => value.kind === 'item' && value.item.investigram === owner);
-  assert.deepEqual(deliveries.map(value => value.purposes), [['fixed-examination', 'support'], ['support'], ['support'], ['support'], ['support']]);
+  assert.deepEqual(deliveries.map(value => value.purposes), [['fixed-examination'], ['fixed-examination'], ['fixed-examination'], ['fixed-examination'], ['guidance']]);
   assert.deepEqual(deliveries.flatMap(value => value.kind === 'item' && value.component ? [value.component] : []), ['state:idle']);
   assert.equal(deliveries.length, 5, 'component, whole item, designation, owner, and later acquisition each deliver once');
   assert.equal(deliveries.filter(value => value.kind === 'item' && value.route !== null).length, 1, 'designation use remains a distinct exposure route');
@@ -721,14 +746,18 @@ test('exact initial subject/context duplicates share delivery while roles, compo
   assert.deepEqual(stopped.execution.production.evidence, []);
 });
 
-test('a change disclosed with a later delivery is still noticed once through an earlier judgment', async () => {
+test('loss of support preserves both direct and inherited causes before further dispatch', async () => {
   const { agentic, submit } = await import('./contribution-helpers.js');
   const { ledger, entity, invoke, run, account } = await setup();
-  const subject = entity('barrel'), inquiry = invoke(subject);
-  const publish = (key: string, premise?: AssociationAddress) => submit(ledger, agentic(), handle => {
-    if (premise) handle.association(premise);
-    return [account(key, subject, inquiry.result.id)];
-  }).use(key, 'use');
+  const subject = entity('barrel');
+  const publish = (key: string, premise?: AssociationAddress) => {
+    const invocation = premise ? invoke(entity(key === 'c' ? 'assignment' : 'barrel')).invocation.id : observe(ledger);
+    return submit(ledger, agentic(), handle => {
+      if (premise) handle.association(premise);
+      const owner = account(key, subject, ledger.invocation(invocation).result);
+      return [premise ? owner : { ...owner, declarations: [owner.declarations![0]!] }];
+    }, { invocation }).use(key, 'use');
+  };
   const e = publish('e'), c = publish('c', e), x = publish('x', e);
   let change: AssociationAddress;
   const routes = [{ kind: 'through-entry', association: c }];
@@ -740,21 +769,10 @@ test('a change disclosed with a later delivery is still noticed once through an 
         { key: 'remove', operation: 'withdraw', displaces: [e], grounds: { text: 'The premise no longer applies.' } }] }]).use('revise', 'remove');
       return { kind: 'tools', requests: [{ kind: 'entry', entry: x }] };
     },
-    input => {
-      const response = input.responses[0]!;
-      assert.ok(response.tool === 'contribution' && response.kind === 'entry');
-      const delivered = response.value as DeliveredAssociation;
-      assert.deepEqual(delivered.status.producing.map(cause => cause.change), [change]);
-      assert.deepEqual(input.notices, [{ change, operation: 'withdraw', displaces: [e], establishes: null, routes, omittedRoutes: 0 }]);
-      return { kind: 'tools', requests: [] };
-    },
-    input => {
-      assert.deepEqual(input.notices, []);
-      return { kind: 'submit', contribution: proseContribution(input) };
-    },
   ], invoke(entity('origin')).invocation);
-  assert.equal(execution.outcome.kind, 'accepted');
+  assert.equal(execution.outcome.kind, 'requires-reassessment-of-support');
+  assert.deepEqual(execution.production.investigrams, []);
   const receipts = execution.production.deliveries;
-  assert.deepEqual(receipts.filter(d => d.kind === 'notice').map(d => d.routes), [routes]);
-  assert.deepEqual(ledger.status.investigram(execution.production.investigrams[0]!).producing.map(cause => [cause.change, cause.routes]), [[change!, routes]]);
+  assert.deepEqual(receipts.filter(d => d.kind === 'notice'), []);
+  assert.deepEqual(ledger.status.production(execution.production.id).map(cause => [cause.change, cause.routes]), [[change!, [{ kind: 'exact', association: e }, ...routes]]]);
 });

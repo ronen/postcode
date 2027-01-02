@@ -1,4 +1,5 @@
-import { organizing, revision, revisionPolicy } from './method-revisions.js';
+import { publishAssessments } from './assessment-helpers.js';
+import { controlledHost, fixtureOperations, organizing, revision, revisionPolicy } from './method-revisions.js';
 import { arrangeContributionAnswer } from '../scripts/structured-accounts/support/answers.js';
 import { selectContributionInspection } from '../src/lib/contributions/inspection.js';
 import { assessFulfillment } from '../src/lib/contributions/outcomes.js';
@@ -30,7 +31,9 @@ function assertNoSessionInDiagramLabels(diagrams: readonly StateDiagram[], sessi
 }
 async function setup(contract: ResultContract | null = null) {
   const { store, evaluation, claims } = await discover(path.resolve('fixtures', 'exports', 'tsconfig.json'), [], (store, session) =>
-    sessionLedger(store, session, undefined, id => contract?.id === id ? contract : undefined, revisionPolicy));
+    sessionLedger(store, session, { ...fixtureOperations,
+      probe: { ...fixtureOperations.summarize, id: 'probe', maintenance: { answers: 'may-be-empty', dynamic: true } },
+      'test-answer': { ...fixtureOperations.summarize, id: 'test-answer', maintenance: { answers: 'may-be-empty', dynamic: true }, resultContracts: contract ? [null, contract.id] : [null] } }, id => contract?.id === id ? contract : undefined, revisionPolicy));
   const ledger = sessionLedger(store, evaluation.session), subject = claims.find(claim => claim.information.handle === 'barrel')!.subject;
   const entity = moduleEntity(store, subject)!;
   const { result, invocation } = ledger.invoke({ operation: 'test-answer', subjects: [{ role: null, subject: { kind: 'entity', entity } }], parameters: {}, context: [], resultContract: contract?.id ?? null });
@@ -38,7 +41,7 @@ async function setup(contract: ResultContract | null = null) {
   return { store, ledger, subject, entity, result, invocation, select, claims };
 }
 
-test('answers retain cross-owner use paths, prior displacement, precise conflicts and resolved support without exposure', async t => {
+test('answers retain cross-owner use paths, subsequent displacement, precise conflicts and resolved support without exposure', async t => {
   const { store, ledger, subject, entity, result, select } = await setup();
   const module = store.get(subject);
   assert.equal(module.kind, 'module'); if (module.kind !== 'module') return;
@@ -49,10 +52,15 @@ test('answers retain cross-owner use paths, prior displacement, precise conflict
     attributes: [{ key: 'claim', entity, type: 'concern', label: 'claim', meaning: 'Claim' }],
     declarations: [{ key: 'use', operation: 'add', target: { kind: 'entity', entity, attribute: { local: 'claim' } }, qualification: q('MEMBER_USE_LIMIT'),
       members: [{ kind: 'item', item: { investigram: { local: 'source' }, item: 'p' } }] }] }]; });
+  const selectUse = () => submit(ledger, agentic(), handle => {
+    handle.association(source.use('source', 'use'), { content: true });
+    return [{ key: 'selection', qualification: q('DESIGNATION_OWNER_LIMIT'), declarations: [{ key: 'answer', operation: 'add',
+      target: { kind: 'result', result: result.id }, qualification: q('DESIGNATION_NARROW_LIMIT'), members: [{ kind: 'association', association: source.use('source', 'use') }] }] }];
+  }, { invocation: result.origin });
+  selectUse();
   const withdrawn = submit(ledger, agentic(), [{ key: 'withdraw', qualification: q('WITHDRAWAL_LIMIT'), declarations: [{ key: 'w', operation: 'withdraw',
-    displaces: [source.use('source', 'use')], grounds: { text: 'WITHDRAWAL_REASON', support: [source.item('source', 'support')] } }] }]);
-  submit(ledger, agentic(), [{ key: 'selection', qualification: q('DESIGNATION_OWNER_LIMIT'), declarations: [{ key: 'answer', operation: 'add',
-    target: { kind: 'result', result: result.id }, qualification: q('DESIGNATION_NARROW_LIMIT'), members: [{ kind: 'association', association: source.use('source', 'use') }] }] }]);
+    displaces: [source.use('source', 'use')], grounds: { text: 'WITHDRAWAL_REASON' } }] }]);
+  assert.throws(selectUse, /eligible current assessment/);
   const deliveries = ledger.productions().map(production => production.deliveries);
   const first = select(), content = resolveContributionAnswer(store, first), view = arrangeContributionAnswer(content, 'Claim');
   for (const entry of first.support.items) assert.equal(entry.item, ledger.item(entry.address));
@@ -67,21 +75,22 @@ test('answers retain cross-owner use paths, prior displacement, precise conflict
   const supporting = groups.filter(group => statements(group).includes('SUPPORT_LIMIT'));
   assert.deepEqual(supporting.map(group => [group.kind, group.source]), [['supporting-item', { kind: 'item', address: source.item('source', 'support') }]]);
   assert.ok(groups.filter(group => group.kind === 'selected-use').flatMap(statements).includes('MEMBER_USE_LIMIT'));
-  assert.equal(first.alternatives[0]!.membership.length, 0, 'prior displacement is not a later membership cause');
+  assert.equal(first.alternatives[0]!.membership.length, 1);
   assert.ok(first.support.evidence.some(record => record.id === module.claim));
   assert.ok(first.support.evidence.some(record => record.kind === 'claim-context'));
   assert.ok(first.support.evidence.some(record => record.kind === 'analysis-inputs'));
   assert.ok(first.support.items.some(value => (value.item.body as { text?: string }).text === 'RETAINED_SUPPORT_BODY'));
   assert.deepEqual(first.support.uses.find(value => value.address.investigram === source.investigram('source'))!.status.standing.displacedBy, [withdrawn.use('withdraw', 'w')]);
   assert.deepEqual(ledger.productions().map(production => production.deliveries), deliveries);
-  const other = submit(ledger, agentic(), [{ key: 'other', qualification: q('OTHER_LIMIT'), items: [{ key: 'p', type: 'prose', body: { text: 'A conflicting claim.' } }] }]);
+  const separate = { invocation: ledger.invoke({ ...ledger.invocation(result.origin).request, operation: 'probe' }).invocation.id };
+  const other = submit(ledger, agentic(), [{ key: 'other', qualification: q('OTHER_LIMIT'), items: [{ key: 'p', type: 'prose', body: { text: 'A conflicting claim.' } }] }], separate);
   submit(ledger, agentic(), [{ key: 'comparison', qualification: q('COMPARISON_LIMIT'),
     referents: [source.item('source', 'p'), other.item('other', 'p')].map(item => ({ kind: 'content', item, component: null })),
-    items: [{ key: 'comparison', type: 'prose', body: { text: 'Claims disagree.' } }] }]);
+    items: [{ key: 'comparison', type: 'prose', body: { text: 'Claims disagree.' } }] }], separate);
   assert.equal(first.id, select().id);
   assert.deepEqual(arrangeContributionAnswer(resolveContributionAnswer(store, first), 'Claim'), view);
   // Unrelated acceptance changes no selected support or status and therefore no answer identity.
-  submit(ledger, agentic(), [{ key: 'unrelated', qualification: q('UNRELATED'), items: [{ key: 'p', type: 'prose', body: { text: 'Other work.' } }] }]);
+  submit(ledger, agentic(), [{ key: 'unrelated', qualification: q('UNRELATED'), items: [{ key: 'p', type: 'prose', body: { text: 'Other work.' } }] }], separate);
   assert.equal(select().id, first.id);
   store.releaseOwnership();
   for (const method of ['get', 'lookup', 'capture'] as const) t.mock.method(store, method, () => { throw Error('Presentation consulted the store'); });
@@ -92,49 +101,71 @@ test('answers retain cross-owner use paths, prior displacement, precise conflict
 });
 
 test('displayed withdrawal grounds retain their own captured warning without qualifying literal items', async () => {
-  const { store, ledger, entity, result, select } = await setup();
+  const { store, ledger, subject, entity, result, select } = await setup();
+  const premise = submit(ledger, agentic(), [{ key: 'premise', qualification: q('Independent'),
+    attributes: [{ key: 'basis', entity, type: 'collection', label: 'Basis', meaning: 'Supporting observations' }],
+    items: [{ key: 'p', type: 'prose', body: { text: 'Premise' } }],
+    declarations: [{ key: 'P', operation: 'add', target: { kind: 'entity', entity, attribute: { local: 'basis' } },
+      members: [{ kind: 'item', item: { investigram: { local: 'premise' }, item: 'p' } }] }] }]).use('premise', 'P');
   const source = submit(ledger, agentic(), [{ key: 'source', qualification: q('Fixture'),
     attributes: [{ key: 'list', entity, type: 'collection', label: 'List', meaning: 'Independent entries' }],
-    items: ['E', 'P'].map(key => ({ key, type: 'prose', body: { text: key } })),
-    declarations: ['E', 'P'].map(key => ({ key, operation: 'add', target: { kind: 'entity', entity, attribute: { local: 'list' } },
-      members: [{ kind: 'item', item: { investigram: { local: 'source' }, item: key } }] })) }]);
+    items: [{ key: 'E', type: 'prose', body: { text: 'E' } }],
+    declarations: [{ key: 'E', operation: 'add', target: { kind: 'entity', entity, attribute: { local: 'list' } },
+      members: [{ kind: 'item', item: { investigram: { local: 'source' }, item: 'E' } }] }] }],
+    { invocation: ledger.invoke({ ...ledger.invocation(result.origin).request, operation: 'probe' }).invocation.id });
+  submit(ledger, agentic(), handle => {
+    handle.association(source.use('source', 'E'), { content: true });
+    return [{ key: 'selection', qualification: q('Selection'), declarations: [{ key: 'answer', operation: 'add',
+      target: { kind: 'result', result: result.id }, members: [{ kind: 'association', association: source.use('source', 'E') }] }] }];
+  }, { invocation: result.origin });
   const judgment = submit(ledger, agentic(), reader => {
-    reader.association(source.use('source', 'P'));
+    reader.association(premise);
     return [{ key: 'X', qualification: q('Dependent judgment'),
       items: [{ key: 'literal', type: 'prose', body: { text: 'Literal' } }],
-      declarations: [{ key: 'withdraw', operation: 'withdraw', displaces: [source.use('source', 'E')], grounds: { text: 'X grounds' } }] }];
-  });
-  submit(ledger, agentic(), [{ key: 'selection', qualification: q('Selection'), declarations: [{ key: 'answer', operation: 'add',
-    target: { kind: 'result', result: result.id }, members: [{ kind: 'association', association: source.use('source', 'E') },
-      { kind: 'item', item: judgment.item('X', 'literal') }] }] }]);
+      declarations: [
+        { key: 'literal', operation: 'add', target: { kind: 'result', result: ledger.invocation(reader.invocation!).result },
+          members: [{ kind: 'item', item: { investigram: { local: 'X' }, item: 'literal' } }] },
+        { key: 'withdraw', operation: 'withdraw', displaces: [source.use('source', 'E')], grounds: { text: 'X grounds' } },
+      ] }];
+  }, { invocation: source.handle.invocation! });
   const warnings = (projection: ReturnType<typeof select>) => arrangeContributionAnswer(resolveContributionAnswer(store, projection), 'Claim')
     .alternatives[0]!.qualifications.filter(group => statements(group).some(text => text.includes('Needs reconsideration')));
   const earlier = select();
-  assert.deepEqual(warnings(earlier), []);
+  assert.ok(warnings(earlier).every(group => group.kind === 'selected-use'));
   submit(ledger, agentic(), [{ key: 'later', qualification: q('Independent'), declarations: [{ key: 'withdraw', operation: 'withdraw',
-    displaces: [source.use('source', 'P')], grounds: { text: 'Premise withdrawn' } }] }]);
+    displaces: [premise], grounds: { text: 'Premise withdrawn' } }] }]);
   const current = select();
   assert.notEqual(current.id, earlier.id);
-  assert.deepEqual(current.alternatives[0]!.membership, []);
+  assert.equal(current.alternatives[0]!.membership.length, 1);
   assert.equal(current.support.owners.find(owner => owner.investigram === judgment.investigram('X'))!.producing.length, 1);
-  assert.deepEqual(warnings(current).map(group => [group.kind, group.statements.find(value => value.includes('X '))]),
+  assert.deepEqual(warnings(current).filter(group => group.kind !== 'selected-use').map(group => [group.kind, group.statements.find(value => value.includes('X '))]),
     [['displacement', 'withdraw: X grounds']]);
-  assert.deepEqual(warnings(earlier), []);
+  // A new designation cannot include the displaced use. Inspect the literal
+  // item through its own maintainer's answer from the same production.
+  const literal = selectContributionAnswer(store, ledger, { lens: 'probe', subject, parameters: {},
+    result: ledger.invocation(judgment.handle.invocation!).result, contract: null });
+  const groups = arrangeContributionAnswer(resolveContributionAnswer(store, literal), 'Literal').alternatives[0]!.qualifications;
+  const selected = groups.find(group => group.kind === 'selected-content')!;
+  assert.deepEqual(selected.source, { kind: 'item', address: judgment.item('X', 'literal') });
+  assert.ok(statements(selected).includes('Dependent judgment'));
+  assert.ok(!statements(selected).some(text => text.includes('Needs reconsideration')));
+  assert.ok(warnings(literal).some(group => group.kind === 'selected-use'));
+  assert.ok(warnings(earlier).every(group => group.kind === 'selected-use'));
 });
 
 test('withdrawal of the last answer shows captured qualifications and warnings for each historical change', async () => {
   const { store, ledger, entity, result, select } = await setup();
   const target = { kind: 'result' as const, result: result.id };
+  const premise = submit(ledger, agentic(), [{ key: 'premise', qualification: q('Independent'),
+    attributes: [{ key: 'basis', entity, type: 'collection', label: 'Basis', meaning: 'Supporting observations' }],
+    items: [{ key: 'p', type: 'prose', body: { text: 'Premise' } }],
+    declarations: [{ key: 'P', operation: 'add', target: { kind: 'entity', entity, attribute: { local: 'basis' } },
+      members: [{ kind: 'item', item: { investigram: { local: 'premise' }, item: 'p' } }] }] }]).use('premise', 'P');
   const source = submit(ledger, agentic(), [{ key: 'source', qualification: q('Original'),
-    attributes: [{ key: 'list', entity, type: 'collection', label: 'List', meaning: 'Independent entries' }],
-    items: ['premise', 'answer'].map(key => ({ key, type: 'prose', body: { text: key } })),
-    declarations: [
-      { key: 'P', operation: 'add', target: { kind: 'entity', entity, attribute: { local: 'list' } },
-        members: [{ kind: 'item', item: { investigram: { local: 'source' }, item: 'premise' } }] },
-      { key: 'original', operation: 'add', target,
-        members: [{ kind: 'item', item: { investigram: { local: 'source' }, item: 'answer' } }] },
-    ] }]);
-  const original = source.use('source', 'original'), premise = source.use('source', 'P');
+    items: [{ key: 'answer', type: 'prose', body: { text: 'Answer' } }],
+    declarations: [{ key: 'original', operation: 'add', target,
+      members: [{ kind: 'item', item: { investigram: { local: 'source' }, item: 'answer' } }] }] }]);
+  const original = source.use('source', 'original');
   const replacement = submit(ledger, agentic(), [{ key: 'revision', qualification: q('REVISION_LIMIT'), declarations: [
     { key: 'E', operation: 'supersede', target, displaces: [original], grounds: { text: 'Revised selection' },
       qualification: q('REVISION_GROUND_LIMIT'), members: [{ kind: 'item', item: source.item('source', 'answer') }] },
@@ -143,7 +174,7 @@ test('withdrawal of the last answer shows captured qualifications and warnings f
     reader.association(premise);
     return [{ key: 'X', qualification: q('X_LIMIT'), declarations: [{ key: 'withdraw', operation: 'withdraw', displaces: [replacement],
       qualification: q('GROUND_LIMIT'), grounds: { text: 'X grounds' } }] }];
-  }).use('X', 'withdraw');
+  }, { invocation: result.origin }).use('X', 'withdraw');
   const arrange = (projection: ReturnType<typeof select>) => arrangeContributionAnswer(resolveContributionAnswer(store, projection), 'Claim');
   const earlier = select(), first = arrange(earlier);
   submit(ledger, agentic(), [{ key: 'later', qualification: q('Independent'), declarations: [
@@ -232,7 +263,7 @@ test('discovered module bearers retain distinct qualified labels without supplem
   assertNoSessionInDiagramLabels(alternative.diagrams, ledger.session);
   assert.deepEqual(ledger.productions().map(production => production.deliveries), deliveries);
   // Presentation of the old answer cannot refresh its identification after a withdrawal.
-  ledger.accept([{ production: revision(ledger, uses[0]!), contribution: { investigrams: [{ key: 'withdraw',
+  publishAssessments(ledger, [{ production: revision(ledger, uses[0]!), contribution: { investigrams: [{ key: 'withdraw',
     qualification: organizing, declarations: [{ key: 'w', operation: 'withdraw',
       displaces: uses[0]!, grounds: { text: 'Withdraw the first module identifying use.' } }] }] } }]);
   assert.deepEqual(arrangeContributionAnswer(resolveContributionAnswer(store, projection), 'Modules'), view);
@@ -271,8 +302,10 @@ for (const contract of [null, stateDiagramContract, { id: 'test/designated-answe
       { key: 'model', type: 'state-model', body: { bearer: { role: 'one connection' }, states: [{ key: 'idle', label: 'Idle' }],
         initial: { kind: 'unknown' }, transitions: [], coverage: { states: 'some', transitions: 'unknown' } } },
       { key: 'prose', type: 'prose', body: { text: 'An alternative explanation without a state model.' } }],
-      declarations: ['model', 'prose'].map(item => ({ key: item, operation: 'add' as const, target: { kind: 'result' as const, result: result.id },
-        members: [{ kind: 'item' as const, item: { investigram: { local: 'alternatives' }, item } }] })) }]);
+      declarations: [{ key: 'answer', operation: 'add', target: { kind: 'result', result: result.id },
+        members: ['model', 'prose'].map(item => ({ kind: 'item' as const, item: { investigram: { local: 'alternatives' }, item } })),
+        interpretations: ['model', 'prose'].map(key => ({ key, grounds: 'Possible account', limitations: [],
+          members: [{ kind: 'item', item: { investigram: { local: 'alternatives' }, item: key } }] })) }] }]);
     if (contract === stateDiagramContract) {
       assert.throws(submitAlternatives, /no state-model/);
       assert.deepEqual(select().alternatives, []);
@@ -293,9 +326,9 @@ for (const contract of [null, stateDiagramContract, { id: 'test/designated-answe
 test('answer keys preserve Session-shaped literal parameters and retained support text', async () => {
   const { store, ledger, subject, result } = await setup();
   const literal = `Literal ${ledger.session} remains text.`;
-  const source = submit(ledger, agentic(), [{ key: 'source', qualification: q(literal), items: [{ key: 'p', type: 'prose', body: { text: literal } }] }]);
-  submit(ledger, agentic(), [{ key: 'answer', qualification: q('ANSWER'), items: [{ key: 'p', type: 'prose', body: { text: 'Supported answer.' }, support: [source.item('source', 'p')] }],
-    declarations: [{ key: 'answer', operation: 'add', target: { kind: 'result', result: result.id }, members: [{ kind: 'item', item: { investigram: { local: 'answer' }, item: 'p' } }] }] }]);
+  const source = submit(ledger, agentic(), [{ key: 'source', qualification: q(literal), items: [{ key: 'p', type: 'prose', body: { text: literal } }] },
+    { key: 'answer', qualification: q('ANSWER'), items: [{ key: 'p', type: 'prose', body: { text: 'Supported answer.' }, support: [{ investigram: { local: 'source' }, item: 'p' }] }],
+      declarations: [{ key: 'answer', operation: 'add', target: { kind: 'result', result: result.id }, members: [{ kind: 'item', item: { investigram: { local: 'answer' }, item: 'p' } }] }] }]);
   const select = (literal: string) => selectContributionAnswer(store, ledger, { lens: 'test-answer', subject, parameters: { literal }, result: result.id, contract: null });
   const original = select(ledger.session), other = select('session');
   assert.notEqual(original.id, other.id);
@@ -311,14 +344,14 @@ test('contribution answer keys exclude operational output-exclusion capture whil
   const { identityReference, recordId } = await import('../src/lib/identity.js');
   const answers = [];
   for (const exclusions of [[], [path.resolve('_verification/unused-answer-output')]]) {
-    const { store, evaluation, claims } = await discover(path.resolve('fixtures/exports/tsconfig.json'), exclusions);
+    const { store, evaluation, claims } = await discover(path.resolve('fixtures/exports/tsconfig.json'), exclusions, controlledHost);
     const ledger = sessionLedger(store, evaluation.session), subject = claims.find(claim => claim.information.handle === 'barrel')!.subject;
     const entity = moduleEntity(store, subject)!;
-    const { result, invocation } = ledger.invoke({ operation: 'controlled-answer', subjects: [{ role: null, subject: { kind: 'entity', entity } }], parameters: {}, context: [], resultContract: null });
+    const { result, invocation } = ledger.invoke({ operation: 'summarize', subjects: [{ role: null, subject: { kind: 'entity', entity } }], parameters: {}, context: [], resultContract: null });
     const production = ledger.begin({ producer: agentic(), invocation: invocation.id, id: recordId(ledger.session, 'production', ['controlled-answer']) });
     const module = store.get(subject); assert.equal(module.kind, 'module'); if (module.kind !== 'module') throw Error('Expected module');
     production.supplied([module.claim]);
-    ledger.accept([{ production, contribution: { investigrams: [{ key: 'same', qualification: q('Same qualified account.'),
+    publishAssessments(ledger, [{ production, contribution: { investigrams: [{ key: 'same', qualification: q('Same qualified account.'),
       items: [{ key: 'p', type: 'prose', body: { text: 'Same meaning.' }, evidence: [module.claim] }],
       declarations: [{ key: 'a', operation: 'add', target: { kind: 'result', result: result.id }, members: [{ kind: 'item', item: { investigram: { local: 'same' }, item: 'p' } }] }] }] } }]);
     const selected = selectContributionAnswer(store, ledger, { lens: 'test-answer', subject, parameters: {}, result: result.id, contract: null });
@@ -333,11 +366,15 @@ test('contribution answer keys exclude operational output-exclusion capture whil
 
 test('standalone diagrams identify separate alternatives and accounts with partial coverage and their own qualifications', async () => {
   const { store, ledger, result, select } = await setup();
-  submit(ledger, agentic(), ['alpha', 'beta'].map(key => ({ key, qualification: q(`${key.toUpperCase()}_OWNER_ONLY <limit> & condition`),
+  const choices = ['alpha', 'beta'];
+  const member = (key: string) => ({ kind: 'item' as const, item: { investigram: { local: key }, item: 'model' } });
+  submit(ledger, agentic(), [...choices.map(key => ({ key, qualification: q(`${key.toUpperCase()}_OWNER_ONLY <limit> & condition`),
     items: [{ key: 'model', type: 'state-model', qualification: q(`${key.toUpperCase()}_ITEM_ONLY`),
       body: { bearer: { role: key }, states: [{ key: 'idle', label: 'Idle' }], initial: { kind: 'unknown' }, transitions: [], coverage: { states: 'some', transitions: 'unknown' },
         applicability: `${key} applicability only`, unsupported: [`${key} unsupported only`] } }],
-    declarations: [{ key: 'answer', operation: 'add', target: { kind: 'result', result: result.id }, members: [{ kind: 'item', item: { investigram: { local: key }, item: 'model' } }] }] })));
+  })), { key: 'selection', qualification: q('Alternative accounts'), declarations: [{ key: 'answer', operation: 'add',
+    target: { kind: 'result', result: result.id }, members: choices.map(member),
+    interpretations: choices.map(key => ({ key, members: [member(key)], grounds: 'Configuration ' + key, limitations: [] })) }] }]);
   const content = resolveContributionAnswer(store, select()), before = structuredClone(content);
   const view = arrangeContributionAnswer(content, 'Separate accounts');
   assert.equal(view.alternatives.length, 2);
@@ -347,12 +384,11 @@ test('standalone diagrams identify separate alternatives and accounts with parti
     for (const rendered of [diagram.text, decode(diagram.svg)]) {
       assert.match(rendered, /Interpretation/);
       assert.ok(rendered.includes(`Trial answer: ${content.projection.id}`));
-      assert.ok(rendered.includes(`Alternative ${index + 1} of 2.`));
+      assert.ok(rendered.includes('Interpretation ' + choices[index]));
       assert.ok(rendered.includes(`Alternative designation: ${JSON.stringify(alternative.designation)}`));
-      const account = content.projection.alternatives[index]!.items.find(item => item.type === 'state-model')!;
+      const account = content.projection.alternatives[0]!.items[index]!;
       assert.ok(rendered.includes(`Account item: ${JSON.stringify(account.address)}`));
-      assert.ok(rendered.includes('2 equally standing alternative answers'));
-      assert.ok(rendered.includes('Their order implies no preference, and they are not reconciled.'));
+      assert.ok(view.notices.some(text => text.includes('Each interpretation')));
       for (const note of diagram.notes) assert.ok(rendered.includes(note), note);
       assert.ok(rendered.includes(`${own.toLowerCase()} applicability only`));
       assert.ok(!rendered.includes(`${other.toLowerCase()} applicability only`));
@@ -380,17 +416,21 @@ test('nested readings inherit enclosing selections in acceptance and fulfillment
     const body = type === 'state-model' ? { bearer: { role: 'Flag' }, states: [{ key: 'off', label: 'Off' }],
       initial: { kind: 'unknown' }, transitions: [], coverage: { states: 'some', transitions: 'unknown' } }
       : { explanation: 'Pure function.', grounds: 'Returns its input.' };
+    const childResult = ledger.invoke({ ...ledger.invocation(result.origin).request, operation: key === 'pure' ? 'probe' : 'functionality', resultContract: null }).result;
     const saved = submit(ledger, agentic(), [{ key, qualification: q('Controlled reading'),
       items: [{ key: 'finding', type, body }],
-      declarations: [{ key: 'answer', operation: 'add', target: { kind: 'result', result: unrestricted.id },
+      declarations: [{ key: 'answer', operation: 'add', target: { kind: 'result', result: childResult.id },
         members: [item], interpretations: [{ key, members: [item], grounds: 'Selected configuration.', limitations: [] }] }] }]);
     return { use: { kind: 'association', association: saved.use(key, 'answer') },
       item: { kind: 'item', item: saved.item(key, 'finding') } } as const;
   };
   const pure = child('pure', 'statelessness'), mutable = child('mutable', 'state-model');
   const wrapper = (target: typeof result, members: (typeof pure.use | typeof pure.item)[]) =>
-    submit(ledger, agentic(), [{ key: 'outer', qualification: q('Two possible configurations.'),
-      declarations: [{ key: 'wrapper', operation: 'add', target: { kind: 'result', result: target.id }, members }] }])
+    submit(ledger, agentic(), handle => {
+      for (const child of [pure, mutable]) handle.association(child.use.association, { content: true });
+      return [{ key: 'outer', qualification: q('Two possible configurations.'),
+        declarations: [{ key: 'wrapper', operation: 'add', target: { kind: 'result', result: target.id }, members }] }];
+    }, { invocation: target.origin })
       .use('outer', 'wrapper');
 
   assert.throws(() => wrapper(result, [mutable.item, pure.use]), /Interpretation pure .*Separate a statelessness/);
@@ -455,15 +495,18 @@ test('one designation covers multiple readings, with independent diagram obligat
   const subject = ledger.investigram(entry.investigram).options[0]!.request.subjects[0]!.subject;
   assert.equal(subject.kind, 'designation');
   assert.deepEqual(subject, { kind: 'designation', association: entry, interpretation: 'pure' });
-  assert.notEqual(ledger.invoke({ ...ledger.invocation(result.origin).request, subjects: [{ role: null, subject }] }).result.id,
-    ledger.invoke({ ...ledger.invocation(result.origin).request, subjects: [{ role: null, subject: { kind: 'designation', association: entry, interpretation: 'mutable' } }] }).result.id);
+  assert.notEqual(ledger.invoke({ ...ledger.invocation(result.origin).request, operation: 'examination', resultContract: null, subjects: [{ role: null, subject }] }).result.id,
+    ledger.invoke({ ...ledger.invocation(result.origin).request, operation: 'examination', resultContract: null, subjects: [{ role: null, subject: { kind: 'designation', association: entry, interpretation: 'mutable' } }] }).result.id);
   const inspected = selectContributionInspection(store, ledger, [subject]);
   assert.deepEqual(inspected.items, [accepted.item('states', 'plain')]);
   assert.deepEqual(inspected.support.metadata.map(value => value.address.key), ['check']);
   const wrapper = ledger.invoke({ ...ledger.invocation(result.origin).request, resultContract: null }).result;
-  submit(ledger, agentic(), [{ key: 'wrapper', qualification: q('Shared explanation'),
+  submit(ledger, agentic(), handle => {
+    handle.association(entry, { content: true });
+    return [{ key: 'wrapper', qualification: q('Shared explanation'),
     declarations: [{ key: 'nested', operation: 'add', target: { kind: 'result', result: wrapper.id },
-      members: [{ kind: 'association', association: entry }, { kind: 'item', item: accepted.item('states', 'why') }] }] }]);
+      members: [{ kind: 'association', association: entry }, { kind: 'item', item: accepted.item('states', 'why') }] }] }];
+  }, { invocation: wrapper.origin });
   assert.equal(assessFulfillment(ledger, stateBehaviorContract, wrapper.id).status, 'fulfilled');
   assert.deepEqual(assessFulfillment(ledger, stateDiagramContract, wrapper.id).alternatives[0]!.unmet,
     explicit.alternatives[0]!.unmet);

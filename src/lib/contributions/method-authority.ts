@@ -100,12 +100,9 @@ export function validateFinding(store: ProgramRecordStore, use: MethodUse): void
   }
 }
 
-/** Host policy grants a producer only exact prior entries. Reuse preserves the
- * selected method finding, subject and basis. The default host grants none. */
-export type RevisionPolicy = (handle: ProductionHandle) => readonly AssociationDeclaration[];
-export function permitsRevision(policy: RevisionPolicy | undefined, handle: ProductionHandle,
+export function permitsRevision(granted: readonly AssociationDeclaration[] | undefined,
   entry: AssociationDeclaration, displacement: boolean): boolean {
-  if (!policy || handle.producer.mechanism !== 'mechanical') return false;
-  return policy(handle).some(old => displacement ? old === entry :
+  if (!granted) return false;
+  return granted.some(old => displacement ? old === entry :
     canonical(old.target) === canonical(entry.target) && canonical(old.members) === canonical(entry.members));
 }

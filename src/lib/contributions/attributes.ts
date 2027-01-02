@@ -7,19 +7,18 @@ import type { AssociationTarget, BookObject, BookObjectId, Entity, EntityId, Inv
 export type Informand = EntityId | BookObjectId | QueryResultId;
 export interface Attribute {
   readonly informand: Informand;
-  /** Absent only in Sessions using the pre-maintenance contracts. */
-  readonly maintainer?: QueryResultId;
+  readonly maintainer: QueryResultId;
   readonly key: string;
   readonly type: 'concern' | 'collection';
   readonly label: string;
   readonly meaning: string;
   /** Single items and ordered groups can both constrain content type. Answers use the inquiry's result contract. */
   readonly data: { readonly kind: 'items'; readonly type?: string } | { readonly kind: 'item'; readonly type: string }
-    | { readonly kind: 'answer'; readonly contract: string | null; readonly requirement?: 'required' | 'may-be-empty' };
+    | { readonly kind: 'answer'; readonly contract: string | null; readonly requirement: 'required' | 'may-be-empty' };
   readonly domain: InvestigationDomain;
   readonly position: number;
   readonly production: ProductionId | null;
-  readonly origin: { readonly kind: 'dynamic'; readonly owner: InvestigramId; readonly local: string; readonly acceptanceContract: string | null }
+  readonly origin: { readonly kind: 'dynamic'; readonly owner: InvestigramId; readonly local: string; readonly acceptanceContract: null }
     | { readonly kind: 'predefined'; readonly contract: string; readonly policy: string | null };
 }
 
@@ -37,8 +36,8 @@ export function bookSchema(object: BookObject): Schema[] {
     item('relationship', 'Relationships', 'Whole links maintained by this endpoint', 'collection', 'book-relationship-assertion')];
 }
 
-export function answersSchema(contract: string | null, requirement?: 'required' | 'may-be-empty'): Schema[] {
-  return [{ key: 'answers', type: 'concern', label: 'Answers', meaning: 'Exact selections answering this inquiry', data: { kind: 'answer', contract, ...(requirement ? { requirement } : {}) } }];
+export function answersSchema(contract: string | null, requirement: 'required' | 'may-be-empty'): Schema[] {
+  return [{ key: 'answers', type: 'concern', label: 'Answers', meaning: 'Exact selections answering this inquiry', data: { kind: 'answer', contract, requirement } }];
 }
 
 export interface MethodSchema extends Schema { readonly policy: string }
@@ -69,13 +68,13 @@ export function providerSchema(entity: Entity): MethodSchema[] {
 }
 
 export function predefined(informand: Informand, position: number, production: ProductionId | null, domain: InvestigationDomain,
-  schemas: readonly (Schema & { policy?: string })[], contract: string = methods.contributions): Attribute[] {
+  schemas: readonly (Schema & { policy?: string })[]): Omit<Attribute, 'maintainer'>[] {
   return schemas.map(({ policy, ...schema }) => ({ ...schema, informand, position, production, domain,
-    origin: { kind: 'predefined', contract, policy: policy ?? null } }));
+    origin: { kind: 'predefined', contract: methods.maintainedContributions, policy: policy ?? null } }));
 }
 
 export function dynamic(session: SessionId, owner: InvestigramId, production: ProductionId, position: number, entity: EntityId,
-  local: string, raw: Record<string, unknown>, classification: { domain: InvestigationDomain; acceptanceContract: string | null }): Attribute {
+  local: string, raw: Record<string, unknown>, classification: { domain: InvestigationDomain; acceptanceContract: null }): Omit<Attribute, 'maintainer'> {
   if (raw.type !== 'concern' && raw.type !== 'collection') throw new InvalidContribution('Expected a concern or collection attribute');
   const key = 'dynamic-' + digest([identityReference(session, owner), local]);
   return { informand: entity, key, type: raw.type, label: text(raw.label, 'attribute label'), meaning: text(raw.meaning, 'attribute meaning'),

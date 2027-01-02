@@ -1,6 +1,6 @@
 import { reviewProjection } from './review-projection.js';
 import type { ProgramRecord } from '../../records.js';
-import { contributionSubmissionGuidance, nestedBookAcquisition, reportAnswerGuidance } from '../../contributions/outcomes.js';
+import { nestedBookAcquisition, reportAnswerGuidance } from '../../contributions/outcomes.js';
 import { componentSelectorGuidance } from '../../contributions/catalog.js';
 import type { FunctionTool } from 'openai/resources/responses/responses.js';
 import type { DialogAgent, DialogInput, DialogReply } from '../../contributions/dialog.js';
@@ -67,7 +67,6 @@ const exact = { type: 'string', description: 'An exact handle supplied in this d
 const address = (second: string) => ({ type: 'object', properties: { investigram: exact, [second]: { type: 'string' } }, required: ['investigram', second] });
 // The submission's structure, matching the shapes stated in the instructions. Item bodies are typed by their content type.
 const strings = { type: 'array', items: { type: 'string' } };
-const acceptanceContract = { type: 'string', description: 'Optional permitted investigation NAME within the producing Domain, e.g. organizing-focus. A Book organizer cannot supply architectural outputs. Never a result-contract ID (postcode/...-answer@1), Query result or invocation handle. Omit for an ordinary item/declaration under this producing inquiry; an organizer supplying an account under another investigation must name that permitted investigation.' };
 const qualification = { type: 'object', additionalProperties: false, required: ['limitations'], properties: { limitations: strings } };
 const local = { type: 'object', additionalProperties: false, required: ['local'], properties: { local: { type: 'string' } } };
 const reference = { description: 'A supplied handle, or { local: <key> } for something in this submission.', anyOf: [{ type: 'string' }, local] };
@@ -75,11 +74,11 @@ const content = { type: 'object', additionalProperties: false, required: ['inves
 const use = { type: 'object', additionalProperties: false, required: ['investigram', 'declaration'], properties: { investigram: reference, declaration: { type: 'string' } } };
 
 /** Entity references and introduction are determined by the resolved producing Domain. */
-function functionsForDomain(domain: DialogInput['domain'], maintained = false): FunctionTool[] {
+function functionsForDomain(domain: DialogInput['domain']): FunctionTool[] {
   const entity = domain === 'architecture' ? reference : exact;
   const attribute = { type: 'object', additionalProperties: false, required: ['key', 'entity', 'type', 'label', 'meaning'], properties: {
     key: { type: 'string' }, entity, type: { enum: ['concern', 'collection'] }, label: { type: 'string' }, meaning: { type: 'string' },
-    itemType: { type: 'string' }, ...(!maintained ? { acceptanceContract } : {}) } };
+    itemType: { type: 'string' } } };
   const member = { anyOf: [
     { type: 'object', additionalProperties: false, required: ['kind', 'item'], properties: { kind: { const: 'item' }, item: content } },
     { type: 'object', additionalProperties: false, required: ['kind', 'entry'], properties: { kind: { const: 'entry' }, entry: use } }] };
@@ -118,16 +117,14 @@ function functionsForDomain(domain: DialogInput['domain'], maintained = false): 
   } };
   const investigram = { type: 'object', additionalProperties: false, required: ['key', 'qualification'], properties: {
     key: { type: 'string' }, qualification,
-    ...(maintained ? domain === 'book' ? { bookObjects: { type: 'array', items: { type: 'object',
-      additionalProperties: false, required: ['key', 'kind'], properties: { key: { type: 'string' }, kind: { const: 'book-tag' } } } } } : {} : {
-    bookObjects: { type: 'array', items: { type: 'object', required: ['key', 'kind'], properties: {
-      key: { type: 'string' }, kind: { type: 'string', enum: ['page-node', 'account-node', 'book-tag' ] }, result: reference } } } }),
+    ...(domain === 'book' ? { bookObjects: { type: 'array', items: { type: 'object',
+      additionalProperties: false, required: ['key', 'kind'], properties: { key: { type: 'string' }, kind: { const: 'book-tag' } } } } } : {}),
     ...(domain === 'architecture' ? { entities: { type: 'array', items: { type: 'object', additionalProperties: false, required: ['key', 'entityKind'], properties: { key: { type: 'string' }, entityKind: { type: 'string' } } } } } : {}),
     attributes: { type: 'array', items: attribute },
     referents: { type: 'array', items: referent },
     items: { type: 'array', items: { type: 'object', additionalProperties: false, required: ['key', 'type', 'body'], properties: {
       key: { type: 'string' }, type: { type: 'string' }, body: { type: 'object', description: 'Always an object; for prose { text }.' },
-      ...(!maintained ? { acceptanceContract } : {}), referents: { type: 'array', items: referent }, evidence: strings, support: { type: 'array', items: content }, qualification } } },
+      referents: { type: 'array', items: referent }, evidence: strings, support: { type: 'array', items: content }, qualification } } },
     declarations: { type: 'array', items: { type: 'object', additionalProperties: false, required: ['key', 'operation'], properties: {
       key: { type: 'string' }, operation: { type: 'string', enum: ['add', 'supersede', 'withdraw'] },
       target: { type: 'object', description: '{ kind: "entity", entity, attribute: exact key or { local: key } } or { kind: "result", result } or { kind: "book-object", object, role }. Omitted for a withdrawal.' },
@@ -135,13 +132,13 @@ function functionsForDomain(domain: DialogInput['domain'], maintained = false): 
         required: ['key', 'members', 'grounds', 'limitations'], properties: { key: { type: 'string' },
           members: { type: 'array', items: member, minItems: 1 }, grounds: { type: 'string' }, limitations: strings,
           options: strings, illustrations: strings } } },
-      ...(!maintained ? { acceptanceContract } : {}), members: { type: 'array', items: member }, displaces: { type: 'array', items: use }, grounds, qualification } } },
+      members: { type: 'array', items: member }, displaces: { type: 'array', items: use }, grounds, qualification } } },
     options: { type: 'array', items: { type: 'object', additionalProperties: false, required: ['key', 'meaning', 'request'], properties: {
       key: { type: 'string' }, meaning: { type: 'string' },
       request: { type: 'object', additionalProperties: false, required: ['operation', 'subjects'], properties: {
         operation: { type: 'string' }, subjects: { type: 'array', items: { type: 'object', additionalProperties: false, required: ['subject'], properties: { subject } } }, context: { type: 'array', description: 'Optional additional selected input, distinct from the investigation subjects. Omit when unnecessary. Entries are subject references directly, without a subject wrapper; a scope alone supplies no retained content.', items: subject },
-        ...(maintained ? { inputs: { type: 'array', items: { type: 'object', additionalProperties: false, required: ['kind', 'target'],
-          properties: { kind: { enum: ['fixed', 'current'] }, target: binding, assessment: exact } } } } : {}),
+        inputs: { type: 'array', items: { type: 'object', additionalProperties: false, required: ['kind', 'target'],
+          properties: { kind: { enum: ['fixed', 'current'] }, target: binding, assessment: exact } } },
         resultContract: { type: 'string' } } },
       references: { type: 'array', items: member }, qualification } } },
     illustrations: { type: 'array', items: { type: 'object', additionalProperties: false, required: ['key', 'diagramType', 'inputs'], properties: {
@@ -151,13 +148,11 @@ function functionsForDomain(domain: DialogInput['domain'], maintained = false): 
   return [
     { type: 'function', name: 'request_information', strict: false,
       description: [
-        ...(maintained ? [
-          'When review is supplied, read all definitions, prior values and advisories. For paged review request {kind:"continue-review",continuation:next} alone until complete.',
-          'Use {kind:"assessment",target} with {informand,attribute} for an entire judgment or {investigram,declaration} for one entry. Check purposes for evidence eligibility. Guidance can inform advice. Only supporting acquisitions can justify publication.',
-          'Use {kind:"history",scope:{kind:"executions",inquiry}} for terminal attempts or scope:{kind:"assessments",entry} for the assessments containing that use. History gives guidance. Page with limit and continuation using next.',
-          'Before raising an objection inspect {kind:"advisory-history",inquiry,after?,limit?}. Supply the previous next as after. Use {kind:"advise",advice:{target,grounds,proposal?}} after receiving the target. Evaluation can include advice. Registration survives refusal or stopping. Wait for delivery before acting.',
-          'Use {kind:"execution-report",report} for {kind:"work-note",text}, {kind:"source-relevance",acquisition,explanation} or survey progress {kind:"book-survey",territory,perspectives,limitations,acquisitions}. Use {kind:"reports",selection:{inquiry?,production?,kind?,after?,through?,limit?}} and {kind:"report-source",report:id}.',
-        ] : []),
+        'When review is supplied, read all definitions, prior values and advisories. For paged review request {kind:"continue-review",continuation:next} alone until complete.',
+        'Use {kind:"assessment",target} with {informand,attribute} for an entire judgment or {investigram,declaration} for one entry. Check purposes for evidence eligibility. Guidance can inform advice. Only supporting acquisitions can justify publication.',
+        'Use {kind:"history",scope:{kind:"executions",inquiry}} for terminal attempts or scope:{kind:"assessments",entry} for the assessments containing that use. History gives guidance. Page with limit and continuation using next.',
+        'Before raising an objection inspect {kind:"advisory-history",inquiry,after?,limit?}. Supply the previous next as after. Use {kind:"advise",advice:{target,grounds,proposal?}} after receiving the target. Evaluation can include advice. Registration survives refusal or stopping. Wait for delivery before acting.',
+        'Use {kind:"execution-report",report} for {kind:"work-note",text}, {kind:"source-relevance",acquisition,explanation} or survey progress {kind:"book-survey",territory,perspectives,limitations,acquisitions}. Use {kind:"reports",selection:{inquiry?,production?,kind?,after?,through?,limit?}} and {kind:"report-source",report:id}.',
         'Discover explicit mentions via {kind:"references",referent,match:"exact"}. For an entry or designation "inclusive" adds members and components. These are guidance only. Page with limit and continuation using next.',
         'For one reading supply interpretation with entry or member, including on examine-entry and examine-member. Check omittedInterpretations. To adopt a whole answer acquire every reading and its complete members as support.',
         'Request qualified information. Results correspond to requests in order. Use exact supplied handles, never paths or names.',
@@ -170,7 +165,7 @@ function functionsForDomain(domain: DialogInput['domain'], maintained = false): 
         '{ kind: "contribution", investigram } for a whole contribution; { kind: "designations", result, content?: true } for the current answers of a question; { kind: "metadata", address: { investigram, metadata: "option" | "illustration", key } }; { kind: "referents", entity } for handles of content that names a thing.',
         'An inventory, a handle or a notice is not the content it refers to. Unavailable or omitted information is not evidence of absence.',
         'Only for operations in evaluationRepertoire, request { kind: "evaluate", request: { operation, subjects, parameters?, resultContract? }, fresh?: true }. Requests run in order against the shared allowance.',
-        maintained && domain === 'book' ? nestedBookAcquisition : 'Acquire findings separately via inventory and entry. For partial retention use { kind: "partial-items", production, offset? } from a delivered report, then item.',
+        domain === 'book' ? nestedBookAcquisition : 'Acquire findings separately via inventory and entry. For partial retention use { kind: "partial-items", production, offset? } from a delivered report, then item.',
         'Book/account capabilities, when authorized by the inquiry: { kind: "book-object", object }; { kind: "discovery", scope, limit?, continuation? }; { kind: "register-inquiry", request: { operation, subjects, parameters?, resultContract? } }. Follow the operation guidance and captured declarations. Registration retains identity only; it never executes the registered question.',
       ].join(' '),
       parameters: { type: 'object', additionalProperties: false, required: ['requests'], properties: { requests: { type: 'array', items: { type: 'object', additionalProperties: true, required: ['kind'],
@@ -178,15 +173,15 @@ function functionsForDomain(domain: DialogInput['domain'], maintained = false): 
           informand: exact, attribute: { type: 'string' }, entry: address('declaration'), interpretation: { type: 'string' }, declaration: address('declaration'), item: address('item'), content: { type: 'boolean' }, excerptCharacters: { type: 'integer', minimum: 0 },
           object: exact, continuation: { anyOf: [exact, { type: 'integer' }] }, limit: { type: 'integer' }, request: inquiry,
           referent, match: { enum: ['exact', 'inclusive'] },
-          ...(maintained ? { inquiry: exact, target, advice, after: { anyOf: [exact, { type: 'integer' }] }, description: { type: 'string' },
-          selection: { type: 'object' }, report: { anyOf: [exact, { type: 'object' }] } } : {}),
+          inquiry: exact, target, advice, after: { anyOf: [exact, { type: 'integer' }] }, description: { type: 'string' },
+          selection: { type: 'object' }, report: { anyOf: [exact, { type: 'object' }] },
           fresh: { type: 'boolean' }, production: exact, offset: { type: 'integer', minimum: 0 },
           inventory: { type: 'string', enum: ['current-only', 'all-history'] }, scope: { type: 'object' }, address: { type: 'object' } } } } } } },
     { type: 'function', name: 'submit_contribution', strict: false,
       description: 'Submit the complete contribution for atomic validation, in the shapes the instructions give. Copy supplied handles exactly; refer to content of this same submission with { investigram: { local: <key> }, item | declaration }. A rejected submission can be returned for bounded repair. Correct every proposed declaration and satisfy each designated result contract. Schema conformance establishes neither valid references nor truth.',
-      parameters: { type: 'object', additionalProperties: false, required: maintained ? ['investigrams', 'assessment'] : ['investigrams'], properties: {
-        investigrams: { type: 'array', description: maintained ? 'One final publication by the maintaining inquiry. Supply an empty array for confirmation alone.' : contributionSubmissionGuidance, items: investigram },
-        ...(maintained ? { assessment, advice: { type: 'array', items: { ...advice, properties: { ...advice.properties, tag: reference } } } } : {}),
+      parameters: { type: 'object', additionalProperties: false, required: ['investigrams', 'assessment'], properties: {
+        investigrams: { type: 'array', description: 'One final publication by the maintaining inquiry. Supply an empty array for confirmation alone.', items: investigram },
+        assessment, advice: { type: 'array', items: { ...advice, properties: { ...advice.properties, tag: reference } } },
         report: { type: 'object', additionalProperties: false, properties: { inability: { type: 'string' }, answer: { type: 'array', description: reportAnswerGuidance,
             items: { type: 'object', additionalProperties: false, required: ['investigram', 'declaration'], properties: {
               investigram: { ...reference, description: 'The retained investigram handle owning the answer designation, or { local: <investigram key in this submission> }. Never an invocation or Query result handle.' },
@@ -201,7 +196,7 @@ export const contributionFunctions = {
 
 /** The contribution dialog over the hosted transport, with its own structural reference translation. */
 export const contributionProtocol: WireProtocol<DialogInput, DialogReply> = {
-  functions: input => input.maintained ? functionsForDomain(input.domain, true) : contributionFunctions[input.domain],
+  functions: input => contributionFunctions[input.domain],
   requestFunction: 'request_information', submitFunction: 'submit_contribution',
   description: 'PostCode qualified information acquisition and explicit contribution submission', protocol: contributionWireProtocol,
   codec() {
@@ -259,7 +254,7 @@ export const contributionProtocol: WireProtocol<DialogInput, DialogReply> = {
       },
       message(input) {
         references.begin();
-        const { instructions, responses, attempt, domain, maintained, reviewPage, ...context } = input;
+        const { instructions, responses, attempt, domain, reviewPage, ...context } = input;
         const content = encode(context, '$') as Record<string, unknown>;
         if (reviewPage) {
           if (!pages) throw new Error('Missing prepared review');

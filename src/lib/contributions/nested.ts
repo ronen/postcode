@@ -59,7 +59,7 @@ export interface Parent {
 }
 
 /** Only fixed host vocabulary and opaque identities cross this boundary. Never project current standing here. */
-function operationalReport(evaluation: ContributionEvaluated, caller: ProductionHandle, maintained: boolean): NestedReport {
+function operationalReport(evaluation: ContributionEvaluated, caller: ProductionHandle): NestedReport {
   if (evaluation.blocked) return { disposition: 'declined', reason: 'mandatory-input', result: evaluation.result,
     failure: evaluation.blocked, path: evaluation.blocked.path, restricted: evaluation.blocked.restricted };
   const attempt = evaluation.attemptResult!;
@@ -73,7 +73,7 @@ function operationalReport(evaluation: ContributionEvaluated, caller: Production
     reportedInability: attempt.report?.inability != null,
     // An accepted submission can supply findings without designating an answer.
     partialRetention: !attempt.answers.length && caller.retainedItems(production.id, 0, 1).listed.length > 0,
-    acquisition: maintained && caller.domain === 'book' ? nestedBookAcquisition
+    acquisition: caller.domain === 'book' ? nestedBookAcquisition
       : 'Use inventory on the result for current answers, then entry and member. For retained partial findings use partial-items with production, then item.',
   };
 }
@@ -105,11 +105,10 @@ export function nestedEvaluation(ledger: ContributionLedger, operations: Contrib
       try {
         record(tool, ['kind', 'request', 'fresh'], 'evaluation');
         if (tool.fresh !== undefined && typeof tool.fresh !== 'boolean') throw new InvalidContribution('Expected boolean fresh');
-        const input = record(tool.request, ledger.maintained ? ['operation', 'subjects', 'parameters', 'resultContract', 'result']
-          : ['operation', 'subjects', 'parameters', 'resultContract'], 'evaluation request');
+        const input = record(tool.request, ['operation', 'subjects', 'parameters', 'resultContract', 'result'], 'evaluation request');
         if (typeof input.operation !== 'string' || !targets.includes(input.operation)) return finish({ disposition: 'declined', reason: 'outside-repertoire' });
         const { result, ...request } = input;
-        if (ledger.maintained && operations[input.operation]?.identity === 'explicit') {
+        if (operations[input.operation]?.identity === 'explicit') {
           if (typeof result !== 'string') throw new InvalidContribution('Select the established inquiry');
           const existing = ledger.invocation(ledger.result(result as QueryResultId).origin);
           const selected = ledger.resolveInquiry(parseInquiry(ledger, request));
@@ -144,8 +143,8 @@ export function nestedEvaluation(ledger: ContributionLedger, operations: Contrib
           return finish({ disposition: 'declined', reason: 'mandatory-input', ...(existing ? { result: existing.result } : {}) });
         }
       }
-      const evaluated = await run(request, target, fresh, { caller, chain, progress, ...(ledger.maintained && existing ? { selected: existing.result } : {}), reusable: selected, ...(scope ? { scope } : {}) });
-      return finish(operationalReport(evaluated, caller, ledger.maintained));
+      const evaluated = await run(request, target, fresh, { caller, chain, progress, ...(existing ? { selected: existing.result } : {}), reusable: selected, ...(scope ? { scope } : {}) });
+      return finish(operationalReport(evaluated, caller));
     } catch (error) {
       const cause = error instanceof TerminalFinalizationError ? error.terminal : error;
       const reason = cause instanceof SharedStop ? 'shared-stop' : cause instanceof CommandInterrupted ? 'interrupted'

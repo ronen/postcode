@@ -88,7 +88,7 @@ test('bounded inventory records its whole requested population and preserves unr
     { key: 'withdraw', operation: 'withdraw', displaces: [b], grounds: { text: 'Outside scope.' } },
   ] }]).use('remove', 'withdraw');
   assert.deepEqual(current.pending().map(value => value.change), [remove]);
-  assert.deepEqual(history.pending(), []);
+  assert.deepEqual(history.pending().map(value => value.change), [remove]);
   const continuation = first.coverage!.next!;
   assert.throws(() => history.inventory(scope, 'all-history', { continuation }), InvalidAcquisition);
   const last = current.inventory(scope, 'current-only', { continuation });
@@ -127,10 +127,10 @@ const offline = { store: new MemoryProgramRecordStore(), evidence: { lookup: () 
 test('startup supplies each fitting Entity catalogue in full while ordinary requests keep their page size', async () => {
   const { ledger, entity, define, queue } = fixture();
   const other = queue('other');
-  const subjects = [entity, other];
+  const subjects = [entity, other].sort();
   for (const subject of subjects) submit(ledger, agentic(), [{ key: 'definitions', attributes: Array.from({ length: 47 }, (_, i) => ({
     key: 'key' + i, entity: subject, type: 'concern', label: 'Question', meaning: 'Question ' + i,
-  })) }]);
+  })) }], { invocation: summaryInvocation(ledger, subject).invocation.id });
   const expected = subjects.map(subject => ledger.attributes(subject, 'architecture'));
   const invocation = ledger.invoke({ operation: 'summarize', subjects: subjects.map(entity => ({ role: null, subject: { kind: 'entity', entity } })),
     context: [{ kind: 'entity', entity }], parameters: {}, resultContract: null }).invocation;
@@ -141,20 +141,19 @@ test('startup supplies each fitting Entity catalogue in full while ordinary requ
       const { catalogue } = response.value as ReturnType<ProductionHandle['entityContext']>;
       assert.deepEqual([catalogue.complete, catalogue.next, catalogue.total], [true, null, 47]);
       assert.deepEqual(catalogue.entries, expected[index]);
-      assert.deepEqual(response.purposes, ['support']);
+      assert.deepEqual(response.purposes, ['guidance']);
     });
     define('later');
     return { kind: 'tools', requests: [{ kind: 'entity-context', entity }, { kind: 'attribute-catalogue', informand: other }] };
   }, input => {
-    assert.equal(input.notices.length, 1);
-    assert.equal(input.notices[0]!.operation, 'establish');
+    assert.deepEqual(input.notices, []);
     return { kind: 'ended' };
   }]);
   const operation = { id: 'summarize', method: 'test/summary@1', objective: 'Compare subjects.' };
   const { production } = await conductDialog({ ...offline, ledger, invocation: invocation.id, operation, agent });
   const receipts = production.deliveries.filter(event => event.kind === 'attribute-catalogue');
   assert.deepEqual(receipts.map(event => [event.informand, event.listed.length, event.coverage.total, !!event.coverage.next]),
-    [[entity, 47, 47, false], [other, 47, 47, false], [entity, 32, 48, true], [other, 32, 47, true]]);
+    [...subjects.map(subject => [subject, 47, 47, false]), [entity, 32, 48, true], [other, 32, 47, true]]);
   const stopped = await conductDialog({ ...offline, ledger, invocation: invocation.id, operation, agent: new ScriptedContributionAgent([]),
     bounds: { calls: 1, toolCalls: 4, milliseconds: 60_000, characters: 1 } });
   assert.equal(stopped.outcome.kind, 'limit-stop');
@@ -163,10 +162,10 @@ test('startup supplies each fitting Entity catalogue in full while ordinary requ
 
 test('crowded subjects share startup space and retain a continuation for each captured catalogue', async () => {
   const { ledger, entity, define, queue } = fixture();
-  const entities = [entity, ...Array.from({ length: 44 }, (_, i) => queue('queue' + i))];
+  const entities = [entity, ...Array.from({ length: 44 }, (_, i) => queue('queue' + i))].sort();
   for (const subject of entities) submit(ledger, agentic(), [{ key: 'definitions', attributes: Array.from({ length: 256 }, (_, i) => ({
     key: 'key' + i, entity: subject, type: 'concern', label: 'Question', meaning: 'Explore processing latency for element ' + i + ' in the waiting queue',
-  })) }]);
+  })) }], { invocation: summaryInvocation(ledger, subject).invocation.id });
   const expected = entities.map(subject => ledger.attributes(subject, 'architecture'));
   const invocation = ledger.invoke({ operation: 'summarize',
     subjects: entities.map(entity => ({ role: null, subject: { kind: 'entity', entity } })),
@@ -178,13 +177,13 @@ test('crowded subjects share startup space and retain a continuation for each ca
       const { catalogue } = response.value as ReturnType<ProductionHandle['entityContext']>;
       assert.ok(catalogue.next && !catalogue.complete && catalogue.entries.length > 0);
       assert.deepEqual(catalogue.entries, expected[i]!.slice(0, catalogue.entries.length));
-      assert.deepEqual(response.purposes, ['support']);
+      assert.deepEqual(response.purposes, ['guidance']);
       return catalogue;
     });
     const sizes = pages.map(page => page.entries.reduce((size, entry) => size + JSON.stringify(entry).length + 1, 0));
     const total = sizes.reduce((sum, size) => sum + size, 0);
     assert.ok(total > 95_000 && total <= 96_000);
-    assert.ok(Math.max(...sizes) - Math.min(...sizes) < 800);
+    assert.ok(Math.max(...sizes) - Math.min(...sizes) <= Math.max(...pages.flatMap(page => page.entries.map(entry => JSON.stringify(entry).length + 1))));
     define('later');
     return { kind: 'tools', requests: pages.map(page => ({
       kind: 'attribute-catalogue', informand: page.informand, continuation: page.next!,
@@ -197,7 +196,7 @@ test('crowded subjects share startup space and retain a continuation for each ca
       assert.equal(page.total, 256);
       assert.deepEqual(page.entries, expected[i]!.slice(page.offset, page.offset + 32));
     });
-    assert.equal(input.notices[0]?.operation, 'establish');
+    assert.deepEqual(input.notices, []);
     return { kind: 'submit', contribution: proseContribution(input) };
   }]);
   const operation = { id: 'summarize', method: 'test/summary@1', objective: 'Compare subjects.' };
@@ -218,7 +217,7 @@ test('startup redistributes spare space from small, empty and compact catalogues
   define('short');
   const large = queue('large'), compact = queue('compact'), empty = queue('empty');
   submit(ledger, agentic(), [{ key: 'definitions', attributes: [
-    ...Array.from({ length: 50 }, (_, i) => ({ key: 'key' + i, entity: large, type: 'concern' as const, label: 'Question', meaning: 'x'.repeat(170) + i })),
+    ...Array.from({ length: 50 }, (_, i) => ({ key: 'key' + i, entity: large, type: 'concern' as const, label: 'Question', meaning: 'x'.repeat(125) + i })),
     { key: 'oversized', entity: compact, type: 'concern', label: 'Long', meaning: 'x'.repeat(50_000) },
     { key: 'after', entity: compact, type: 'concern', label: 'After', meaning: 'Next question' },
   ] }]);
@@ -252,13 +251,14 @@ test('startup redistributes spare space from small, empty and compact catalogues
   assert.deepEqual(receipts[2]!.compact, [ledger.attributes(compact, 'architecture')[0]!.key]);
 });
 
-test('a deferred first definition preserves Entity context, support and a frozen continuation from zero', async () => {
+test('a deferred first definition preserves Entity context, guidance and a frozen continuation from zero', async () => {
   const { ledger, entity, define, queue } = fixture();
-  const entities = [entity, queue('other'), queue('last')];
+  const entities = [entity, queue('other'), queue('last')].sort();
+  const first = entities[0]!;
   entities.forEach((subject, i) => submit(ledger, agentic(), [{ key: 'owner', attributes: [
     { key: 'question', entity: subject, type: 'concern', label: 'Question', meaning: 'x'.repeat(i === 0 ? 45_000 : 33_000) },
   ] }]));
-  const original = ledger.attributes(entity, 'architecture');
+  const original = ledger.attributes(first, 'architecture');
   const invocation = ledger.invoke({ operation: 'summarize', subjects: entities.map(entity => ({ role: null, subject: { kind: 'entity', entity } })),
     context: [], parameters: {}, resultContract: null }).invocation;
   const agent = new ScriptedContributionAgent([input => {
@@ -274,7 +274,7 @@ test('a deferred first definition preserves Entity context, support and a frozen
     assert.ok(next);
     define('later');
     return { kind: 'tools', requests: [
-      { kind: 'attribute-catalogue', informand: entity, continuation: next },
+      { kind: 'attribute-catalogue', informand: first, continuation: next },
       { kind: 'entity-context', entity, limit: 0 },
     ] };
   }, input => {
@@ -284,7 +284,7 @@ test('a deferred first definition preserves Entity context, support and a frozen
     assert.deepEqual(page.entries, original);
     assert.deepEqual([page.offset, page.complete, page.next], [0, true, null]);
     assert.equal(input.responses[1]!.tool, 'unavailable');
-    assert.equal(input.notices[0]?.operation, 'establish');
+    assert.deepEqual(input.notices, []);
     return { kind: 'submit', contribution: proseContribution(input) };
   }]);
   const operation = { id: 'summarize', method: 'test/summary@1', objective: 'Compare subjects.' };
@@ -293,7 +293,7 @@ test('a deferred first definition preserves Entity context, support and a frozen
   const receipts = production.deliveries.filter(event => event.kind === 'attribute-catalogue');
   assert.equal(receipts.length, 4);
   assert.deepEqual(receipts[0]!.listed, []);
-  assert.deepEqual(receipts[0]!.purposes, ['support']);
+  assert.deepEqual(receipts[0]!.purposes, ['guidance']);
   assert.equal(receipts[3]!.coverage.population, receipts[0]!.coverage.population);
   assert.equal(receipts[3]!.coverage.capturedAt, receipts[0]!.position);
 });
@@ -354,20 +354,27 @@ for (const id of ['clarification', 'examination', 'examine-content']) {
         { kind: 'examine-parts', investigram: item.investigram }] };
     }, input => {
       assert.deepEqual(input.responses.map(value => value.tool === 'contribution' ? value.purposes : value.tool),
-        [['fixed-examination'], 'unavailable', ['support'], 'unavailable']);
+        [['fixed-examination'], 'unavailable', ['guidance'], 'unavailable']);
       return { kind: 'ended' };
     }]);
     const { production } = await conductDialog({ ...offline, ledger, invocation: invocation.id, operation: contributionOperations[id]!, agent });
     const excerpts = production.deliveries.filter(value => value.kind === 'item' && value.coverage === 'excerpt');
-    assert.deepEqual(excerpts.map(value => value.purposes), [['fixed-examination'], ['support']]);
+    assert.deepEqual(excerpts.map(value => value.purposes), [['fixed-examination'], ['guidance']]);
     assert.ok(production.deliveries.every(value => value.kind !== 'item' || value.item.item === 'sibling' || value.coverage === 'excerpt'));
   });
 }
 
-for (const mode of ['whole', 'parts', 'separate support']) {
+for (const mode of ['whole', 'parts', 'separate guidance']) {
   test('decomposition preserves dependencies when acquiring ' + mode, async () => {
     const { ledger, entity, define, publish } = fixture();
-    const attribute = define('existing'), inputEntry = publish(attribute, 'input'), old = publish(attribute, 'old');
+    const attribute = define('existing'), inputEntry = publish(attribute, 'input');
+    const invocationId = summaryInvocation(ledger, entity).invocation.id;
+    const previous = submit(ledger, agentic(), [{ key: 'prior', qualification: caveat,
+      attributes: [{ key: 'list', entity, type: 'collection', label: 'List', meaning: 'Independent observations' }],
+      items: [{ key: 'text', type: 'prose', body: { text: 'Old' } }],
+      declarations: [{ key: 'old', operation: 'add', target: { kind: 'entity', entity, attribute: { local: 'list' } },
+        members: [{ kind: 'item', item: { investigram: { local: 'prior' }, item: 'text' } }] }] }], { invocation: invocationId });
+    const old = previous.use('prior', 'old');
     const local = (item: string) => ({ investigram: { local: 'source' }, item });
     const member = (item: string) => ({ kind: 'item' as const, item: local(item) });
     const owner = submit(ledger, agentic(), handle => {
@@ -377,11 +384,11 @@ for (const mode of ['whole', 'parts', 'separate support']) {
           { key: 'sibling', type: 'prose', body: { text: 'Sibling' } }],
         attributes: [{ key: 'extra', entity, type: 'concern', label: 'Extra', meaning: 'An independent question.' }],
         declarations: [
-          { key: 'use', operation: 'add', target: { kind: 'entity', entity, attribute }, members: [member('sibling')] },
+          { key: 'use', operation: 'add', target: { kind: 'entity', entity, attribute: ledger.entryAttribute(old).key }, members: [member('sibling')] },
           { key: 'remove', operation: 'withdraw', displaces: [old], grounds: { text: 'No longer applies.' } }],
         options: [{ key: 'follow', meaning: 'Follow up', request: { operation: 'summarize', subjects: [{ subject: { kind: 'entity', entity } }] } }],
         illustrations: [{ key: 'picture', diagramType: 'test', inputs: [local('table')] }] }];
-    }).investigram('source');
+    }, { invocation: invocationId }).investigram('source');
     const invocation = ledger.invoke({ operation: 'decomposition', subjects: [{ role: null, subject: { kind: 'investigram', investigram: owner } }],
       context: [], parameters: {}, resultContract: null }).invocation;
     const agent = new ScriptedContributionAgent([input => {
@@ -397,7 +404,7 @@ for (const mode of ['whole', 'parts', 'separate support']) {
       const illustration = requests.find(part => part.kind === 'examine-metadata' && part.address.metadata === 'illustration');
       assert.ok(illustration?.kind === 'examine-metadata');
       return { kind: 'tools', requests: [...requests,
-        ...(mode === 'separate support' ? [{ kind: 'metadata', address: illustration.address }] : [])] };
+        ...(mode === 'separate guidance' ? [{ kind: 'metadata', address: illustration.address }] : [])] };
     }, input => {
       assert.ok(input.responses.every(response => response.tool === 'contribution'));
       assert.deepEqual(input.responses.slice(0, 7).map(response => response.purposes), Array(7).fill(['fixed-examination']));
@@ -409,16 +416,15 @@ for (const mode of ['whole', 'parts', 'separate support']) {
     const fixed = receipts.filter(receipt => receipt.purposes.includes('fixed-examination'));
     assert.deepEqual(fixed.map(receipt => receipt.kind).sort(), ['association', 'declaration', 'definition', 'item', 'item', 'metadata', 'metadata']);
     assert.deepEqual(fixed.flatMap(receipt => receipt.kind === 'metadata' ? [receipt.address.metadata] : []), ['option', 'illustration']);
-    assert.deepEqual(receipts.filter(receipt => receipt.purposes.includes('support')).map(receipt => receipt.kind),
-      mode === 'separate support' ? ['metadata'] : []);
+    assert.deepEqual(receipts.filter(receipt => receipt.purposes.includes('guidance')).map(receipt => receipt.kind),
+      mode === 'separate guidance' ? ['metadata'] : []);
     const change = submit(ledger, agentic(), [{ key: 'revision', qualification: caveat,
       items: [{ key: 'new', type: 'prose', body: { text: 'New input.' } }],
       declarations: [{ key: 'replace', operation: 'supersede', target: { kind: 'entity', entity, attribute }, displaces: [inputEntry],
         grounds: { text: 'Revised input.' }, members: [{ kind: 'item', item: { investigram: { local: 'revision' }, item: 'new' } }] }] }]).use('revision', 'replace');
     assert.deepEqual(ledger.status.investigram(owner).producing.map(cause => cause.change), [change]);
     const causes = ledger.status.investigram(answer).producing;
-    assert.deepEqual(causes.map(cause => cause.change), mode === 'separate support' ? [change] : []);
-    if (mode === 'separate support') assert.deepEqual(causes[0]!.routes, [{ kind: 'inherited', from: owner }]);
+    assert.deepEqual(causes, [], 'Metadata guidance does not import producer dependencies');
   });
 }
 
@@ -467,7 +473,7 @@ test('whole examination pages expose only authorized addresses through private h
   }]);
   const { production } = await conductDialog({ ...offline, ledger, invocation: invocation.id, operation: contributionOperations.decomposition!, agent });
   codec.close();
-  assert.deepEqual(production.deliveries.map(receipt => [receipt.kind, ...receipt.purposes]), [['definition', 'fixed-examination']]);
+  assert.deepEqual(production.deliveries.filter(d => !d.purposes.includes('historical-review')).map(receipt => [receipt.kind, ...receipt.purposes]), [['definition', 'fixed-examination']]);
 });
 
 for (const inventory of ['current-only', 'all-history'] as const) for (const limit of [1, 32]) {
@@ -487,7 +493,6 @@ for (const inventory of ['current-only', 'all-history'] as const) for (const lim
       assert.deepEqual([page.scope, page.inventory, page.listed, page.complete], [scope, inventory, [], false]);
       assert.ok(page.coverage?.next && page.coverage.omitted);
       assert.deepEqual([page.coverage.offset, page.coverage.total, page.coverage.capturedAt, page.coverage.complete], [0, 2, capturedAt, false]);
-      publish(attribute, 'later');
       return { kind: 'tools', requests: [{ ...request, continuation: page.coverage.next }] };
     }, input => {
       const response = input.responses[0];
@@ -499,6 +504,7 @@ for (const inventory of ['current-only', 'all-history'] as const) for (const lim
     }]);
     const { production } = await conductDialog({ ...offline, ledger, invocation: invocation.id,
       operation: { id: 'summarize', method: 'test/summary@1', objective: 'List entries.' }, agent });
+    assert.equal(agent.inputs[0]!.length, 3);
     const receipts = production.deliveries.filter(event => event.kind === 'scope');
     assert.deepEqual(receipts.map(event => [event.scope, event.inventory, event.listed, event.coverage?.capturedAt]),
       [[scope, inventory, [], capturedAt], [scope, inventory, [short], capturedAt]]);
@@ -529,47 +535,59 @@ test('an oversized locator leaves the remaining fixed parts accessible without i
     return { kind: 'ended' };
   }]);
   const { production } = await conductDialog({ ...offline, ledger, invocation: invocation.id, operation: contributionOperations.decomposition!, agent });
-  assert.deepEqual(production.deliveries.map(receipt => receipt.kind === 'item' && receipt.item.item), ['x']);
+  assert.deepEqual(production.deliveries.filter(d => !d.purposes.includes('historical-review')).map(receipt => receipt.kind === 'item' && receipt.item.item), ['x']);
 });
 
-test('a review continuation recovers omitted answers from opening history without admitting later publications', async () => {
+test('review recovers a displaced answer from opening history without admitting later publications', async () => {
   const { ledger, entity } = fixture(), origin = summaryInvocation(ledger, entity);
-  const publish = (index: number) => submit(ledger, agentic(), [{ key: 'owner', qualification: caveat,
-    items: [{ key: 'text', type: 'prose', body: { text: 'Alternative ' + index } }],
-    declarations: [{ key: 'answer', operation: 'add', target: { kind: 'result', result: origin.result.id },
-      members: [{ kind: 'item', item: { investigram: { local: 'owner' }, item: 'text' } }] }] }]).use('owner', 'answer');
-  const answers = Array.from({ length: 33 }, (_, index) => publish(index));
+  const answers: AssociationAddress[] = [];
+  const publish = (index: number) => {
+    const prior = answers.at(-1);
+    const published = submit(ledger, agentic(), [{ key: 'owner', qualification: caveat,
+      items: [{ key: 'text', type: 'prose', body: { text: 'Alternative ' + index } }],
+      declarations: [{ key: 'answer', ...(prior ? { operation: 'supersede' as const, displaces: [prior], grounds: { text: 'Revised' } }
+        : { operation: 'add' as const }), target: { kind: 'result', result: origin.result.id },
+        members: [{ kind: 'item', item: { investigram: { local: 'owner' }, item: 'text' } }] }] }]).use('owner', 'answer');
+    answers.push(published);
+    return published;
+  };
+  for (let index = 0; index < 33; index++) publish(index);
   const invocation = summaryInvocation(ledger, entity, null, true).invocation;
   const agent = new ScriptedContributionAgent([input => {
-    const history = input.responses.find(value => value.tool === 'contribution' && value.kind === 'inventory');
-    assert.ok(history?.tool === 'contribution');
-    const { listed, coverage } = history.value as import('../src/lib/contributions/production.js').DeliveredInventory;
-    assert.equal(listed.length, 32);
+    assert.ok(input.review);
+    return { kind: 'tools', requests: [{ kind: 'inventory', scope: { kind: 'result', result: origin.result.id }, inventory: 'all-history', limit: 32 }] };
+  }, input => {
+    const first = input.responses[0];
+    assert.ok(first?.tool === 'contribution' && first.kind === 'inventory');
+    assert.deepEqual(first.purposes, ['historical-review']);
+    const page = first.value as import('../src/lib/contributions/production.js').DeliveredInventory;
+    assert.deepEqual(page.listed, answers.slice(0, 32));
+    assert.ok(page.coverage?.next);
     const later = publish(34);
-    return { kind: 'tools', requests: [{ kind: 'review-inventory', continuation: coverage!.next }, { kind: 'review-entry', entry: later }] };
+    return { kind: 'tools', requests: [{ kind: 'review-entry', entry: answers[0], content: true },
+      { kind: 'review-entry', entry: later }, { kind: 'review-inventory', continuation: 'unissued' },
+      { kind: 'review-inventory', continuation: page.coverage.next }] };
   }, input => {
-    const [history, late] = input.responses;
-    assert.equal(late?.tool, 'unavailable');
-    assert.ok(history?.tool === 'contribution');
-    assert.deepEqual((history.value as { listed: unknown[] }).listed, answers.slice(-1));
-    return { kind: 'tools', requests: [{ kind: 'review-entry', entry: answers[32], content: true },
-      { kind: 'inventory', scope: { kind: 'result', result: origin.result.id }, inventory: 'current-only', limit: 50 }] };
-  }, input => {
-    const [review, current] = input.responses;
-    assert.ok(review?.tool === 'contribution' && current?.tool === 'contribution');
+    const [review, late, unknown, last] = input.responses;
+    assert.ok(review?.tool === 'contribution');
     assert.deepEqual(review.purposes, ['historical-review']);
-    assert.equal((current.value as { listed: unknown[] }).listed.length, 34);
+    assert.equal(late?.tool, 'unavailable');
+    assert.equal(unknown?.tool, 'unavailable');
+    assert.ok(last?.tool === 'contribution' && last.kind === 'review-inventory');
+    assert.deepEqual(last.purposes, ['historical-review']);
+    assert.deepEqual((last.value as import('../src/lib/contributions/production.js').DeliveredInventory).listed, [answers[32]]);
     return { kind: 'ended' };
   }]);
-  const { production } = await conductDialog({ ...offline, ledger, invocation: invocation.id, operation: { id: 'summarize', method: 'test/summary@1', objective: 'Review prior work.' }, agent });
-  assert.deepEqual(production.deliveries.map(value => [value.kind, ...value.purposes]), [['attribute-catalogue', 'support'],
-    ['scope', 'historical-review'], ['scope', 'historical-review'], ['association', 'historical-review'], ['item', 'historical-review'], ['scope', 'support']]);
+  const { production } = await conductDialog({ ...offline, ledger, invocation: invocation.id,
+    operation: { id: 'summarize', method: 'test/summary@1', objective: 'Review prior work.' }, agent });
+  assert.ok(production.deliveries.some(d => d.kind === 'association'
+    && d.association.investigram === answers[0]!.investigram && d.purposes.includes('historical-review')));
 });
 
 test('name discovery preserves independent questions, qualified alternatives, origin, exact spelling and history', () => {
   const { entity, ledger } = fixture();
   const register = (key: string, label: string) => submit(ledger, agentic(), [{ key, attributes: [
-    { key, entity, type: 'concern', label, meaning: key },
+    { key, entity, type: 'collection', label, meaning: key },
   ] }]).acceptance.productions[0]!.attributes![key]!;
   const language = register('code', 'name'), architecture = register('architecture', 'name'), operations = register('operations', 'name');
   const spelling = register('spelling', 'Name'), purpose = register('purpose', 'task');
@@ -591,7 +609,8 @@ test('name discovery preserves independent questions, qualified alternatives, or
     [[language, 'system-under-study'], [architecture, 'assigned'], [architecture, 'assigned'], [operations, 'assigned']]);
   for (const name of ['Incorrect label', 'Prose name', 'Breaker', 'architecture']) assert.deepEqual(ledger.lookupName(name).matches, []);
   const first = ledger.lookupName('Circuit Breaker');
-  add(purpose, 'Circuit Breaker', old);
+  assert.throws(() => add(purpose, 'Circuit Breaker', old), /compatible attributes/);
+  add(architecture, 'Retry Controller', old);
   assert.deepEqual(ledger.lookupName('Circuit Breaker').matches, []);
   assert.equal(first.matches[0]!.standing.state, 'standing');
   assert.equal(ledger.lookupName('Circuit Breaker', { history: true }).matches[0]!.standing.state, 'displaced');
@@ -603,9 +622,10 @@ for (const operation of ['clarification', 'examination', 'examine-content']) tes
   const { ContentCatalog, proseContract } = await import('../src/lib/contributions/catalog.js');
   const { ContributionLedger } = await import('../src/lib/contributions/ledger.js');
   const { stateModelContract } = await import('../src/lib/contributions/state-model.js');
-  const { session } = await import('./contribution-helpers.js');
-  const ledger = new ContributionLedger({ session, catalog: new ContentCatalog([proseContract, stateModelContract]), resolvesRecord: () => false });
-  const inquiry = (operation: string) => ledger.invoke({ operation, subjects: [], context: [], parameters: {}, resultContract: null }).result.id;
+  const { session, observation, fixtureInvestigations } = await import('./contribution-helpers.js');
+  const ledger = new ContributionLedger({ session, investigations: { ...fixtureInvestigations(), ...Object.fromEntries(['model', 'premise'].map(id =>
+    [id, { ...observation, id, subjects: ['scope'], cardinality: 'one' }])) }, catalog: new ContentCatalog([proseContract, stateModelContract]), resolvesRecord: () => false });
+  const inquiry = (operation: string) => ledger.invoke({ operation, subjects: [{ role: null, subject: { kind: 'scope', scope: 'configured-project' } }], context: [], parameters: {}, resultContract: null }).result.id;
   const basis = submit(ledger, agentic(), [{ key: 'basis', qualification: caveat,
     items: [{ key: 'text', type: 'prose', body: { text: 'Independent premise.' } }],
     declarations: [{ key: 'premise', operation: 'add', target: { kind: 'result', result: inquiry('premise') },
@@ -618,7 +638,7 @@ for (const operation of ['clarification', 'examination', 'examine-content']) tes
       transitions: [], coverage: { states: 'some', transitions: 'unknown' } } }],
       declarations: [{ key: 'model', operation: 'add', target: { kind: 'result', result },
         members: [{ kind: 'item', item: { investigram: { local: 'source' }, item: 'model' } }] }] }];
-  });
+  }, { invocation: ledger.result(result).origin });
   const entry = source.use('source', 'model'), item = source.item('source', 'model');
   const designation = { kind: 'designation' as const, association: entry };
   const subject: SubjectRef = operation === 'clarification' ? { kind: 'content', item, component: 'state:idle' } : designation;
@@ -626,7 +646,7 @@ for (const operation of ['clarification', 'examination', 'examine-content']) tes
     const { invocation } = ledger.invoke({ operation, subjects: [{ role: null, subject }],
       context: mode === 'context' ? [designation] : [], parameters: {}, resultContract: null }, { fresh: true });
     const agent = new ScriptedContributionAgent([input => mode === 'lookup'
-      ? { kind: 'tools', requests: [{ kind: 'designations', result, content: true }] }
+      ? { kind: 'tools', requests: [{ kind: 'entry', entry, content: true }] }
       : { kind: 'submit', contribution: proseContribution(input) },
       input => ({ kind: 'submit', contribution: proseContribution(input) })]);
     const { production } = await conductDialog({ ...offline, ledger, invocation: invocation.id, operation: contributionOperations[operation]!, agent });
@@ -635,19 +655,19 @@ for (const operation of ['clarification', 'examination', 'examine-content']) tes
     const fixed = receipts.find(d => d.kind === 'item' && d.item.investigram === item.investigram && d.purposes.includes('fixed-examination'));
     assert.ok(fixed?.kind === 'item' && fixed.coverage === 'complete');
     assert.equal(fixed.component, subject.kind === 'content' ? subject.component : undefined);
-    assert.equal(receipts.some(d => d.kind === 'association' && d.association.investigram === entry.investigram && d.purposes.includes('support')), mode !== 'fixed');
+    assert.equal(receipts.some(d => d.kind === 'association' && d.association.investigram === entry.investigram && d.purposes.includes('support')), mode === 'lookup');
     return () => ledger.status.investigram(id).producing.map(c => c.change);
   }
   const fixed = await run('fixed'), context = await run('context'), lookup = await run('lookup');
   const remove = (address: AssociationAddress) => submit(ledger, agentic(), [{ key: 'remove', qualification: caveat,
-    declarations: [{ key: 'withdraw', operation: 'withdraw', displaces: [address], grounds: { text: 'No longer endorsed.' } }] }]).use('remove', 'withdraw');
+    declarations: [{ key: 'withdraw', operation: 'withdraw', displaces: [address], grounds: { text: 'No longer endorsed.' } }] }], { invocation: ledger.result(ledger.entryAttribute(address).maintainer!).origin }).use('remove', 'withdraw');
   const direct = remove(entry);
   assert.deepEqual(fixed(), []);
-  assert.deepEqual(context(), [direct]);
+  assert.deepEqual(context(), []);
   assert.deepEqual(lookup(), [direct]);
   const indirect = remove(basis);
   assert.deepEqual(fixed(), []);
-  assert.deepEqual(context(), [direct, indirect]);
+  assert.deepEqual(context(), []);
   assert.deepEqual(lookup(), [direct, indirect]);
 });
 

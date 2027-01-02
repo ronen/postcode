@@ -560,7 +560,7 @@ test('one dependency pass binds separate subjects, distinguishing empty collecti
     assert.equal(ledger.standing(name).state, 'standing');
     assert.throws(() => ledger.accept([{ production: ledger.begin({ producer: policy }), contribution }]), UnauthorizedContribution);
     assert.equal(ledger.standing(entry).state, 'standing');
-    assert.throws(() => ledger.accept([{ production: granted, contribution }]), UnauthorizedContribution);
+    assert.throws(() => ledger.accept([{ production: granted, contribution }]), /review material/);
     const inquiry = ledger.entryAttribute(entry).maintainer!;
     const before = ledger.assessment(inquiry)!;
     assert.equal(before.evaluation, evaluation.id);

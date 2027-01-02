@@ -1,3 +1,6 @@
+import { publishAssessments, assess } from './assessment-helpers.js';
+import { publisher, fixtureMethods, observe as observation } from './contribution-helpers.js';
+import { withdrawFinding } from './method-revisions.js';
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import type { EntityId, InvestigramId, SubmittedInvestigram } from '../src/lib/contributions/model.js';
@@ -45,13 +48,17 @@ test('an explicitly introduced Entity receives a new identity and independent di
 
 test('the exact target of a typed name attribute preserves its data requirement on reuse', () => {
   const ledger = createLedger(), entity = discoverModule(ledger).entity('module');
-  const first = ledger.identifications(entity)[0]!.declaration;
+  const initial = submit(ledger, agentic(), [{ key: 'names', qualification: caveat,
+    attributes: [{ key: 'name', entity, type: 'collection', label: 'name', meaning: 'Other names', itemType: 'identification' }],
+    items: [{ key: 'id', type: 'identification', body: { name: 'Gate', nameOrigin: 'assigned', designation: 'Admission gate' } }],
+    declarations: [{ key: 'identify', operation: 'add', target: { kind: 'entity', entity, attribute: { local: 'name' } }, members: [local('names', 'id')] }] }]);
+  const first = ledger.association(initial.use('names', 'identify')).declaration;
   const publish = (members: readonly (typeof first.members[number] | ReturnType<typeof local>)[]) => submit(ledger, agentic(), [{ key: 'again', qualification: caveat,
     items: [prose('p', 'No structured name here.')],
     declarations: [{ key: 'same', operation: 'add', target: first.target, members }] }]);
   assert.throws(() => publish([local('again', 'p')]), /attribute data type/);
   publish(first.members);
-  assert.deepEqual(ledger.identifications(entity).map(entry => entry.declaration.target), [first.target, first.target]);
+  assert.deepEqual(ledger.identifications(entity).slice(1).map(entry => entry.declaration.target), [first.target, first.target]);
 });
 
 test('invalid submissions are rejected atomically with no partial accepted contribution', () => {
@@ -87,8 +94,8 @@ test('invalid submissions are rejected atomically with no partial accepted contr
     declarations: [{ key: 'd', operation: 'add', target: { kind: 'entity', entity: module, attribute: { local: 't' } }, members: [] }] }]],
     [/must contribute content, declarations or qualified metadata/, [{ key: 'a', qualification: caveat }]],
     [/Unexpected investigram field/, [{ ...valid, children: [] }]],
-    [/already established/, [{ ...valid, qualification: derived, providerKey: 'discovery project-1 breaker.ts' }], mechanical()],
-    [/already established/, [{ ...valid, providerKey: 'same-new-finding' }, { ...valid, key: 'b', providerKey: 'same-new-finding' }]],
+    [/host-established method authority/, [{ ...valid, qualification: derived, providerKey: 'discovery project-1 breaker.ts' }], mechanical()],
+    [/host-established method authority/, [{ ...valid, providerKey: 'same-new-finding' }, { ...valid, key: 'b', providerKey: 'same-new-finding' }]],
   ];
   for (const [message, investigrams, producer] of cases) rejects(ledger, producer ?? agentic(), investigrams, message);
   // A later valid item in the same pool does not rescue, and is not retained from, a rejected pool.
@@ -101,9 +108,9 @@ test('invalid submissions are rejected atomically with no partial accepted contr
 });
 
 test('a contribution without investigrams requires a producer report, and a concluded production accepts nothing further', () => {
-  const ledger = createLedger(), handle = ledger.begin({ producer: agentic() });
+  const ledger = createLedger(), handle = ledger.begin({ producer: agentic(), invocation: observation(ledger) });
   assert.throws(() => ledger.accept([{ production: handle, contribution: { investigrams: [] } }]), /requires a producer report/);
-  ledger.accept([{ production: handle, contribution: { investigrams: [{ key: 'a', qualification: caveat, items: [prose('p', 'x')] }] } }]);
+  ledger.accept([{ production: handle, contribution: { assessment: assess(handle, [], 'No standing entries'), investigrams: [{ key: 'a', qualification: caveat, items: [prose('p', 'x')] }] } }]);
   assert.throws(() => ledger.accept([{ production: handle, contribution: { investigrams: [{ key: 'late', qualification: caveat, items: [prose('p', 'x')] }] } }]), /not open/);
   assert.throws(() => handle.inventory({ kind: 'entity', entity: 'x' as EntityId, role: 'any' }, 'all-history'), /concluded/);
   assert.throws(() => handle.supplied([evidenceRecord]), /concluded/);
@@ -168,7 +175,9 @@ test('addition, supersession and withdrawal change the standing of exact uses on
 
 test('displacement requires exact earlier uses of compatible attributes, with qualified grounds', () => {
   const ledger = createLedger(), module = discoverModule(ledger).entity('module');
-  const identify = ledger.identifications(module)[0]!.address;
+  const names = concern(ledger, module, 'name');
+  const identify = submit(ledger, agentic(), [{ key: 'name', qualification: caveat, items: [prose('p', 'A name')],
+    declarations: [{ key: 'u', operation: 'add', target: names, members: [local('name', 'p')] }] }]).use('name', 'u');
   const topic = concern(ledger, module, 'admission');
   const base = { key: 'b', qualification: caveat, items: [prose('p', 'x')] };
   const other = discoverModule(ledger, 'other.ts').entity('module');
@@ -184,30 +193,43 @@ test('displacement requires exact earlier uses of compatible attributes, with qu
   rejects(ledger, agentic(), [{ ...base, declarations: [{ key: 'd', operation: 'add', target: topic, members: [{ kind: 'association', association: identify }] }] }], /Only a result designation/);
 });
 
-test('competing supersessions remain distinct alternatives without production-time priority', () => {
+test('competing supersessions must address the standing successor', () => {
   const ledger = createLedger(), module = discoverModule(ledger).entity('module');
   const topic = concern(ledger, module, 'admission');
   const first = submit(ledger, agentic(), [{ key: 'a', qualification: caveat, items: [prose('p', 'x')], declarations: [{ key: 'u', operation: 'add', target: topic, members: [local('a', 'p')] }] }]);
   const compete = (key: string) => submit(ledger, agentic(key), [{ key, qualification: caveat, items: [prose('p', `Account ${key}.`)],
     declarations: [{ key: 'u', operation: 'supersede', target: topic, members: [local(key, 'p')], displaces: [first.use('a', 'u')], grounds: { text: `Grounds ${key}.` } }] }]).use(key, 'u');
-  const left = compete('left'), right = compete('right');
-  assert.deepEqual(ledger.associations(topic, 'current').map(entry => entry.address), [left, right]);
-  assert.deepEqual(ledger.standing(first.use('a', 'u')).displacedBy, [left, right]);
+  const left = compete('left');
+  assert.throws(() => compete('right'), /successor chain/);
+  assert.deepEqual(ledger.associations(topic, 'current').map(entry => entry.address), [left]);
+  assert.deepEqual(ledger.standing(first.use('a', 'u')).displacedBy, [left]);
   // Repeated enumeration is stable for the same retained information.
   assert.deepEqual(ledger.associations(topic, 'current'), ledger.associations(topic, 'current'));
 });
 
-test('an organizing judgment accepted with an independent finding keeps separate ownership, method and status', () => {
-  const ledger = createLedger(), module = discoverModule(ledger).entity('module');
+function exportedTable(reverse = false) {
+  const ledger = createLedger(undefined, {
+    ...fixtureMethods.methods,
+    schema: () => [{ key: 'exports', type: 'concern', label: 'Exports', meaning: 'Exported names',
+      data: { kind: 'item', type: 'test-table' }, policy: 'test/organizing-policy@1' }],
+    validate: use => assert.equal(use.finder.method, 'test/exports@1'),
+  });
   const finder = ledger.begin({ producer: mechanical('test/exports@1') }), organizer = ledger.begin({ producer: mechanical('test/organizing-policy@1') });
-  const acceptance = ledger.accept([
-    { production: finder, contribution: { investigrams: [{ key: 'finding', qualification: derived, items: [{ key: 'exports', type: 'test-table', body: { rows: ['open', 'close'], about: module } }] }] } },
-    { production: organizer, contribution: { investigrams: [{ key: 'policy', attributes: [{ key: 'exports', entity: module, type: 'concern', label: 'exports', meaning: 'Exports' }],
-    declarations: [{ key: 'use', operation: 'add',
-      qualification: { status: 'organizing-policy', limitations: ['Deterministic wrapper policy; not a finding about the module.'] },
-      target: { kind: 'entity', entity: module, attribute: { local: 'exports' } }, members: [local('finding', 'exports')] }] }] } },
-  ]);
-  const found = submitted(acceptance, finder), organized = submitted(acceptance, organizer);
+  const pool = [
+    { production: finder, contribution: { investigrams: [{ key: 'finding', qualification: derived, entities: [{ key: 'module', entityKind: 'module' }],
+      items: [{ key: 'exports', type: 'test-table', body: { rows: ['open', 'close'], about: { local: 'module' } },
+        qualification: { ...derived, guarantee: 'Every listed export is real.', contexts: [contextRecord] } }] }] } },
+    { production: organizer, assessments: [{ subject: { owner: 'table use' }, evaluation: contextRecord, scope: 'Fixture', limitations: [] }],
+      contribution: { investigrams: [{ key: 'policy', providerKey: 'table use', declarations: [{ key: 'use', operation: 'add' as const,
+        qualification: { status: 'organizing-policy' as const, limitations: ['Deterministic wrapper policy.'] },
+        target: { kind: 'entity' as const, entity: { local: 'module' }, attribute: 'exports' }, members: [local('finding', 'exports')] }] }] } },
+  ];
+  const acceptance = publisher.publish(ledger, reverse ? pool.reverse() : pool);
+  return { ledger, found: submitted(acceptance, finder), organized: submitted(acceptance, organizer) };
+}
+
+for (const reverse of [false, true]) test('finding and organizing policy retain separate ownership, method and status, reverse=' + reverse, () => {
+  const { ledger, found, organized } = exportedTable(reverse);
   const use = ledger.association(organized.use('policy', 'use'));
   assert.equal(use.declaration.qualification?.status, 'organizing-policy');
   assert.equal(use.declaration.qualification?.method, 'test/organizing-policy@1');
@@ -226,14 +248,11 @@ test('dynamic identifications retain exact history without establishing a method
     items: [{ key: 'id', type: 'identification', body: { name: 'Recovery controller', nameOrigin: 'assigned', designation: 'Controls recovery after failures' } }],
     attributes: [{ key: 'name', entity: module, type: 'concern', label: 'name', meaning: 'Identifying description', itemType: 'identification' }],
     declarations: [{ key: 'identify', operation: 'add', target: { kind: 'entity', entity: module, attribute: { local: 'name' } }, members: [local('i', 'id')] }] }]);
-  // This fixture has no predefined name key. A mechanical producer alone cannot establish a method name.
   assert.deepEqual(ledger.identifications(module).map(entry => entry.address), [mechanicalUse, interpreted.use('i', 'identify')]);
-  assert.deepEqual(ledger.identifications(module, { method: 'test/module-discovery@1' }), []);
-  submit(ledger, agentic('scripted-b'), [{ key: 'w', declarations: [{ key: 'w', operation: 'withdraw', qualification: caveat, displaces: [mechanicalUse],
-    grounds: { text: 'The file name does not describe the responsibility.' } }] }]);
+  withdrawFinding(ledger, mechanicalUse);
   assert.equal(ledger.entity(module).id, module);
   assert.deepEqual(ledger.identifications(module).map(entry => entry.address), [interpreted.use('i', 'identify')]);
-  assert.deepEqual(ledger.identifications(module, { method: 'test/module-discovery@1' }), []);
+  assert.deepEqual(ledger.identifications(module, { method: 'test/module-discovery@1' }).map(entry => entry.address), [mechanicalUse]);
   assert.deepEqual(ledger.identifications(module, { method: 'test/module-discovery@1', standing: 'current' }), []);
   assert.deepEqual(ledger.identifications(module, { standing: 'all' }).map(entry => entry.address), [mechanicalUse, interpreted.use('i', 'identify')]);
   assert.equal((ledger.item(discovery.item('discovery', 'name')).body as { name: string }).name, 'breaker.ts');
@@ -249,7 +268,8 @@ test('dynamic identifications retain exact history without establishing a method
 
 test('retired inconsistency reports are rejected without disturbing existing uses', () => {
   const ledger = createLedger(), module = discoverModule(ledger).entity('module');
-  const topic = concern(ledger, module, 'admission');
+  const definition = submit(ledger, agentic(), [{ key: 'define', attributes: [{ key: 'notes', entity: module, type: 'collection', label: 'Notes', meaning: 'Observations' }] }]);
+  const topic = { kind: 'entity' as const, entity: module, attribute: definition.acceptance.productions[0]!.attributes!.notes! };
   const account = (key: string, body: string) => submit(ledger, agentic(key), [{ key, qualification: caveat, items: [prose('p', body), prose('other', 'Unrelated sibling.')],
     declarations: [{ key: 'u', operation: 'add', target: topic, members: [local(key, 'p')] }] }]);
   const a = account('a', 'Admission is immediate.'), b = account('b', 'Admission waits for a slot.');
@@ -306,14 +326,11 @@ test('a supersession may move between differently named concerns; structure does
 });
 
 test('agentic reuse of mechanical content keeps the source qualification with the source and inherits no guarantee', () => {
-  const ledger = createLedger(), module = discoverModule(ledger).entity('module');
-  // A mechanical finding whose own Claim context is retained as a provider record.
-  const finding = submit(ledger, mechanical('test/exports@1'), [{ key: 'f', items: [{ key: 'exports', type: 'test-table', body: { rows: ['open'], about: module },
-    qualification: { status: 'mechanically-derived', guarantee: 'Every listed export is real.', contexts: [contextRecord] } }] }]);
-  const source = finding.item('f', 'exports');
+  const { ledger, found, organized } = exportedTable();
+  const source = found.item('finding', 'exports'), module = found.entity('module');
   // The agent receives the finding with its qualification, is supplied the context record as evidence, and reuses both.
   const reuse = submit(ledger, agentic(), handle => {
-    const delivered = handle.item(source);
+    const delivered = handle.member(organized.use('policy', 'use'), source).item;
     assert.deepEqual([delivered.item?.qualification?.status, delivered.item?.qualification?.contexts], ['mechanically-derived', [contextRecord]]);
     handle.supplied([contextRecord]);
     return [{ key: 'r', qualification: caveat,
@@ -334,11 +351,11 @@ test('agentic reuse of mechanical content keeps the source qualification with th
 });
 
 test('a valid pool is accepted whole in either order when a use selects content of a later investigram', () => {
-  const finding = { key: 'finding', qualification: derived, entities: [{ key: 'e', entityKind: 'module' }],
+  const finding = { key: 'finding', qualification: caveat, entities: [{ key: 'e', entityKind: 'module' }],
     items: [{ key: 'name', type: 'identification', body: { name: 'timer.ts', nameOrigin: 'system-under-study', designation: 'Source module timer.ts' } }] };
-  const organizer = { key: 'organizer', attributes: [{ key: 'name', entity: { local: 'e' }, type: 'concern', label: 'name', meaning: 'Identifying description', itemType: 'identification' }],
+  const organizer: SubmittedInvestigram = { key: 'organizer', attributes: [{ key: 'name', entity: { local: 'e' }, type: 'concern', label: 'name', meaning: 'Identifying description', itemType: 'identification' }],
   declarations: [{ key: 'identify', operation: 'add',
-    qualification: { status: 'organizing-policy', limitations: ['Deterministic wrapper policy.'] },
+    qualification: caveat,
     target: { kind: 'entity', entity: { local: 'e' }, attribute: { local: 'name' } }, members: [local('finding', 'name')] }] };
   const observe = (ledger: ReturnType<typeof createLedger>) => {
     const entity = ledger.entities()[0]!, match = ledger.lookupName('timer.ts').matches[0]!;
@@ -347,25 +364,20 @@ test('a valid pool is accepted whole in either order when a use selects content 
       identifications: ledger.identifications(entity.id).length, investigrams: ledger.investigrams().map(item => item.key).sort(),
       productions: ledger.productions().map(item => [item.outcome.kind, item.investigrams.length]) };
   };
-  const expected = { position: 1, entities: 1, introducedBy: 'finding', name: [true, 'organizer', 'finding'], identifications: 1, investigrams: ['finding', 'organizer'] };
+  const expected = { position: 2, entities: 1, introducedBy: 'finding', name: [true, 'organizer', 'finding'], identifications: 1, investigrams: ['finding', 'organizer'] };
   for (const order of [[organizer, finding], [finding, organizer]]) {
     // One production.
-    const single = createLedger(), handle = single.begin({ producer: mechanical() });
-    single.accept([{ production: handle, contribution: { investigrams: order } }]);
+    const single = createLedger(), handle = single.begin({ producer: agentic(), invocation: observation(single) });
+    publishAssessments(single, [{ production: handle, contribution: { investigrams: order } }]);
     assert.deepEqual(observe(single), { ...expected, productions: [['accepted', 2]] });
     assert.equal(handle.closed, true);
-    // Independently attributed productions in one batch.
-    const batch = createLedger(), finder = batch.begin({ producer: mechanical('test/discovery@1') }), policy = batch.begin({ producer: mechanical('test/organizing-policy@1') });
-    batch.accept(order.map(investigram => ({ production: investigram === finding ? finder : policy, contribution: { investigrams: [investigram] } })));
-    assert.deepEqual(observe(batch), { ...expected, productions: [['accepted', 1], ['accepted', 1]] });
-    assert.notEqual(batch.investigram(batch.entities()[0]!.introducedBy).production, batch.association(batch.identifications(batch.entities()[0]!.id)[0]!.address).owner.production);
   }
 });
 
 test('two open productions with one caller-supplied identity cannot be accepted together', () => {
   const ledger = createLedger(), id = `${ledger.session}:production:${'a'.repeat(64)}` as InvestigramId;
-  const first = ledger.begin({ producer: agentic('first'), id }), second = ledger.begin({ producer: agentic('second'), id });
-  const contribution = (key: string) => ({ investigrams: [{ key, qualification: caveat, items: [prose('p', key)] }] });
+  const first = ledger.begin({ producer: agentic('first'), invocation: observation(ledger), id }), second = ledger.begin({ producer: agentic('second'), invocation: observation(ledger), id });
+  const contribution = (key: string) => ({ assessment: assess(first, [], 'No standing entries'), investigrams: [{ key, qualification: caveat, items: [prose('p', key)] }] });
   const before = snapshot(ledger);
   assert.throws(() => ledger.accept([{ production: first, contribution: contribution('a') }, { production: second, contribution: contribution('b') }]), /submitted twice/);
   assert.equal(snapshot(ledger), before);
@@ -378,7 +390,7 @@ test('two open productions with one caller-supplied identity cannot be accepted 
 
 test('exact access returns immutable values; a caller cannot alter standing or retained declarations', () => {
   const ledger = createLedger(), discovery = discoverModule(ledger), module = discovery.entity('module'), use = discovery.use('discovery', 'identify');
-  const withdrawal = submit(ledger, agentic(), [{ key: 'w', declarations: [{ key: 'w', operation: 'withdraw', qualification: caveat, displaces: [use], grounds: { text: 'g' } }] }]).use('w', 'w');
+  const withdrawal = withdrawFinding(ledger, use);
   const displacements = ledger.displacements(use) as { change: unknown; position: number }[];
   displacements.length = 0;
   assert.throws(() => { (ledger.displacements(use)[0] as { position: number }).position = 99; }, TypeError);
@@ -396,16 +408,14 @@ test('exact access returns immutable values; a caller cannot alter standing or r
 
 test('separately produced and organized dynamic names remain outside method selection', () => {
   const ledger = createLedger();
-  const finder = ledger.begin({ producer: mechanical('test/finder@1') }), policy = ledger.begin({ producer: mechanical('test/policy@1') });
-  const acceptance = ledger.accept([
-    { production: finder, contribution: { investigrams: [{ key: 'finding', qualification: derived, entities: [{ key: 'e', entityKind: 'module' }],
-      items: [{ key: 'name', type: 'identification', body: { name: 'timer.ts', nameOrigin: 'system-under-study', designation: 'Source module timer.ts' } }] }] } },
-    { production: policy, contribution: { investigrams: [{ key: 'organizer', attributes: [{ key: 'name', entity: { local: 'e' }, type: 'concern', label: 'name', meaning: 'Identifying description', itemType: 'identification' }],
-    declarations: [{ key: 'identify', operation: 'add',
-      qualification: { status: 'organizing-policy', limitations: ['Deterministic wrapper policy.'] },
-      target: { kind: 'entity', entity: { local: 'e' }, attribute: { local: 'name' } }, members: [local('finding', 'name')] }] }] } },
-  ]);
-  const entity = submitted(acceptance, finder).entity('e'), use = submitted(acceptance, policy).use('organizer', 'identify');
+  const finding = submit(ledger, agentic('finder', 'test/finder@1'), [{ key: 'finding', qualification: caveat,
+    entities: [{ key: 'e', entityKind: 'module' }], items: [{ key: 'name', type: 'identification',
+      body: { name: 'timer.ts', nameOrigin: 'system-under-study', designation: 'Source module timer.ts' } }] }]);
+  const entity = finding.entity('e');
+  const use = submit(ledger, agentic('policy', 'test/policy@1'), [{ key: 'organizer', qualification: caveat,
+    attributes: [{ key: 'name', entity, type: 'concern', label: 'name', meaning: 'Identifying description', itemType: 'identification' }],
+    declarations: [{ key: 'identify', operation: 'add', target: { kind: 'entity', entity, attribute: { local: 'name' } },
+      members: [{ kind: 'item', item: finding.item('finding', 'name') }] }] }]).use('organizer', 'identify');
   const of = (method: string, standing?: 'current' | 'all') => ledger.identifications(entity, { method, ...(standing ? { standing } : {}) }).map(entry => entry.address);
   assert.deepEqual([ledger.identifications(entity).map(entry => entry.address), of('test/finder@1'), of('test/policy@1')], [[use], [], []]);
   // The organizing use and its producer remain available separately from the finding's method.
@@ -421,5 +431,5 @@ test('separately produced and organized dynamic names remain outside method sele
   submit(ledger, agentic('w'), [{ key: 'w', declarations: [{ key: 'w', operation: 'withdraw', qualification: caveat, displaces: [use], grounds: { text: 'g' } }] }]);
   assert.deepEqual([of('test/finder@1'), of('test/finder@1', 'current'), ledger.standing(use).state, ledger.identifications(entity).map(entry => entry.address)],
     [[], [], 'displaced', [interpreted]]);
-  assert.equal(ledger.production(ledger.investigram(submitted(acceptance, finder).investigram('finding')).production).producer.method, 'test/finder@1');
+  assert.equal(ledger.production(ledger.investigram(finding.investigram('finding')).production).producer.method, 'test/finder@1');
 });

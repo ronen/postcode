@@ -318,6 +318,17 @@ test('ordered child publication, exact registration attribution, sibling reuse a
   assert.deepEqual(again.attribution.parents, [first.context]);
 });
 
+test('an Architecture reentry report omits its Book caller from the active path', async t => {
+  const { agent, session } = await fixture(t, (input, index) => index ? answer(input) : tools(ask()),
+    catalog({ ...organizers, [architecture]: [architecture] }));
+  await session.execute(survey);
+  const child = agent.inputs[1]![1]!;
+  const [refusal] = reports(child);
+  assert.deepEqual(refusal, { disposition: 'declined', reason: 'active-chain', result: child.request.result,
+    path: [child.request.result, child.request.result], restricted: true });
+  assert.ok(!JSON.stringify(child).includes(agent.inputs[0]![0]!.request.result));
+});
+
 test('a fresh active inquiry rejects both kinds of reentry at depth before reuse and permits retained reading', async t => {
   let active: QueryResultId, entity: unknown;
   const definitions = catalog({ functionality: [architecture], [architecture]: ['leaf'], leaf: ['functionality'] });

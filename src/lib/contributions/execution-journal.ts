@@ -189,7 +189,7 @@ export class ExecutionJournal {
   constructor(private readonly ledger: ContributionLedger) {}
 
   #author(handle: ProductionHandle, kind: string, index = 0): Authorship {
-    if (!handle.invocation || !this.ledger.maintained) throw new UnauthorizedContribution('Expected an executing investigator');
+    if (!handle.invocation) throw new UnauthorizedContribution('Expected an executing investigator');
     const position = this.ledger.position + 1, session = this.ledger.session;
     return { id: recordId(session, kind, [identityReference(session, handle.id), position, index]), position,
       inquiry: this.ledger.invocation(handle.invocation).result, production: handle.id, domain: handle.domain };

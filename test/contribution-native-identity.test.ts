@@ -10,17 +10,14 @@ import { entityModule, moduleEntity, moduleNativeIdentity, sessionLedger } from 
 import type { Entity, NativeIdentity } from '../src/lib/contributions/model.js';
 import { entityRecord } from '../src/lib/contributions/subjects.js';
 import type { ModuleRecord } from '../src/lib/records.js';
-import { agentic, caveat, submit } from './contribution-helpers.js';
+import { mechanical, derived, submit } from './contribution-helpers.js';
 import { discover } from './helpers.js';
 
 const controlledAuthority = Symbol('Controlled alternate provider namespaces');
 function identify(ledger: ContributionLedger, native: NativeIdentity, entityKind = 'module', modality: Entity['modality'] = 'implemented', authority: unknown = controlledAuthority) {
-  return submit(ledger, agentic(), [{ key: 'alternative', qualification: caveat,
+  return submit(ledger, mechanical(), [{ key: 'alternative', qualification: derived,
     entities: [{ key: 'alternative', entityKind, modality, native }],
-    items: [{ key: 'name', type: 'identification', body: { name: 'Alternative', nameOrigin: 'assigned', designation: 'A separately identified Entity.' } }],
-    attributes: [{ key: 'name', entity: { local: 'alternative' }, type: 'concern', label: 'name', meaning: 'Identifying description', itemType: 'identification' }],
-    declarations: [{ key: 'identify', operation: 'add', target: { kind: 'entity', entity: { local: 'alternative' }, attribute: { local: 'name' } },
-      members: [{ kind: 'item', item: { investigram: { local: 'alternative' }, item: 'name' } }] }] }], { nativeIdentityAuthority: authority }).entity('alternative');
+ }], { nativeIdentityAuthority: authority }).entity('alternative');
 }
 
 test('reverse native mapping preserves the full identity and does not turn another Entity into a mechanical subject', async () => {

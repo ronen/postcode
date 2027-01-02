@@ -11,7 +11,7 @@ export class ScriptedContributionAgent implements DialogAgent {
   readonly identity = { provider: 'postcode-test', model: 'scripted', configuration: {}, origin: 'scripted' as const };
   readonly inputs: DialogInput[][] = [];
   closes = 0;
-  constructor(readonly script: readonly ContributionExchange[], readonly assess = false) {}
+  constructor(readonly script: readonly ContributionExchange[], readonly assess = true) {}
   open() {
     const inputs: DialogInput[] = []; this.inputs.push(inputs);
     let position = 0, closed = false;
@@ -52,7 +52,7 @@ export function proseContribution(input: DialogInput, text = 'Controlled finding
 export function assessedReply(start: DialogInput, reply: DialogReply): DialogReply {
   if (reply.kind !== 'submit' || !start.review) return reply;
   const value = reply.contribution as SubmittedContribution;
-  if (value.assessment || !Array.isArray(value.investigrams)) return reply;
+  if (!value || value.assessment || !Array.isArray(value.investigrams)) return reply;
   const { definitions, assessment } = start.review;
   const answer = assessment?.values.find(value => value.target.informand === start.request.result && value.target.attribute === 'answers');
   const displaced = new Set<string>();

@@ -1,3 +1,5 @@
+import { publishAssessments } from './assessment-helpers.js';
+import { observe } from './contribution-helpers.js';
 import { recordId } from '../src/lib/identity.js';
 import { nativeCoverage } from '../src/lib/contributions/native-coverage.js';
 import { contributionOperations } from '../src/lib/contributions/operations.js';
@@ -56,8 +58,8 @@ test('dependency children and parents exclude comparisons of unrelated organizat
   const selectedEdges = new Set(answers.flatMap(answer => answer.relationships));
   const unrelated = expansion.claims.filter(id => { const claim = store.get(id); return claim.kind === 'claim' && !selectedEdges.has(claim.subject); });
   assert.ok(unrelated.length >= 2, 'Fixture has classifications outside both selections');
-  const production = ledger.begin({ producer: agent });
-  ledger.accept([{ production, contribution: { investigrams: [{ key: 'report', qualification,
+  const production = ledger.begin({ producer: agent, invocation: observe(ledger) });
+  publishAssessments(ledger, [{ production, contribution: { investigrams: [{ key: 'report', qualification,
     items: [{ key: 'unrelated', type: 'prose', referents: unrelated.slice(0, 2).map(id => ({ kind: 'content', item: nativeItem(store, id)!, component: null })),
       body: { text: 'Unrelated classifications disagree.' } }] }] } }]);
   const fresh = [dependencyChildren(store, dependency, [module.subject], expansion.id), dependencyParents(store, dependency, [parentSubject], expansion.id)];
@@ -127,7 +129,7 @@ test('organization inspection renders module concerns once and retains both stru
   const basis = store.get(dependency.moduleEvaluation) as EvaluationRecord, subject = basis.modules[0]!;
   const ledger = sessionLedger(store, dependency.session), use = ledger.identifications(nativeEntity(store, subject)!)[0]!.address;
   const production = revision(ledger, [use]);
-  ledger.accept([{ production, contribution: { investigrams: [{ key: 'withdraw', qualification: organizing,
+  publishAssessments(ledger, [{ production, contribution: { investigrams: [{ key: 'withdraw', qualification: organizing,
     declarations: [{ key: 'use', operation: 'withdraw', displaces: [use], grounds: { text: 'Controlled module identification withdrawal.' } }] }] } }]);
   const projection = inspectOrganization(store, layout, [subject]);
   assert.match(JSON.stringify(projection.contributions.support.changes), /Controlled module identification withdrawal/);
@@ -254,7 +256,7 @@ test('native contracts reject fabricated provider statements atomically', async 
   const complete = evaluateModules(store, analysis, ['exports']);
   const ledger = sessionLedger(store, evaluation.session), answer = modules(store, complete);
   const native = answer.contributions.support.items.find(value => value.item.type === 'native-finding')!;
-  const production = ledger.begin({ producer: agent }), position = ledger.position;
+  const production = ledger.begin({ producer: agent, invocation: observe(ledger) }), position = ledger.position;
   assert.throws(() => ledger.accept([{ production, contribution: { investigrams: [{ key: 'fake', qualification,
     items: [{ key: 'fake', type: 'native-finding', body: { ...(native.item.body as object), finding: { kind: 'claim', information: 'invented' } } }] }] } }]), InvalidContribution);
   assert.equal(ledger.position, position);
@@ -269,7 +271,7 @@ test('mechanical selections expose exact displacement without changing earlier c
     && (store.get(value.record) as { information: { type: string } }).information.type === 'module-composition')!;
   assert.ok(selected.uses.length);
   const production = revision(ledger, selected.uses);
-  ledger.accept([{ production, contribution: { investigrams: [{ key: 'review', qualification: organizing, declarations: [
+  publishAssessments(ledger, [{ production, contribution: { investigrams: [{ key: 'review', qualification: organizing, declarations: [
     { key: 'withdraw', operation: 'withdraw', displaces: selected.uses, grounds: { text: 'Use is withdrawn for the controlled account.' } },
   ] }] } }]);
   const after = modules(store, complete), concerns = after.contributions.support;
@@ -284,7 +286,7 @@ test('mechanical selections expose exact displacement without changing earlier c
   assert.equal(modules(store, complete).id, after.id);
 });
 
-test('competing revisions of an individual export require both grants and preserve the exact original claim', async () => {
+test('successive revisions of an individual export require both grants and preserve the exact original claim', async () => {
   const { store, analysis, evaluation, claims } = await discover(path.resolve('fixtures/exports/tsconfig.json'), [], controlledHost);
   const complete = evaluateModules(store, analysis, ['exports', 'documentation']);
   const ledger = sessionLedger(store, evaluation.session);
@@ -302,21 +304,22 @@ test('competing revisions of an individual export require both grants and preser
   const claim = ledger.item(findings[0]!).evidence[0]!;
   const select = () => selectNativeContributions(store, evaluation.session, [claim]);
   const before = modules(store, complete), fixed = structuredClone(before);
-  const replace = (key: string, next: typeof left, grants: AssociationAddress[]) => {
+  const replace = (key: string, next: typeof left, grants: AssociationAddress[], prior = old.address) => {
     const production = revision(ledger, grants);
-    const accepted = ledger.accept([{ production, contribution: { investigrams: [{ key, qualification: organizing,
+    const accepted = publishAssessments(ledger, [{ production, contribution: { investigrams: [{ key, qualification: organizing,
       declarations: [{ key: 'revise', operation: 'supersede', target: old.declaration.target, members: next.declaration.members,
-        displaces: [old.address], grounds: { text: `Prefer the ${key} claim for this comparison.` } }] }] } }]);
+        displaces: [prior], grounds: { text: `Prefer the ${key} claim for this comparison.` } }] }] } }]);
     return { investigram: accepted.productions[0]!.investigrams[key]!, declaration: 'revise' };
   };
   assert.throws(() => replace('source-only', left, [old.address]), UnauthorizedContribution);
   assert.throws(() => replace('destination-only', left, [left.address]), UnauthorizedContribution);
   assert.deepEqual(ledger.entries(entity, 'export'), initial);
   const a = replace('left', left, [old.address, left.address]);
-  const b = replace('right', right, [old.address, right.address]);
+  assert.throws(() => replace('right', right, [old.address, right.address]), /standing entry/);
+  const b = replace('right', right, [a, right.address], a);
   const competing = modules(store, complete), captured = structuredClone(competing);
   assert.notEqual(competing.id, before.id);
-  assert.deepEqual(ledger.standing(old.address).displacedBy, [a, b]);
+  assert.deepEqual(ledger.standing(old.address).displacedBy, [a]);
   const narrow = select();
   assert.deepEqual(narrow.findings.find(value => value.record === claim)?.uses, [old.address]);
   assert.deepEqual(narrow.support.changes.map(change => change.address), [a, b]);
@@ -325,10 +328,10 @@ test('competing revisions of an individual export require both grants and preser
     assert.ok(!narrow.support.items.some(value => itemKey(value.address) === itemKey(item)));
     const entry = competing.contributions.findings.find(value => itemKey(value.item) === itemKey(item));
     assert.ok(entry?.uses.some(use => addressKey(use) === addressKey(replacement)));
-    assert.equal(ledger.standing(replacement).state, 'standing');
+    assert.equal(ledger.standing(replacement).state, index ? 'standing' : 'displaced');
   }
-  ledger.accept([{ production: revision(ledger, [a, b]), contribution: { investigrams: [{ key: 'retire', qualification: organizing,
-    declarations: [{ key: 'both', operation: 'withdraw', displaces: [a, b], grounds: { text: 'End both controlled comparisons.' } }] }] } }]);
+  publishAssessments(ledger, [{ production: revision(ledger, [b]), contribution: { investigrams: [{ key: 'retire', qualification: organizing,
+    declarations: [{ key: 'last', operation: 'withdraw', displaces: [b], grounds: { text: 'End both controlled comparisons.' } }] }] } }]);
   const position = ledger.position, after = modules(store, complete);
   assert.notEqual(after.id, competing.id);
   evaluateModules(store, analysis, ['exports']);
@@ -374,7 +377,7 @@ test('organization and dependency families preserve qualified findings and actua
   }
   const use = selected.contributions.findings.find(value => value.record === placement.id)!.uses[0]!;
   const change = revision(ledger, [use]);
-  ledger.accept([{ production: change, contribution: { investigrams: [{ key: 'review', qualification: organizing,
+  publishAssessments(ledger, [{ production: change, contribution: { investigrams: [{ key: 'review', qualification: organizing,
     declarations: [{ key: 'withdraw', operation: 'withdraw', displaces: [use], grounds: { text: 'Controlled placement-use withdrawal.' } }] }] } }]);
   const position = ledger.position;
   assert.equal(evaluateOrganization(store, basis).id, layout.id);
@@ -400,7 +403,7 @@ test('organization and dependency families preserve qualified findings and actua
   const oldName = ledger.item(groupUse.declaration.members[0]!.kind === 'item' ? groupUse.declaration.members[0]!.item : assert.fail()).body as { finding: { information: { name: string | null } } };
   if (oldName.finding.information.name) {
     const withdraw = revision(ledger, [groupUse.address]);
-    ledger.accept([{ production: withdraw, contribution: { investigrams: [{ key: 'name', qualification: organizing,
+    publishAssessments(ledger, [{ production: withdraw, contribution: { investigrams: [{ key: 'name', qualification: organizing,
       declarations: [{ key: 'withdraw', operation: 'withdraw', displaces: [groupUse.address as AssociationAddress], grounds: { text: 'Historical name control.' } }] }] } }]);
     assert.ok(ledger.lookupName(oldName.finding.information.name, { history: true }).matches.some(match => match.standing.state === 'displaced'));
   }

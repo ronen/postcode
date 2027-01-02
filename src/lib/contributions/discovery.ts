@@ -84,7 +84,7 @@ export class DiscoveryIndex {
   readonly #populations = new Map<string, Population>();
   constructor(readonly ledger: ContributionLedger) {}
   scope(scope: DiscoveryScope, domain: InvestigationDomain): DiscoveryScope {
-    const invalid = domain === 'book' && this.ledger.maintained ? `Invalid discovery scope. Use ${bookDiscoveryScopes}` : 'Invalid discovery scope';
+    const invalid = domain === 'book' ? `Invalid discovery scope. Use ${bookDiscoveryScopes}` : 'Invalid discovery scope';
     if (!scope || typeof scope !== 'object') throw new InvalidAcquisition(invalid);
     if (scope.kind === 'questions') {
       const contract = this.ledger.investigation(scope.investigation);
@@ -93,8 +93,8 @@ export class DiscoveryIndex {
       return { kind: 'questions', investigation: scope.investigation };
     }
     if (domain !== 'book') throw new InvalidAcquisition('Book discovery is unavailable to architecture investigations');
-    if (this.ledger.maintained && scope.kind === 'tag-families') return { kind: 'tag-families' };
-    if (this.ledger.maintained && scope.kind === 'family-tags'
+    if (scope.kind === 'tag-families') return { kind: 'tag-families' };
+    if (scope.kind === 'family-tags'
       && this.ledger.questions('organizing-focus').some(question => question.result === scope.focus)) {
       return { kind: 'family-tags', focus: scope.focus };
     }
@@ -136,7 +136,7 @@ export class DiscoveryIndex {
   }
 
   #placements(scope: DiscoveryScope) {
-    if (!this.ledger.maintained || (scope.kind !== 'relationships' && scope.kind !== 'nodes-by-tag')) return;
+    if (scope.kind !== 'relationships' && scope.kind !== 'nodes-by-tag') return;
     const key = scope.kind === 'relationships' ? 'relationship' : 'tag-assignment';
     const nodes = this.ledger.bookObjects().flatMap(node => node.kind === 'page-node' || node.kind === 'account-node' ? [node.id] : []);
     return { nodes: nodes.length, unassessed: nodes.filter(id => !this.#assessment(id, key)) };
@@ -154,7 +154,7 @@ export class DiscoveryIndex {
       && this.ledger.attribute(value.id, 'description').maintainer === scope.focus
       && this.ledger.associations({ kind: 'book-object', object: value.id, role: 'description' }, 'current').length
       ? [{ identity: value.id, question: null, assignments: [] }] : []);
-    if (this.ledger.maintained && scope.kind === 'relationships') return this.ledger.bookObjects().flatMap(node => {
+    if (scope.kind === 'relationships') return this.ledger.bookObjects().flatMap(node => {
       if (node.kind !== 'page-node' && node.kind !== 'account-node') return [];
       return this.ledger.associations({ kind: 'book-object', object: node.id, role: 'relationship' }, 'current').flatMap(entry => {
         const { broader, narrower } = relationship(this.ledger, entry.address);
@@ -169,7 +169,7 @@ export class DiscoveryIndex {
       const assignments = this.ledger.associations({ kind: 'book-object', object: object.id, role: 'tag-assignment' }, 'current')
         .filter(entry => entry.declaration.members.some(member => member.kind === 'item' && (this.ledger.item(member.item).body as { tag: BookTagId }).tag === scope.tag)).map(entry => entry.address);
       return assignments.length ? [{ identity: object.id, question: null, assignments,
-        ...(this.ledger.maintained ? { assignmentDetails: assignments.map(address => this.#placement(address)) } : {}) }] : [];
+        assignmentDetails: assignments.map(address => this.#placement(address)) }] : [];
     });
     return this.ledger.registrations().filter(event => this.matches(scope, event)).map(event => ({ identity: (event.subject as { object: BookObjectId }).object, question: null, assignments: [] }));
   }

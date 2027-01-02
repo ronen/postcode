@@ -18,7 +18,6 @@ export const methods = {
   expansions: 'postcode/typescript-expansions@3',
   handles: 'postcode/module-handles@5',
   organization: 'postcode/organization@3',
-  contributions: 'postcode/contributions@31',
   maintenanceProjection: 'postcode/maintenance-projection@3',
   maintenanceInspection: 'postcode/maintenance-inspection@1',
   maintainedContributions: 'postcode/maintained-contributions@9',
@@ -26,8 +25,6 @@ export const methods = {
   moduleIdentificationPolicy: 'postcode/module-identification-policy@2',
   nativeFindingPolicy: 'postcode/native-finding-policy@4',
   moduleExportsPolicy: 'postcode/module-exports-policy@2',
-  contributionProjection: 'postcode/contribution-projection@16',
-  contributionInspection: 'postcode/contribution-inspection@10',
   contributionDialog: 'postcode/contribution-dialog@61',
 } as const;
 

@@ -292,9 +292,10 @@ permission inferred from producer-declared metadata or the hosted submission sch
 
 Forward and reverse mapping both require the expected Entity kind and implemented
 modality. A host-authorized but incompatible mapping therefore cannot become a
-module-operation subject. Maintained Sessions use
-`postcode/maintained-contributions@9` for acceptance. Low-level ledgers without
-maintenance contracts use `postcode/contributions@31`. The native tuple and
+module-operation subject. All Sessions use
+`postcode/maintained-contributions@9` for acceptance. A low-level ledger can
+exercise mechanical providers alone or capture a small catalog of inquiries.
+Each investigation must declare its maintenance requirements. The native tuple and
 common-ID formulas are unchanged.
 
 

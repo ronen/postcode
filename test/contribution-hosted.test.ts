@@ -1,3 +1,6 @@
+import { controlledHost } from './method-revisions.js';
+import { observe } from './contribution-helpers.js';
+import { publishAssessments } from './assessment-helpers.js';
 import assert from 'node:assert/strict';
 import { componentSelectorGuidance } from '../src/lib/contributions/catalog.js';
 import { reportAnswerGuidance } from '../src/lib/contributions/outcomes.js';
@@ -14,7 +17,7 @@ const session = 'session:33333333-3333-4333-8333-333333333333';
 const id = (kind: string, n: string) => `${session}:${kind}:${n.repeat(64)}`;
 const entity = id('entity', 'a'), investigram = id('investigram', 'b'), module = id('module', 'c'), claim = id('claim', 'd'), result = id('query-result', 'e');
 const literal = `The account mentions ${entity} in prose.`;
-const input = { maintained: true, domain: 'architecture', attempt: id('production', 'f') as RecordId, instructions: 'Explain the state-dependent behavior.',
+const input = { domain: 'architecture', attempt: id('production', 'f') as RecordId, instructions: 'Explain the state-dependent behavior.',
   request: { invocation: id('invocation', '1'), result, operation: 'state-behavior', fresh: false, parameters: {}, resultContract: 'postcode/state-diagram-answer@1',
     subjects: [{ role: null, subject: { kind: 'entity', entity }, moduleRecord: module }] },
   notices: [{ change: { investigram, declaration: 'use' }, operation: 'withdraw', displaces: [{ investigram, declaration: 'old' }], establishes: null, routes: [], omittedRoutes: 0 }],
@@ -359,9 +362,9 @@ test('interpreted module items require retained claims of the right family and S
   const { agentic, caveat, session: otherSession } = await import('./contribution-helpers.js');
   const { InvalidContribution } = await import('../src/lib/contributions/model.js');
   const { default: path } = await import('node:path');
-  const { store, analysis, evaluation, claims } = await discover(path.resolve('fixtures/exports/tsconfig.json'));
+  const { store, analysis, evaluation, claims } = await discover(path.resolve('fixtures/exports/tsconfig.json'), [], controlledHost);
   evaluateModules(store, analysis, ['exports']);
-  const ledger = sessionLedger(store, evaluation.session), foreign = sessionLedger(store, otherSession);
+  const ledger = sessionLedger(store, evaluation.session), foreign = controlledHost(store, otherSession);
   const subject = claims.find(claim => claim.information.handle === 'barrel')!.subject;
   const named = claims.find(claim => claim.information.name !== null)!;
   const name = named.information.name!;
@@ -388,17 +391,17 @@ test('interpreted module items require retained claims of the right family and S
       return decoded.contribution;
     };
     assert.ok(claim && context);
-    const production = ledger.begin({ producer: agentic() }), before = ledger.position;
+    const production = ledger.begin({ invocation: observe(ledger), producer: agentic() }), before = ledger.position;
     const names = ledger.lookupName(name);
     for (const invalid of ['made-up', context, handles.find(other => other.type !== type)!.claim]) {
       assert.throws(() => ledger.accept([{ production, contribution: proposal(invalid) }]), InvalidContribution);
       assert.equal(ledger.position, before);
       assert.deepEqual(ledger.lookupName(name), names);
     }
-    const other = foreign.begin({ producer: agentic() });
+    const other = foreign.begin({ invocation: observe(foreign), producer: agentic() });
     assert.throws(() => foreign.accept([{ production: other, contribution: proposal(claim) }]), InvalidContribution);
     foreign.abandon(other, 'Foreign claim rejected.');
-    ledger.accept([{ production, contribution: proposal(claim) }]);
+    publishAssessments(ledger, [{ production, contribution: proposal(claim) as { investigrams: unknown[] } }]);
     assert.equal(ledger.position, before + 1);
     if (identification) assert.equal(ledger.lookupName(name).matches.length, names.matches.length + 1);
   }
@@ -412,7 +415,7 @@ test('real retained export bodies supply usable handles and copy back without ch
   const { sessionLedger, moduleEntity } = await import('../src/lib/contributions/modules.js');
   const { agentic } = await import('./contribution-helpers.js');
   const { default: path } = await import('node:path');
-  const { store, analysis, evaluation, claims } = await discover(path.resolve('fixtures/exports/tsconfig.json'));
+  const { store, analysis, evaluation, claims } = await discover(path.resolve('fixtures/exports/tsconfig.json'), [], controlledHost);
   evaluateModules(store, analysis, ['exports']);
   const ledger = sessionLedger(store, evaluation.session), subject = claims.find(claim => claim.information.handle === 'barrel')!.subject;
   const selected = ledger.associations({ kind: 'entity', entity: moduleEntity(store, subject)!, attribute: 'exports' }, 'current')[0]!;
@@ -514,11 +517,14 @@ test('hosted catalogue discovery uses fresh private handles through retention, r
         return value;
       });
   };
+  const reasons = { grounds: 'Fixture evidence', scope: 'Queue', limitations: ['Controlled'] };
   let firstHandle = '';
   const first = await execution(false, (message, results) => {
     firstHandle = message.request.subjects[0].subject.entity;
     assert.deepEqual([results[0].value.entityKind, results[0].value.catalogue.total], ['queue', 0]);
-    return call('submit_contribution', { investigrams: [{ key: 'review', qualification: caveat,
+    return call('submit_contribution', { assessment: { previous: null, acknowledged: true,
+      values: [{ ...reasons, target: { informand: message.request.result, attribute: 'answers' }, confirm: [] },
+        { ...reasons, target: { local: 'policy' }, confirm: [] }] }, investigrams: [{ key: 'review', qualification: caveat,
       attributes: [{ key: 'policy', entity: firstHandle, type: 'concern', label: 'Admission', meaning: 'When work can start' }],
       items: [{ key: 'account', type: 'prose', body: { text: 'Admission requires a free slot.' } }],
       declarations: [{ key: 'use', operation: 'add', target: { kind: 'entity', entity: firstHandle, attribute: { local: 'policy' } },
@@ -527,36 +533,35 @@ test('hosted catalogue discovery uses fresh private handles through retention, r
         members: [{ kind: 'entry', entry: { investigram: { local: 'review' }, declaration: 'use' } }] }] }] });
   });
   const owner = first.production.investigrams[0]!, attribute = ledger.definedBy(owner)[0]!.key;
-  let turn = 0;
+  let turn = 0, reviewed: any;
   const next = await execution(true, (message, results) => {
     const informand = message.request.subjects[0].subject.entity;
     assert.notEqual(informand, firstHandle);
     if (++turn === 1) {
       const definition = results[0].value.catalogue.entries[0];
       assert.deepEqual([definition.informand, definition.meaning, definition.key], [informand, 'When work can start', attribute]);
-      assert.equal(results[1].value[0].declaration.members[0].entry.investigram, definition.origin.owner);
-      assert.deepEqual(results[1].purposes, ['historical-review']);
-      return call('request_information', { requests: [{ kind: 'definition', informand, attribute: definition.key },
-        { kind: 'inventory', scope: { kind: 'entity', entity: informand, attribute: definition.key }, inventory: 'current-only' }] });
+      reviewed = message.review.assessment;
+      return call('request_information', { requests: [{ kind: 'definition', informand, attribute: definition.key }] });
     }
     if (turn === 2) {
-      const entry = results[1].value.listed[0];
+      const entry = reviewed.values.find((value: any) => value.target.attribute === attribute).entries[0];
       assert.equal(entry.investigram, results[0].value.origin.owner);
       return call('request_information', { requests: [{ kind: 'review-entry', entry, content: true }, { kind: 'entry', entry, content: true },
         { kind: 'review-entry', entry: { ...entry, declaration: 'other' } }, { kind: 'entry', entry, purpose: 'historical-review' }] });
     }
-    assert.deepEqual(results.map(value => value.purposes ?? value.tool), [['historical-review'], ['support'], 'unavailable', 'unavailable']);
-    assert.deepEqual(results[0].value, results[1].value);
+    assert.deepEqual(results.map(value => value.purposes ?? value.tool), [['historical-review'], ['guidance'], 'unavailable', 'unavailable']);
+    assert.deepEqual(results[0].value.declaration, results[1].value.declaration);
+    assert.equal(results[1].value.assessment.id, reviewed.id);
     assert.deepEqual(results[1].value.declaration.target, { kind: 'entity', entity: informand, attribute });
     assert.equal(results[1].value.content[0].item.body.text, 'Admission requires a free slot.');
     assert.deepEqual(results[1].value.owner.causes, []);
-    return call('submit_contribution', { investigrams: [], report: { inability: 'No additional account.' } });
+    return call('submit_contribution', { investigrams: [], assessment: { previous: reviewed.id, acknowledged: true,
+      values: reviewed.values.map((value: any) => ({ target: value.target, confirm: value.entries, reaffirm: 'Unchanged' })) } });
   });
   assert.equal(turn, 3);
-  assert.deepEqual(next.production.deliveries.map(value => [value.kind, ...value.purposes]), [
-    ['attribute-catalogue', 'support'], ['scope', 'historical-review'], ['association', 'historical-review'],
-    ['definition', 'support'], ['scope', 'support'], ['association', 'historical-review'], ['item', 'historical-review'],
-    ['association', 'support'], ['item', 'support']]);
+  assert.deepEqual(next.production.deliveries.filter(value => value.kind === 'association' || value.kind === 'item').slice(-4)
+    .map(value => [value.kind, ...value.purposes]), [['association', 'historical-review'], ['item', 'historical-review'],
+    ['association', 'guidance'], ['item', 'guidance']]);
   const current = inspect();
   assert.deepEqual(empty.attributes, []);
   assert.notEqual(empty.id, current.id);
@@ -703,20 +708,19 @@ test('reverse discovery uses the same scoped Entity handle on both sides of a ma
   codec.close();
 });
 
-test('hosted tools advertise reverse discovery in both catalogues and reserve assessment tools for maintenance', () => {
-  for (const domain of ['architecture', 'book'] as const) for (const maintained of [true, false]) {
-    const { maintained: _, ...base } = input;
-    const tools = contributionProtocol.functions({ ...base, domain, ...(maintained ? { maintained: true as const } : {}) });
+test('hosted tools advertise reverse discovery and assessment tools in both Domains', () => {
+  for (const domain of ['architecture', 'book'] as const) {
+    const tools = contributionProtocol.functions({ ...input, domain });
     const information = tools.find(tool => tool.name === 'request_information')!;
     assert.match(information.description!, /"references"/);
-    if (domain === 'book' && maintained) {
+    if (domain === 'book') {
       assert.ok(information.description!.includes('{kind:"assessment",target:{informand:result,attribute:"answers"}}'));
       assert.doesNotMatch(information.description!, /Acquire findings separately via inventory/);
     }
     for (const kind of ['history', 'assessment', 'advise', 'continue-review', 'advisory-history', 'reports', 'execution-report']) {
-      assert.equal(information.description!.includes(JSON.stringify(kind)), maintained, kind);
+      assert.equal(information.description!.includes(JSON.stringify(kind)), true, kind);
     }
     const submission = tools.find(tool => tool.name === 'submit_contribution')!;
-    assert.equal(Object.hasOwn((submission.parameters as { properties: object }).properties, 'assessment'), maintained);
+    assert.equal(Object.hasOwn((submission.parameters as { properties: object }).properties, 'assessment'), true);
   }
 });

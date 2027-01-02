@@ -127,7 +127,7 @@ export function dependenciesFor(item: ContentItem, component?: string): readonly
 
 export interface ContentItem {
   readonly domain: InvestigationDomain;
-  readonly acceptanceContract: string | null;
+  readonly acceptanceContract: null;
   readonly key: string;
   readonly type: string;
   readonly body: unknown;
@@ -163,7 +163,7 @@ export interface AnswerInterpretation {
   readonly illustrations: readonly string[];
 }
 
-interface DeclarationBase { readonly domain: InvestigationDomain; readonly acceptanceContract: string | null; readonly key: string; readonly qualification: Qualification | null }
+interface DeclarationBase { readonly domain: InvestigationDomain; readonly acceptanceContract: null; readonly key: string; readonly qualification: Qualification | null }
 export interface Addition extends DeclarationBase {
   readonly interpretations?: readonly AnswerInterpretation[];
   readonly operation: 'add'; readonly target: AssociationTarget; readonly members: readonly Member[]; readonly grounds: Grounds | null;
@@ -420,7 +420,7 @@ export interface SubmittedGrounds { readonly text: string; readonly evidence?: r
 export type SubmittedTarget =
   | { readonly kind: 'entity'; readonly entity: EntityRef; readonly attribute: string | { readonly local: string } }
   | { readonly kind: 'book-object'; readonly object: BookObjectId | { readonly local: string }; readonly role: BookRole }
-  | { readonly kind: 'result'; readonly result: QueryResultId | { readonly local: string } };
+  | { readonly kind: 'result'; readonly result: QueryResultId };
 export interface SubmittedInterpretation {
   readonly key: string;
   readonly members: readonly SubmittedMember[];
@@ -429,7 +429,7 @@ export interface SubmittedInterpretation {
   readonly options?: readonly string[];
   readonly illustrations?: readonly string[];
 }
-export type SubmittedDeclaration = { readonly acceptanceContract?: string } & (
+export type SubmittedDeclaration =
   | { readonly key: string; readonly operation: 'add'; readonly target: SubmittedTarget; readonly members: readonly SubmittedMember[];
     readonly interpretations?: readonly SubmittedInterpretation[];
     readonly grounds?: SubmittedGrounds | null; readonly qualification?: SubmittedQualification | null }
@@ -437,7 +437,7 @@ export type SubmittedDeclaration = { readonly acceptanceContract?: string } & (
     readonly interpretations?: readonly SubmittedInterpretation[];
     readonly displaces: readonly SubmittedDeclarationRef[]; readonly grounds: SubmittedGrounds; readonly qualification?: SubmittedQualification | null }
   | { readonly key: string; readonly operation: 'withdraw'; readonly displaces: readonly SubmittedDeclarationRef[];
-    readonly grounds: SubmittedGrounds; readonly qualification?: SubmittedQualification | null });
+    readonly grounds: SubmittedGrounds; readonly qualification?: SubmittedQualification | null };
 export interface SubmittedEntity {
   readonly key: string;
   readonly entityKind: string;
@@ -459,15 +459,12 @@ export interface SubmittedInvestigram {
   readonly entities?: readonly SubmittedEntity[];
   readonly attributes?: readonly {
     readonly key: string; readonly entity: EntityRef; readonly type: 'concern' | 'collection';
-    readonly label: string; readonly meaning: string; readonly itemType?: string; readonly acceptanceContract?: string;
+    readonly label: string; readonly meaning: string; readonly itemType?: string;
   }[];
-  readonly bookObjects?: readonly (
-    | { readonly key: string; readonly kind: 'book-tag' }
-    | { readonly key: string; readonly kind: 'page-node' | 'account-node'; readonly result: QueryResultId | { readonly local: string } }
-  )[];
+  readonly bookObjects?: readonly { readonly key: string; readonly kind: 'book-tag' }[];
   readonly referents?: readonly SubmittedReferent[];
   readonly items?: readonly {
-    readonly key: string; readonly type: string; readonly body: unknown; readonly acceptanceContract?: string; readonly referents?: readonly SubmittedReferent[];
+    readonly key: string; readonly type: string; readonly body: unknown; readonly referents?: readonly SubmittedReferent[];
     readonly evidence?: readonly RecordId[]; readonly support?: readonly SubmittedItemRef[]; readonly qualification?: SubmittedQualification | null;
   }[];
   readonly declarations?: readonly SubmittedDeclaration[];
@@ -487,9 +484,6 @@ export interface SubmittedReport {
 export interface SubmittedContribution {
   readonly assessment?: import('./assessment.js').AssessmentProposal;
   readonly advice?: readonly import('./execution-journal.js').PublicationAdvice[];
-  readonly inquiries?: readonly { readonly key: string; readonly request: {
-    readonly operation: string; readonly subjects: readonly (SubjectRef | { readonly kind: 'book-object'; readonly object: { readonly local: string } })[]; readonly parameters?: Readonly<Record<string, unknown>>; readonly resultContract?: string | null;
-  } }[];
   readonly investigrams: readonly SubmittedInvestigram[];
   readonly report?: SubmittedReport | null;
 }

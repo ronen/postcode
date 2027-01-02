@@ -22,7 +22,6 @@ interface SubjectBasis {
 export function dependencyBases(store: ProgramRecordStore, evaluation: DependencyEvaluationRecord): readonly SubjectBasis[] {
   if (store.lookup(evaluation.id) !== evaluation || evaluation.kind !== 'dependency-evaluation') throw new Error('Expected retained dependency pass');
   const ledger = sessionLedger(store, evaluation.session);
-  if (!ledger.maintained) throw new Error('Dependency maintenance requires an isolated maintenance Session');
   if (!completedAvailable(evaluation)) return [];
 
   const relationships = new Map<RecordId, Finding[]>(), occurrences = new Map<RecordId, Finding[]>(), coverage = new Map<RecordId, Finding[]>();

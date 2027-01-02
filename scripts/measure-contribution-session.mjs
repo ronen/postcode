@@ -78,7 +78,22 @@ if (contributions) {
   const opened = await openTypeScriptProject({ configPath, excludedOutputDirectories: excluded });
   if (opened.status !== 'opened') throw new Error('Project did not open');
   const store = new MemoryProgramRecordStore(), session = opened.session;
-  const ledger = sessionLedger(store, session);
+  const { contributionOperations } = await load('contributions/operations.js');
+  const { binding } = await load('contributions/assessment.js');
+  const ledger = sessionLedger(store, session, { ...contributionOperations,
+    rediscover: { ...contributionOperations.examination, id: 'rediscover', subject: 'project' } });
+  function assess({ definitions, assessment }, additions, withdrawn) {
+    const explanation = { grounds: 'Scripted measurement', scope: 'Selected modules', limitations: ['Measurement only'] };
+    return { acknowledged: true, previous: assessment?.id ?? null, values: [
+      ...definitions.map(definition => {
+        const target = binding(definition);
+        const value = assessment?.values.find(value => value.target.informand === target.informand && value.target.attribute === target.attribute);
+        return { ...explanation, target, confirm: value?.entries.filter(entry =>
+          entry.investigram !== withdrawn?.investigram || entry.declaration !== withdrawn?.declaration) ?? [] };
+      }),
+      ...additions.map(local => ({ ...explanation, target: { local }, confirm: [] })),
+    ] };
+  }
   const size = () => {
     const investigrams = ledger.investigrams(), productions = ledger.productions();
     return { position: ledger.position, entities: ledger.entities().length, investigrams: investigrams.length, productions: productions.length,
@@ -106,13 +121,14 @@ if (contributions) {
     const { invocation } = ledger.invoke({ operation: operation.id, subjects: [{ role: null, subject: { kind: 'entity', entity } }], parameters: {}, context: [], resultContract: null });
     const volumes = [];
     const agent = { identity: { provider: 'measure', model: 'scripted', configuration: {}, origin: 'scripted' }, open: () => {
-      let step = 0;
+      let step = 0, review;
       return { close() {}, exchange: async input => {
+        review ??= input.review;
         volumes.push(JSON.stringify(input.responses).length + JSON.stringify(input.notices).length);
         if (step++ === 0) return { kind: 'tools', requests: [{ kind: 'exports', subject: module }, { kind: 'inventory', scope: { kind: 'entity', entity, role: 'any' }, inventory: 'current-only' },
           // Every dialog also reads the first dialog's account, as a later investigation building on earlier work would.
           ...(dialogs[0] ? [{ kind: 'entry', entry: dialogs[0].use, content: true }] : [])] };
-        return { kind: 'submit', contribution: { investigrams: [{ key: 'a', qualification: caveat, referents: [entity],
+        return { kind: 'submit', contribution: { assessment: assess(review, ['behavior']), investigrams: [{ key: 'a', qualification: caveat, referents: [entity],
           attributes: [{ key: 'behavior', entity, type: 'concern', label: 'Behavior', meaning: 'Measured behavior' }],
           items: [{ key: 'p', type: 'prose', body: { text: `Measurement account ${index}.` } },
             { key: 'm', type: 'state-model', body: { bearer: { entity }, states: [{ key: 'idle', label: 'Idle' }, { key: 'busy', label: 'Busy' }], initial: { kind: 'unknown' },
@@ -124,16 +140,19 @@ if (contributions) {
     const { value, milliseconds } = await timed(() => conductDialog({ ledger, store, evidence, operation, invocation: invocation.id, agent, check: async () => {} }));
     if (value.outcome.kind !== 'accepted') throw new Error(`Dialog ${index}: ${JSON.stringify(value.outcome)}`);
     const investigram = value.outcome.acceptance.productions[0].investigrams.a;
-    dialogs.push({ module, entity, investigram, use: { investigram, declaration: 'use' }, milliseconds, deliveries: value.production.deliveries.length, deliveryKinds: value.production.deliveries.map(item => item.kind),
+    dialogs.push({ invocation, module, entity, investigram, use: { investigram, declaration: 'use' }, milliseconds, deliveries: value.production.deliveries.length, deliveryKinds: value.production.deliveries.map(item => item.kind),
       exchangeCharacters: volumes });
   }
   const statusPass = () => timed(() => ledger.investigrams().reduce((sum, item) => sum + (ledger.status.investigram(item.id).producing.length ? 1 : 0), 0));
   const flagged = () => dialogs.filter(item => ledger.status.investigram(item.investigram).producing.length).length;
   const afterDialogs = { ledger: size(), status: await statusPass(), flaggedDialogs: flagged(), ...(await collect()) };
 
-  // A broad change: another discovery method identifies every module the dialogs concerned.
-  const finder = ledger.begin({ producer: { mechanism: 'mechanical', method: 'measure/rediscovery@2', agent: null } });
-  ledger.accept([{ production: finder, contribution: { investigrams: dialogs.map((item, index) => ({ key: `r${index}`, qualification: { status: 'mechanically-derived', guarantee: 'Measurement finding.' },
+  // A broad change introduces a second name for each module.
+  const rediscovery = ledger.invoke({ operation: 'rediscover', subjects: [{ role: null, subject: { kind: 'scope', scope: 'configured-project' } }],
+    parameters: {}, context: [], resultContract: null });
+  const finder = ledger.begin({ invocation: rediscovery.invocation.id, producer: { mechanism: 'agentic', method: 'measure/rediscovery@3', agent: null } });
+  ledger.accept([{ production: finder, contribution: { assessment: assess(ledger.review(finder), dialogs.map((_, index) => `name${index}`)),
+    investigrams: dialogs.map((item, index) => ({ key: `r${index}`, qualification: caveat,
     attributes: [{ key: `name${index}`, entity: item.entity, type: 'concern', label: 'name', meaning: 'Rediscovered name', itemType: 'identification' }],
     items: [{ key: 'id', type: 'identification', body: { name: `module ${index}`, nameOrigin: 'system-under-study', designation: 'Rediscovered module' } }],
     declarations: [{ key: 'use', operation: 'add', target: { kind: 'entity', entity: item.entity, attribute: { local: `name${index}` } }, members: [{ kind: 'item', item: { investigram: { local: `r${index}` }, item: 'id' } }] }] })) } }]);
@@ -141,8 +160,8 @@ if (contributions) {
     causesPerDialog: dialogs.map(item => ledger.status.investigram(item.investigram).producing.length) };
 
   // A narrow change: the first dialog's account is withdrawn. Every later dialog read it.
-  const withdrawer = ledger.begin({ producer: { mechanism: 'agentic', method: 'measure/withdraw@1', agent: null } });
-  ledger.accept([{ production: withdrawer, contribution: { investigrams: [{ key: 'w', declarations: [{ key: 'w', operation: 'withdraw', qualification: caveat, displaces: [dialogs[0].use], grounds: { text: 'Measurement withdrawal.' } }] }] } }]);
+  const withdrawer = ledger.begin({ invocation: dialogs[0].invocation.id, producer: { mechanism: 'agentic', method: 'measure/withdraw@1', agent: null } });
+  ledger.accept([{ production: withdrawer, contribution: { assessment: assess(ledger.review(withdrawer), [], dialogs[0].use), investigrams: [{ key: 'w', declarations: [{ key: 'w', operation: 'withdraw', qualification: caveat, displaces: [dialogs[0].use], grounds: { text: 'Measurement withdrawal.' } }] }] } }]);
   const afterNarrow = { status: await statusPass(), flaggedDialogs: flagged(),
     causesPerDialog: dialogs.map(item => ledger.status.investigram(item.investigram).producing.length) };
   report.dialogs = { count: dialogs.length,

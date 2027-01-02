@@ -1,4 +1,5 @@
 import { sessionLedger, moduleEntity } from '../src/lib/contributions/modules.js';
+import { contributionOperations } from '../src/lib/contributions/operations.js';
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import type { TestContext } from 'node:test';
@@ -253,6 +254,7 @@ test('a cancelled asynchronous evidence query retains known acquisition but neve
   const opened = await openTypeScriptProject({ configPath: fixture(t).configPath });
   assert.equal(opened.status, 'opened');
   const store = new MemoryProgramRecordStore();
+  sessionLedger(store, opened.session, contributionOperations);
   const basis = evaluateModules(store, opened.analysis);
   const controller = new AbortController();
   const work = new RequestWork(initiation(normalizeRequest({ kind: 'lens', lens: 'summarize', designation: { kind: 'reference', value: basis.modules[0]! } })), store);

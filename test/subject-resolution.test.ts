@@ -4,6 +4,7 @@ import { resolveOrganizationProjection } from '../src/lib/organization/content.j
 import { openApplication as openSession } from '../src/lib/application/index.js';
 import { requireAnswer, requireResolution } from './application-assertions.js';
 import { lenses } from '../src/lib/application/lenses.js';
+import { controlledHost } from './method-revisions.js';
 import assert from 'node:assert/strict';
 import path from 'node:path';
 import { mkdirSync, writeFileSync } from 'node:fs';
@@ -18,7 +19,6 @@ import { dependencyChildren, dependencyParents } from './projection-helpers.js';
 import { inspectOrganization } from './projection-helpers.js';
 import { inspect } from './projection-helpers.js';
 import { resolveSubjects } from '../src/lib/subject-resolution.js';
-import { sessionLedger } from '../src/lib/contributions/modules.js';
 import { agentic, session, submit } from './contribution-helpers.js';
 import { recordId } from '../src/lib/identity.js';
 import { moduleStandardExpansions } from '../src/lib/records.js';
@@ -50,7 +50,7 @@ test('missing and unknown subjects return self-contained reports without request
 });
 
 test('name resolution preserves both owners alongside declaration and item qualifications through withdrawal', () => {
-  const store = new MemoryProgramRecordStore(), ledger = sessionLedger(store, session);
+  const store = new MemoryProgramRecordStore(), ledger = controlledHost(store, session);
   const name = 'Recovery controller';
   const source = submit(ledger, agentic('source'), [{ key: 'source', qualification: { limitations: ['Source scope'] },
     entities: [{ key: 'queue', entityKind: 'queue' }],

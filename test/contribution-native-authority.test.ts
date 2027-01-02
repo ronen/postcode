@@ -10,7 +10,9 @@ import { nativeIdentity, programProviderIdentityAuthority } from '../src/lib/con
 import type { NativeIdentity, SubmittedInvestigram } from '../src/lib/contributions/model.js';
 import { MemoryProgramRecordStore } from '../src/lib/memory-store.js';
 import { recordModuleEvaluation } from '../src/lib/evaluation.js';
-import { agentic, caveat, derived, mechanical, session, snapshot, submit } from './contribution-helpers.js';
+import { publishAssessments } from './assessment-helpers.js';
+import { fixtureOperations } from './method-revisions.js';
+import { observe, fixtureInvestigations, agentic, caveat, derived, mechanical, session, snapshot, submit } from './contribution-helpers.js';
 import { discover } from './helpers.js';
 
 const namespace = { provider: 'controlled-provider', rule: 'controlled-rule', scope: 'controlled-scope' };
@@ -25,16 +27,16 @@ const catalog = () => new ContentCatalog([identificationContract, proseContract]
 
 test('native authority defaults to denial and is checked per production and namespace before atomic acceptance', () => {
   const credential = Object.freeze({ provider: namespace.provider });
-  const host = () => new ContributionLedger({ session, catalog: catalog(),
+  const host = () => new ContributionLedger({ session, investigations: fixtureInvestigations(), catalog: catalog(),
     authorizesNativeIdentity: (authority, { key: _key, ...requested }) => authority === credential && canonical(requested) === canonical(namespace) });
-  const ledger = host(), denied = new ContributionLedger({ session, catalog: catalog() });
+  const ledger = host(), denied = new ContributionLedger({ session, investigations: fixtureInvestigations(), catalog: catalog() });
   for (const [target, authority, native] of [
     [denied, credential, identity], [ledger, undefined, identity], [ledger, Object.freeze({ ...credential }), identity],
     ...['provider', 'rule', 'scope'].map(field => [ledger, credential, { ...identity, [field]: 'another' }] as const),
   ] as const) {
     for (const producer of [agentic(), mechanical('controlled-provider')]) {
-      const handle = target.begin({ producer, nativeIdentityAuthority: authority });
-      const valid = target.begin({ producer: agentic() });
+      const handle = target.begin({ producer, invocation: producer.mechanism === 'agentic' ? observe(target) : null, nativeIdentityAuthority: authority });
+      const valid = target.begin({ invocation: observe(target), producer: agentic() });
       const before = snapshot(target);
       assert.throws(() => target.accept([
         { production: valid, contribution: { investigrams: [{ key: 'valid', qualification: caveat, items: [{ key: 'p', type: 'prose', body: { text: 'This must not be partly retained.' } }] }] } },
@@ -48,7 +50,7 @@ test('native authority defaults to denial and is checked per production and name
   }
   // An authorized member of a pool does not lend its authority to the other member,
   // including when the latter repeats the exact tuple staged earlier in that pool.
-  const authorized = ledger.begin({ producer: agentic(), nativeIdentityAuthority: credential });
+  const authorized = ledger.begin({ invocation: observe(ledger), producer: agentic(), nativeIdentityAuthority: credential });
   const unauthorized = ledger.begin({ producer: mechanical() });
   const before = snapshot(ledger);
   assert.throws(() => ledger.accept([
@@ -57,14 +59,14 @@ test('native authority defaults to denial and is checked per production and name
   ]), /host-established authority/);
   assert.equal(snapshot(ledger), before);
   // The registered credential succeeds even for an agentic producer: the mechanism label grants no authority.
-  const accepted = ledger.accept([{ production: authorized, contribution: { investigrams: [introduction(identity)] } }]);
+  const accepted = publishAssessments(ledger, [{ production: authorized, contribution: { investigrams: [introduction(identity)] } }]);
   assert.equal(ledger.native(identity), accepted.productions[0]!.entities.thing);
   assert.deepEqual(structuredClone(ledger.productions()), ledger.productions(), 'Credentials never enter retained production records');
 });
 
 test('other producers reuse common Entities, add and challenge information without acquiring native authority', () => {
   const credential = Symbol('host provider');
-  const ledger = new ContributionLedger({ session, catalog: catalog(), authorizesNativeIdentity: authority => authority === credential });
+  const ledger = new ContributionLedger({ session, investigations: fixtureInvestigations(), catalog: catalog(), authorizesNativeIdentity: authority => authority === credential });
   const provider = submit(ledger, agentic(), [introduction(identity)], { nativeIdentityAuthority: credential });
   const entity = provider.entity('thing'), identification = provider.use('introduced', 'identify');
   const before = ledger.entity(entity);
@@ -79,7 +81,7 @@ test('other producers reuse common Entities, add and challenge information witho
   assert.equal(ledger.entity(entity), before);
   assert.equal(ledger.native(identity), entity);
   assert.deepEqual(ledger.referencing(entity), [extension.item('challenge', 'p')]);
-  assert.deepEqual(ledger.productions().flatMap(value => value.deliveries), [], 'References and authority checks do not invent exposure');
+  assert.deepEqual(ledger.productions().flatMap(value => value.deliveries.filter(d => !d.purposes.includes('historical-review'))), [], 'References and authority checks do not invent exposure');
 });
 
 test('untrusted producers cannot preempt a not-yet-contributed symbol; the real provider can introduce it afterwards', async () => {
@@ -89,7 +91,8 @@ test('untrusted producers cannot preempt a not-yet-contributed symbol; the real 
   const symbolClaim = nativeFindingRecords(store, discovery.expansions!.flatMap(value => value.claims)).find(value => value.kind === 'claim' && value.information.type === 'symbol');
   assert.ok(symbolClaim?.kind === 'claim');
   const symbol = store.get(symbolClaim.subject); assert.equal(symbol.kind, 'symbol'); if (symbol.kind !== 'symbol') return;
-  const ledger = sessionLedger(store, discovery.session), native = nativeIdentity(symbol);
+  const ledger = sessionLedger(store, discovery.session, fixtureOperations), native = nativeIdentity(symbol);
+  observe(ledger);
   assert.equal(nativeEntity(store, symbol.id), undefined);
   const before = snapshot(ledger);
   for (const producer of [agentic(), mechanical(symbol.method)]) {

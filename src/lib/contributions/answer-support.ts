@@ -12,7 +12,7 @@ import type { OriginatingQuestion } from './production.js';
 import type { AssociationStatus, Cause, Standing } from './status.js';
 
 export interface AnswerOwner {
-  readonly referents?: readonly import('./referents.js').Referent[];
+  readonly referents: readonly import('./referents.js').Referent[];
   readonly investigram: InvestigramId;
   readonly producer: Producer;
   readonly production: ProductionId;
@@ -61,7 +61,7 @@ export function answerSupport(store: ProgramRecordStore, ledger: ContributionLed
     if (assessed.has(id) || provenanceOnly && owners.has(id)) return;
     if (!provenanceOnly) assessed.add(id);
     const source = ledger.investigram(id), production = ledger.production(source.production);
-    const value: AnswerOwner = { investigram: id, ...(ledger.maintained ? { referents: source.referents } : {}), production: production.id, producer: production.producer, qualification: source.qualification,
+    const value: AnswerOwner = { investigram: id, referents: source.referents, production: production.id, producer: production.producer, qualification: source.qualification,
       origin: production.invocation ? originatingQuestion(ledger, production.invocation) : null, report: publicationReport(production, id),
       producing: provenanceOnly ? [] : ledger.status.investigram(id).producing };
     owners.set(id, value);
@@ -106,10 +106,8 @@ export function answerSupport(store: ProgramRecordStore, ledger: ContributionLed
     const key = addressKey(address);
     if (uses.has(key)) return;
     const { declaration } = ledger.association(address), { position: _position, ...status } = ledger.status.association(address);
-    if (ledger.maintained) {
-      const definition = ledger.entryAttribute(address);
-      establishments.set(addressKey({ informand: definition.informand, attribute: definition.key }), definition);
-    }
+    const definition = ledger.entryAttribute(address);
+    establishments.set(addressKey({ informand: definition.informand, attribute: definition.key }), definition);
     const attribution = ledger.attribution(address);
     uses.set(key, { address, declaration, status, ...(attribution ? { attribution } : {}),
       question: declaration.target.kind === 'result' ? originatingQuestion(ledger, ledger.result(declaration.target.result).origin) : null });

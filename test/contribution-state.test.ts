@@ -1,3 +1,4 @@
+import { fixtureInvestigations, submit } from './contribution-helpers.js';
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { ContentCatalog, identificationContract, proseContract } from '../src/lib/contributions/catalog.js';
@@ -13,7 +14,9 @@ import type { SessionId } from '../src/lib/records.js';
 const session = 'session:22222222-2222-4222-8222-222222222222' as SessionId;
 const caveat = { limitations: ['Interpretation from the supplied evidence.'] };
 const agent = { mechanism: 'agentic' as const, method: 'test/state-behavior@1', agent: null };
-const ledger = () => new ContributionLedger({ session, resultContract: id => [stateDiagramContract, stateBehaviorContract].find(contract => contract.id === id), catalog: new ContentCatalog([proseContract, identificationContract, stateModelContract, statelessnessContract]) });
+const ledger = () => new ContributionLedger({ session, investigations: { ...fixtureInvestigations(),
+  'state-behavior': { ...fixtureInvestigations()['state-behavior']!, subjects: ['entity'] },
+}, resultContract: id => [stateDiagramContract, stateBehaviorContract].find(contract => contract.id === id), catalog: new ContentCatalog([proseContract, identificationContract, stateModelContract, statelessnessContract]) });
 /** A circuit breaker account. The content is controlled test data, not a claim about any program. */
 const breaker = (bearer: unknown) => ({ bearer, applicability: 'Default configuration only.',
   states: [{ key: 'closed', label: 'Closed', description: 'Requests pass through.' }, { key: 'open', label: 'Open' }, { key: 'half', label: 'Half-open', entity: { local: 'half-open' } }],
@@ -28,8 +31,8 @@ const breaker = (bearer: unknown) => ({ bearer, applicability: 'Default configur
   ],
   coverage: { states: 'all', transitions: 'some' }, unsupported: ['Concurrent callers during the probe are not modelled.'] });
 function accept(body: unknown) {
-  const store = ledger(), handle = store.begin({ producer: agent });
-  const accepted = store.accept([{ production: handle, contribution: { investigrams: [{ key: 'a', qualification: caveat,
+  const store = ledger();
+  const accepted = submit(store, agent, [{ key: 'a', qualification: caveat,
     entities: [{ key: 'breaker', entityKind: 'module' }, { key: 'half-open', entityKind: 'state' }],
     items: [{ key: 'model', type: 'state-model', body },
       { key: 'b', type: 'identification', body: { name: 'Breaker', nameOrigin: 'assigned', designation: 'The circuit breaker' } },
@@ -37,8 +40,8 @@ function accept(body: unknown) {
     attributes: [{ key: 'name', entity: { local: 'breaker' }, type: 'concern', label: 'name', meaning: 'Identifying description', itemType: 'identification' },
       { key: 'name1', entity: { local: 'half-open' }, type: 'concern', label: 'name', meaning: 'Identifying description', itemType: 'identification' }],
     declarations: [{ key: 'ib', operation: 'add', target: { kind: 'entity', entity: { local: 'breaker' }, attribute: { local: 'name' } }, members: [{ kind: 'item', item: { investigram: { local: 'a' }, item: 'b' } }] },
-      { key: 'ih', operation: 'add', target: { kind: 'entity', entity: { local: 'half-open' }, attribute: { local: 'name1' } }, members: [{ kind: 'item', item: { investigram: { local: 'a' }, item: 'h' } }] }] }] } }]);
-  const production = accepted.productions[0]!;
+      { key: 'ih', operation: 'add', target: { kind: 'entity', entity: { local: 'half-open' }, attribute: { local: 'name1' } }, members: [{ kind: 'item', item: { investigram: { local: 'a' }, item: 'h' } }] }] }]);
+  const production = accepted.acceptance.productions[0]!;
   return { store, entities: production.entities, item: store.item({ investigram: production.investigrams.a!, item: 'model' }) };
 }
 
@@ -107,16 +110,15 @@ test('the diagram arranges exactly the supplied states and transitions and carri
 });
 
 test('an explicit state-diagram request is fulfilled only by state-model content, assessed for each alternative', () => {
-  const store = ledger(), seed = store.begin({ producer: agent });
-  const entity = store.accept([{ production: seed, contribution: { investigrams: [{ key: 's', qualification: caveat, entities: [{ key: 'm', entityKind: 'module' }],
+  const store = ledger();
+  const entity = submit(store, agent, [{ key: 's', qualification: caveat, entities: [{ key: 'm', entityKind: 'module' }],
     items: [{ key: 'id', type: 'identification', body: { name: 'Breaker', nameOrigin: 'assigned', designation: 'The breaker' } }],
     attributes: [{ key: 'name', entity: { local: 'm' }, type: 'concern', label: 'name', meaning: 'Identifying description', itemType: 'identification' }],
-    declarations: [{ key: 'i', operation: 'add', target: { kind: 'entity', entity: { local: 'm' }, attribute: { local: 'name' } }, members: [{ kind: 'item', item: { investigram: { local: 's' }, item: 'id' } }] }] }] } }]).productions[0]!.entities.m as EntityId;
+    declarations: [{ key: 'i', operation: 'add', target: { kind: 'entity', entity: { local: 'm' }, attribute: { local: 'name' } }, members: [{ kind: 'item', item: { investigram: { local: 's' }, item: 'id' } }] }] }]).acceptance.productions[0]!.entities.m as EntityId;
   const { result } = store.invoke({ operation: 'state-behavior', subjects: [{ role: null, subject: { kind: 'entity', entity } }], parameters: {}, context: [], resultContract: stateDiagramContract.id });
   const answer = (key: string, type: string, body: unknown, target: QueryResultId = result.id) => {
-    const handle = store.begin({ producer: agent });
-    return { investigram: store.accept([{ production: handle, contribution: { investigrams: [{ key, qualification: caveat, items: [{ key: 'c', type, body }],
-      declarations: [{ key: 'answer', operation: 'add', target: { kind: 'result', result: target }, members: [{ kind: 'item', item: { investigram: { local: key }, item: 'c' } }] }] }] } }]).productions[0]!.investigrams[key]!, declaration: 'answer' };
+    return { investigram: submit(store, agent, [{ key, qualification: caveat, items: [{ key: 'c', type, body }],
+      declarations: [{ key: 'answer', operation: 'add', target: { kind: 'result', result: target }, members: [{ kind: 'item', item: { investigram: { local: key }, item: 'c' } }] }] }], { invocation: store.result(target).origin }).investigram(key), declaration: 'answer' };
   };
   assert.equal(assessFulfillment(store, stateDiagramContract, result.id).status, 'no-designated-answer');
   // Prose placed under a key does not fulfil the diagram requirement.
@@ -131,18 +133,18 @@ test('an explicit state-diagram request is fulfilled only by state-model content
   answer('plain', 'statelessness', negative, conditional.id);
   assert.equal(assessFulfillment(store, stateBehaviorContract, conditional.id).status, 'fulfilled');
   assert.equal(assessFulfillment(store, stateDiagramContract, conditional.id).status, 'unfulfilled');
-  const structured = answer('model', 'state-model', model);
   assert.throws(() => answer('empty', 'state-model', { ...model, states: [], transitions: [], initial: { kind: 'unknown' } }), /no states/);
+  const structured = answer('model', 'state-model', model);
   assert.deepEqual(store.designations(result.id).map(entry => entry.address), [structured]);
   assert.equal(assessFulfillment(store, stateDiagramContract, result.id).status, 'fulfilled');
 
   const mixed = store.invoke({ ...store.invocation(result.origin).request, resultContract: null }).result;
-  store.accept([{ production: store.begin({ producer: agent }), contribution: { investigrams: [{
+  submit(store, agent, [{
     key: 'mixed', qualification: caveat,
     items: [{ key: 'model', type: 'state-model', body: model }, { key: 'plain', type: 'statelessness', body: negative }],
     declarations: [{ key: 'answer', operation: 'add', target: { kind: 'result', result: mixed.id },
       members: ['model', 'plain'].map(item => ({ kind: 'item' as const, item: { investigram: { local: 'mixed' }, item } })) }],
-  }] } }]);
+  }], { invocation: mixed.origin });
   assert.equal(assessFulfillment(store, stateDiagramContract, mixed.id).status, 'fulfilled');
   assert.equal(assessFulfillment(store, stateBehaviorContract, mixed.id).status, 'unfulfilled');
 });

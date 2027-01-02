@@ -30,7 +30,7 @@ async function runDialog(f: Awaited<ReturnType<typeof fixture>>, subject: Record
   return conductDialog({ ledger, store: f.store, invocation: invocation.invocation.id, operation: { id: 'functionality', method: 'test/evidence-dialog@1', objective: 'Inspect the supplied evidence.' }, repairs: 0, ...options });
 }
 
-async function fixture(t: TestContext, unrelated: number, hugeDocumentation = false, wideSupport = false, ancestorDocumentation = 0, excludeOutput = false, operations?: ContributionOperationCatalog) {
+async function fixture(t: TestContext, unrelated: number, hugeDocumentation = false, wideSupport = false, ancestorDocumentation = 0, excludeOutput = false, operations: ContributionOperationCatalog = contributionOperations) {
   const root = temporaryDirectory(t, 'postcode-evidence-');
   execFileSync('git', ['init', '--quiet', root]);
   mkdirSync(path.join(root, 'feature'));
@@ -48,7 +48,7 @@ async function fixture(t: TestContext, unrelated: number, hugeDocumentation = fa
   const opened = await openTypeScriptProject({ configPath: path.join(root, 'tsconfig.json'), ...(excludeOutput ? { excludedOutputDirectories: [path.join(root, 'output')] } : {}) });
   if (opened.status !== 'opened') throw new Error('Expected fixture');
   const store = new MemoryProgramRecordStore();
-  if (operations) sessionLedger(store, opened.session, operations);
+  sessionLedger(store, opened.session, operations);
   const evaluation = evaluateModules(store, opened.analysis);
   const module = (handle: string) => evaluation.modules.find(id => {
     const item = store.get(id);

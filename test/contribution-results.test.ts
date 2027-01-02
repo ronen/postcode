@@ -1,6 +1,8 @@
+import { produceAssessment as produce, observe, fixtureInvestigations } from './contribution-helpers.js';
+import { withdrawFinding } from './method-revisions.js';
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { assessFulfillment, attemptAnswers, designatedItems, produce } from '../src/lib/contributions/outcomes.js';
+import { assessFulfillment, attemptAnswers, designatedItems } from '../src/lib/contributions/outcomes.js';
 import { InvalidContribution } from '../src/lib/contributions/model.js';
 import type { ProductionHandle } from '../src/lib/contributions/production.js';
 import type { ResultContract } from '../src/lib/contributions/outcomes.js';
@@ -47,13 +49,15 @@ test('an investigation of selected content keeps its exact historical subject af
   const { invocation, result } = summaryInvocation(ledger, module);
   const summary = explainAdmission(ledger, module, result.id, invocation.id), d1 = summary.use('summary', 'answer');
   const examine = ledger.invoke({ operation: 'examine', subjects: [{ role: null, subject: { kind: 'designation', association: d1 } }], parameters: {}, context: [], resultContract: null });
-  // The investigating producer receives D1 and redesignates the earlier result; its own request still concerns exactly D1.
-  const revision = submit(ledger, agentic('reviser'), handle => {
-    handle.association(d1);
-    return [{ key: 'rev', qualification: caveat, items: [{ key: 'p', type: 'prose', body: { text: 'Admission can wait.' } }],
-      declarations: [{ ...answer(result.id, 'rev', 'p'), operation: 'supersede', displaces: [d1], grounds: { text: 'Fuller answer to the summary question.' } },
-        { ...answer(examine.result.id, 'rev', 'p'), key: 'examined' }] }];
+  submit(ledger, agentic('examiner'), handle => {
+    handle.association(d1, { content: true });
+    return [{ key: 'examined', qualification: caveat, items: [{ key: 'p', type: 'prose', body: { text: 'Check queueing.' } }],
+      declarations: [answer(examine.result.id, 'examined', 'p')] }];
   }, { invocation: examine.invocation.id });
+  const revision = submit(ledger, agentic('reviser'), [{ key: 'rev', qualification: caveat,
+    items: [{ key: 'p', type: 'prose', body: { text: 'Admission can wait.' } }],
+    declarations: [{ ...answer(result.id, 'rev', 'p'), operation: 'supersede', displaces: [d1], grounds: { text: 'Fuller answer.' } }] }],
+    { invocation: invocation.id });
   const d2 = revision.use('rev', 'answer');
   assert.deepEqual(ledger.invocation(examine.invocation.id).request.subjects[0]!.subject, { kind: 'designation', association: d1 });
   assert.deepEqual(ledger.investigationsOf({ kind: 'designation', association: d1 }).map(item => item.id), [examine.invocation.id]);
@@ -63,13 +67,10 @@ test('an investigation of selected content keeps its exact historical subject af
   // Exact original access is preserved, with its displacement available separately.
   assert.deepEqual(designatedItems(ledger, d1), [summary.item('summary', 'admission')]);
   assert.deepEqual(ledger.standing(d1), { state: 'displaced', displacedBy: [d2] });
-  // From the already displaced D1, a producer deliberately creates a competing alternative by superseding it again.
-  const d3 = submit(ledger, agentic('alternative'), [{ key: 'alt', qualification: caveat, items: [{ key: 'p', type: 'prose', body: { text: 'Admission is immediate only when closed.' } }],
-    declarations: [{ ...answer(result.id, 'alt', 'p'), operation: 'supersede', displaces: [d1], grounds: { text: 'A qualified alternative to the successor, not a replacement of it.' } }] }]).use('alt', 'answer');
-  assert.deepEqual(current(ledger, result.id), [d2, d3]);
-  assert.deepEqual(current(ledger, result.id), current(ledger, result.id));
-  assert.deepEqual(ledger.designations(result.id, 'all').map(entry => entry.address), [d1, d2, d3]);
-  assert.deepEqual(ledger.standing(d1).displacedBy, [d2, d3]);
+  assert.throws(() => submit(ledger, agentic(), [{ key: 'alt', qualification: caveat, items: [{ key: 'p', type: 'prose', body: { text: 'Only when closed.' } }],
+    declarations: [{ ...answer(result.id, 'alt', 'p'), operation: 'supersede', displaces: [d1], grounds: { text: 'Stale base' } }] }],
+    { invocation: invocation.id }), /successor chain/);
+  assert.deepEqual(current(ledger, result.id), [d2]);
 });
 
 test('designated membership is exact, finite and may span investigrams', () => {
@@ -77,15 +78,18 @@ test('designated membership is exact, finite and may span investigrams', () => {
   const { invocation, result } = summaryInvocation(ledger, module);
   const summary = explainAdmission(ledger, module, result.id, invocation.id);
   const own = (declaration: string) => ({ kind: 'association' as const, association: { investigram: { local: 'x' }, declaration } });
-  const target = { kind: 'result' as const, result: result.id };
+  const target = { kind: 'result' as const, result: ledger.invocation(observe(ledger)).result };
   rejects(ledger, agentic(), [{ key: 'x', qualification: caveat, declarations: [
     { key: 'a', operation: 'add', target, members: [own('b')] }, { key: 'b', operation: 'add', target, members: [own('a')] }] }], /circular membership/);
   rejects(ledger, agentic(), [{ key: 'x', qualification: caveat, declarations: [{ key: 'a', operation: 'add', target, members: [own('missing')] }] }], /reference to an entry/);
   const before = snapshot(ledger);
-  const nested = submit(ledger, agentic('nested'), [{ key: 'x', qualification: caveat, items: [{ key: 'p', type: 'prose', body: { text: 'Extra.' } }], attributes: [{ key: 'extra', entity: module, type: 'concern', label: 'extra', meaning: 'Extra' }],
+  const nested = submit(ledger, agentic('nested'), handle => {
+    handle.association(summary.use('summary', 'answer'), { content: true });
+    handle.association(summary.use('summary', 'admission'), { content: true });
+    return [{ key: 'x', qualification: caveat, items: [{ key: 'p', type: 'prose', body: { text: 'Extra.' } }], attributes: [{ key: 'extra', entity: module, type: 'concern', label: 'extra', meaning: 'Extra' }],
   declarations: [
     { key: 'outer', operation: 'add', target, members: [own('inner'), { kind: 'association', association: summary.use('summary', 'answer') }] },
-    { key: 'inner', operation: 'add', target: { kind: 'entity', entity: module, attribute: { local: 'extra' } }, members: [{ kind: 'item', item: { investigram: { local: 'x' }, item: 'p' } }] }] }]);
+    { key: 'inner', operation: 'add', target: { kind: 'entity', entity: module, attribute: { local: 'extra' } }, members: [{ kind: 'item', item: { investigram: { local: 'x' }, item: 'p' } }] }] }]; });
   assert.notEqual(snapshot(ledger), before);
   assert.deepEqual(ledger.memberAssociations(nested.use('x', 'outer')), [nested.use('x', 'inner'), summary.use('summary', 'answer'), summary.use('summary', 'admission')]);
   assert.deepEqual(designatedItems(ledger, nested.use('x', 'outer')), [nested.item('x', 'p'), summary.item('summary', 'admission')]);
@@ -93,14 +97,14 @@ test('designated membership is exact, finite and may span investigrams', () => {
 
 test('withdrawing the last standing designation leaves no current answer, with grounds and history, and restores nothing', () => {
   const ledger = createLedger(), module = discoverModule(ledger).entity('module');
-  const { invocation, result } = summaryInvocation(ledger, module, tableContract.id);
+  const { invocation, result } = summaryInvocation(ledger, module);
   assert.equal(assessFulfillment(ledger, tableContract, result.id).status, 'no-designated-answer');
   const first = submit(ledger, agentic(), table(result.id, 't', ['Closed', 'Open']), { invocation: invocation.id }), d1 = first.use('t', 'answer');
   assert.equal(assessFulfillment(ledger, tableContract, result.id).status, 'fulfilled');
   const withdrawal = submit(ledger, agentic('w'), [{ key: 'w', declarations: [{ key: 'w', operation: 'withdraw', qualification: caveat, displaces: [d1],
-    grounds: { text: 'The table misattributed the Open state.' } }] }]).use('w', 'w');
+    grounds: { text: 'The table misattributed the Open state.' } }] }], { invocation: invocation.id }).use('w', 'w');
   // Ordinary retrieval: an explicit no-current-answer condition, the withdrawal grounds and exact historical access.
-  const repeated = summaryInvocation(ledger, module, tableContract.id);
+  const repeated = summaryInvocation(ledger, module);
   assert.equal(repeated.reused, true);
   assert.deepEqual(current(ledger, result.id), []);
   const fulfillment = assessFulfillment(ledger, tableContract, result.id);
@@ -111,21 +115,21 @@ test('withdrawing the last standing designation leaves no current answer, with g
   assert.equal(assessFulfillment(ledger, tableContract, result.id, [d1]).status, 'fulfilled');
   assert.equal(ledger.production(first.handle.id).outcome.kind, 'accepted');
   // An explicit fresh investigation can add a new standing designation while the withdrawn history is preserved.
-  const fresh = summaryInvocation(ledger, module, tableContract.id, true);
+  const fresh = summaryInvocation(ledger, module, null, true);
   const d2 = submit(ledger, agentic('fresh-model'), table(result.id, 'again', ['Closed', 'Open', 'Half-open']), { invocation: fresh.invocation.id }).use('again', 'answer');
   assert.deepEqual(current(ledger, result.id), [d2]);
   assert.equal(ledger.standing(d1).state, 'displaced');
   assert.equal(assessFulfillment(ledger, tableContract, result.id).status, 'fulfilled');
 });
 
-test('a fresh investigation preserves earlier attempts; supersession excludes the displaced answer and addition keeps both', () => {
+test('a fresh investigation preserves earlier attempts; supersession excludes the displaced answer and addition alone is refused', () => {
   const ledger = createLedger(), module = discoverModule(ledger).entity('module');
   const { invocation, result } = summaryInvocation(ledger, module, tableContract.id);
   const d1 = submit(ledger, agentic('model-a'), table(result.id, 'first', ['Closed']), { invocation: invocation.id }).use('first', 'answer');
   // No organizing change: the attempt actually ran, returns the exact existing answer and adds no duplicate declaration.
   const unchanged = summaryInvocation(ledger, module, tableContract.id, true);
   const count = ledger.investigrams().length;
-  const noChange = submit(ledger, agentic('model-b'), handle => { handle.designations(result.id, { content: true }); return []; },
+  const noChange = submit(ledger, agentic('model-b'), [],
     { invocation: unchanged.invocation.id, report: { answer: [d1] } });
   const attempt = ledger.production(noChange.handle.id);
   assert.deepEqual([attempt.outcome.kind, attempt.investigrams, attempt.report?.answer, attempt.producer.agent?.model, attempt.invocation],
@@ -134,24 +138,23 @@ test('a fresh investigation preserves earlier attempts; supersession excludes th
   assert.equal(ledger.investigrams().length, count);
   assert.deepEqual(current(ledger, result.id), [d1]);
   assert.equal(assessFulfillment(ledger, tableContract, result.id, attempt.report!.answer).status, 'fulfilled');
-  // Addition: both standing alternatives are returned distinctly; recency confers no priority.
   const added = summaryInvocation(ledger, module, tableContract.id, true);
-  const d2 = submit(ledger, agentic('model-c'), table(result.id, 'second', ['Closed', 'Open']), { invocation: added.invocation.id }).use('second', 'answer');
-  assert.deepEqual(current(ledger, result.id), [d1, d2]);
+  assert.throws(() => submit(ledger, agentic('model-c'), table(result.id, 'second', ['Closed', 'Open']), { invocation: added.invocation.id }), /supersede/);
+  assert.deepEqual(current(ledger, result.id), [d1]);
   // Explicit supersession: exactly the named designation leaves current selection; exact history remains.
   const replaced = summaryInvocation(ledger, module, tableContract.id, true);
   const d3 = submit(ledger, agentic('model-d'), [{ key: 'third', qualification: caveat, items: [{ key: 'table', type: 'test-table', body: { rows: ['Closed', 'Half-open'] } }],
     declarations: [{ ...answer(result.id, 'third', 'table'), operation: 'supersede', displaces: [d1], grounds: { text: 'The first table omitted Half-open.' } }] }],
   { invocation: replaced.invocation.id }).use('third', 'answer');
-  assert.deepEqual(current(ledger, result.id), [d2, d3]);
-  assert.deepEqual(ledger.designations(result.id, 'all').map(entry => entry.address), [d1, d2, d3]);
+  assert.deepEqual(current(ledger, result.id), [d3]);
+  assert.deepEqual(ledger.designations(result.id, 'all').map(entry => entry.address), [d1, d3]);
   // A failed fresh attempt preserves earlier information and its own provenance.
   const failed = ledger.begin({ producer: agentic('model-e'), invocation: summaryInvocation(ledger, module, tableContract.id, true).invocation.id });
-  failed.designations(result.id);
+  ledger.review(failed);
   const abandoned = ledger.abandon(failed, 'limit-stop', { kind: 'limit-stop', reason: 'Call guard reached.' });
   assert.deepEqual([abandoned.outcome, abandoned.investigrams, abandoned.producer.agent?.model], [{ kind: 'no-contribution', reason: 'limit-stop', failure: { kind: 'limit-stop', reason: 'Call guard reached.' } }, [], 'model-e']);
-  assert.deepEqual(current(ledger, result.id), [d2, d3]);
-  assert.equal(ledger.productions().filter(item => item.invocation !== null).length, 5);
+  assert.deepEqual(current(ledger, result.id), [d3]);
+  assert.equal(ledger.productions().filter(item => item.invocation !== null).length, 4);
 });
 
 test('production outcomes separate invalid submissions, content-only retention and fulfilling designations', async () => {
@@ -170,9 +173,8 @@ test('production outcomes separate invalid submissions, content-only retention a
   // Bounded repair within the same execution receives the problem and can succeed.
   const repaired = await produce(ledger, { ...request, repairs: 1 }, (_production, repair) =>
     repair ? { investigrams: [{ ...malformed.investigrams[0]!, qualification: caveat }] } : malformed);
-  assert.deepEqual([repaired.kind, repaired.kind === 'accepted' && repaired.repairs], ['accepted', 1]);
-  // Valid useful partial content, with no association or designation: retained, addressable, and reported as unfulfilled.
-  assert.equal(repaired.kind === 'accepted' && repaired.fulfillment?.status, 'no-answer-supplied');
+  assert.equal(repaired.kind, 'contract-shortfall');
+  assert.equal(repaired.production.partial?.retained.length, 1);
   assert.equal(assessFulfillment(ledger, tableContract, result.id).status, 'no-designated-answer');
   assert.equal(ledger.investigrams().length, 2);
   // Prose designated as the answer does not silently fulfill the required specialized form; the entire declaration set is withheld.
@@ -233,7 +235,7 @@ test('an attempt is fulfilled only by answers it supplied or explicitly returned
   // The earlier answer still stands and the request as a whole is still answered; that is a separate assessment.
   assert.deepEqual([current(ledger, result.id), assessFulfillment(ledger, tableContract, result.id).status], [[d1], 'fulfilled']);
   // Explicit reuse: the attempt returns the exact existing answer and is fulfilled by it without a new declaration.
-  const reuse = await produce(ledger, fresh(), production => { production.designations(result.id, { content: true }); return { investigrams: [], report: { answer: [d1] } }; });
+  const reuse = await produce(ledger, fresh(), production => { ledger.review(production); return { investigrams: [], report: { answer: [d1] } }; });
   assert.deepEqual(reuse.kind === 'accepted' && [reuse.fulfillment?.status, reuse.fulfillment?.alternatives.map(item => item.designation), reuse.production.investigrams], ['fulfilled', [d1], []]);
   const retired = await produce(ledger, fresh(), () => ({ investigrams: [], report: { answer: [d1], statement: 'No change.' } }));
   assert.deepEqual(retired.kind === 'invalid-submission' && retired.problems, ['Unexpected producer report field: statement.']);
@@ -271,7 +273,7 @@ test('a producer defect propagates and its production accepts nothing afterwards
 
 test('every terminal exit of the producer boundary ends its production; only a continuing repair keeps it open', async () => {
   const defect = new TypeError('content contract defect');
-  const ledger = new ContributionLedger({ session: createLedger().session, catalog: new ContentCatalog([proseContract, identificationContract,
+  const ledger = new ContributionLedger({ investigations: fixtureInvestigations(), session: createLedger().session, catalog: new ContentCatalog([proseContract, identificationContract,
     { type: 'broken', method: 'test/broken@1', meaning: 'A contract with a programming defect.', accept() { throw defect; } }]) });
   const valid = { investigrams: [{ key: 'ok', qualification: caveat, items: [{ key: 'p', type: 'prose', body: { text: 'x' } }] }] };
   const broken = { investigrams: [{ key: 'bad', qualification: caveat, items: [{ key: 'b', type: 'broken', body: {} }] }] };
@@ -279,19 +281,19 @@ test('every terminal exit of the producer boundary ends its production; only a c
   // An unexpected failure during acceptance validation: the original error, nothing retained, and no late submission.
   for (const repairs of [0, 2]) {
     const captured: ProductionHandle[] = [];
-    await assert.rejects(produce(ledger, { producer: agentic(), repairs }, production => { captured.push(production); return broken; }), (error: unknown) => error === defect);
-    assert.deepEqual([captured.length, captured[0]!.closed, ledger.position, ledger.productions().length], [1, true, 0, 0]);
+    await assert.rejects(produce(ledger, { producer: agentic(), invocation: observe(ledger), repairs }, production => { captured.push(production); return broken; }), (error: unknown) => error === defect);
+    assert.deepEqual([captured.length, captured[0]!.closed, ledger.position, ledger.productions().length], [1, true, 1, 0]);
     assert.throws(() => ledger.accept([{ production: captured[0]!, contribution: valid }]), /not open/);
   }
   // A repairable structural rejection keeps the production open for exactly the permitted repair, then ends it.
   const states: boolean[] = [], handles: ProductionHandle[] = [];
-  const exhausted = await produce(ledger, { producer: agentic(), repairs: 1 }, production => { handles.push(production); states.push(production.closed); return unqualified; });
-  assert.deepEqual([exhausted.kind, states, handles[0] === handles[1], handles[0]!.closed, ledger.position], ['invalid-submission', [false, false], true, true, 0]);
+  const exhausted = await produce(ledger, { producer: agentic(), invocation: observe(ledger), repairs: 1 }, production => { handles.push(production); states.push(production.closed); return unqualified; });
+  assert.deepEqual([exhausted.kind, states, handles[0] === handles[1], handles[0]!.closed, ledger.position], ['invalid-submission', [false, false], true, true, 1]);
   assert.throws(() => ledger.accept([{ production: handles[0]!, contribution: valid }]), /not open/);
   // A defect during a repair attempt also ends it.
   const repairing: ProductionHandle[] = [];
-  await assert.rejects(produce(ledger, { producer: agentic(), repairs: 1 }, (production, repair) => { repairing.push(production); return repair ? broken : unqualified; }), (error: unknown) => error === defect);
-  assert.deepEqual([repairing.length, repairing[0]!.closed, ledger.position], [2, true, 0]);
+  await assert.rejects(produce(ledger, { producer: agentic(), invocation: observe(ledger), repairs: 1 }, (production, repair) => { repairing.push(production); return repair ? broken : unqualified; }), (error: unknown) => error === defect);
+  assert.deepEqual([repairing.length, repairing[0]!.closed, ledger.position], [2, true, 1]);
   // An asynchronous producer failure and a withheld submission end it too.
   const rejected: ProductionHandle[] = [], silent: ProductionHandle[] = [];
   await assert.rejects(produce(ledger, { producer: agentic() }, async production => { rejected.push(production); await Promise.resolve(); throw defect; }), (error: unknown) => error === defect);
@@ -307,14 +309,13 @@ test('explicitly returning an existing designation preserves its exact reconside
     return table(result.id, 'first', ['Closed']);
   }, { invocation: invocation.id });
   const designation = first.use('first', 'answer');
-  const change = submit(ledger, agentic('withdraw'), [{ key: 'withdraw', qualification: caveat, declarations: [{ key: 'change', operation: 'withdraw',
-    displaces: [discovery.use('discovery', 'identify')], grounds: { text: 'The earlier identification needs correction.' } }] }]).use('withdraw', 'change');
+  const change = withdrawFinding(ledger, discovery.use('discovery', 'identify'));
   const before = structuredClone(ledger.status.association(designation).producing);
   assert.deepEqual(before.map(cause => cause.change), [change]);
   const count = ledger.investigrams().length;
   const fresh = summaryInvocation(ledger, module, tableContract.id, true);
   const returned = await produce(ledger, { producer: agentic('return'), invocation: fresh.invocation.id, contract: tableContract }, handle => {
-    handle.designations(result.id, { content: true });
+    ledger.review(handle);
     return { investigrams: [], report: { answer: [designation] } };
   });
   assert.equal(returned.kind, 'accepted');
@@ -332,11 +333,11 @@ test('explicitly returning an existing designation preserves its exact reconside
 
 test('returning a withdrawn answer fulfills the attempt with explicit captured standing, without re-adoption', async () => {
   const ledger = createLedger(), module = discoverModule(ledger).entity('module');
-  const { invocation, result } = summaryInvocation(ledger, module, tableContract.id);
+  const { invocation, result } = summaryInvocation(ledger, module);
   const original = submit(ledger, agentic(), table(result.id, 'first', ['Closed']), { invocation: invocation.id });
   const designation = original.use('first', 'answer');
   const withdrawn = submit(ledger, agentic('withdraw'), [{ key: 'withdraw', qualification: caveat,
-    declarations: [{ key: 'change', operation: 'withdraw', displaces: [designation], grounds: { text: 'Withdraw the earlier answer.' } }] }]).use('withdraw', 'change');
+    declarations: [{ key: 'change', operation: 'withdraw', displaces: [designation], grounds: { text: 'Withdraw the earlier answer.' } }] }], { invocation: invocation.id }).use('withdraw', 'change');
   const before = JSON.stringify(ledger.investigrams());
   const returned = await produce(ledger, { producer: agentic(), invocation: invocation.id, contract: tableContract },
     () => ({ investigrams: [], report: { answer: [designation] } }));
@@ -350,7 +351,7 @@ test('returning a withdrawn answer fulfills the attempt with explicit captured s
   assert.equal(JSON.stringify(ledger.investigrams()), before, 'returning a designation adds no organizing declaration');
   const captured = structuredClone(returned.fulfillment);
   const replacement = submit(ledger, agentic('readopt'), [{ key: 'readopt', qualification: caveat,
-    declarations: [{ ...answer(result.id, 'readopt', 'unused'), members: [{ kind: 'item', item: original.item('first', 'table') }] }] }]).use('readopt', 'answer');
+    declarations: [{ ...answer(result.id, 'readopt', 'unused'), members: [{ kind: 'item', item: original.item('first', 'table') }] }] }], { invocation: invocation.id }).use('readopt', 'answer');
   assert.deepEqual(current(ledger, result.id), [replacement]);
   assert.equal(assessFulfillment(ledger, tableContract, result.id).status, 'fulfilled');
   assert.deepEqual(returned.fulfillment, captured);

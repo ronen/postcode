@@ -21,3 +21,13 @@ export function assess(handle: ProductionHandle, owners: readonly SubmittedInves
     ...owners.flatMap(owner => owner.attributes?.map(value => ({ target: { local: value.key }, ...explanation, confirm: [] })) ?? []),
   ] };
 }
+
+/** Complete a scripted review for each independent participant in a controlled publication. */
+export function publishAssessments(ledger: ProductionHandle['ledger'], work: readonly {
+  production: ProductionHandle; contribution: { investigrams: readonly unknown[]; assessment?: unknown };
+}[]) {
+  return ledger.accept(work.map(({ production, contribution }) => ({
+    production, contribution: { ...contribution, assessment: contribution.assessment ??
+      assess(production, contribution.investigrams as readonly SubmittedInvestigram[], 'Controlled publication') },
+  })));
+}

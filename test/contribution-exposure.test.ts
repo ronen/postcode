@@ -4,7 +4,9 @@ import type { ContributionLedger } from '../src/lib/contributions/ledger.js';
 import { InvalidAcquisition } from '../src/lib/contributions/model.js';
 import type { AssociationAddress, EntityId, InvestigramId, QueryResultId, SelectionScope } from '../src/lib/contributions/model.js';
 import type { ProductionHandle } from '../src/lib/contributions/production.js';
-import { agentic, caveat, createLedger, discoverModule, evidenceRecord, explainAdmission, mechanical, derived, submit, submitted, summaryInvocation } from './contribution-helpers.js';
+import { revision, organizing } from './method-revisions.js';
+import { publishAssessments } from './assessment-helpers.js';
+import { independent, agentic, caveat, createLedger, discoverModule, evidenceRecord, explainAdmission, mechanical, derived, submit, submitted, summaryInvocation } from './contribution-helpers.js';
 import type { Submitted } from './contribution-helpers.js';
 
 const local = (investigram: string, item: string) => ({ kind: 'item' as const, item: { investigram: { local: investigram }, item } });
@@ -18,32 +20,45 @@ function admission(ledger: ContributionLedger, entity: EntityId) {
   return { kind: 'entity' as const, entity, attribute };
 }
 const causes = (ledger: ContributionLedger, investigram: InvestigramId) => ledger.status.investigram(investigram).producing;
-/** A designated summary answer for the module, to serve as the exact subject of a secondary investigation. */
-function summaryAnswer(ledger: ContributionLedger, module: EntityId): AssociationAddress {
+function selectedAdmission(ledger: ContributionLedger, module: EntityId) {
   const { invocation, result } = summaryInvocation(ledger, module);
-  return explainAdmission(ledger, module, result.id, invocation.id).use('summary', 'answer');
+  const source = account(ledger, module, 'selected', undefined, true);
+  const member = source.use('selected', 'u'), content = source.item('selected', 'p');
+  const answer = submit(ledger, agentic(), handle => {
+    for (const name of ledger.identifications(module)) handle.association(name.address, { content: true });
+    handle.association(member, { content: true });
+    return [{ key: 'summary', qualification: caveat, declarations: [{ key: 'answer', operation: 'add',
+      target: { kind: 'result', result: result.id }, members: [{ kind: 'association', association: member }] }] }];
+  }, { invocation: invocation.id });
+  return { result, d: answer.use('summary', 'answer'), member, content };
 }
 
 /** An account of admission, with a use on the module. */
-function account(ledger: ContributionLedger, module: EntityId, key: string, prepare?: (handle: ProductionHandle) => void): Submitted {
+function account(ledger: ContributionLedger, module: EntityId, key: string, prepare?: (handle: ProductionHandle) => void, mention = false): Submitted {
   return submit(ledger, agentic(key), handle => {
     prepare?.(handle);
-    const attribute = admissionKey(ledger, module);
+    const attribute = prepare ? undefined : admissionKey(ledger, module);
     return [{ key, ...(attribute ? {} : { attributes: [{ key: 'admission', entity: module, type: 'collection',
       label: 'Admission', meaning: 'Independent observations about admission' }] }),
-      qualification: caveat, items: [{ key: 'p', type: 'prose', body: { text: `Account ${key}.` } }],
+      qualification: caveat, items: [{ key: 'p', type: 'prose', ...(mention ? { referents: [module] } : {}), body: { text: `Account ${key}.` } }],
       declarations: [{ key: 'u', operation: 'add', target: { kind: 'entity', entity: module, attribute: attribute ?? { local: 'admission' } }, members: [local(key, 'p')] }] }];
-  });
+  }, prepare ? { invocation: independent(ledger, key) } : {});
 }
 function supersede(ledger: ContributionLedger, module: EntityId, key: string, displaces: AssociationAddress, prepare?: (handle: ProductionHandle) => void): Submitted {
   return submit(ledger, agentic(key), handle => {
     prepare?.(handle);
     return [{ key, qualification: caveat, items: [{ key: 'p', type: 'prose', body: { text: `Fuller account ${key}.` } }],
       declarations: [{ key: 'u', operation: 'supersede', target: admission(ledger, module), members: [local(key, 'p')], displaces: [displaces], grounds: { text: `Grounds ${key}.` } }] }];
-  });
+  }, { invocation: ledger.result(ledger.entryAttribute(displaces).maintainer!).origin });
 }
 function withdraw(ledger: ContributionLedger, key: string, displaces: AssociationAddress): Submitted {
-  return submit(ledger, agentic(key), [{ key, declarations: [{ key: 'w', operation: 'withdraw', qualification: caveat, displaces: [displaces], grounds: { text: `Withdrawn by ${key}.` } }] }]);
+  const definition = ledger.entryAttribute(displaces);
+  const declarations = [{ key: 'w', operation: 'withdraw' as const, displaces: [displaces], grounds: { text: 'Withdrawn by ' + key + '.' } }];
+  if (definition.origin.kind === 'predefined' && definition.origin.policy) {
+    const production = revision(ledger, [displaces]);
+    return submitted(publishAssessments(ledger, [{ production, contribution: { investigrams: [{ key, qualification: organizing, declarations }] } }]), production);
+  }
+  return submit(ledger, agentic(key), [{ key, qualification: caveat, declarations }], { invocation: ledger.result(definition.maintainer!).origin });
 }
 
 test('exact acquisition: a later displacement of a received use is a cause; a known one is disclosed context', () => {
@@ -57,7 +72,7 @@ test('exact acquisition: a later displacement of a received use is a cause; a kn
   });
   const b = supersede(ledger, module, 'b', use), change = b.use('b', 'u');
   const late = account(ledger, module, 'late', handle => {
-    const delivered = handle.association(use, { content: true });
+    const delivered = handle.forPurposes(['guidance'], () => handle.association(use, { content: true }));
     // The displacement is already accepted: it is disclosed with its grounds, and replacement content is only referenced.
     assert.equal(delivered.status.standing.state, 'displaced');
     assert.deepEqual(delivered.displacements.map(item => [item.change, item.declaration.operation, item.standing?.state]), [[change, 'supersede', 'standing']]);
@@ -70,16 +85,16 @@ test('exact acquisition: a later displacement of a received use is a cause; a kn
   assert.deepEqual(causes(ledger, b.investigram('b')), []);
   assert.deepEqual(causes(ledger, a.investigram('a')), []);
   // Derived status leaves the recorded delivery history and content unchanged.
-  assert.deepEqual(ledger.production(early.handle.id).deliveries.map(delivery => delivery.kind), ['association', 'item']);
+  assert.deepEqual(ledger.production(early.handle.id).deliveries.filter(d => !d.purposes.includes('historical-review')).map(delivery => delivery.kind), ['association', 'item']);
   assert.equal(ledger.status.investigram(early.investigram('early')).method, 'postcode/contribution-status@10');
 });
 
 test('one acceptance batch does not union independent producers\' exposure', () => {
   const ledger = createLedger(), module = discoverModule(ledger).entity('module');
   const use = account(ledger, module, 'a').use('a', 'u');
-  const reader = ledger.begin({ producer: agentic('reader') }), bystander = ledger.begin({ producer: agentic('bystander') });
+  const reader = ledger.begin({ producer: mechanical('reader') }), bystander = ledger.begin({ producer: mechanical('bystander') });
   reader.association(use, { content: true });
-  const item = (key: string) => ({ investigrams: [{ key, qualification: caveat, items: [{ key: 'p', type: 'prose', body: { text: key } }] }] });
+  const item = (key: string) => ({ investigrams: [{ key, qualification: derived, items: [{ key: 'p', type: 'prose', body: { text: key } }] }] });
   const acceptance = ledger.accept([{ production: reader, contribution: item('read') }, { production: bystander, contribution: item('independent') }]);
   supersede(ledger, module, 'b', use);
   assert.equal(causes(ledger, submitted(acceptance, reader).investigram('read')).length, 1);
@@ -90,7 +105,7 @@ test('one acceptance batch does not union independent producers\' exposure', () 
 test('references, read access, identity resolution and content shared through another use create no exposure path', () => {
   const ledger = createLedger(), discovery = discoverModule(ledger), module = discovery.entity('module');
   const a = account(ledger, module, 'a'), use = a.use('a', 'u'), item = a.item('a', 'p');
-  // Reuse without acquisition: the reuser references the item but never received the source use.
+  // The same inquiry reuses its own earlier item without reading its source use.
   const reuser = submit(ledger, agentic('reuser'), [{ key: 'r', attributes: [{ key: 'summary', entity: module, type: 'concern', label: 'summary', meaning: 'Summary' }],
   declarations: [{ key: 'u', operation: 'add', qualification: caveat,
     target: { kind: 'entity', entity: module, attribute: { local: 'summary' } }, members: [{ kind: 'item', item }] }] }]);
@@ -104,7 +119,7 @@ test('references, read access, identity resolution and content shared through an
   supersede(ledger, module, 'b', use);
   assert.deepEqual(causes(ledger, reuser.investigram('r')), []);
   assert.deepEqual(causes(ledger, direct.investigram('direct')), []);
-  assert.deepEqual(ledger.production(reuser.handle.id).deliveries, []);
+  assert.deepEqual(ledger.production(reuser.handle.id).deliveries.filter(d => !d.purposes.includes('historical-review')), []);
 });
 
 test('a mechanical producer that consumes retained information records it; independent discovery does not', () => {
@@ -159,42 +174,35 @@ test('inventories record their acquired scope and timing: additions, current-onl
   const history = account(ledger, module, 'history', handle => { listings.set('history', handle.inventory(scope, 'all-history').listed); });
   assert.deepEqual(listings.get('current'), [a.use('a', 'u'), b.use('b', 'u')]);
   // Listing delivered no content.
-  assert.deepEqual(ledger.production(current.handle.id).deliveries.map(delivery => delivery.kind), ['scope']);
-  // Withdrawal of a listed, never-delivered association removes it from the current-only inventory only.
+  assert.deepEqual(ledger.production(current.handle.id).deliveries.filter(d => !d.purposes.includes('historical-review')).map(delivery => delivery.kind), ['scope']);
+  // Withdrawal changes current membership and records a new historical event.
   const removal = withdraw(ledger, 'w', a.use('a', 'u')).use('w', 'w');
   const afterWithdrawal = (id: InvestigramId) => causes(ledger, id).filter(cause => cause.operation === 'withdraw');
   assert.deepEqual(afterWithdrawal(current.investigram('current')).map(cause => [cause.change, cause.routes, cause.standing]),
     [[removal, [{ kind: 'scope', scope, effect: 'removal', association: a.use('a', 'u') }], null]]);
-  assert.deepEqual(afterWithdrawal(history.investigram('history')), []);
-  // `current` and `history` themselves added uses within the scope after their own listing; those are their own declarations.
-  // The later accounts are additions within both acquired scopes.
+  assert.deepEqual(afterWithdrawal(history.investigram('history')).map(c => c.change), [removal]);
   const additions = (id: InvestigramId) => causes(ledger, id).filter(cause => cause.operation === 'add').map(cause => cause.change);
-  assert.deepEqual(additions(current.investigram('current')), [history.use('history', 'u')]);
-  assert.deepEqual(additions(history.investigram('history')), []);
+  assert.deepEqual(additions(current.investigram('current')), []);
   const c = account(ledger, module, 'c');
-  assert.deepEqual(additions(history.investigram('history')), [c.use('c', 'u')]);
-  // Earlier changes are context. The new publication itself affects two prior inventory readers.
+  for (const [name, observation] of [['current', current], ['history', history]] as const)
+    assert.deepEqual(additions(observation.investigram(name)), [c.use('c', 'u')]);
   const fresh = account(ledger, module, 'fresh', handle => {
-    assert.equal(handle.inventory(scope, 'current-only').listed.length, 4);
-    assert.equal(handle.inventory(scope, 'all-history').listed.length, 5);
+    assert.equal(handle.inventory(scope, 'current-only').listed.length, 2);
+    assert.equal(handle.inventory(scope, 'all-history').listed.length, 3);
   });
-  const indirect = causes(ledger, fresh.investigram('fresh'));
-  assert.deepEqual(indirect.map(c => c.change), [fresh.use('fresh', 'u')]);
-  assert.deepEqual(new Set(indirect[0]!.routes.map(route => route.kind === 'value' && route.association)),
-    new Set([current.use('current', 'u'), history.use('history', 'u')]));
+  assert.deepEqual(causes(ledger, fresh.investigram('fresh')), []);
   // Refreshing an inventory neither clears an earlier cause nor delivers the newly listed content.
   let removal2: AssociationAddress;
-  const refresher = account(ledger, module, 'refresher', handle => {
+  const refresher = ledger.begin({ producer: mechanical() });
+  {
+    const handle = refresher;
     handle.inventory(scope, 'current-only');
     removal2 = withdraw(ledger, 'w2', b.use('b', 'u')).use('w2', 'w');
     handle.inventory(scope, 'current-only');
     assert.equal(handle.deliveries.every(delivery => delivery.kind === 'scope'), true);
     assert.equal(handle.pending().length, 1);
-  });
-  const result = causes(ledger, refresher.investigram('refresher'));
-  assert.deepEqual(result.map(c => c.change), [removal2!, refresher.use('refresher', 'u')]);
-  assert.deepEqual(result[0]!.routes.map(route => route.kind), ['scope', 'value', 'value']);
-  assert.ok(result[1]!.routes.every(route => route.kind === 'value'));
+  }
+  assert.deepEqual(refresher.pending().map(c => c.change), [removal2!]);
 });
 
 test('an exact change notice before submission accounts for the direct route and preserves the path through another judgment', () => {
@@ -202,7 +210,7 @@ test('an exact change notice before submission accounts for the direct route and
   const a = account(ledger, module, 'a'), use = a.use('a', 'u');
   // An intermediate producer received the use; its account is later supplied to others.
   const middle = account(ledger, module, 'middle', handle => { handle.association(use, { content: true }); });
-  const open = (model: string) => { const handle = ledger.begin({ producer: agentic(model) }); handle.association(use, { content: true }); handle.association(middle.use('middle', 'u')); return handle; };
+  const open = (model: string) => { const handle = ledger.begin({ producer: mechanical(model) }); handle.association(use, { content: true }); handle.association(middle.use('middle', 'u')); return handle; };
   const noticed = open('noticed'), generic = open('generic'), unaware = open('unaware');
   const change = supersede(ledger, module, 'b', use).use('b', 'u');
   assert.deepEqual(noticed.pending().map(cause => [cause.change, cause.routes.map(route => route.kind)]), [[change, ['exact', 'through-entry']]]);
@@ -214,7 +222,7 @@ test('an exact change notice before submission accounts for the direct route and
   assert.deepEqual(noticed.pending().map(c => c.routes), [[{ kind: 'through-entry', association: middle.use('middle', 'u') }]]);
   // A refreshed listing is not a notice of the particular change.
   generic.inventory(admission(ledger, module), 'current-only');
-  const body = (key: string) => ({ investigrams: [{ key, qualification: caveat, items: [{ key: 'p', type: 'prose', body: { text: key } }] }] });
+  const body = (key: string) => ({ investigrams: [{ key, qualification: derived, items: [{ key: 'p', type: 'prose', body: { text: key } }] }] });
   const acceptance = ledger.accept([{ production: noticed, contribution: body('n') }, { production: generic, contribution: body('g') }, { production: unaware, contribution: body('u') }]);
   assert.deepEqual(causes(ledger, submitted(acceptance, noticed).investigram('n')).map(c => c.change), [change]);
   for (const [handle, key] of [[generic, 'g'], [unaware, 'u']] as const) {
@@ -244,7 +252,7 @@ test('cause identity survives transitive propagation; known causes do not re-ent
   assert.deepEqual(route(third.investigram('third')), [[change, [{ kind: 'through-entry', association: second.use('second', 'u') }]]]);
   // Received after the change was accepted: the concern is delivered as known context, not a later change.
   const after = account(ledger, module, 'after', handle => {
-    const delivered = handle.association(second.use('second', 'u'));
+    const delivered = handle.forPurposes(['guidance'], () => handle.association(second.use('second', 'u')));
     assert.deepEqual(delivered.owner.causes.map(cause => cause.change), [change]);
   });
   assert.deepEqual(causes(ledger, after.investigram('after')), []);
@@ -267,7 +275,7 @@ for (const mode of ['support', 'historical-review', 'review then support'] as co
     assert.deepEqual(delivered.map(item => [item.address, item.undeliveredMembers, item.content]), [[d1, [member], []]]);
   });
   // A later inquiry supplies fuller content, supersedes the admission use and explicitly redesignates the result.
-  const revision = submit(ledger, agentic('reviser'), handle => {
+  const revise = () => submit(ledger, agentic('reviser'), handle => {
     const acquire = () => { handle.association(d1); handle.association(member, { content: true }); };
     if (mode !== 'support') handle.forPurposes(['historical-review'], acquire);
     if (mode !== 'historical-review') acquire();
@@ -277,7 +285,13 @@ for (const mode of ['support', 'historical-review', 'review then support'] as co
         { key: 'answer', operation: 'supersede', target: { kind: 'result', result: result.id }, displaces: [d1], grounds: { text: 'The answer changed with the fuller admission account.' },
           members: [{ kind: 'association', association: { investigram: { local: 'rev' }, declaration: 'admission' } }] },
       ] }];
-  });
+  }, { invocation: invocation.id });
+  if (mode !== 'historical-review') {
+    assert.throws(revise, /eligible current assessment/);
+    assert.deepEqual(ledger.designations(result.id).map(entry => entry.address), [d1]);
+    return;
+  }
+  const revision = revise();
   const d2 = revision.use('rev', 'answer'), fuller = revision.use('rev', 'admission');
   // D1 still selects its original member; it never silently contains the replacement.
   assert.deepEqual(ledger.association(d1).declaration.members, [{ kind: 'association', association: member }]);
@@ -295,21 +309,10 @@ for (const mode of ['support', 'historical-review', 'review then support'] as co
   // The consumer of D1 needs reconsideration: D1 was displaced and its member changed after delivery.
   assert.deepEqual(causes(ledger, consumer.investigram('consumer')).map(cause => [cause.change, cause.routes.map(route => route.kind)]),
     [[fuller, ['through-entry', 'value']], [d2, ['exact', 'scope', 'scope', 'through-entry']]]);
-  // An independent later change to D2's member affects D2; a designation made after that displacement gets no invented later-change warning.
-  const later = supersede(ledger, module, 'later', fuller).use('later', 'u');
-  assert.deepEqual(ledger.status.association(d2).membership.map(cause => cause.change), [later]);
-  const d3 = submit(ledger, agentic('historian'), [{ key: 'h', declarations: [{ key: 'answer', operation: 'add', qualification: caveat,
-    target: { kind: 'result', result: result.id }, members: [{ kind: 'association', association: fuller }] }] }]).use('h', 'answer');
-  assert.deepEqual(ledger.status.association(d3).membership, []);
-  assert.equal(ledger.standing(fuller).state, 'displaced');
-  assert.equal('content' in ledger.status.association(d3), false);
-  const reuse = submit(ledger, agentic('reuse'), [{ key: 'x', attributes: [{ key: 'consumer-view', entity: module, type: 'concern', label: 'consumer-view', meaning: 'Consumer view' }],
-  declarations: [{ key: 'u', operation: 'add', qualification: caveat,
-    target: { kind: 'entity', entity: module, attribute: { local: 'consumer-view' } }, members: [{ kind: 'item', item: consumer.item('consumer', 'p') }] }] }]).use('x', 'u');
-  // The consumer's producer now also has the later designation D3 as an addition within its acquired result scope.
-  assert.deepEqual(causes(ledger, consumer.investigram('consumer')).map(c => c.change), [fuller, d2, later, d3]);
-  assert.deepEqual(ledger.status.association(reuse).membership, []);
-  assert.deepEqual(ledger.status.association(reuse).producing, []);
+  // A single maintainer cannot leave a designation pointing at its displaced member.
+  assert.throws(() => supersede(ledger, module, 'later', fuller), /Current reference/);
+  assert.equal(ledger.standing(fuller).state, 'standing');
+  assert.deepEqual(ledger.status.association(d2).membership, []);
 });
 
 test('explicit-referent discovery returns handles without content exposure, and whole-investigram delivery is recorded per part', () => {
@@ -329,8 +332,8 @@ test('explicit-referent discovery returns handles without content exposure, and 
     const excerpt = handle.item(explained.item('x', 'p'), { excerptCharacters: 12 });
     assert.deepEqual([excerpt.coverage, excerpt.item, excerpt.excerpt?.text.length, (excerpt.excerpt?.omittedCharacters ?? 0) > 0], ['excerpt', null, 12, true]);
   });
-  assert.deepEqual(ledger.production(finder.handle.id).deliveries.map(delivery => delivery.kind), ['discovery']);
-  assert.deepEqual(ledger.production(reader.handle.id).deliveries.map(delivery => delivery.kind), ['definition', 'item', 'association', 'metadata', 'item']);
+  assert.deepEqual(ledger.production(finder.handle.id).deliveries.filter(d => !d.purposes.includes('historical-review')).map(delivery => delivery.kind), ['discovery']);
+  assert.deepEqual(ledger.production(reader.handle.id).deliveries.filter(d => !d.purposes.includes('historical-review')).map(delivery => delivery.kind), ['definition', 'item', 'association', 'metadata', 'item']);
   const change = supersede(ledger, module, 'b', a.use('a', 'u')).use('b', 'u');
   assert.deepEqual(causes(ledger, finder.investigram('finder')), []);
   // The whole contribution included its association declaration: that exact use was received.
@@ -339,14 +342,14 @@ test('explicit-referent discovery returns handles without content exposure, and 
 
 test('a designation\'s recipient acquires member displacement through membership, without invented content delivery', () => {
   const ledger = createLedger(), module = discoverModule(ledger).entity('module');
-  const { invocation, result } = summaryInvocation(ledger, module);
-  const summary = explainAdmission(ledger, module, result.id, invocation.id);
-  const d = summary.use('summary', 'answer'), a = summary.use('summary', 'admission'), content = summary.item('summary', 'admission');
+  const { result, d, member: a, content } = selectedAdmission(ledger, module);
   // An unrelated use of the same content.
-  const unrelated = submit(ledger, agentic('other'), [{ key: 'o', attributes: [{ key: 'overview', entity: module, type: 'concern', label: 'overview', meaning: 'Overview' }],
+  const unrelated = submit(ledger, agentic('other'), handle => {
+    handle.association(a, { content: true });
+    return [{ key: 'o', attributes: [{ key: 'overview', entity: module, type: 'concern', label: 'overview', meaning: 'Overview' }],
   declarations: [{ key: 'u', operation: 'add', qualification: caveat,
-    target: { kind: 'entity', entity: module, attribute: { local: 'overview' } }, members: [{ kind: 'item', item: content }] }] }]).use('o', 'u');
-  const open = (model: string, prepare: (handle: ProductionHandle) => void) => { const handle = ledger.begin({ producer: agentic(model) }); prepare(handle); return handle; };
+    target: { kind: 'entity', entity: module, attribute: { local: 'overview' } }, members: [{ kind: 'item', item: content }] }] }]; }, { invocation: independent(ledger, 'other') }).use('o', 'u');
+  const open = (model: string, prepare: (handle: ProductionHandle) => void) => { const handle = ledger.begin({ producer: mechanical(model) }); prepare(handle); return handle; };
   const recipient = open('recipient', handle => { handle.association(d); });
   const noticed = open('noticed', handle => { handle.association(d); });
   // Controls: an address-only listing of D, a discovery handle, and the same content through the unrelated use.
@@ -359,12 +362,14 @@ test('a designation\'s recipient acquires member displacement through membership
   const late = open('late', handle => { assert.deepEqual(handle.association(d).status.membership.map(cause => cause.change), [change]); });
   const handles = [recipient, noticed, lister, finder, viaOther, late];
   const acceptance = ledger.accept(handles.map((production, index) => ({ production,
-    contribution: { investigrams: [{ key: `k${index}`, qualification: caveat, items: [{ key: 'p', type: 'prose', body: { text: 'x' } }] }] } })));
+    contribution: { investigrams: [{ key: `k${index}`, qualification: derived, items: [{ key: 'p', type: 'prose', body: { text: 'x' } }] }] } })));
   const of = (index: number) => causes(ledger, submitted(acceptance, handles[index]!).investigram(`k${index}`));
   for (const index of [0, 1]) assert.deepEqual(of(index).map(cause => [cause.change, cause.routes]), [[change, [{ kind: 'through-entry', association: d }]]]);
   // Receiving the designation delivered neither its member's content nor the member use itself.
-  assert.deepEqual(ledger.production(recipient.id).deliveries.map(delivery => delivery.kind), ['association']);
-  for (const index of [2, 3, 4, 5]) assert.deepEqual(of(index), [], `control ${index}`);
+  assert.deepEqual(ledger.production(recipient.id).deliveries.filter(d => !d.purposes.includes('historical-review')).map(delivery => delivery.kind), ['association']);
+  // Reusing the same item through another inquiry requires the original use as evidence.
+  assert.deepEqual(of(4).map(cause => [cause.change, cause.routes]), [[change, [{ kind: 'through-entry', association: unrelated }]]]);
+  for (const index of [2, 3, 5]) assert.deepEqual(of(index), [], `control ${index}`);
   assert.equal(ledger.standing(d).state, 'standing');
 });
 
@@ -372,10 +377,11 @@ test('complete and bounded delivery both carry the item\'s own qualification, at
   const ledger = createLedger(), module = discoverModule(ledger).entity('module');
   const text = 'Admission is immediate while the breaker is closed and the probe budget is unused.';
   // One item is qualified only on the item; the other is narrower than its owner.
-  const itemOnly = submit(ledger, agentic('a'), handle => { handle.supplied([evidenceRecord]); return [{ key: 'a', items: [{ key: 'p', type: 'prose', body: { text },
-    referents: [module], evidence: [evidenceRecord], qualification: { limitations: ['Only configuration A.'] } }] }]; }).item('a', 'p');
-  const narrower = submit(ledger, agentic('b'), [{ key: 'b', qualification: caveat, items: [{ key: 'p', type: 'prose', body: { text },
-    support: [itemOnly], qualification: { scope: 'closed state', limitations: ['Sampled with one caller.'] } }] }]).item('b', 'p');
+  const accounts = submit(ledger, agentic('a'), handle => { handle.supplied([evidenceRecord]); return [{ key: 'a',
+    items: [{ key: 'p', type: 'prose', body: { text }, referents: [module], evidence: [evidenceRecord], qualification: { limitations: ['Only configuration A.'] } }] },
+    { key: 'b', qualification: caveat, items: [{ key: 'p', type: 'prose', body: { text },
+      support: [{ investigram: { local: 'a' }, item: 'p' }], qualification: { scope: 'closed state', limitations: ['Sampled with one caller.'] } }] }]; });
+  const itemOnly = accounts.item('a', 'p'), narrower = accounts.item('b', 'p');
   const handle = ledger.begin({ producer: agentic('reader') });
   for (const options of [{}, { excerptCharacters: 20 }]) {
     const first = handle.item(itemOnly, options), second = handle.item(narrower, options);
@@ -401,14 +407,14 @@ test('content delivered as a member of a use arrives with that use\'s known disp
       [[withdrawal, 'Withdrawn by w.']]);
     assert.equal(delivered.association.declaration.qualification ?? delivered.association.owner.qualification, delivered.association.owner.qualification);
     assert.deepEqual([delivered.item.route, delivered.item.coverage], [use, 'excerptCharacters' in options ? 'excerpt' : 'complete']);
-    assert.deepEqual(after.deliveries.map(delivery => delivery.kind), ['association', 'declaration', 'item']);
+    assert.deepEqual(after.deliveries.filter(d => !d.purposes.includes('historical-review')).map(delivery => delivery.kind), ['association', 'declaration', 'item']);
     assert.deepEqual(after.pending(), []);
     ledger.abandon(after, 'not-submitted');
   }
   // The bare item is independent of every use: no association context and no exact-use exposure.
   const bare = ledger.begin({ producer: agentic('bare') });
   assert.equal(bare.item(item).route, null);
-  assert.deepEqual(bare.deliveries.map(delivery => delivery.kind), ['item']);
+  assert.deepEqual(bare.deliveries.filter(d => !d.purposes.includes('historical-review')).map(delivery => delivery.kind), ['item']);
   assert.throws(() => bare.member(use, { investigram: item.investigram, item: 'absent' }), /Missing content item|not a member/);
   ledger.abandon(bare, 'not-submitted');
   // Supersession known at delivery is likewise disclosed; a displacement after delivery is a later cause instead.
@@ -431,7 +437,7 @@ test('a failed member component read cannot add support to a publication', () =>
   });
   withdraw(ledger, 'withdraw', use);
   assert.deepEqual(causes(ledger, reader.investigram('reader')), []);
-  assert.deepEqual(ledger.production(reader.handle.id).deliveries.map(d => d.kind), ['item']);
+  assert.deepEqual(ledger.production(reader.handle.id).deliveries.filter(d => d.purposes.includes('guidance')).map(d => d.kind), ['item']);
 });
 
 test('a failed member component read cannot disclose a pending displacement or its grounds', () => {
@@ -455,7 +461,7 @@ test('a failed member component read cannot disclose a pending displacement or i
 test('recorded deliveries are owned immutable captures that a caller cannot rewrite', () => {
   const ledger = createLedger(), module = discoverModule(ledger).entity('module');
   const a = account(ledger, module, 'a'), original = a.item('a', 'p'), use = a.use('a', 'u');
-  const handle = ledger.begin({ producer: agentic('reader') });
+  const handle = ledger.begin({ producer: mechanical('reader') });
   const address = { ...original }, route = { ...use }, scope = admission(ledger, module);
   handle.item(address);
   handle.member(route, { ...original });
@@ -466,7 +472,7 @@ test('recorded deliveries are owned immutable captures that a caller cannot rewr
   // Changing a returned listing does not reach the record, and the record itself is immutable.
   (listing.listed as unknown[]).push(route);
   assert.throws(() => { (handle.deliveries.at(-1) as unknown as { listed: unknown[] }).listed.push(route); }, TypeError);
-  const reader = submitted(ledger.accept([{ production: handle, contribution: { investigrams: [{ key: 'r', qualification: caveat, items: [{ key: 'p', type: 'prose', body: { text: 'x' } }] }] } }]), handle);
+  const reader = submitted(ledger.accept([{ production: handle, contribution: { investigrams: [{ key: 'r', qualification: derived, items: [{ key: 'p', type: 'prose', body: { text: 'x' } }] }] } }]), handle);
   const recorded = ledger.production(handle.id).deliveries;
   assert.deepEqual(recorded.map(delivery => delivery.kind), ['item', 'association', 'item', 'scope']);
   assert.deepEqual(recorded.flatMap(delivery => delivery.kind === 'item' ? [[delivery.item, delivery.route]] : []), [[original, null], [original, use]]);
@@ -483,12 +489,12 @@ test('a delivered declaration accounts for direct changes while earlier supporti
   const a = account(ledger, module, 'a'), use = a.use('a', 'u');
   const middle = account(ledger, module, 'middle', handle => { handle.association(use, { content: true }); });
   const open = (model: string, inherited = false) => {
-    const handle = ledger.begin({ producer: agentic(model) });
+    const handle = ledger.begin({ producer: mechanical(model) });
     if (inherited) handle.association(middle.use('middle', 'u')); else handle.association(use);
     return handle;
   };
   const redelivered = open('redelivered'), direct = open('direct'), inherited = open('inherited', true), listed = open('listed'), undisclosed = open('undisclosed');
-  const scoped = ledger.begin({ producer: agentic('scoped') }), scopedOnly = ledger.begin({ producer: agentic('scoped-only') });
+  const scoped = ledger.begin({ producer: mechanical('scoped') }), scopedOnly = ledger.begin({ producer: mechanical('scoped-only') });
   for (const handle of [scoped, scopedOnly]) handle.inventory(admission(ledger, module), 'current-only');
   const change = withdraw(ledger, 'w', use).use('w', 'w');
   const added = account(ledger, module, 'added').use('added', 'u');
@@ -510,14 +516,13 @@ test('a delivered declaration accounts for direct changes while earlier supporti
   assert.deepEqual(inherited.pending().map(c => c.change), [change]);
   // The records stay distinguishable: these were content deliveries, not notices.
   assert.equal(handles.some(handle => handle.deliveries.some(delivery => delivery.kind === 'notice')), false);
-  const acceptance = ledger.accept(handles.map((production, index) => ({ production,
-    contribution: { investigrams: [{ key: `k${index}`, qualification: caveat, items: [{ key: 'p', type: 'prose', body: { text: 'x' } }] }] } })));
-  const of = (index: number) => causes(ledger, submitted(acceptance, handles[index]!).investigram(`k${index}`)).map(cause => [cause.change, cause.routes.map(route => route.kind)]);
+  for (const handle of handles) ledger.abandon(handle, 'Capture disclosure history');
+  const of = (index: number) => ledger.status.production(handles[index]!.id).map(cause => [cause.change, cause.routes.map(route => route.kind)]);
   assert.deepEqual(of(2), [[change, ['through-entry']]]);
   for (const index of [0, 1]) assert.deepEqual(of(index), [], `disclosed ${index}`);
   for (const index of [3, 4]) assert.deepEqual(of(index), [[change, ['exact']]], `undisclosed ${index}`);
-  assert.deepEqual(of(5), [[change, ['scope', 'value']]]);
-  assert.deepEqual(of(6), [[change, ['scope', 'value']], [added, ['scope']]]);
+  assert.deepEqual(of(5), [[change, ['scope']]]);
+  assert.deepEqual(of(6), [[change, ['scope']], [added, ['scope']]]);
   // The completed intermediate contribution is not retrospectively cleared.
   assert.equal(causes(ledger, middle.investigram('middle')).length, 1);
 });
@@ -525,9 +530,7 @@ test('a delivered declaration accounts for direct changes while earlier supporti
 test('an association-establishing declaration is always delivered as an exact use', () => {
   const ledger = createLedger(), discovery = discoverModule(ledger), module = discovery.entity('module');
   const identify = discovery.use('discovery', 'identify');
-  const { invocation, result } = summaryInvocation(ledger, module);
-  const summary = explainAdmission(ledger, module, result.id, invocation.id);
-  const d = summary.use('summary', 'answer'), member = summary.use('summary', 'admission');
+  const { d, member } = selectedAdmission(ledger, module);
   const viaDeclaration = ledger.begin({ producer: agentic('declaration') }), viaAssociation = ledger.begin({ producer: agentic('association') });
   const received = viaDeclaration.declaration(identify);
   assert.equal('status' in received && received.status.standing.state, 'standing');
@@ -543,7 +546,7 @@ test('an association-establishing declaration is always delivered as an exact us
     [[withdrawal, 'Withdrawn by w.']]);
   // A withdrawal establishes no use and is delivered as its grounds.
   const grounds = late.declaration(withdrawal);
-  assert.deepEqual(['change' in grounds && grounds.standing, late.deliveries.map(delivery => delivery.kind)], [null, ['association', 'declaration', 'declaration']]);
+  assert.deepEqual(['change' in grounds && grounds.standing, late.deliveries.filter(d => !d.purposes.includes('historical-review')).map(delivery => delivery.kind)], [null, ['association', 'declaration', 'declaration']]);
   assert.deepEqual(late.pending(), []);
 });
 
@@ -617,9 +620,8 @@ test('a later disclosure cannot settle an earlier supporting judgment or members
   const ledger = createLedger(), module = discoverModule(ledger).entity('module');
   const a = account(ledger, module, 'a').use('a', 'u');
   const x = account(ledger, module, 'x', handle => { handle.association(a); });
-  const { invocation, result } = summaryInvocation(ledger, module);
-  const summary = explainAdmission(ledger, module, result.id, invocation.id), d = summary.use('summary', 'answer'), member = summary.use('summary', 'admission');
-  const open = (prepare: (handle: ProductionHandle) => void) => { const handle = ledger.begin({ producer: agentic('p') }); prepare(handle); return handle; };
+  const { d, member } = selectedAdmission(ledger, module);
+  const open = (prepare: (handle: ProductionHandle) => void) => { const handle = ledger.begin({ producer: mechanical('p') }); prepare(handle); return handle; };
   // Indirect: P received X's use before the change. Membership: P received designation D before its member changed.
   const inherited = open(handle => { handle.association(x.use('x', 'u')); }), inheritedControl = open(handle => { handle.association(x.use('x', 'u')); });
   const membership = open(handle => { handle.association(d); }), membershipControl = open(handle => { handle.association(d); });
@@ -636,7 +638,7 @@ test('a later disclosure cannot settle an earlier supporting judgment or members
   assert.equal([...inherited.deliveries, ...membership.deliveries].some(delivery => delivery.kind === 'notice'), false);
   const handles = [inherited, inheritedControl, membership, membershipControl];
   const acceptance = ledger.accept(handles.map((production, index) => ({ production,
-    contribution: { investigrams: [{ key: `k${index}`, qualification: caveat, items: [{ key: 'p', type: 'prose', body: { text: 'x' } }] }] } })));
+    contribution: { investigrams: [{ key: `k${index}`, qualification: derived, items: [{ key: 'p', type: 'prose', body: { text: 'x' } }] }] } })));
   const of = (index: number) => causes(ledger, submitted(acceptance, handles[index]!).investigram(`k${index}`)).map(cause => cause.change);
   assert.deepEqual([of(0), of(1), of(2), of(3)], [[w], [w], [m], [m]]);
 });
@@ -688,16 +690,15 @@ test('an outer producer that receives the result of secondary work it invoked kn
   const x = account(ledger, module, 'x').use('x', 'u');
   // Each outer production receives B, and an unrelated use X, before the secondary work runs.
   const outers = ['whole-result', 'exact-use', 'not-received', 'bare-reference'].map(model => {
-    const handle = ledger.begin({ producer: agentic(model) });
+    const handle = ledger.begin({ producer: mechanical(model) });
     handle.association(b, { content: true }); handle.association(x);
     return handle;
   });
   const [wholeResult, exactUse, notReceived, bareReference] = outers as [ProductionHandle, ProductionHandle, ProductionHandle, ProductionHandle];
-  // The secondary investigation, invoked on B, supersedes B with C and designates C as its answer.
-  const secondary = ledger.invoke({ operation: 'examine', subjects: [{ role: null, subject: { kind: 'designation', association: summaryAnswer(ledger, module) } }],
-    parameters: {}, context: [], resultContract: null });
+  // The maintaining inquiry itself performs the secondary revision.
+  const secondary = ledger.invoke(ledger.invocation(ledger.result(ledger.entryAttribute(b).maintainer!).origin).request, { fresh: true });
   const result = submit(ledger, agentic('secondary'), handle => {
-    handle.association(b, { content: true });
+    handle.forPurposes(['historical-review'], () => handle.association(b, { content: true }));
     return [{ key: 'c', qualification: caveat, items: [{ key: 'p', type: 'prose', body: { text: 'Fuller account c.' } }],
       declarations: [
         { key: 'u', operation: 'supersede', target: admission(ledger, module), members: [local('c', 'p')], displaces: [b], grounds: { text: 'Grounds c.' } },
@@ -723,7 +724,7 @@ test('an outer producer that receives the result of secondary work it invoked kn
   assert.deepEqual(bareReference.designations(secondary.result.id).map(item => [item.address, item.undeliveredMembers]), [[answer, [c]]]);
   assert.equal(bareReference.deliveries.some(delivery => delivery.kind === 'association' && delivery.association.declaration === c.declaration && delivery.association.investigram === c.investigram), false);
   const acceptance = ledger.accept(outers.map((production, index) => ({ production,
-    contribution: { investigrams: [{ key: `k${index}`, qualification: caveat, items: [{ key: 'p', type: 'prose', body: { text: 'x' } }] }] } })));
+    contribution: { investigrams: [{ key: `k${index}`, qualification: derived, items: [{ key: 'p', type: 'prose', body: { text: 'x' } }] }] } })));
   const of = (index: number) => causes(ledger, submitted(acceptance, outers[index]!).investigram(`k${index}`)).map(cause => [cause.change, cause.routes.map(route => route.kind)]);
   // C is not a cause for an output whose producer received the result. The unrelated withdrawal, never disclosed, still is.
   assert.deepEqual([of(0), of(1)], [[[unrelated, ['exact']]], [[unrelated, ['exact']]]]);

@@ -229,7 +229,7 @@ export class ContributionStatus {
             else {
               if (entry.owner.position > capturedAt) add(association, effect('addition'));
               const end = this.#changes(association)[0];
-              if (ledger.maintained && end && end.position > capturedAt) add(end.change, effect('removal'));
+              if (end && end.position > capturedAt) add(end.change, effect('removal'));
             }
           }
           break;

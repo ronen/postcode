@@ -22,7 +22,6 @@ import { assess } from './assessment-helpers.js';
 import { agentic, caveat, createLedger, evidenceRecord, session, submit as unassessed, submitted, tableContract } from './contribution-helpers.js';
 
 function submit(...[ledger, producer, items, options]: Parameters<typeof unassessed>) {
-  if (!ledger.maintained) return unassessed(ledger, producer, items, options);
   const handle = ledger.begin({ producer, invocation: options!.invocation! });
   const investigrams = typeof items === 'function' ? items(handle) : items;
   const assessment = assess(handle, investigrams, 'These entries cover the controlled recovery example. No further findings are warranted.');
@@ -70,7 +69,9 @@ function populated() {
 test('maintenance is captured for the entire Session and registration binds answers before execution', () => {
   const { ledger, result } = setup();
   const { maintenance: _, ...legacy } = survey;
-  assert.throws(() => captureInvestigations({ ...investigations, other: { ...legacy, id: 'other' } }), /Incompatible/);
+  assert.throws(() => captureInvestigations({ ...investigations, other: { ...legacy, id: 'other' } as never }), /Incompatible/);
+  assert.throws(() => new ContributionLedger({ session, investigations: { survey: legacy as never } }), /Incompatible/);
+  assert.throws(() => new ContributionLedger({ session }).invoke(request('survey')), UnauthorizedContribution);
   assert.throws(() => captureInvestigations({ survey: { ...survey, firstAnswer: 'required' } as never }), /Incompatible/);
   assert.throws(() => captureInvestigations({ survey: { ...survey, outputs: ['survey'] } as never }), /Incompatible/);
   assert.throws(() => ledger.invoke(request('uncaptured')), UnauthorizedContribution);
@@ -82,7 +83,7 @@ test('maintenance is captured for the entire Session and registration binds answ
   assert.deepEqual(ledger.executionsOf(result), []);
   assert.deepEqual(ledger.designations(result), []);
   assert.equal(ledger.discovery.page({ kind: 'questions', investigation: 'survey' }, 'architecture').entries[0]?.identity, result);
-  assert.throws(() => submit(createLedger(), agentic(), [{ key: 'x', qualification: caveat, referents: [{ kind: 'inquiry', result }],
+  assert.throws(() => unassessed(createLedger(), agentic(), [{ key: 'x', qualification: caveat, referents: [{ kind: 'inquiry', result: ledger.invoke(request('peer')).result.id }],
     items: [{ key: 'x', type: 'prose', body: { text: 'Unreachable' } }] }]), InvalidContribution);
 });
 
@@ -1934,6 +1935,27 @@ function compareInputs({ ledger, store }: ReturnType<typeof setup>) {
     null, { subject: session, fresh });
   return { seen, evaluate };
 }
+
+test('an inquiry cannot reuse its own judgment through a required current input', async () => {
+  const state = populated();
+  const { blockedInput } = await import('../src/lib/contributions/required-inputs.js');
+  const { ledger, result, invocation } = state;
+  const peer = ledger.invoke(request('peer'));
+  submit(ledger, agentic(), handle => {
+    ledger.acquireAssessment(handle, { informand: result, attribute: 'answers' }, 'support');
+    return [];
+  }, { invocation: peer.invocation.id });
+  assert.equal(ledger.settlement(peer.result.id).status, 'settled');
+  // Probe preparation directly. Registration fixes the inputs, and an active
+  // recipient also prevents an investigator from forming the reverse edge.
+  const recipient = ledger.invocation(invocation);
+  const target = { informand: peer.result.id, attribute: 'answers' };
+  const refusal = blockedInput(ledger, { ...recipient, request: { ...recipient.request, inputs: [{ kind: 'current', target }] } });
+  assert.equal(refusal?.reason, 'ineligible');
+  assert.deepEqual(refusal?.path, [peer.result.id]);
+  assert.equal(blockedInput(ledger, { ...recipient, request: { ...recipient.request,
+    inputs: [{ kind: 'fixed', target, assessment: ledger.assessment(peer.result.id)!.id }] } }), undefined);
+});
 
 test('a retained option preserves fixed context and assessment while current support follows the binding', async () => {
   const state = interpretedAnswer(false);
