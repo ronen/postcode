@@ -162,7 +162,15 @@ test('local exploration starts on an unanswered page, distinct from global cover
     assert.equal(rejected.kind, 'resolution');
   }
   assert.equal(inputs.length, 0);
-  const first = projection(await session.execute(local));
+  function reportedSurvey(result: ApplicationResult, operation: 'add' | 'supersede') {
+    assert.equal(result.kind, 'answer');
+    const value = projection(result);
+    assert.deepEqual(result.reporting?.organizing?.acceptedChanges, [{
+      ...value.alternatives[0]!.designation, operation, targets: [{ kind: 'result', result: value.question.result }],
+    }]);
+    return value;
+  }
+  const first = reportedSurvey(await session.execute(local), 'add');
   assert.equal(first.alternatives.length, 1);
   assert.equal(inputs[0]!.request.operation, local.kind);
   assert.ok(JSON.stringify(inputs[0]!.responses).includes('responsibilities'));
@@ -170,12 +178,12 @@ test('local exploration starts on an unanswered page, distinct from global cover
   assert.deepEqual(page.answers, []);
   assert.equal((await session.book.discover({ kind: 'questions', investigation: 'global-book-survey' })).total, 0);
   const global = { kind: 'global-book-survey' } as const;
-  const initial = projection(await session.execute(global));
+  const initial = reportedSurvey(await session.execute(global), 'add');
   assert.notEqual(first.question.result, initial.question.result);
   assert.deepEqual(projection(await session.execute(local)), first);
   assert.equal(inputs.length, 2);
   for (const [action, previous] of [[local, first], [global, initial]] as const) {
-    const revised = projection(await session.execute({ ...action, fresh: true }));
+    const revised = reportedSurvey(await session.execute({ ...action, fresh: true }), 'supersede');
     assert.equal(revised.question.result, previous.question.result);
     assert.equal(revised.alternatives.length, 1);
     assert.notDeepEqual(revised.alternatives[0]!.designation, previous.alternatives[0]!.designation);

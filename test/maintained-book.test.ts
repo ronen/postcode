@@ -778,6 +778,7 @@ test('whole links project by owning endpoint and only accepted placement changes
   assert.equal(projection.relationships.length, 1);
   assert.equal(projection.relationships[0]!.identity.id, storage.id);
   assert.deepEqual(projection.relationships[0]!.associations[0]!.address, first);
+  assert.deepEqual(projection.pages.flatMap(page => page.node.associations), []);
   const continued = access.discover(inbound, { continuation: before.next });
   assert.equal(continued.population, before.population);
   assert.equal(continued.total, 0);
@@ -816,7 +817,10 @@ test('whole links project by owning endpoint and only accepted placement changes
     assert.deepEqual(history(result).map(notice => notice.advisory.event!.change), [first, second]);
   }
   assert.equal(history(focus).length, 0);
-  assert.equal(access.map().relationships.length, 0);
+  const withAccount = access.map();
+  assert.equal(withAccount.relationships.length, 0);
+  assert.deepEqual(withAccount.pages.flatMap(page => page.node.associations), []);
+  assert.deepEqual(access.inspect(storage.id).associations.map(use => use.address), [second]);
   assert.equal(access.discover(inbound).total, 0);
   assert.equal(access.discover({ ...inbound, endpoint: account.id }).total, 1);
   const third = move(second, architecture);
