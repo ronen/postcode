@@ -59,6 +59,10 @@ Raise the slice 4 cap to 320 for these checks
 
 ok, let's move on to the non-book review
 
+*After non-Book round 2 confirmed the corrections and recommended no live repeat, the human addressed that gate and asked about the sequence of reviews.*
+
+this gate seems satisfied.   but another Copilot review now before integrated review?
+
 ## Outcome
 
 ## Verification
