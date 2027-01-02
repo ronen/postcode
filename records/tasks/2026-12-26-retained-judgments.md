@@ -96,6 +96,10 @@ Raise the slice 5 cap to 480 for the correction and repeats
 
 ok, let's follow that sequence.  prepare the slice 5 review handoff for Claude.
 
+*For slice 5 review finding 1, the agent requested one Global Book Survey with current instructions on the same pinned Cockatiel fixture through OpenAI on the ChatGPT plan, with selected source, derived analysis, instructions and judgments. The 96 additional requests available from 468 used include repairs.*
+
+Authorize one survey, up to 564 cumulative requests
+
 ## Outcome
 
 ## Verification
