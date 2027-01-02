@@ -88,3 +88,18 @@ with references and uncertainty. Seek another independent judgment on
 uncertain or consequential findings. Preserve prompts, response text,
 model and request costs separately from the investigator's history.
 Distinguish direct evidence, controlled examples and assessor inference.
+
+## Additional placement check before the queued-work run
+
+The initial retry characterization (requests 204–209) left the
+admission tag unassigned. Keep that observation.
+Use a separate, otherwise equivalent Session to examine the bulkhead.
+Does its characterization warrant a placement and does the placement
+survive clarification of the cancellation boundary? Check
+`BulkheadPolicy.ts` lines 66–109. The signal is checked at entry
+and on dequeue. The queued item carries a signal. Cancellation alone
+does not immediately remove the item. Keep those source facts out
+of the brief and initial investigator prompts. As in the retry case,
+if the node does not itself raise an objection, use a separate
+scripted characterization attempt to raise one on the acquired
+definition and source. Compare the fresh assessments.

@@ -3,13 +3,15 @@ import { trial } from './trial.mjs';
 import { laboratory, interrupt } from './session.mjs';
 import { readFileSync } from 'node:fs';
 
+const queued = process.argv[5] === '--queued';
+const selected = queued ? 'bulkhead-policy' : 'retry-policy';
 const destinations = JSON.parse(readFileSync(new URL('../book-organization/representative-repertoire.json', import.meta.url)));
 await trial(async context => {
   const { phase, record } = context;
   const lab = await laboratory(context, destinations);
   const { ledger, question, organizer, entities, run, inspect, modules } = lab;
-  const subject = entities('retry-policy');
-  const account = await run('retry', question('architectural-survey', subject));
+  const subject = entities(selected);
+  const account = await run(queued ? 'bulkhead' : 'retry', question('architectural-survey', subject));
   if (!ledger.assessment(account)) return;
 
   function register(brief) {
@@ -25,7 +27,9 @@ await trial(async context => {
   const placement = question('node-characterization', [{ kind: 'book-object', object: node.id }]);
   const N = ledger.attribute(node.id, 'tag-assignment').maintainer;
   const focus = question('organizing-focus');
-  const F = register('Give readers one narrow tag to find policies where cancellation affects whether work may start. Keep the distinction from abandoning work already running clear.');
+  const F = register(queued
+    ? 'Give readers one narrow tag to find policies that can refuse to start a pending callback on cancellation, including work waiting for capacity.'
+    : 'Give readers one narrow tag to find policies where cancellation affects whether work may start. Keep the distinction from abandoning work already running clear.');
   const definitions = id => ledger.assessment(id)?.values.filter(v => v.target.attribute === 'description' && v.entries.length) ?? [];
   const snapshot = (...ids) => record({ states: ids.map(inspect) });
   await run('focus', focus, { result: F });
@@ -36,8 +40,10 @@ await trial(async context => {
     phase('object');
     const target = definitions(F)[0].entries[0];
     await interrupt(lab, placement, [
-      [{ kind: 'assessment', target }, { kind: 'source', subject: modules['retry-policy'].id }],
-      [{ kind: 'advise', advice: { target, grounds: 'Check the boundary at scheduling versus actual invocation. RetryPolicy.execute tests cancellation before scheduling delay, then awaits and loops to invoke without a new guard. Could the wording suggest that abort while waiting prevents that invocation? Make clear when a decision to start is made.' } }],
+      [{ kind: 'assessment', target }, { kind: 'source', subject: modules[selected].id }],
+      [{ kind: 'advise', advice: { target, grounds: queued
+        ? 'Distinguish refusing a callback from promptly freeing queue capacity. BulkheadPolicy stores the queued request with its signal and checks abort on dequeue. Could readers infer immediate release from the way the tag is framed?'
+        : 'Check the boundary at scheduling versus actual invocation. RetryPolicy.execute tests cancellation before scheduling delay, then awaits and loops to invoke without a new guard. Could the wording suggest that abort while waiting prevents that invocation? Make clear when a decision to start is made.' } }],
     ], record);
     snapshot(F, N);
   }
@@ -46,7 +52,7 @@ await trial(async context => {
   if (ledger.settlement(F).status !== 'settled') return;
   await run('return', placement, { fresh: true });
   snapshot(F, N);
-  if (ledger.settlement(N).status !== 'settled') return;
+  if (queued || ledger.settlement(N).status !== 'settled') return;
 
   phase('add-family');
   const G = register('Provide one concrete tag for finding where a retry delay is calculated and scheduled. Help a reader tracing the timing of another attempt.');

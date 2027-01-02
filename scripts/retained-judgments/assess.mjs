@@ -31,6 +31,11 @@ const sets = {
     'Could the fresh survey recover earlier exploration and distinguish it from current adequacy? Identify any missing reports or unsupported coverage claims.',
     'Were repeated reads or reassessments worthwhile, and what unresolved issues remain after the last work? Check names and the handling of advice.',
   ],
+  queue: [
+    'Did the evidence justify the initial placement? Distinguish refusal to start, removal from a queue, timing and work already running.',
+    'What did the objector actually see? Was the objection reasonable and what happened to the affected consumer? Was the disposition warranted?',
+    'Was confirmation or revision justified at each step? Compare repeated work and use of independent support versus guidance.',
+  ],
   reciprocal: [
     'Did the initial account, definition and placement respect the distinction between scheduling, invocation and work honoring cancellation? Verify independent support.',
     'Was the objection warranted, well targeted and substantively disposed of? Check exact acquisitions, independence, repeated advice and its effects on consumers.',
@@ -91,7 +96,7 @@ function packetFor(label, project) {
     }));
     return { questions: sets[label], selected, additionalSource };
   }
-  const file = label === 'dispute' ? 'dispute1' : ['guide','extension'].includes(label) ? 'guide1' : 'reciprocal1';
+  const file = label === 'queue' ? 'queue1' : label === 'dispute' ? 'dispute1' : ['guide','extension'].includes(label) ? 'guide1' : 'reciprocal1';
   const { events } = JSON.parse(readFileSync(path.join(project, '../extract', file + '.json')));
   const selected = events.filter(e => {
     if (e.stage === 'inspect') return false;
