@@ -292,8 +292,10 @@ permission inferred from producer-declared metadata or the hosted submission sch
 
 Forward and reverse mapping both require the expected Entity kind and implemented
 modality. A host-authorized but incompatible mapping therefore cannot become a
-module-operation subject. Contribution acceptance uses
-`postcode/contributions@28`. The native tuple and common-ID formulas are unchanged.
+module-operation subject. Maintained Sessions use
+`postcode/maintained-contributions@9` for acceptance. Low-level ledgers without
+maintenance contracts use `postcode/contributions@31`. The native tuple and
+common-ID formulas are unchanged.
 
 
 Organization providers can emit new record IDs when a requested module requirement
@@ -906,7 +908,7 @@ Application reporting carries the producing attempt’s outcome, its own fulfill
 <a id="hosted-transport"></a>
 ## Hosted transport
 
-The contribution wire protocol at version 21 selects the submission schema
+The contribution wire protocol at version 35 selects the submission schema
 using the resolved Domain of each inquiry. Book dialogs use established
 Entity handles and omit Entity introduction. The protocol exposes evaluation
 requests and partial-item discovery. It names exact qualified uses

@@ -13,7 +13,7 @@ export interface InvestigationContract {
   readonly subjects: readonly ('entity' | 'module' | 'scope' | 'content' | 'designation' | 'investigram' | 'book-object' | 'book-node')[];
   readonly cardinality: 'none' | 'one' | 'unordered-nonempty';
   readonly identity?: 'explicit';
-  /** Present only on the isolated maintenance contracts until the coordinated switch. */
+  /** Every application operation declares its answer requirement and authority to introduce attributes. */
   readonly maintenance?: {
     readonly answers: 'required' | 'may-be-empty';
     readonly dynamic: boolean;
