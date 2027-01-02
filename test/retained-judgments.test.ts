@@ -1326,6 +1326,42 @@ test('only a combined request makes advisory registration a prerequisite for eva
   }
 });
 
+test('advisory history distinguishes invalid identities from empty and pending inquiry histories', async () => {
+  const state = setup();
+  const { ledger, invocation, result } = state;
+  const book = ledger.invoke(request('guide')).result.id;
+  const target = { informand: result, attribute: 'answers' };
+  const history = (inquiry: string) => ({ kind: 'advisory-history', inquiry });
+  const execution = await peerDialog(state, (input, turn) => {
+    if (turn === 1) return { kind: 'tools', requests: [history(result), { kind: 'definition', ...target }] };
+    if (turn === 2) {
+      const initial = input.responses[0]!;
+      assert.equal(initial.tool, 'contribution');
+      assert.deepEqual(initial.value, { entries: [], remaining: 0, next: null });
+      return { kind: 'tools', requests: [{ kind: 'advise', advice: { target, grounds: 'Review exclusions.' } }] };
+    }
+    if (turn === 3) return { kind: 'tools', requests: [
+      history(invocation), history('unknown'), history(book), history(result),
+    ] };
+    assert.equal(turn, 4);
+    assert.deepEqual(input.responses.map(response => response.tool),
+      ['unavailable', 'unavailable', 'unavailable', 'contribution']);
+    for (const refused of input.responses.slice(0, 2)) {
+      assert.equal(refused.tool, 'unavailable');
+      assert.match(refused.limitations.join(' '), /Missing Query result/);
+    }
+    const pending = input.responses[3]!;
+    assert.equal(pending.tool, 'contribution');
+    assert.deepEqual(pending.purposes, ['guidance']);
+    const actual = ledger.advisoryHistory(result, 'architecture');
+    assert.equal(actual.entries.length, 1);
+    assert.equal(actual.entries[0]!.disposition, null);
+    assert.deepEqual(pending.value, actual);
+    return emptyAnswer(input);
+  });
+  assert.equal(execution.outcome.kind, 'accepted');
+});
+
 test('history can resume within one publication without acquiring support or fabricating a review', () => {
   const { ledger, result, invocation } = setup();
   const target = { informand: result, attribute: 'answers' };

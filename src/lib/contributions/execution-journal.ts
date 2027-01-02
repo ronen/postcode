@@ -239,6 +239,8 @@ export class ExecutionJournal {
   }
 
   history(inquiry: QueryResultId, domain: InvestigationDomain, after: number | RecordId = 0, limit?: number) {
+    const result = this.ledger.result(inquiry);
+    if (!visible(domain, this.ledger.invocation(result.origin).domain)) throw new InvalidAcquisition('Advisory history unavailable');
     const visibleHistory = (this.#advice.get(inquiry) ?? []).filter(value => visible(domain, value.domain));
     // Several affected entries can be published together. A position alone
     // cannot resume inside such a publication.
