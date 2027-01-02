@@ -7,7 +7,7 @@ import { createHash } from 'node:crypto';
 
 const [, , root, output, ...runs] = process.argv;
 const requests = JSON.parse(readFileSync(path.join(root, 'requests.json'))).requests;
-const records = {}, instructions = {}, evidence = {}, revisions = [];
+const records = {}, instructions = {}, evidence = {}, revisions = [], notices = [];
 const digest = value => createHash('sha256').update(value).digest('hex');
 const alias = (id, session, kind, hash) => {
   const key = session.slice(0, 6) + '/' + kind + '/' + hash.slice(0, 12);
@@ -73,6 +73,7 @@ function capture(run) {
       }
       const item = calls.get(id);
       const call = { ordinal, responses: input.responses.map(response), requests: reply.requests,
+        newAdvisories: input.newAdvisories?.length ? input.newAdvisories : undefined,
         reviewPage: input.reviewPage && { offset: input.reviewPage.offset, length: input.reviewPage.excerpt.length },
         reply: reply.kind };
       item.calls.push(call);
@@ -103,7 +104,13 @@ function capture(run) {
       events.push({ stage, outcome: row.outcome, request: row.request, elapsed: row.elapsed,
         map: { id: row.map.id, pages: pages.map(p => ({ node: p.node.identity, question: p.node.inquiry.request, answers: p.answers, assignments: p.assignments })),
           tags: tags.map(t => t.identity), relationships: relationships.length },
+        advice: row.history?.advice?.entries.length ? row.history.advice : undefined,
         assessment: row.history?.assessments.at(-1), settlement: keys(row.history?.settlement, 'status local routes') });
+    }
+    // Preserve the final application inspection of open and disposed notices
+    // separately from the event selections used for independent assessment.
+    if (row.question && row.history.advice?.entries.length) {
+      notices.push({ run, inquiry: row.question.result, advice: row.history.advice });
     }
     if (row.question) events.push({ stage, question: row.question, history: row.history.assessments?.map(a => keys(a, 'id production previous responses support')),
       settlement: keys(row.history.settlement, 'status local routes') });
@@ -148,6 +155,7 @@ if (runs.includes('guide1')) {
   }));
 }
 save('revision-targets', revisions);
+if (notices.length) save('advisory-pages', notices);
 save('costs', requests.map(({ usage, ...entry }) => ({ ...keys(entry, 'ordinal run stage operation status httpStatus attempt model'),
   ...keys(usage, 'input_tokens output_tokens'), cached: usage?.input_tokens_details?.cached_tokens })));
 save('instructions', instructions);

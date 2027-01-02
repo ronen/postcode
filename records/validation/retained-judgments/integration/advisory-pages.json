@@ -1,0 +1,172 @@
+[
+  {
+    "run": "guide1",
+    "inquiry": "548df4/query-result/662b2fc765c6",
+    "advice": {
+      "entries": [
+        {
+          "advisory": {
+            "id": "548df4/advisory/49d2f07087d1",
+            "position": 51,
+            "inquiry": "548df4/query-result/4ce4ddc8fc04",
+            "production": "548df4/production/3b30de806cf3",
+            "domain": "book",
+            "target": {"informand":"548df4/book-node/cf545e31dfe0","attribute":"tag-assignment"},
+            "recipient": "548df4/query-result/662b2fc765c6",
+            "origin": "independent",
+            "receipt": {"ranges":[{"first":49,"last":49}],"excerpts":[],"omittedMembers":[],"omittedInterpretations":[]},
+            "acquisition": 49,
+            "assessment": "548df4/assessment/f13165e36320",
+            "grounds": "The previous empty tag selection was qualified by the absence of a state-focused tag. The newly accepted 'Circuit lifecycle and breaker criteria' definition expressly covers classified-outcome circuit transitions, probing, isolation, and injected IBreaker history, all present in the settled circuit state answer and direct source. Reconsider the empty collection; do not conflate it with the older cross-policy composition tag.",
+            "proposal": "Assess assignment of the new circuit tag to this state-behavior node, with the source-level/concurrency qualifications preserved."
+          },
+          "disposition": {"advisory":"548df4/advisory/49d2f07087d1","outcome":"accept","reason":"The newly assessed circuit tag expressly matches classified-outcome transitions, probing, isolation and breaker-history distinction, so the previous empty selection is replaced by its assignment without assigning the older cross-policy tag.","assessment":"548df4/assessment/4037aa39d2cc","production":"548df4/production/ca4218da2931","position":57},
+          "changesInDisposingAssessment": [{"investigram":"548df4/investigram/214b5f645dba","declaration":"answer-v2"},{"investigram":"548df4/investigram/214b5f645dba","declaration":"tag-entry"},{"investigram":"548df4/investigram/214b5f645dba","declaration":"parent-entry"}]
+        }
+      ],
+      "remaining": 0,
+      "next": null
+    }
+  },
+  {
+    "run": "nested1",
+    "inquiry": "db2b13/query-result/3b2e644d1e3f",
+    "advice": {
+      "entries": [
+        {
+          "advisory": {"id":"db2b13/advisory/c47f9324e2a0","position":21,"inquiry":"db2b13/query-result/fdda7c08e192","production":"db2b13/production/3b50de1a36c4","domain":"book","target":{"informand":"db2b13/book-node/790897313785","attribute":"description"},"recipient":"db2b13/query-result/3b2e644d1e3f","origin":"independent","receipt":{"ranges":[{"first":40,"last":40}],"excerpts":[],"omittedMembers":[],"omittedInterpretations":[]},"acquisition":40,"assessment":null,"grounds":"The responsibilities guide can locate the public filtering and wrapping contract in Policy.ts, execution classification/observation in common/Executor.ts, and policy-specific retry/breaker/fallback decisions without flattening bulkhead or timeout into filter consumers.","proposal":"Present the classifier as shared implementation used selectively, not the owner of scheduling, breaker state, capacity or deadlines."},
+          "disposition": null,
+          "changesInDisposingAssessment": []
+        }
+      ],
+      "remaining": 0,
+      "next": null
+    }
+  },
+  {
+    "run": "nested1",
+    "inquiry": "db2b13/query-result/5fae983ccbe7",
+    "advice": {
+      "entries": [
+        {
+          "advisory": {
+            "id": "db2b13/advisory/b547dcb04c13",
+            "position": 20,
+            "inquiry": "db2b13/query-result/fdda7c08e192",
+            "production": "db2b13/production/3b50de1a36c4",
+            "domain": "book",
+            "target": {"informand":"db2b13/book-node/78cdfff72402","attribute":"description"},
+            "recipient": "db2b13/query-result/5fae983ccbe7",
+            "origin": "independent",
+            "receipt": {"ranges":[{"first":39,"last":39}],"excerpts":[],"omittedMembers":[],"omittedInterpretations":[]},
+            "acquisition": 39,
+            "assessment": null,
+            "grounds": "The interactions guide is a suitable node to explain how Policy.wrap nests policy.execute calls and forwards merged context/signal, while ExecuteWrapper classifies values/errors using filters and the respective retry, circuit breaker, and fallback policies consume the tagged outcomes. Timeout derives/races signals independently and bulkhead admission directly calls the callback, so a single 'shared pipeline' depiction would be misleading.",
+            "proposal": "Describe public composition → classification → policy-specific decision as distinct boundaries, including unhandled exception propagation and cancellation limits."
+          },
+          "disposition": {"advisory":"db2b13/advisory/b547dcb04c13","outcome":"accept","reason":"Description explicitly separates wrap, wrapper classification and separate consumer decisions and excludes a universal pipeline; unhandled exception and timeout limits are distinguished.","assessment":"db2b13/assessment/b9ec9b83edce","production":"db2b13/production/adad693cb34e","position":34},
+          "changesInDisposingAssessment": [{"investigram":"db2b13/investigram/902f5853726c","declaration":"answer"},{"investigram":"db2b13/investigram/902f5853726c","declaration":"label-entry"},{"investigram":"db2b13/investigram/902f5853726c","declaration":"description-entry"},{"investigram":"db2b13/investigram/902f5853726c","declaration":"composition-entry"},{"investigram":"db2b13/investigram/902f5853726c","declaration":"classification-entry"}]
+        },
+        {
+          "advisory": {
+            "id": "db2b13/advisory/c13964de9eb6",
+            "position": 22,
+            "inquiry": "db2b13/query-result/fdda7c08e192",
+            "production": "db2b13/production/3b50de1a36c4",
+            "domain": "book",
+            "target": {"informand":"db2b13/book-node/78cdfff72402","attribute":"tag-assignment"},
+            "recipient": "db2b13/query-result/5fae983ccbe7",
+            "origin": "independent",
+            "receipt": {"ranges":[{"first":37,"last":37}],"excerpts":[],"omittedMembers":[],"omittedInterpretations":[]},
+            "acquisition": 37,
+            "assessment": null,
+            "grounds": "The interactions guide could benefit from the paired 'Policy filtering and composition' and 'Classified execution outcomes' tags if its actual maintained account treats both public nesting and filtered outcome flow; the current tag-assignment attribute is unassessed, so there is no evidence of an existing selection to correct.",
+            "proposal": "Assess this node's actual scope and assign the two new tags only if both facets are genuinely covered; avoid applying the classification tag to a page concerned solely with timeout or bulkhead."
+          },
+          "disposition": {"advisory":"db2b13/advisory/c13964de9eb6","outcome":"accept","reason":"Assigned both newly defined tags because both public nesting and actual classified outcome flow are in the proposed account; did not use classification to imply timeout or bulkhead apply configured filters.","assessment":"db2b13/assessment/b9ec9b83edce","production":"db2b13/production/adad693cb34e","position":34},
+          "changesInDisposingAssessment": [{"investigram":"db2b13/investigram/902f5853726c","declaration":"answer"},{"investigram":"db2b13/investigram/902f5853726c","declaration":"label-entry"},{"investigram":"db2b13/investigram/902f5853726c","declaration":"description-entry"},{"investigram":"db2b13/investigram/902f5853726c","declaration":"composition-entry"},{"investigram":"db2b13/investigram/902f5853726c","declaration":"classification-entry"}]
+        }
+      ],
+      "remaining": 0,
+      "next": null
+    }
+  },
+  {
+    "run": "nested1",
+    "inquiry": "db2b13/query-result/c7e28989a8f1",
+    "advice": {
+      "entries": [
+        {
+          "advisory": {"id":"db2b13/advisory/989d600641c6","position":28,"inquiry":"db2b13/query-result/99ed7c70f37d","production":"db2b13/production/976307532c8d","domain":"book","target":{"informand":"db2b13/book-node/aadc9700ed73","attribute":"tag-assignment"},"recipient":"db2b13/query-result/c7e28989a8f1","origin":"publication","receipt":{"ranges":[{"first":43,"last":43}],"excerpts":[],"omittedMembers":[],"omittedInterpretations":[]},"acquisition":43,"assessment":null,"grounds":"The state-perspective page node's tag-assignment value is unassessed; inspected circuit and retry source warrants checking whether this node actually describes both, not inferring coverage from its perspective.","proposal":"If the page covers both mechanisms, assess assignments for Circuit admission & breaker history and Retry attempt scheduling separately; otherwise assign only documented facets."},
+          "disposition": {"advisory":"db2b13/advisory/989d600641c6","outcome":"accept","reason":"Assessed circuit and retry assignments separately from their exact definitions and inspected policy mechanisms, with explicit qualification that the state-perspective page itself is not yet answered; also assessed bulkhead's distinct instance-owned queue rather than conflating mechanisms.","assessment":"db2b13/assessment/92755ddf5be2","production":"db2b13/production/c71259c437cd","position":33},
+          "changesInDisposingAssessment": [{"investigram":"db2b13/investigram/b450d3629dfa","declaration":"answer-entry"},{"investigram":"db2b13/investigram/b450d3629dfa","declaration":"label-entry"},{"investigram":"db2b13/investigram/b450d3629dfa","declaration":"description-entry"},{"investigram":"db2b13/investigram/b450d3629dfa","declaration":"breaker-assignment"},{"investigram":"db2b13/investigram/b450d3629dfa","declaration":"retry-assignment"},{"investigram":"db2b13/investigram/b450d3629dfa","declaration":"bulkhead-assignment"}]
+        }
+      ],
+      "remaining": 0,
+      "next": null
+    }
+  },
+  {
+    "run": "nested1",
+    "inquiry": "db2b13/query-result/c10719b8d873",
+    "advice": {
+      "entries": [
+        {
+          "advisory": {"id":"db2b13/advisory/92f853ec4f4d","position":28,"inquiry":"db2b13/query-result/99ed7c70f37d","production":"db2b13/production/976307532c8d","domain":"book","target":{"informand":"db2b13/book-node/9e168281efdf","attribute":"tag-assignment"},"recipient":"db2b13/query-result/c10719b8d873","origin":"publication","receipt":{"ranges":[{"first":44,"last":44}],"excerpts":[],"omittedMembers":[],"omittedInterpretations":[]},"acquisition":44,"assessment":null,"grounds":"The contrast page node is scoped by its inquiry to circuit breaker and bulkhead entities, but its tag-assignment value is unassessed; node scope is a lead, not proof of finished page content.","proposal":"If its content compares actual state machines and bounded queueing, assess assignments for Circuit admission & breaker history and Bulkhead slots & queue separately."},
+          "disposition": null,
+          "changesInDisposingAssessment": []
+        }
+      ],
+      "remaining": 0,
+      "next": null
+    }
+  },
+  {
+    "run": "nested1",
+    "inquiry": "db2b13/query-result/423bb4e8e98b",
+    "advice": {
+      "entries": [
+        {
+          "advisory": {
+            "id": "db2b13/advisory/716050b97acb",
+            "position": 19,
+            "inquiry": "db2b13/query-result/fdda7c08e192",
+            "production": "db2b13/production/3b50de1a36c4",
+            "domain": "book",
+            "target": {"informand":"db2b13/query-result/423bb4e8e98b","attribute":"answers"},
+            "recipient": "db2b13/query-result/423bb4e8e98b",
+            "origin": "independent",
+            "receipt": {"ranges":[{"first":26,"last":26}],"excerpts":[],"omittedMembers":[],"omittedInterpretations":[]},
+            "acquisition": 26,
+            "assessment": null,
+            "grounds": "A new organizing principle separates public policy filter/wrap composition from the shared execution classifier and policy-specific consumers. The Global Book Survey has no assessed coverage answer yet; please consider coverage for this cross-cutting contract and the neighboring stateful-admission/scheduling brief separately, rather than equating all policies or all cancellation paths.",
+            "proposal": "Survey where the public composition, classifier and policy consumers merit Book navigation; distinguish this focus from circuit/retry/bulkhead state ownership and record any unrepresented coverage."
+          },
+          "disposition": {"advisory":"db2b13/advisory/716050b97acb","outcome":"accept","reason":"Coverage distinguishes public composition and common failure classification from policy consumers and records the unanswered interactions page as a lead, without treating all policies as classifier consumers.","assessment":"db2b13/assessment/9ce6a10a9cd7","production":"db2b13/production/b97314ae8cf2","position":36},
+          "changesInDisposingAssessment": [{"investigram":"db2b13/investigram/b35684e7a1b9","declaration":"answer"}]
+        },
+        {
+          "advisory": {
+            "id": "db2b13/advisory/bd4466e9036e",
+            "position": 28,
+            "inquiry": "db2b13/query-result/99ed7c70f37d",
+            "production": "db2b13/production/976307532c8d",
+            "domain": "book",
+            "target": {"informand":"db2b13/query-result/423bb4e8e98b","attribute":"answers"},
+            "recipient": "db2b13/query-result/423bb4e8e98b",
+            "origin": "publication",
+            "receipt": {"ranges":[{"first":11,"last":11}],"excerpts":[],"omittedMembers":[],"omittedInterpretations":[]},
+            "acquisition": 11,
+            "assessment": null,
+            "grounds": "The assessed Global Book Survey answer is not yet available. This new stateful-control family needs coverage evaluation distinct from the already advised filter/composition family; the three mechanisms have different state owners and cancellation semantics.",
+            "proposal": "Survey breaker transitions/strategies, retry delay sequencing and bulkhead slot/queue behavior as separate navigation responsibilities; identify which page nodes actually cover each and any missing coverage."
+          },
+          "disposition": {"advisory":"db2b13/advisory/bd4466e9036e","outcome":"accept","reason":"The separate stateful-control focus and prospective state page distinguish circuit strategy/state, retry attempt/delay scheduling, and bulkhead slots/queue, while flagging unassessed actual page coverage and cancellation races.","assessment":"db2b13/assessment/9ce6a10a9cd7","production":"db2b13/production/b97314ae8cf2","position":36},
+          "changesInDisposingAssessment": [{"investigram":"db2b13/investigram/b35684e7a1b9","declaration":"answer"}]
+        }
+      ],
+      "remaining": 0,
+      "next": null
+    }
+  }
+]

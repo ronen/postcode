@@ -124,6 +124,30 @@ of the worked chain. Type checking passed. All 813 tests passed with
 no skips, including loopback authentication. The Cockatiel reconstructions
 are separate from this offline suite.
 
+### After the first evaluation review
+
+At `3c218dcf`, type checking and all 817 offline tests passed on Node
+26.13.0 without skips. The table above preserves the earlier measurements.
+Dialog 63 retained the same review and submission sizes and outcomes.
+Incoming sizes include the revised instructions. For example, the
+two-tag, two-objection case now received 41,738 characters, and the
+34-tag stop received 1,980,374 over 18 calls.
+
+- In [the history regression](../../../test/retained-judgments.test.ts)
+  a valid lookup first returned an empty page. After registration,
+  the old implementation also returned empty pages for an invocation,
+  an unknown identity and an inaccessible Book inquiry. All three
+  are now refused. The valid result returns the pending notice as
+  guidance in the same exchange.
+- In [the relationship control](../../../test/maintained-book.test.ts)
+  five separate entries each had a 12,000-character description.
+  The whole assessment exceeded the delivery bound. A survey
+  discovered the endpoint's relationships and requested each exact
+  entry in the next batch. Only those five individual association
+  and item deliveries survived, all for guidance. This test supplies
+  the recovery strategy explicitly. The [live observations](integrated-evaluation.md#from-an-empty-book-to-a-local-guide)
+  show why finding it remains a separate problem.
+
 ## Discovery versus a targeted request
 
 In the [matched cases](integration/placement.json) the same

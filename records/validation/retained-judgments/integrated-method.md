@@ -8,9 +8,12 @@
 
 The [task](../../tasks/2026-12-26-retained-judgments.md) authorized
 384 OpenAI requests initially, then raised the cumulative ceiling to
-480 for the citation correction and repeats. Failures, repairs and
-second readings count. One local ledger reserved each before dispatch. No
-request was needed for offline controls or to inspect stored results.
+480 for the citation correction and repeats. After the first review
+the human authorized a single additional Global Book Survey with
+up to 96 calls from 468 used, for a cumulative ceiling of 564.
+Failures, repairs and second readings count. One local ledger reserved
+each request before dispatch. Offline controls and inspection of stored
+results used no requests.
 This is a separate allowance from the application's request budgets.
 The authorization applies only to this study.
 
@@ -22,7 +25,10 @@ checks those inputs before and after. Node 26.13.0, application code
 initially at `c23b94c6`, contribution dialog 61, wire 35.
 For the queued contrast and isolated focus repeats use the Book
 focus change in `5a5ed8b4`. The correction trials use dialog 62
-from `70518ae1`. The wire stayed at 35. Hosted OpenAI
+from `70518ae1`. The additional survey used dialog 63 at `3c218dcf`
+with refusal of invalid advisory history identities. The focus
+instructions stayed the same as in the queued trials. The wire
+stayed at 35. Hosted OpenAI
 `gpt-6-sol` via the ChatGPT plan, Responses adapter 8, streaming,
 medium reasoning, `store: false`, SDK retries disabled.
 Investigation instructions, tools and guards are the captured application
@@ -100,6 +106,19 @@ node "$trials/reciprocal.mjs" "$root" reciprocal2 --send-fixture-to-openai --thr
 node "$trials/extract.mjs" "$root" "$root/extract" guide1 reciprocal1 dispute1 queue1 repeat1 queue2 reciprocal2
 ```
 
+After review, `nested1` ran only the initial Global Book Survey in a
+new Session. The application could choose its own nested work. There
+was no second survey, ordinary reuse check or separate breaker question.
+The driver permits the increase to 564 only for this single-survey
+mode and requires no more than 96 reservations available. Preserve
+all 468 earlier reservations. For the final extraction use the same
+order as above with the additional run last.
+
+```sh
+node "$trials/guide.mjs" "$root" nested1 --send-fixture-to-openai --global-only
+node "$trials/extract.mjs" "$root" "$root/extract" guide1 reciprocal1 dispute1 queue1 repeat1 queue2 reciprocal2 nested1
+```
+
 ## How to read the captures
 
 [Extraction](../../../scripts/retained-judgments/extract.mjs)
@@ -111,6 +130,12 @@ keys each dialog's instructions by SHA-256. The typed protocol is in
 The [cost ledger](integration/costs.json) gives one row per reservation.
 For each attempt follow the calls by ordinal, including the information
 returned *before* the reply. Nested calls have separate attempts.
+Where present, `newAdvisories` records objections delivered to the
+running investigator. The map event includes the inquiry's advice
+history when the application returned a nonempty page. The
+[advisory pages](integration/advisory-pages.json) collect nonempty
+first pages from the final application inspections. Check `remaining`
+before counting these as complete histories.
 A request to evaluate something is distinct from its operational
 report and from a subsequent read of its judgment.
 

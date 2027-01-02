@@ -294,8 +294,10 @@ record. The missing coverage answer cited by several senders was a
 consequence of the scripted setup. The changed instructions, project
 contexts and execution order varied together. These runs show the
 increased burden of outstanding advice but cannot establish its cost
-or usefulness to a running parent. The survey in `guide1` used the
+or usefulness to a running parent. The initial survey in `guide1` used the
 earlier instructions and already spent 83 of its 96 calls.
+The [additional survey](#a-focus-advising-its-running-survey)
+below tests that route with the changed instructions.
 
 At 337, 358 and 359 the repeated focuses passed invocation identities
 for history. The host returned empty pages at 338, 359 and 360.
@@ -489,6 +491,74 @@ judgments and inputs. They do not establish an error rate or isolate
 the effect of wording. The correction checks were inspected directly,
 outside the independent readers' packets.
 
+## A focus advising its running survey
+
+The [additional Global Book Survey](integration/nested1.json) at
+469–548 used the current focus instructions and dialog 63. It started
+with an empty Book. The application chose the work. There was no
+scripted objection. Both focuses advised the running survey, which
+addressed both notices and published a settled assessment. The
+[final advisory pages](integration/advisory-pages.json) show five
+acceptances and two open notices across the seven registrations in
+this Session.
+
+| Focus | Evidence of the survey check | Registration and delivery | Parent's disposition at 548 |
+| --- | --- | --- | --- |
+| Filtering and composition, 494–507 | Guidance 26. History requested at 501, empty at 502. | Independent `716050b97acb` at 504, acknowledged at 505, delivered to parent at 508. | Accepted. Separated the public wrapping contract, shared outcome classification and policy consumers. Identified the unanswered interactions page. |
+| Stateful control, 510–519 | Guidance 11. History requested at 517, first notice still pending at 518. | Bundled `bd4466e9036e` at 519, delivered to parent at 520. | Accepted. Distinguished breaker state, retry scheduling and bulkhead capacity. Qualified coverage of cancellation and concurrent behavior. |
+
+Both senders mentioned the lack of a survey answer. Here the first
+assessment was already underway. The second sender distinguished the
+two recommendations explicitly. Each concerned a real coverage choice.
+The survey had established both briefs at 492, before either notice.
+The published distinctions address the advice, but we cannot tell how
+much they owe to the notices or whether both were worth registering.
+
+The survey obtained the project Architecture judgment as support at
+480. It read the initial account characterization at 492, the two
+focus answers at 509 and 521 and two more characterizations at 532 and
+546 as guidance, each after a separate nested execution report. The
+survey's only maintained supporting input was the Architecture answer.
+The parent received no full source files. Its three source requests
+using investigram identities failed at 492. The Architecture child
+received 19 full-file deliveries. The state and interactions
+characterizations also had 20 unavailable program requests at 527–528,
+537 and 539–540, mostly source requests using the wrong kind of
+identity. They did obtain eight and seven full-file deliveries
+respectively. Those failures consumed tool capacity. The inventory
+refusals at 512, 519 and 523 supplied no evidence of absence.
+
+At 547 the survey learned that all three requested guide answers were
+unassessed. Its progress report in the same batch was refused while
+the reads were pending. It submitted the report separately and received
+it at 548. No submission repair was needed.
+
+**Work left at nodes.** The first focus sent description advice for
+interactions and responsibilities at 505 (guidance 39 and 40) and tag
+advice for interactions at 506 (37). It did not check those node
+histories. The second checked node histories at 517 and bundled
+placement advice for state and contrast at 519 (43 and 44). The state
+characterization accepted `989d600641c6` at 530. Interactions accepted
+`b547dcb04c13` and `c13964de9eb6` separately at 544. Those decisions
+covered what the pages should explain and where to find them.
+Responsibilities (`c47f9324e2a0`) and contrast (`92f853ec4f4d`) still
+awaited their first characterizations. Three of eight characterizations
+settled. The map had seven pages, five used tags and no page links.
+All seven pages remained unanswered.
+
+**Cost.** The parent used 19 calls. Architecture used eight, the two
+focuses 24 and the three characterizations 29. The request used
+4,205,765 serialized characters and 829.0 seconds. It finished with
+16 of 96 calls and just 13 of 384 tool requests to spare. The earlier
+initial survey used 83 calls and 347 tool requests, took 793.8 seconds
+and commissioned four characterizations and one focus. The changed
+mix of work precludes attributing the difference to advice. This one
+run demonstrates delivery and disposition within the ordinary budget.
+It does not establish spare capacity for another investigation or
+show how a live recipient handles poor advice. The independent readings
+preceded this run. All five additional dispositions were acceptances,
+bringing the live total to 16 acceptances and no rejections.
+
 ## Cost and limits for acceptance
 
 | Work | Requests | Input tokens | Cached input | Output tokens |
@@ -501,12 +571,15 @@ outside the independent readers' packets.
 | Independent readings | 16 | 758,396 | 31,232 | 15,667 |
 | Queued correction | 49 | 1,814,786 | 965,248 | 19,994 |
 | Retry correction | 37 | 1,581,616 | 877,952 | 15,431 |
-| **Total** | **468** | **21,061,289** | **12,296,576** | **201,963** |
+| Additional Global Book Survey | 80 | 4,125,658 | 2,720,640 | 33,008 |
+| **Total** | **548** | **25,186,947** | **15,017,216** | **234,971** |
 
-All 468 reservations received responses. Repairs count. The local
-allocation stop occurred before dispatch. The two correction runs
-used 86 requests, leaving 12 of the authorized 480 unused. Offline
-controls, inspection and sequencing did not use hosted inference.
+All 548 reservations received responses, including repairs and 16
+independent readings. The local allocation stop occurred before
+dispatch. The two correction runs used 86 requests and brought the
+original study to 468 of 480. The separately authorized survey brought
+the cumulative total to 548 of 564. Offline controls, inspection and
+sequencing used no hosted inference.
 
 The mechanism supported a useful breaker answer, several distinct
 reader routes and explicit reassessment. The cost of the initial
@@ -535,7 +608,9 @@ The following limits need human consideration before acceptance.
   individual contents separately. The explicit oversized dispute
   excerpt does not answer these questions.
 - For automatic settlement, start with the two outstanding timing
-  placements and all eight open survey notices. At 412–417 the
+  placements and all eight open survey notices in the original
+  trials. Compare the two open node notices in the additional
+  survey with the two it resolved itself. At 412–417 the
   characterization reacquired four files (25,753 characters) to
   change one placement and confirm the other judgments. Track each
   originating obligation once, expose the blocked consumers and preserve each
