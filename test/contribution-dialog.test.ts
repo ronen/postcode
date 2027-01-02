@@ -416,6 +416,14 @@ function productionInstructions(id: string) {
   return dialogInstructions(operation, operation.domain === 'subjects' ? 'architecture' : operation.domain, production);
 }
 
+test('focus coverage advice goes to Book surveys even when an Architecture answer was acquired', () => {
+  const instructions = productionInstructions('organizing-focus');
+  assert.match(instructions, /Only advise Book maintainers/);
+  assert.match(instructions, /coverage advice to Global or Local Book Survey/);
+  assert.match(instructions, /Architectural Survey .*cannot receive your advice/);
+  assert.match(instructions, /disagreement as a qualification of your own judgment/);
+});
+
 test('production dialogs teach designation, assessment, competing readings and evidence repair', () => {
   for (const operation of Object.values(production)) {
     const instructions = productionInstructions(operation.id);
