@@ -690,6 +690,27 @@ test('a long dialog receives one full review and only the new advisory on a late
   assert.deepEqual(inputs[0]!.review!.acquisitions, deliveries.map(({ kind }, index) => ({ kind, index })));
 });
 
+test('supersession drops unused citation targets while the same item remains eligible through another entry', () => {
+  const { ledger, result, target, answer, item } = populated();
+  const production = ledger.begin({ producer: agentic(), invocation: ledger.invoke(request('survey'), { fresh: true }).invocation.id });
+  const prior = ledger.assessment(result)!;
+  const investigrams: SubmittedInvestigram[] = [{ key: 'work', qualification: caveat,
+    items: [{ key: 'account', type: 'prose', body: { text: 'Recovery needs a separate timeout decision.' } }],
+    declarations: [{ key: 'replace', operation: 'supersede', target, displaces: [answer], members: [account], grounds }] }];
+  const proposal = assess(production, investigrams, 'Retain the original table on the module concern alone.');
+  const update = (edit: typeof answer | typeof item) => ledger.accept([{ production, contribution: {
+    investigrams, assessment: { ...proposal, citations: [{ target: edit, support: [], evidence: [] }] } } }]);
+  assert.throws(() => update(answer), /Omit unused targets after withdrawal or supersession/);
+  assert.equal(ledger.assessment(result), prior);
+  assert.equal(ledger.standing(answer).state, 'standing');
+  update(item);
+  assert.equal(ledger.standing(answer).state, 'displaced');
+  const current = ledger.assessment(result)!;
+  assert.ok(current.citations.some(c => 'item' in c.target && c.target.investigram === item.investigram));
+  assert.ok(!current.citations.some(c => 'declaration' in c.target && c.target.investigram === answer.investigram
+    && c.target.declaration === answer.declaration));
+});
+
 test('reselecting undesignated and displaced items checks the original or replacement citations afresh', () => {
   const { ledger, entry, item } = populated();
   const peer = ledger.invoke(request('peer')).invocation;

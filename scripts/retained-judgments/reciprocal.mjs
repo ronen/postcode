@@ -52,7 +52,7 @@ await trial(async context => {
   if (ledger.settlement(F).status !== 'settled') return;
   await run('return', placement, { fresh: true });
   snapshot(F, N);
-  if (ledger.settlement(N).status !== 'settled') return;
+  if (process.argv[5] === '--through-return' || ledger.settlement(N).status !== 'settled') return;
 
   phase('add-family');
   const G = register(queued

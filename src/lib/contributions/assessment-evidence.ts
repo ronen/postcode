@@ -128,7 +128,7 @@ export function validateAssessmentEvidence(handle: ProductionHandle, inquiry: Qu
       else reaffirm(member.item);
     }
   }
-  if (edits.size) throw new InvalidContribution('Replace citations only on reviewed or reselected items or grounds');
+  if (edits.size) throw new InvalidContribution('Replace citations only on prior items or grounds still used in the resulting assessment. Omit unused targets after withdrawal or supersession. Cite new material directly on its items and grounds.');
 
   const localKeys = new Map(owners.map(owner => [owner.id, owner.key]));
   const checking = new Set<string>(), checked = new Set<string>();

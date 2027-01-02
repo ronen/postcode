@@ -434,6 +434,9 @@ test('production dialogs teach designation, assessment, competing readings and e
     assert.match(instructions, /target, confirm, scope, grounds, limitations/);
     assert.match(instructions, /confirm:\[all exact standing entries\], reaffirm:/);
     assert.match(instructions, /Never include scope, grounds or limitations alongside reaffirm/);
+    assert.match(instructions, /still used in the resulting assessment, including through other entries or retained citations/);
+    assert.match(instructions, /Omit targets no longer used after withdrawal or supersession/);
+    assert.match(instructions, /Put new citations directly on new items and declaration grounds/);
     assert.match(instructions, /rejectedCitations, citedItem .*record identifies program evidence/);
     if (operation.domain === 'architecture' && operation.maintenance!.dynamic) {
       assert.match(instructions, /label "name" and itemType "identification"/);

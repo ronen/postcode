@@ -30,7 +30,7 @@ export async function trial(run, reserveForLater = 0) {
   verify(project);
   const file = path.resolve(root, 'requests.json');
   const { ceiling, requests } = JSON.parse(readFileSync(file));
-  assert.ok(ceiling <= 384);
+  assert.ok(ceiling <= 480);
   let available = ceiling - requests.length - reserveForLater;
   mkdirSync(output, { mode: 0o700 });
   const budget = requestBudget(file);
